@@ -22,11 +22,13 @@ const html = `<!doctype html>
 async function startFixtureServer() {
   const server = createServer((request, response) => {
     if (request.url === "/fixture.js") {
-      response.writeHead(200, {
-        "content-type": "application/javascript; charset=utf-8",
-        "cache-control": "no-store"
-      });
-      response.end("window.performanceFixtureLoaded = true;\n" + "/* fixture payload */".padEnd(8192, "x"));
+      setTimeout(() => {
+        response.writeHead(200, {
+          "content-type": "application/javascript; charset=utf-8",
+          "cache-control": "no-store"
+        });
+        response.end("window.performanceFixtureLoaded = true;\\n" + "/* fixture payload */".padEnd(8192, "x"));
+      }, 25);
       return;
     }
     response.writeHead(200, {
@@ -80,6 +82,12 @@ test("isolated performance audit uses bounded minimal context and preserves perf
     assert.equal(report.evidence.interactionStatesChecked, 0);
     assert.equal(report.evidence.axeScanCompleted, false);
     assert.equal(report.target.pageTitle, "Performance fast-path fixture");
+    assert.ok(report.evidence.documentScrollWidth >= report.target.viewport.width);
+    assert.ok(report.evidence.documentScrollHeight > 0);
+    assert.ok(report.diagnostics.some((item) => item.id.startsWith("PERF-001-")),
+      "the minimal collector must preserve resource transfer evidence");
+    assert.ok(report.diagnostics.some((item) => item.id.startsWith("PERF-002-")),
+      "the minimal collector must preserve resource timing evidence");
     assert.ok(report.diagnostics.some((item) => item.id === "PERF-003-1"),
       "the minimal collector must preserve visible image-dimension evidence");
     assert.ok(report.diagnostics.some((item) => item.id === "PERF-004"),
