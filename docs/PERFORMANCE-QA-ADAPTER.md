@@ -21,6 +21,20 @@ The adapter does not claim Lighthouse, field Core Web Vitals, synthetic network 
 
 The adapter invokes the canonical Playwright audit with the performance specialist only. It uses a fresh headless browser context, does not authenticate, does not explore interactions, does not run axe-core, and does not capture screenshots or update visual baselines. Private/reserved destinations remain blocked by the canonical URL safety guard. Public third-party resources are observed because restricting the run to same-origin traffic would omit relevant transfer and loading data.
 
+## Performance-only collection path
+
+When callers explicitly select `specialist: "performance"` and do not request axe, interaction exploration, screenshots, theme transitions, theme attributes/storage, or localization inspection, `auditUrl` uses a dedicated bounded collector. It gathers only the document title, DOM node count, up to 500 image dimension records, up to 500 Resource Timing entries, viewport size and configured thresholds.
+
+The fast path does not run the full DOM interaction-overlap analysis, theme/color sampling, localization/layout inspection, or visual-integrity collector. The canonical URL and WebSocket safety guards, browser isolation, navigation timeout, resource redaction, performance rules and privacy-safe adapter summary remain in place. Any explicit request for the additional audit capabilities keeps the existing full collection path.
+
+The path is regression-tested in `tests/integration/performance-audit-fast-path.test.js`. To compare both paths on a local browser runner:
+
+```bash
+BENCH_ITERATIONS=3 npm run benchmark:performance-qa
+```
+
+Benchmark timings are informational and should only be compared on equivalent Node.js, browser, OS and runner conditions.
+
 ## Bounded, privacy-safe output
 
 The returned report is a summarized view of the canonical audit. It caps findings at 30, strips target URLs, resource names, selectors and raw evidence objects, and retains only allowlisted numerical performance metrics. Diagnostic text is passed through the repository's sensitive-text redactor.
