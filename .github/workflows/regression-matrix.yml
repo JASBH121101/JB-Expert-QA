@@ -63,3 +63,8 @@ jobs:
           tests/integration/viewport-matrix.test.js
           tests/integration/visual-baseline.test.js
           tests/integration/interaction-baselines.test.js
+      - name: Compare full and performance-only browser collection
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
+        run: npm run benchmark:performance-qa
+        env:
+          BENCH_ITERATIONS: 2
