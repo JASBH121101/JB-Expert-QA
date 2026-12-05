@@ -1,21 +1,39 @@
 import { securityDefenseRules } from "./security-rules.js";
 
+function isTestFixturePath(path) {
+  return /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path);
+}
+
 function finding(id, title, description, severity, path, recommendation, metadata = {}, line = null) {
+  const testFixture = isTestFixturePath(path);
+  // Real credential and sensitive-file findings retain their original severity.
+  const preserveCredentialSeverity = id.startsWith("SEC-SECRET-") || id.startsWith("SEC-LOCAL-FILE-");
+  const effectiveSeverity = testFixture && !preserveCredentialSeverity ? "info" : severity;
+  const effectiveMetadata = testFixture && !preserveCredentialSeverity
+    ? { ...metadata, sourceScope: "test-fixture", originalSeverity: severity }
+    : metadata;
   return {
-    id, title, description, severity,
+    id, title, description, severity: effectiveSeverity,
     location: line ? path + ":" + line : path,
     recommendation,
     evidence: { path, line, redacted: metadata.valueRedacted === true },
-    metadata
+    metadata: effectiveMetadata
   };
 }
 function commentLine(line) { return /^\s*(?:\/\/|\/\*|\*|#|--)/.test(line); }
-function placeholder(value) {
+function placeholder(value, filePath = "") {
   const text = value.trim().toLowerCase();
-  return text.length < 12 ||
+  const ordinaryPlaceholder =
+    text.length < 12 ||
     /^(?:example|sample|dummy|fake|test|placeholder|changeme|change_me|redacted|<.*>|\*+|x+)$/i.test(text) ||
     /^(?:your|replace)[_-].+/i.test(text) ||
     /(?:process\.env|import\.meta\.env|env\.[a-z_]+)/i.test(text);
+  if (ordinaryPlaceholder) return true;
+
+  // Deterministic fixture phrases are placeholders only inside recognizable test files.
+  // Known provider token formats are checked separately and are never suppressed here.
+  const fixtureMarker = /^(?:test|fake|dummy|sample|mock|fixture|example|not-for-response|private-key-material|short-lived-token|held-by-test)(?:[-_ ]|$)/i;
+  return isTestFixturePath(filePath) && fixtureMarker.test(text);
 }
 
 const HTML_ESCAPE_CALL = /\b(?:esc|escapeHtml|escapeHTML|escapeAttribute|escapeHtmlAttribute|sanitizeHtml|sanitizeHTML|sanitizeHTMLString)\s*\(|\bDOMPurify\s*\.\s*sanitize\s*\(/i;
@@ -293,7 +311,7 @@ export const securityRules = [
           if (commentLine(line)) continue;
           const assigned = assignment.exec(line);
           const token = tokenPattern.exec(line);
-          if ((assigned && !placeholder(assigned[1])) || token) {
+          if ((assigned && !placeholder(assigned[1], file.path)) || token) {
             findings.push(finding("SEC-SECRET-" + file.path.replace(/[^a-z0-9]+/gi, "-") + "-" + (index + 1),
               "Possible hardcoded credential",
               "A credential-like value was detected. Its contents are intentionally excluded from this report.",

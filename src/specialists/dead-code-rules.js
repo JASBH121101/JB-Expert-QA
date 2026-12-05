@@ -378,10 +378,26 @@ function collectManifestTargets(value, output = []) {
   return output;
 }
 
+function canonicalGeneratedPackageImporter(importerPath) {
+  const mirrors = [
+    ["packages/expert-qa/src/", "src/"],
+    ["packages/expert-qa/config/", "config/"],
+    ["packages/expert-qa/packages/localization-engine/src/", "packages/localization-engine/src/"],
+    ["packages/expert-qa/packages/api-testing-engine/src/", "packages/api-testing-engine/src/"]
+  ];
+  for (const [generatedPrefix, canonicalPrefix] of mirrors) {
+    if (importerPath.startsWith(generatedPrefix)) {
+      return canonicalPrefix + importerPath.slice(generatedPrefix.length);
+    }
+  }
+  return importerPath;
+}
+
 function resolveRelativeProjectPath(importerPath, specifier, knownPaths, manifests = []) {
   if (typeof specifier !== "string" || !specifier.startsWith(".")) return { relative: false, target: null };
+  const canonicalImporter = canonicalGeneratedPackageImporter(importerPath);
   const cleanSpecifier = specifier.replace(/[?#].*$/, "");
-  const joined = path.posix.normalize(path.posix.join(path.posix.dirname(importerPath), cleanSpecifier));
+  const joined = path.posix.normalize(path.posix.join(path.posix.dirname(canonicalImporter), cleanSpecifier));
   if (path.posix.isAbsolute(joined) || joined === ".." || joined.startsWith("../")) {
     return { relative: true, outside: true, target: null };
   }

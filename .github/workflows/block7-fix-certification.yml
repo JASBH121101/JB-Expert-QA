@@ -1,0 +1,116 @@
+name: Block 7 — Auditor False-Positive and Quality Gate
+
+on:
+  push:
+    branches:
+      - fix/block7-audit-scope-and-module-resolution
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: block7-fix-certification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  project-quality:
+    name: Full repository Project Auditor gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install repository dependencies without lifecycle scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Run focused regression tests
+        run: |
+          npm run test:dead-code
+          node --test tests/project-audit.test.js
+
+      - name: Run full-project quality audit and enforce existing policy
+        shell: bash
+        run: |
+          mkdir -p certification-reports
+          set +e
+          node src/project-cli.js . --format=json --output=certification-reports/project-audit.json
+          audit_status=$?
+          set -e
+          echo "Project Auditor process exit code: $audit_status"
+          test -s certification-reports/project-audit.json
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile, appendFile } from "node:fs/promises";
+
+          const report = JSON.parse(await readFile("certification-reports/project-audit.json", "utf8"));
+          const diagnostics = Array.isArray(report.diagnostics) ? report.diagnostics : [];
+          const critical = diagnostics.filter((item) => String(item.severity).toLowerCase() === "critical");
+          const score = Number(report.scoring?.score);
+          const acceptance = {
+            minimumScore80: Number.isFinite(score) && score >= 80,
+            scoringPassed: report.scoring?.passed === true,
+            noCriticalFindings: critical.length === 0 && report.scoring?.blockedByCritical !== true,
+            scanComplete: report.analysisScope?.complete === true
+          };
+          const severities = Object.fromEntries(
+            ["critical", "high", "medium", "low", "info"].map((severity) => [
+              severity,
+              diagnostics.filter((item) => String(item.severity).toLowerCase() === severity).length
+            ])
+          );
+          const summary = {
+            score,
+            minimumScore: report.scoring?.minimumScore,
+            specialistScores: report.scoring?.specialistScores,
+            totalFindings: diagnostics.length,
+            severities,
+            scanComplete: report.analysisScope?.complete === true,
+            assessmentStatus: report.analysisScope?.assessmentStatus,
+            acceptance
+          };
+          const markdown = [
+            "# JB Expert QA — Block 7 Auditor Quality Gate",
+            "",
+            "**Score:** " + score + "/100 (required: 80/100)",
+            "",
+            "**Findings:** " + diagnostics.length,
+            "",
+            "| Severity | Count |",
+            "|---|---:|",
+            ...Object.entries(severities).map(([severity, count]) => "| " + severity + " | " + count + " |"),
+            "",
+            "## Specialist scores",
+            "",
+            ...Object.entries(report.scoring?.specialistScores ?? {}).map(([name, value]) => "- " + name + ": " + value),
+            "",
+            "## Acceptance",
+            "",
+            ...Object.entries(acceptance).map(([key, passed]) => "- " + (passed ? "PASS" : "FAIL") + " — " + key),
+            ""
+          ].join("\n");
+          await writeFile("certification-reports/project-audit-summary.json", JSON.stringify(summary, null, 2) + "\n");
+          await writeFile("certification-reports/project-audit-summary.md", markdown);
+          await appendFile(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+          console.log(JSON.stringify(summary, null, 2));
+          if (Object.values(acceptance).some((passed) => !passed)) process.exitCode = 1;
+          NODE
+
+      - name: Upload certification reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: jb-expert-qa-block-7-fix-certification
+          path: certification-reports/
+          retention-days: 7

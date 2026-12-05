@@ -522,3 +522,56 @@ test("dynamic-code analysis scans executable sources but ignores documentation a
   assert.equal(tlsFindings.length, 1);
   assert.equal(tlsFindings[0].location, "config/tls.json:1");
 });
+
+
+test("scanner distinguishes public PEM material from private keys without exposing key contents", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-pem-classification-"));
+  try {
+    await writeFile(join(root, "public-key.pem"), "-----BEGIN PUBLIC KEY-----\\nPUBLIC-HEADER-ONLY\\n-----END PUBLIC KEY-----\\n");
+    await writeFile(join(root, "private-key.pem"), "-----BEGIN PRIVATE KEY-----\\nPRIVATE-MATERIAL-MUST-NOT-LEAK\\n-----END PRIVATE KEY-----\\n");
+    const scan = await scanProject(root);
+    assert.deepEqual(scan.sensitiveFiles, ["private-key.pem"]);
+    assert.equal(JSON.stringify(scan).includes("PRIVATE-MATERIAL-MUST-NOT-LEAK"), false);
+    assert.equal(JSON.stringify(scan).includes("PUBLIC-HEADER-ONLY"), false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("test fixture examples are informational but real credential-like values remain critical", async () => {
+  const report = await runRules({
+    projectFiles: [
+      {
+        path: "tests/security-fixtures.test.js",
+        extension: ".js",
+        lineCount: 2,
+        content: [
+          'const SECRET = "test-only-recovery-secret-material-at-least-32-bytes";',
+          "eval(userInput);"
+        ].join("\\n")
+      },
+      {
+        path: "tests/leaked-credential.test.js",
+        extension: ".js",
+        lineCount: 1,
+        content: 'const API_KEY = "production-credential-value-123456789";'
+      }
+    ],
+    projectScan: { environmentFiles: [], sensitiveFiles: [] },
+    packageManifests: []
+  });
+  const fixtureSecret = report.diagnostics.find((item) =>
+    item.id.startsWith("SEC-SECRET-tests-security-fixtures-test-js")
+  );
+  const realSecret = report.diagnostics.find((item) =>
+    item.id.startsWith("SEC-SECRET-tests-leaked-credential-test-js")
+  );
+  const dynamicCode = report.diagnostics.find((item) =>
+    item.title === "Dynamic eval execution"
+  );
+  assert.equal(fixtureSecret, undefined);
+  assert.equal(realSecret?.severity, "critical");
+  assert.equal(dynamicCode?.severity, "info");
+  assert.equal(dynamicCode?.metadata.sourceScope, "test-fixture");
+  assert.equal(dynamicCode?.metadata.originalSeverity, "high");
+});
