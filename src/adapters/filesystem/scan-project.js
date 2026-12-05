@@ -1,4 +1,4 @@
-import { lstat, readdir, readFile } from "node:fs/promises";
+import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { basename, extname, relative, resolve, sep } from "node:path";
 
 const IGNORED_DIRECTORIES = new Set([
@@ -30,11 +30,27 @@ function isEnvFile(name) {
   return normalized === ".env" ||
     (normalized.startsWith(".env.") && !SAFE_ENV_TEMPLATES.has(normalized));
 }
-function isSensitiveFile(name) {
+const PRIVATE_PEM_HEADER = /-----BEGIN (?:ENCRYPTED |RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/;
+
+async function isSensitiveFile(absolutePath, name) {
   const lower = name.toLowerCase();
+  if (lower.endsWith(".pem")) {
+    let handle;
+    try {
+      handle = await open(absolutePath, "r");
+      const header = Buffer.alloc(512);
+      const { bytesRead } = await handle.read(header, 0, header.length, 0);
+      return PRIVATE_PEM_HEADER.test(header.subarray(0, bytesRead).toString("ascii"));
+    } catch {
+      // Fail closed when a PEM header cannot be safely inspected.
+      return true;
+    } finally {
+      await handle?.close().catch(() => {});
+    }
+  }
   return SENSITIVE_FILENAMES.has(lower) ||
     /(?:credential|service[-_]?account|private[-_]?key|google[-_]?credentials|firebase-adminsdk|secret).*\.(?:json|ya?ml)$/i.test(lower) ||
-    /\.(?:pem|key|p12|pfx|keystore|jks)$/i.test(name);
+    /\.(?:key|p12|pfx|keystore|jks)$/i.test(name);
 }
 function isSupported(name) {
   return SAFE_ENV_TEMPLATES.has(name) || LOCKFILE_NAMES.has(name) ||
@@ -101,7 +117,7 @@ export async function scanProject(rootPath, {
 
       const name = basename(entry.name);
       if (isEnvFile(name)) { environmentFiles.push(rel); continue; }
-      if (isSensitiveFile(name)) { sensitiveFiles.push(rel); continue; }
+      if (await isSensitiveFile(absolute, name)) { sensitiveFiles.push(rel); continue; }
       if (!isSupported(name)) continue;
       if (files.length >= maxFiles) { truncated = true; break; }
       if (stats.size > maxFileBytes || totalBytes + stats.size > maxTotalBytes) {

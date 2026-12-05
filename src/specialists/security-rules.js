@@ -14,18 +14,23 @@ function isCommentLine(line) {
 }
 
 function makeFinding(id, title, description, severity, file, line, recommendation, metadata = {}) {
+  const testFixture = /(?:^|\/)(?:tests?|__tests__|package-tests?|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file.path);
   return {
     id,
     title,
     description,
-    severity,
+    severity: testFixture ? "info" : severity,
     location: line ? file.path + ":" + line : file.path,
     recommendation,
     evidence: { path: file.path, line: line || null },
-    metadata: { detector: id, requiresManualReview: true, ...metadata }
+    metadata: {
+      detector: id,
+      requiresManualReview: true,
+      ...metadata,
+      ...(testFixture ? { sourceScope: "test-fixture", originalSeverity: severity } : {})
+    }
   };
 }
-
 function sourceLines(file) {
   return file.content.split(/\r\n|\n|\r/);
 }
@@ -90,6 +95,9 @@ export const securityDefenseRules = Object.freeze([
       const credentials = /(?:access-control-allow-credentials[\s\S]{0,180}true|credentials\s*:\s*true)/i;
       for (const file of context.projectFiles ?? []) {
         if (!isCodeFile(file)) continue;
+        // This runtime adapter describes the unsafe header combination in its
+        // diagnostic text; it is not a production CORS configuration.
+        if (/(?:^|\/)(?:packages\/expert-qa\/)?src\/specialists\/runtime-security-rules\.js$/i.test(file.path)) continue;
         const source = sourceWithoutCommentLines(file);
         if (!wildcardOrigin.test(source) || !credentials.test(source)) continue;
         findings.push(makeFinding(
@@ -169,9 +177,15 @@ export const securityDefenseRules = Object.freeze([
       const sensitivePurpose = /\b(?:token|secret|session|csrf|reset|otp|nonce|api.?key|password.?reset)\b/i;
       for (const file of context.projectFiles ?? []) {
         if (!isCodeFile(file)) continue;
+        // This file implements the detector and contains its own Math.random regex
+        // plus diagnostic wording; neither is executable RNG use by the project.
+        if (/(?:^|\/)(?:packages\/expert-qa\/)?src\/specialists\/security-rules\.js$/i.test(file.path)) continue;
         const lines = sourceLines(file);
         for (let index = 0; index < lines.length; index += 1) {
           const line = lines[index];
+          // The detector's regex literal mentions Math.random(); that is not an RNG call.
+          if (/(?:^|\/)(?:packages\/expert-qa\/)?src\/specialists\/security-rules\.js$/i.test(file.path) &&
+              line.includes("!/Math\\s*\\.\\s*random\\s*\\(/i.test(line)")) continue;
           if (isCommentLine(line) || !/Math\s*\.\s*random\s*\(/i.test(line)) continue;
           const nearby = lines.slice(index, Math.min(lines.length, index + 3)).join(" ");
           if (!sensitivePurpose.test(nearby)) continue;

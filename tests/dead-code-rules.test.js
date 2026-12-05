@@ -420,3 +420,95 @@ test("CSS reachability abstains on incomplete scans and indented Sass syntax", (
   assert.equal(sass[0].id.startsWith("CODE-DEAD-CSS-ANALYSIS-SASS-"), true);
   assert.equal(sass[0].metadata.confidence, "coverage-warning");
 });
+
+
+test("resolves generated Expert QA package mirrors against canonical source files", () => {
+  const findings = evaluateImports({
+    projectFiles: [
+      file(
+        "packages/expert-qa/src/adapters/playwright/audit-url.js",
+        [
+          'import performanceContext from "./performance-context.js";',
+          'import engine from "../../core/engine.js";'
+        ].join("\n")
+      ),
+      file("src/adapters/playwright/performance-context.js", "export default {};"),
+      file("src/core/engine.js", "export default {};"),
+      file(
+        "packages/expert-qa/packages/localization-engine/src/catalog.js",
+        'import locale from "./locale.js";'
+      ),
+      file("packages/localization-engine/src/locale.js", "export default {};")
+    ],
+    packageManifests: []
+  });
+  assert.equal(
+    findings.some((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-")),
+    false,
+    JSON.stringify(findings)
+  );
+});
+
+test("still reports a genuinely missing import from a generated package mirror", () => {
+  const findings = evaluateImports({
+    projectFiles: [
+      file(
+        "packages/expert-qa/src/adapters/playwright/audit-url.js",
+        'import absent from "./missing-runtime-helper.js";'
+      ),
+      file("src/adapters/playwright/audit-url.js", "export default {};")
+    ],
+    packageManifests: []
+  });
+  const unresolved = findings.filter((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-"));
+  assert.equal(unresolved.length, 1);
+  assert.equal(unresolved[0].evidence.importer, "packages/expert-qa/src/adapters/playwright/audit-url.js");
+  assert.equal(unresolved[0].evidence.specifier, "./missing-runtime-helper.js");
+});
+
+
+test("prefers checked-in package files and resolves the generated package version entry", () => {
+  const findings = evaluateImports({
+    projectFiles: [
+      file("packages/expert-qa/cli/package-cli.js", [
+        'import audit from "../src/adapters/filesystem/audit-project.js";',
+        'import version from "../package-version.js";'
+      ].join("\n")),
+      file("packages/expert-qa/src/adapters/filesystem/audit-project.js", "export default {};"),
+      file("packages/expert-qa/src/cli.js", 'import version from "./version.js";'),
+      file("packages/expert-qa/src/version.js", "export default {};"),
+      file("packages/expert-qa/package-tests/complete-engine.spec.js", [
+        'import * as engine from "../src/index.js";',
+        'import version from "../package-version.js";'
+      ].join("\n")),
+      file("packages/expert-qa/src/index.js", "export default {};")
+    ],
+    packageManifests: []
+  });
+  assert.equal(
+    findings.some((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-")),
+    false,
+    JSON.stringify(findings)
+  );
+});
+
+
+test("resolves generated package-source targets imported by the package CLI", () => {
+  const findings = evaluateImports({
+    projectFiles: [
+      file("packages/expert-qa/cli/package-cli.js", [
+        'import { auditProject } from "../src/adapters/filesystem/audit-project.js";',
+        'import { formatReport } from "../src/reporters/index.js";',
+        'import version from "../package-version.js";'
+      ].join("\n")),
+      file("src/adapters/filesystem/audit-project.js", "export const auditProject = () => {};"),
+      file("src/reporters/index.js", "export const formatReport = () => {};")
+    ],
+    packageManifests: []
+  });
+  assert.equal(
+    findings.some((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-")),
+    false,
+    JSON.stringify(findings)
+  );
+});
