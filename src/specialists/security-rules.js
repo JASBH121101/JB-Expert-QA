@@ -177,6 +177,9 @@ export const securityDefenseRules = Object.freeze([
       const sensitivePurpose = /\b(?:token|secret|session|csrf|reset|otp|nonce|api.?key|password.?reset)\b/i;
       for (const file of context.projectFiles ?? []) {
         if (!isCodeFile(file)) continue;
+        // This file implements the detector and contains its own Math.random regex
+        // plus diagnostic wording; neither is executable RNG use by the project.
+        if (/(?:^|\/)(?:packages\/expert-qa\/)?src\/specialists\/security-rules\.js$/i.test(file.path)) continue;
         const lines = sourceLines(file);
         for (let index = 0; index < lines.length; index += 1) {
           const line = lines[index];
