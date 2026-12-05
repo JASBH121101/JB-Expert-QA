@@ -18,6 +18,7 @@ import {
   consistencyRules
 } from "../../specialists/index.js";
 import { collectPageContext } from "./context.js";
+import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 import { analyzeContrastSamples, summarizeContrastResults } from "../visual/contrast.js";
@@ -281,28 +282,49 @@ export async function auditUrl(url, {
 
     await page.goto(parsed.href, { waitUntil: "domcontentloaded", timeout });
     await page.waitForLoadState("networkidle", { timeout: Math.min(timeout, 5000) }).catch(() => {});
-    await applyThemeOverride(page, { theme: colorScheme, attribute: themeAttribute });
-    const context = await collectPageContext(page, { thresholds: config.thresholds ?? {} });
-    const themeContext = await collectThemeContext(page);
-    const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
-    Object.assign(context, visualIntegrity);
-    const themeTransition = themeTransitionAudit
-      ? await auditThemeRoundTrip(page, {
-          initialContext: themeContext,
-          colorScheme,
-          themeAttribute,
-          themeStorageKey
-        })
-      : Object.freeze({ enabled: false, restoredStable: null });
-    Object.assign(context, themeContext);
-    context.themeTransitionAudit = themeTransition;
-    context.themeAudit = {
-      ...context.themeAudit,
-      appliedThemeAttribute: themeAttribute,
-      storageKeySeeded: themeStorageKey
-        ? await page.evaluate(() => window.__jbqaThemeStorageSeeded === true)
-        : false
-    };
+
+    // The isolated performance adapter consumes only DOM count, image dimensions
+    // and Resource Timing. Skip visual/layout/theme collectors only when none of
+    // those additional audit capabilities has been requested.
+    const performanceOnly = specialist === "performance" &&
+      runAxe === false &&
+      interactionExploration === false &&
+      screenshotPath === null &&
+      themeAttribute === null &&
+      themeStorageKey === null &&
+      themeTransitionAudit === false &&
+      targetLanguage === null &&
+      preserveTerms === undefined;
+
+    let context;
+    if (performanceOnly) {
+      context = await collectPerformanceContext(page, {
+        thresholds: config.thresholds ?? {}
+      });
+    } else {
+      await applyThemeOverride(page, { theme: colorScheme, attribute: themeAttribute });
+      context = await collectPageContext(page, { thresholds: config.thresholds ?? {} });
+      const themeContext = await collectThemeContext(page);
+      const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
+      Object.assign(context, visualIntegrity);
+      const themeTransition = themeTransitionAudit
+        ? await auditThemeRoundTrip(page, {
+            initialContext: themeContext,
+            colorScheme,
+            themeAttribute,
+            themeStorageKey
+          })
+        : Object.freeze({ enabled: false, restoredStable: null });
+      Object.assign(context, themeContext);
+      context.themeTransitionAudit = themeTransition;
+      context.themeAudit = {
+        ...context.themeAudit,
+        appliedThemeAttribute: themeAttribute,
+        storageKeySeeded: themeStorageKey
+          ? await page.evaluate(() => window.__jbqaThemeStorageSeeded === true)
+          : false
+      };
+    }
     context.url = redactUrlForReport(context.url);
     context.resources = (context.resources ?? []).map((resource) => ({
       ...resource,
@@ -409,7 +431,10 @@ export async function auditUrl(url, {
     }
 
     const configuredSpecialists = new Set(Object.keys(config.weights ?? {}));
-    const activeRules = ALL_RULES.filter((rule) => configuredSpecialists.has(rule.specialist));
+    const activeRules = ALL_RULES.filter((rule) =>
+      configuredSpecialists.has(rule.specialist) &&
+      (!specialist || rule.specialist === specialist)
+    );
     const registry = new RuleRegistry();
     activeRules.forEach((rule) => registry.register(rule));
     const engine = new ExpertQAEngine({ registry, config });
@@ -418,6 +443,7 @@ export async function auditUrl(url, {
       ...report,
       target: { url: redactUrlForReport(parsed.href), viewport, pageTitle: context.title, theme: colorScheme },
       evidence: {
+        contextCollection: performanceOnly ? "performance-minimal" : "full",
         documentScrollWidth: context.documentScrollWidth,
         documentScrollHeight: context.documentScrollHeight,
         pageErrors: runtimeIssues.pageErrors.length,
