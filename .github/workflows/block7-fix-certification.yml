@@ -52,7 +52,7 @@ jobs:
           echo "Project Auditor process exit code: $audit_status"
           echo "PROJECT_AUDIT_EXIT_CODE=$audit_status" >> "$GITHUB_ENV"
           test -s certification-reports/project-audit.json
-          node --input-type=module <<'NODE'
+          PROJECT_AUDIT_EXIT_CODE="$audit_status" node --input-type=module <<'NODE'
           import { readFile, writeFile, appendFile } from "node:fs/promises";
 
           const report = JSON.parse(await readFile("certification-reports/project-audit.json", "utf8"));
