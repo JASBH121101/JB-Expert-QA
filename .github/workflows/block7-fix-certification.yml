@@ -36,7 +36,7 @@ jobs:
       - name: Install repository dependencies without lifecycle scripts
         run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Run focused regression tests
+      - name: Run focused regression tests (fixtures, PEM and package mirrors)
         run: |
           npm run test:dead-code
           node --test tests/project-audit.test.js
@@ -50,6 +50,7 @@ jobs:
           audit_status=$?
           set -e
           echo "Project Auditor process exit code: $audit_status"
+          echo "PROJECT_AUDIT_EXIT_CODE=$audit_status" >> "$GITHUB_ENV"
           test -s certification-reports/project-audit.json
           node --input-type=module <<'NODE'
           import { readFile, writeFile, appendFile } from "node:fs/promises";
@@ -71,6 +72,7 @@ jobs:
             ])
           );
           const summary = {
+            auditorExitCode: Number(process.env.PROJECT_AUDIT_EXIT_CODE),
             score,
             minimumScore: report.scoring?.minimumScore,
             specialistScores: report.scoring?.specialistScores,
