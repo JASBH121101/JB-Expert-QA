@@ -465,3 +465,29 @@ test("still reports a genuinely missing import from a generated package mirror",
   assert.equal(unresolved[0].evidence.importer, "packages/expert-qa/src/adapters/playwright/audit-url.js");
   assert.equal(unresolved[0].evidence.specifier, "./missing-runtime-helper.js");
 });
+
+
+test("prefers checked-in package files and resolves the generated package version entry", () => {
+  const findings = evaluateImports({
+    projectFiles: [
+      file("packages/expert-qa/cli/package-cli.js", [
+        'import audit from "../src/adapters/filesystem/audit-project.js";',
+        'import version from "../package-version.js";'
+      ].join("\n")),
+      file("packages/expert-qa/src/adapters/filesystem/audit-project.js", "export default {};"),
+      file("packages/expert-qa/src/cli.js", 'import version from "./version.js";'),
+      file("packages/expert-qa/src/version.js", "export default {};"),
+      file("packages/expert-qa/package-tests/complete-engine.spec.js", [
+        'import * as engine from "../src/index.js";',
+        'import version from "../package-version.js";'
+      ].join("\n")),
+      file("packages/expert-qa/src/index.js", "export default {};")
+    ],
+    packageManifests: []
+  });
+  assert.equal(
+    findings.some((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-")),
+    false,
+    JSON.stringify(findings)
+  );
+});
