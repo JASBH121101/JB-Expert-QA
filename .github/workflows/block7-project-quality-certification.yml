@@ -44,8 +44,16 @@ jobs:
       - name: Run JB Expert QA Project Auditor on both snapshots
         shell: bash
         run: |
+          set +e
           node src/project-cli.js "$RUNNER_TEMP/jbqa-before-block-5-6" --format=json --output=certification-reports/before-block-5-6.json
+          before_status=$?
           node src/project-cli.js "$RUNNER_TEMP/jbqa-after-block-5-6" --format=json --output=certification-reports/after-block-5-6.json
+          after_status=$?
+          set -e
+          echo "Before snapshot auditor exit code: $before_status"
+          echo "After snapshot auditor exit code: $after_status"
+          test -s certification-reports/before-block-5-6.json
+          test -s certification-reports/after-block-5-6.json
 
       - name: Compare scores and enforce final acceptance criteria
         shell: bash
