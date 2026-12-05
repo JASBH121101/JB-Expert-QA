@@ -1,0 +1,161 @@
+name: Block 7 — Project Quality Certification
+
+on:
+  push:
+    branches:
+      - certification/block7-project-audit-comparison
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: block7-project-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compare-project-quality:
+    name: Compare pre-block-5/6 and final main snapshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install pinned repository dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare immutable comparison snapshots
+        shell: bash
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/jbqa-before-block-5-6" 83acc084c64434748d25c679f31a9e732100637c
+          git worktree add --detach "$RUNNER_TEMP/jbqa-after-block-5-6" dcc626f900902c231cf71fc1c2a3630660e69fe1
+          mkdir -p certification-reports
+
+      - name: Run JB Expert QA Project Auditor on both snapshots
+        shell: bash
+        run: |
+          node src/project-cli.js "$RUNNER_TEMP/jbqa-before-block-5-6" --format=json --output=certification-reports/before-block-5-6.json
+          node src/project-cli.js "$RUNNER_TEMP/jbqa-after-block-5-6" --format=json --output=certification-reports/after-block-5-6.json
+
+      - name: Compare scores and enforce final acceptance criteria
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile, appendFile } from "node:fs/promises";
+
+          const before = JSON.parse(await readFile("certification-reports/before-block-5-6.json", "utf8"));
+          const after = JSON.parse(await readFile("certification-reports/after-block-5-6.json", "utf8"));
+          const diagnostics = (report) => Array.isArray(report.diagnostics) ? report.diagnostics : [];
+          const qualityFindings = (report) => diagnostics(report).filter((item) =>
+            String(item.ruleId ?? "").startsWith("code-quality.")
+          );
+          const criticalFindings = (report) => diagnostics(report).filter((item) =>
+            String(item.severity ?? "").toLowerCase() === "critical"
+          );
+          const countBySeverity = (items) => Object.fromEntries(
+            ["critical", "high", "medium", "low", "info"].map((severity) => [
+              severity,
+              items.filter((item) => String(item.severity ?? "").toLowerCase() === severity).length
+            ])
+          );
+
+          const beforeScore = Number(before.scoring?.score);
+          const afterScore = Number(after.scoring?.score);
+          const delta = Number.isFinite(beforeScore) && Number.isFinite(afterScore)
+            ? Number((afterScore - beforeScore).toFixed(2))
+            : null;
+          const remaining = diagnostics(after);
+          const remainingQuality = qualityFindings(after);
+          const critical = criticalFindings(after);
+          const complete = after.analysisScope?.complete === true;
+          const acceptance = {
+            scoreAtLeast80: Number.isFinite(afterScore) && afterScore >= 80,
+            scoringPassed: after.scoring?.passed === true,
+            noCriticalFindings: critical.length === 0 && after.scoring?.blockedByCritical !== true,
+            scanComplete: complete
+          };
+          const report = {
+            comparison: {
+              beforeCommit: "83acc084c64434748d25c679f31a9e732100637c",
+              afterCommit: "dcc626f900902c231cf71fc1c2a3630660e69fe1",
+              beforeScore,
+              afterScore,
+              delta
+            },
+            before: {
+              diagnostics: diagnostics(before).length,
+              codeQualityFindings: qualityFindings(before).length,
+              severities: countBySeverity(diagnostics(before))
+            },
+            after: {
+              diagnostics: remaining.length,
+              codeQualityFindings: remainingQuality.length,
+              severities: countBySeverity(remaining),
+              analysisScope: after.analysisScope ?? null,
+              dependencyAdvisoryStatus: after.dependencyAdvisories?.status ?? null,
+              remainingFindings: remaining.slice(0, 40).map((item) => ({
+                id: item.id,
+                ruleId: item.ruleId,
+                title: item.title,
+                severity: item.severity,
+                location: item.location ?? null
+              }))
+            },
+            acceptance
+          };
+
+          const markdown = [
+            "# JB Expert QA — Block 7 Project Quality Certification",
+            "",
+            "| Metric | Before blocks 5–6 | After blocks 5–6 |",
+            "|---|---:|---:|",
+            "| Overall score | " + beforeScore + "/100 | " + afterScore + "/100 |",
+            "| Total findings | " + diagnostics(before).length + " | " + remaining.length + " |",
+            "| Code Quality findings | " + qualityFindings(before).length + " | " + remainingQuality.length + " |",
+            "| Critical findings | " + criticalFindings(before).length + " | " + critical.length + " |",
+            "",
+            "**Score delta:** " + (delta === null ? "unavailable" : (delta >= 0 ? "+" : "") + delta) + " points",
+            "",
+            "## Acceptance",
+            "",
+            ...Object.entries(acceptance).map(([key, passed]) => "- " + (passed ? "PASS" : "FAIL") + " — " + key),
+            "",
+            "## Remaining findings (first 40)",
+            "",
+            "| Severity | Rule | Finding | Location |",
+            "|---|---|---|---|",
+            ...report.after.remainingFindings.map((item) => (
+              "| " + (item.severity ?? "—") + " | " + (item.ruleId ?? "—") + " | " +
+              (item.title ?? item.id ?? "—").replace(/\|/g, "\\|") + " | " +
+              String(item.location ?? "—").replace(/\|/g, "\\|") + " |"
+            )),
+            ""
+          ].join("\n");
+
+          await writeFile("certification-reports/block-7-comparison.json", JSON.stringify(report, null, 2) + "\n");
+          await writeFile("certification-reports/block-7-comparison.md", markdown);
+          await appendFile(process.env.GITHUB_STEP_SUMMARY, markdown + "\n");
+          console.log(JSON.stringify(report, null, 2));
+
+          if (Object.values(acceptance).some((passed) => !passed)) {
+            process.exitCode = 1;
+          }
+          NODE
+
+      - name: Upload comparison reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: jb-expert-qa-block-7-quality-comparison
+          path: certification-reports/
+          retention-days: 3
