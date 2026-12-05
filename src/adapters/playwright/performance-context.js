@@ -37,6 +37,8 @@ export async function collectPerformanceContext(page, { thresholds = {} } = {}) 
       url: location.href,
       title: document.title,
       viewport: { width: window.innerWidth, height: window.innerHeight },
+      documentScrollWidth: document.documentElement.scrollWidth,
+      documentScrollHeight: document.documentElement.scrollHeight,
       domNodeCount: document.getElementsByTagName("*").length,
       images,
       resources,
