@@ -554,7 +554,7 @@ test("test fixture examples are informational but real credential-like values re
         path: "tests/leaked-credential.test.js",
         extension: ".js",
         lineCount: 1,
-        content: 'const API_KEY = "production-credential-value-123456789";'
+        content: 'const API_KEY = "ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890";'
       }
     ],
     projectScan: { environmentFiles: [], sensitiveFiles: [] },
