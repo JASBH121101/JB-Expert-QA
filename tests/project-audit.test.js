@@ -527,8 +527,8 @@ test("dynamic-code analysis scans executable sources but ignores documentation a
 test("scanner distinguishes public PEM material from private keys without exposing key contents", async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-pem-classification-"));
   try {
-    await writeFile(join(root, "public-key.pem"), "-----BEGIN PUBLIC KEY-----\\nPUBLIC-HEADER-ONLY\\n-----END PUBLIC KEY-----\\n");
-    await writeFile(join(root, "private-key.pem"), "-----BEGIN PRIVATE KEY-----\\nPRIVATE-MATERIAL-MUST-NOT-LEAK\\n-----END PRIVATE KEY-----\\n");
+    await writeFile(join(root, "public-key.pem"), "-----BEGIN PUBLIC KEY-----\nPUBLIC-HEADER-ONLY\n-----END PUBLIC KEY-----\n");
+    await writeFile(join(root, "private-key.pem"), "-----BEGIN PRIVATE KEY-----\nPRIVATE-MATERIAL-MUST-NOT-LEAK\n-----END PRIVATE KEY-----\n");
     const scan = await scanProject(root);
     assert.deepEqual(scan.sensitiveFiles, ["private-key.pem"]);
     assert.equal(JSON.stringify(scan).includes("PRIVATE-MATERIAL-MUST-NOT-LEAK"), false);
@@ -548,7 +548,7 @@ test("test fixture examples are informational but real credential-like values re
         content: [
           'const SECRET = "test-only-recovery-secret-material-at-least-32-bytes";',
           "eval(userInput);"
-        ].join("\\n")
+        ].join("\n")
       },
       {
         path: "tests/leaked-credential.test.js",
