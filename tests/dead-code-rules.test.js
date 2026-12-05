@@ -430,7 +430,7 @@ test("resolves generated Expert QA package mirrors against canonical source file
         [
           'import performanceContext from "./performance-context.js";',
           'import engine from "../../core/engine.js";'
-        ].join("\\n")
+        ].join("\n")
       ),
       file("src/adapters/playwright/performance-context.js", "export default {};"),
       file("src/core/engine.js", "export default {};"),
