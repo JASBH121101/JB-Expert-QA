@@ -402,6 +402,8 @@ function resolveRelativeProjectPath(importerPath, specifier, knownPaths, manifes
   }
 
   const attempts = [originalJoined];
+  const canonicalGeneratedTarget = canonicalGeneratedPackageImporter(originalJoined);
+  if (canonicalGeneratedTarget !== originalJoined) attempts.push(canonicalGeneratedTarget);
   const canonicalImporter = canonicalGeneratedPackageImporter(importerPath);
   if (canonicalImporter !== importerPath) {
     const canonicalJoined = path.posix.normalize(path.posix.join(path.posix.dirname(canonicalImporter), cleanSpecifier));
