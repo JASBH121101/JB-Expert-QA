@@ -491,3 +491,24 @@ test("prefers checked-in package files and resolves the generated package versio
     JSON.stringify(findings)
   );
 });
+
+
+test("resolves generated package-source targets imported by the package CLI", () => {
+  const findings = evaluateImports({
+    projectFiles: [
+      file("packages/expert-qa/cli/package-cli.js", [
+        'import { auditProject } from "../src/adapters/filesystem/audit-project.js";',
+        'import { formatReport } from "../src/reporters/index.js";',
+        'import version from "../package-version.js";'
+      ].join("\n")),
+      file("src/adapters/filesystem/audit-project.js", "export const auditProject = () => {};"),
+      file("src/reporters/index.js", "export const formatReport = () => {};")
+    ],
+    packageManifests: []
+  });
+  assert.equal(
+    findings.some((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-")),
+    false,
+    JSON.stringify(findings)
+  );
+});
