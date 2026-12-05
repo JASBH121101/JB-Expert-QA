@@ -1,13 +1,14 @@
 import { securityDefenseRules } from "./security-rules.js";
 
 function isTestFixturePath(path) {
-  return /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path);
+  return /(?:^|\/)(?:tests?|__tests__|package-tests?|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path);
 }
 
 function finding(id, title, description, severity, path, recommendation, metadata = {}, line = null) {
   const testFixture = isTestFixturePath(path);
   // Real credential and sensitive-file findings retain their original severity.
-  const preserveCredentialSeverity = id.startsWith("SEC-SECRET-") || id.startsWith("SEC-LOCAL-FILE-");
+  const preserveCredentialSeverity = id.startsWith("SEC-LOCAL-FILE-") ||
+    (id.startsWith("SEC-SECRET-") && metadata.detector === "known-token-format");
   const effectiveSeverity = testFixture && !preserveCredentialSeverity ? "info" : severity;
   const effectiveMetadata = testFixture && !preserveCredentialSeverity
     ? { ...metadata, sourceScope: "test-fixture", originalSeverity: severity }
