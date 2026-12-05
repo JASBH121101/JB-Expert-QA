@@ -14,7 +14,7 @@ function isCommentLine(line) {
 }
 
 function makeFinding(id, title, description, severity, file, line, recommendation, metadata = {}) {
-  const testFixture = /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file.path);
+  const testFixture = /(?:^|\/)(?:tests?|__tests__|package-tests?|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file.path);
   return {
     id,
     title,
