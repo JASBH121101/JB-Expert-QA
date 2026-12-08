@@ -92,6 +92,29 @@ test("flags a 149px gap between adjacent catalogue controls below the generic pa
   assert.equal(finding.evidence.controlPair, true);
   assert.equal(finding.evidence.thresholdPx, 96);
   assert.ok(finding.evidence.heightPx >= 149);
+  assert.ok(report.evidence.controlGapsMeasured >= 1);
+  assert.ok(report.evidence.controlGapSamples.some((item) =>
+    item.selector === "#availability-filter-wrap" &&
+    item.parentSelector === "#catalog-tools" &&
+    item.heightPx >= 149
+  ));
+});
+
+test("detects nested control gaps when the parent uses normal block flow", { timeout: 30000 }, async () => {
+  const report = await auditCatalogTools(
+    "#catalog-tools { display: block; } #availability-filter-wrap { margin-top: 149px; }"
+  );
+  const finding = report.diagnostics.find((item) =>
+    item.id.startsWith("UIUX-002-") &&
+    item.location === "#availability-filter-wrap"
+  );
+
+  assert.ok(finding, "must inspect nested control groups even when the wrapper is not flex or grid");
+  assert.equal(finding.severity, "high");
+  assert.equal(finding.evidence.controlPair, true);
+  assert.equal(finding.evidence.parentSelector, "#catalog-tools");
+  assert.equal(finding.evidence.layoutMode, "nested-control-flow");
+  assert.ok(report.evidence.controlGapsMeasured >= 1);
 });
 
 test("does not flag normal spacing between stacked catalogue filters", { timeout: 30000 }, async () => {
