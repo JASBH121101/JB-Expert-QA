@@ -229,7 +229,7 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       const style = getComputedStyle(parent);
       const flexColumn = (style.display === "flex" || style.display === "inline-flex") &&
         style.flexDirection.startsWith("column");
-      const gridColumns = style.gridTemplateColumns.trim().split(/\\s+/u).filter(Boolean);
+      const gridColumns = style.gridTemplateColumns.trim().split(/\s+/u).filter(Boolean);
       const singleColumnGrid = (style.display === "grid" || style.display === "inline-grid") &&
         gridColumns.length === 1;
       if (!flexColumn && !singleColumnGrid) continue;
