@@ -88,7 +88,7 @@ test("flags a 149px gap between adjacent catalogue controls below the generic pa
   );
 
   assert.ok(finding, "must apply the stricter threshold to adjacent controls");
-  assert.equal(finding.severity, "medium");
+  assert.equal(finding.severity, "high");
   assert.equal(finding.evidence.controlPair, true);
   assert.equal(finding.evidence.thresholdPx, 96);
   assert.ok(finding.evidence.heightPx >= 149);
