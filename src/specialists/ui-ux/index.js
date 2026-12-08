@@ -26,15 +26,26 @@ export const uiUxRules = [
       const threshold = Number(context.thresholds?.largeEmptySpacePx ?? 160);
       return getElements(context, "verticalGaps")
         .filter((gap) => isVisible(gap) && Number(gap.height) >= threshold && gap.containsContent !== true)
-        .map((gap, index) => ({
-          id: `UIUX-002-${index + 1}`,
-          title: "Large unexplained vertical gap",
-          description: `A vertical gap of ${Number(gap.height)}px was measured without detected content.`,
-          severity: Number(gap.height) >= threshold * 2 ? "high" : "medium",
-          location: gap.selector ?? null,
-          evidence: { heightPx: Number(gap.height), thresholdPx: threshold },
-          recommendation: "Check margins, padding, min-height, empty containers, and reserved media areas. Confirm the gap is not intentional before changing it."
-        }));
+        .map((gap, index) => {
+          const heightPx = Number(gap.height);
+          const parent = gap.parentSelector ? " inside " + gap.parentSelector : "";
+          const previous = gap.previousSelector ? " after " + gap.previousSelector : "";
+          return {
+            id: `UIUX-002-${index + 1}`,
+            title: "Large unexplained vertical gap",
+            description: `A vertical gap of ${heightPx}px was measured${parent}${previous} without detected content.`,
+            severity: heightPx >= threshold * 1.5 ? "high" : "medium",
+            location: gap.selector ?? null,
+            evidence: {
+              heightPx,
+              thresholdPx: threshold,
+              previousSelector: gap.previousSelector ?? null,
+              parentSelector: gap.parentSelector ?? null,
+              layoutMode: gap.layoutMode ?? "document-flow"
+            },
+            recommendation: "Check margins, padding, min-height, empty containers, and reserved media areas. Confirm the gap is not intentional before changing it."
+          };
+        });
     }
   },
   {

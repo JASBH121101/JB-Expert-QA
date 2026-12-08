@@ -190,17 +190,60 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
     }
 
     const verticalGaps = [];
-    const candidates = [...document.body.children].filter(visible).slice(0, 100);
-    for (let index = 1; index < candidates.length; index += 1) {
-      const previous = candidates[index - 1].getBoundingClientRect();
-      const current = candidates[index].getBoundingClientRect();
-      const gap = current.top - previous.bottom;
-      if (gap > 0) verticalGaps.push({
-        selector: selectorFor(candidates[index]),
-        height: gap,
-        containsContent: false,
-        visible: true
-      });
+    const recordedGapPairs = new Set();
+    const recordVerticalGaps = (parent, candidates, layoutMode) => {
+      for (let index = 1; index < candidates.length; index += 1) {
+        const previousNode = candidates[index - 1];
+        const currentNode = candidates[index];
+        const previous = previousNode.getBoundingClientRect();
+        const current = currentNode.getBoundingClientRect();
+        const gap = current.top - previous.bottom;
+        if (gap <= 0) continue;
+        const selector = selectorFor(currentNode);
+        const parentSelector = selectorFor(parent);
+        const key = parentSelector + "|" + selector;
+        if (recordedGapPairs.has(key)) continue;
+        recordedGapPairs.add(key);
+        verticalGaps.push({
+          selector,
+          previousSelector: selectorFor(previousNode),
+          parentSelector,
+          height: gap,
+          containsContent: false,
+          visible: true,
+          layoutMode
+        });
+      }
+    };
+
+    // Preserve page-level section spacing checks.
+    const bodyChildren = [...document.body.children].filter(visible).slice(0, 100);
+    recordVerticalGaps(document.body, bodyChildren, "document-flow");
+
+    // Also inspect nested vertical layout groups. A page can have no gap between
+    // its top-level sections while a nested control group contains a huge blank
+    // area between two adjacent controls (for example, stacked catalogue filters).
+    // The previous body.children-only collector never visited these containers.
+    const layoutParents = [...document.body.querySelectorAll("*")].filter(visible).slice(0, 1000);
+    for (const parent of layoutParents) {
+      const style = getComputedStyle(parent);
+      const flexColumn = (style.display === "flex" || style.display === "inline-flex") &&
+        style.flexDirection.startsWith("column");
+      const gridColumns = style.gridTemplateColumns.trim().split(/\s+/u).filter(Boolean);
+      const singleColumnGrid = (style.display === "grid" || style.display === "inline-grid") &&
+        gridColumns.length === 1;
+      if (!flexColumn && !singleColumnGrid) continue;
+
+      const children = [...parent.children]
+        .filter((child) => visible(child) &&
+          !["absolute", "fixed"].includes(getComputedStyle(child).position))
+        .map((element) => ({ element, top: element.getBoundingClientRect().top }))
+        .sort((left, right) => left.top - right.top)
+        .map((item) => item.element)
+        .slice(0, 100);
+      if (children.length > 1) {
+        recordVerticalGaps(parent, children, flexColumn ? "flex-column" : "single-column-grid");
+      }
     }
 
     const images = [...document.images].slice(0, 500).map((image) => {
