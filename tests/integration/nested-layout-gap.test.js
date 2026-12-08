@@ -21,9 +21,9 @@ async function auditCatalogTools(extraStyle = "") {
   <main>
     <h1>Catálogo de fragancias</h1>
     <div id="catalog-tools">
-      <label id="search-wrap" class="control">Buscar</label>
-      <label id="segment-filter-wrap" class="control">Todos los tipos</label>
-      <label id="availability-filter-wrap" class="control">Disponibilidad</label>
+      <label id="search-wrap" class="control"><input aria-label="Buscar fragancias"></label>
+      <label id="segment-filter-wrap" class="control"><select aria-label="Tipo"><option>Todos los tipos</option></select></label>
+      <label id="availability-filter-wrap" class="control"><select aria-label="Disponibilidad"><option>Todas</option></select></label>
     </div>
   </main>
 </body>
@@ -75,7 +75,23 @@ test("detects a large vertical gap between nested catalogue filters", { timeout:
   assert.equal(finding.evidence.parentSelector, "#catalog-tools");
   assert.equal(finding.evidence.previousSelector, "#segment-filter-wrap");
   assert.equal(finding.evidence.layoutMode, "flex-column");
+  assert.equal(finding.evidence.controlPair, true);
+  assert.equal(finding.evidence.thresholdPx, 96);
   assert.ok(finding.evidence.heightPx >= 240);
+});
+
+test("flags a 149px gap between adjacent catalogue controls below the generic page threshold", { timeout: 30000 }, async () => {
+  const report = await auditCatalogTools("#availability-filter-wrap { margin-top: 149px; }");
+  const finding = report.diagnostics.find((item) =>
+    item.id.startsWith("UIUX-002-") &&
+    item.location === "#availability-filter-wrap"
+  );
+
+  assert.ok(finding, "must apply the stricter threshold to adjacent controls");
+  assert.equal(finding.severity, "high");
+  assert.equal(finding.evidence.controlPair, true);
+  assert.equal(finding.evidence.thresholdPx, 96);
+  assert.ok(finding.evidence.heightPx >= 149);
 });
 
 test("does not flag normal spacing between stacked catalogue filters", { timeout: 30000 }, async () => {

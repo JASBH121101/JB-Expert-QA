@@ -23,27 +23,36 @@ export const uiUxRules = [
     id: "ui-ux.oversized-empty-space",
     specialist: "ui-ux",
     evaluate(context) {
-      const threshold = Number(context.thresholds?.largeEmptySpacePx ?? 160);
+      const pageThreshold = Number(context.thresholds?.largeEmptySpacePx ?? 160);
+      const controlThreshold = Number(context.thresholds?.largeControlGapPx ?? 96);
       return getElements(context, "verticalGaps")
-        .filter((gap) => isVisible(gap) && Number(gap.height) >= threshold && gap.containsContent !== true)
+        .filter((gap) => {
+          const threshold = gap.controlPair === true ? controlThreshold : pageThreshold;
+          return isVisible(gap) && Number(gap.height) >= threshold && gap.containsContent !== true;
+        })
         .map((gap, index) => {
           const heightPx = Number(gap.height);
+          const controlPair = gap.controlPair === true;
+          const threshold = controlPair ? controlThreshold : pageThreshold;
           const parent = gap.parentSelector ? " inside " + gap.parentSelector : "";
           const previous = gap.previousSelector ? " after " + gap.previousSelector : "";
           return {
             id: `UIUX-002-${index + 1}`,
-            title: "Large unexplained vertical gap",
+            title: controlPair ? "Excessive spacing between adjacent controls" : "Large unexplained vertical gap",
             description: `A vertical gap of ${heightPx}px was measured${parent}${previous} without detected content.`,
             severity: heightPx >= threshold * 1.5 ? "high" : "medium",
             location: gap.selector ?? null,
             evidence: {
               heightPx,
               thresholdPx: threshold,
+              controlPair,
               previousSelector: gap.previousSelector ?? null,
               parentSelector: gap.parentSelector ?? null,
               layoutMode: gap.layoutMode ?? "document-flow"
             },
-            recommendation: "Check margins, padding, min-height, empty containers, and reserved media areas. Confirm the gap is not intentional before changing it."
+            recommendation: controlPair
+              ? "Keep adjacent form and catalogue controls visually grouped. Check margin, padding, flex/grid gap and reserved empty wrappers; large separation interrupts the task flow."
+              : "Check margins, padding, min-height, empty containers, and reserved media areas. Confirm the gap is not intentional before changing it."
           };
         });
     }

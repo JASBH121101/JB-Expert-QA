@@ -26,6 +26,7 @@
     "slowResourceMs": 2500,
     "largeDomNodeCount": 1500,
     "cardImageRatioSpread": 0.2,
-    "cardButtonHeightSpreadPx": 8
+    "cardButtonHeightSpreadPx": 8,
+    "largeControlGapPx": 96
   }
 }
