@@ -191,6 +191,9 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
 
     const verticalGaps = [];
     const recordedGapPairs = new Set();
+    const hasInteractiveControl = (element) =>
+      element.matches("input,select,textarea,button,a,[role='button'],[role='link'],[tabindex]") ||
+      Boolean(element.querySelector("input,select,textarea,button,a,[role='button'],[role='link'],[tabindex]"));
     const recordVerticalGaps = (parent, candidates, layoutMode) => {
       for (let index = 1; index < candidates.length; index += 1) {
         const previousNode = candidates[index - 1];
@@ -204,6 +207,8 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
         const key = parentSelector + "|" + selector;
         if (recordedGapPairs.has(key)) continue;
         recordedGapPairs.add(key);
+        const previousIsControl = hasInteractiveControl(previousNode);
+        const currentIsControl = hasInteractiveControl(currentNode);
         verticalGaps.push({
           selector,
           previousSelector: selectorFor(previousNode),
@@ -211,7 +216,8 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
           height: gap,
           containsContent: false,
           visible: true,
-          layoutMode
+          layoutMode,
+          controlPair: previousIsControl && currentIsControl
         });
       }
     };
