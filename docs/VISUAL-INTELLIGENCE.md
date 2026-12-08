@@ -11,6 +11,7 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 - Light/dark theme contrast, theme token inspection, and optional theme round-trip stability checks.
 - Visible UI localization checks for high-confidence opposite-language phrases, including text, aria-label, aria-description, title, placeholder, image alt, data-tooltip, and submit/button input values.
 - Axe accessibility checks and optional interaction-state exploration.
+- Nested vertical-gap detection inside flex-column and single-column grid groups, in addition to page-level section spacing.
 - Screenshot evidence and visual regression comparisons when a baseline is supplied.
 
 ## Suggested runs
