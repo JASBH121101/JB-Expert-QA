@@ -65,3 +65,19 @@ Individual certificates and consolidated reports are internal QA summaries of th
     node --test tests/dashboard.test.js
     npm run qa:local
     npm run test:package-distributions
+
+## Maintenance checkpoint — Visual QA default dispatch (2026-12-10)
+
+The legacy/default audit-engine registry now imports `auditViewports` from the canonical Playwright adapter before registering the `visual` runner. This fixes the runtime `ReferenceError` that occurred when the default Visual QA engine was selected.
+
+A regression test executes the default `visual` registry path with a `file://` target and verifies that the canonical URL-safety guard rejects the unsupported protocol. This test confirms dispatch reaches the real auditor without starting Chromium or making a network request.
+
+Certification evidence for the repair branch:
+- JB Engines Certification run #1525: 30 of 30 jobs successful.
+- Core validation run #4200: Node.js 22 and Node.js 24 successful.
+- Security QA run #1923: successful.
+- Security Guard multi-runtime run #757: successful.
+- Auditor False-Positive and Quality Gate run #24: successful.
+- Expert QA regression / Node 22: 2,093 passed, 0 failed, 14 skipped.
+
+Scope: this checkpoint certifies the missing-import repair and its regression coverage. It does not replace an authorized live-site audit of a production website or a manual review of captured visual evidence.
