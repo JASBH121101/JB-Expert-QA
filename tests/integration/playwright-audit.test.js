@@ -15,6 +15,10 @@ const html = `<!doctype html>
     <button id="overlap-b" style="position:absolute;left:60px;top:0;width:110px;height:44px;padding:0;margin:0;border:0;box-sizing:border-box;z-index:2">B</button>
     <button id="separate-button" style="position:absolute;left:190px;top:0;width:110px;height:44px;padding:0;margin:0;border:0;box-sizing:border-box">C</button>
   </div>
+  <section id="nested-layout" style="display:flex;flex-direction:column;align-items:flex-start">
+    <button id="nested-first-control">First nested control</button>
+    <button id="nested-second-control" style="margin-top:220px">Second nested control</button>
+  </section>
   <div class="large-gap" style="margin-top:220px">Content after test gap</div>
   <img src="/missing-image.png">
   <input id="email" type="email">
@@ -64,6 +68,11 @@ test("Playwright and axe-core detect page defects with browser evidence", { time
     assert.ok(ids.includes("RESP-001"), "should detect document horizontal overflow");
     assert.ok(ids.some((id) => id.startsWith("UIUX-001")), "should detect small text");
     assert.ok(ids.some((id) => id.startsWith("UIUX-003")), "should detect small interactive target");
+    const nestedGapFinding = report.diagnostics.find((item) =>
+      item.id.startsWith("UIUX-002-") && item.location === "#nested-second-control");
+    assert.ok(nestedGapFinding, "should detect a large vertical gap inside a nested flex-column layout");
+    assert.equal(nestedGapFinding.evidence.heightPx >= 200, true);
+    assert.equal(nestedGapFinding.evidence.layoutMode, "flex-column");
     const overlapFinding = report.diagnostics.find((item) =>
       item.id.startsWith("UIUX-004-") && item.evidence?.selectorA === "#overlap-a");
     assert.ok(overlapFinding, "should detect overlapping buttons");
