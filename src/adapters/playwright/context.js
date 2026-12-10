@@ -238,7 +238,6 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       const gridColumns = style.gridTemplateColumns.trim().split(/\s+/u).filter(Boolean);
       const singleColumnGrid = (style.display === "grid" || style.display === "inline-grid") &&
         gridColumns.length === 1;
-      if (!flexColumn && !singleColumnGrid) continue;
 
       const children = [...parent.children]
         .filter((child) => visible(child) &&
@@ -247,8 +246,17 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
         .sort((left, right) => left.top - right.top)
         .map((item) => item.element)
         .slice(0, 100);
+      const controlChildren = children.filter(hasInteractiveControl);
+      const adjacentControlGroup = controlChildren.length >= 2;
+      // Inspect vertical layout containers as before, but also inspect any
+      // nested parent that directly groups multiple controls. Some real-world
+      // responsive forms use block flow or custom wrappers rather than flex/grid.
+      if (!flexColumn && !singleColumnGrid && !adjacentControlGroup) continue;
       if (children.length > 1) {
-        recordVerticalGaps(parent, children, flexColumn ? "flex-column" : "single-column-grid");
+        const layoutMode = flexColumn ? "flex-column"
+          : singleColumnGrid ? "single-column-grid"
+            : "nested-control-flow";
+        recordVerticalGaps(parent, children, layoutMode);
       }
     }
 

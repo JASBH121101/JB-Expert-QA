@@ -456,6 +456,18 @@ export async function auditUrl(url, {
           browserConnectionDnsPinned: false
         }),
         interactiveOverlaps: context.interactiveOverlaps?.length ?? 0,
+        verticalGapsMeasured: context.verticalGaps?.length ?? 0,
+        controlGapsMeasured: context.verticalGaps?.filter((gap) => gap.controlPair === true).length ?? 0,
+        controlGapSamples: (context.verticalGaps ?? [])
+          .filter((gap) => gap.controlPair === true)
+          .slice(0, 20)
+          .map((gap) => ({
+            selector: gap.selector ?? null,
+            previousSelector: gap.previousSelector ?? null,
+            parentSelector: gap.parentSelector ?? null,
+            heightPx: Number(gap.height),
+            layoutMode: gap.layoutMode ?? "unknown"
+          })),
         interactionStatesChecked: context.interactionExploration?.statesCaptured ?? 0,
         interactionCandidates: context.interactionExploration?.candidatesDiscovered ?? 0,
         interactionActionsAttempted: context.interactionExploration?.actionsAttempted ?? 0,
