@@ -49,3 +49,33 @@ The audit uses the document's html[lang] by default. Pass --language=es or --lan
 ## Limits
 
 Browser automation simulates viewport sizes; it does not certify every physical device or browser. Complex gradients, images, canvas content, shadow DOM, cross-origin frames, and dynamic text may require manual review. The localization scanner is deterministic and phrase-based; it reports likely untranslated strings but does not judge all linguistic nuance or automatically translate content. A missing baseline is not a passing visual-regression result.
+
+## Post-merge integration and certification record — 2026-12-10
+
+This record closes the nested vertical-gap detection change set. The implementation certified below is the exact `main` snapshot `91135815e980df62b4e205cbb7a4c7a4bb895637`.
+
+### Merged pull requests
+
+- PR #312 — `fix(visual): inspect nested control groups beyond flex and grid`
+  - Merge commit: `38f9190d784b7c5f1b9074264a3a87ca84dab8fc`
+  - Adds nested control-group inspection for normal block-flow wrappers, retaining the dedicated 96px adjacent-control threshold and the 160px general page-space threshold. It also preserves bounded measurement evidence and the block-flow regression fixture.
+- PR #313 — `test(visual): certify nested vertical gap detection`
+  - Merge commit / certified `main` SHA: `91135815e980df62b4e205cbb7a4c7a4bb895637`
+  - Adds the Playwright regression proving that a 220px vertical gap between nested flex-column controls is reported as `UIUX-002`, including the expected selector and layout evidence.
+
+Both pull requests were merged into `main`. The post-merge workflows below all ran against the same certified SHA.
+
+### Post-merge CI evidence
+
+| Workflow | Run | Result |
+| --- | --- | ---: |
+| Core validation | [48439624050](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/48439624050) | 2/2 jobs passed |
+| Regression QA matrix | [48439624094](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/48439624094) | 4/4 jobs passed |
+| JB Engines Certification | [48439624026](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/48439624026) | 46/46 jobs passed |
+| Security QA | [48439624084](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/48439624084) | 2/2 jobs passed |
+| Security Guard multi-runtime validation | [48439624061](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/48439624061) | 4/4 jobs passed |
+
+**Aggregate result: 58/58 jobs passed; zero failed or unfinished jobs.**
+
+This is the post-merge automated validation record for the merged implementation snapshot above. It does not expand the device/browser coverage claims or override the limitations stated in this document.
+
