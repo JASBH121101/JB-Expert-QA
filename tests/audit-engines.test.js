@@ -93,6 +93,15 @@ test("invalid engines, target fields, target types and adapter overrides are rej
   await assert.rejects(registry.run("static", { path: "./project" }, []), /plain object/);
 });
 
+
+test("default visual adapter resolves the viewport auditor and applies URL safety before browser startup", async () => {
+  const registry = createAuditEngineRegistry();
+  await assert.rejects(
+    registry.run("visual", { url: "file:///etc/passwd" }),
+    /Only http and https URLs are supported/
+  );
+});
+
 test("engine metadata identifies existing capabilities without claiming unsupported API contract testing", () => {
   const registry = createAuditEngineRegistry();
   assert.match(registry.get("live-site").description, /HTTP/);
