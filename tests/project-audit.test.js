@@ -351,6 +351,44 @@ test("SQL inline REFERENCES declarations are reviewed for an index", async () =>
   assert.deepEqual(findings[0].metadata.foreignKeyColumns, ["order_id"]);
 });
 
+test("SQL inline PRIMARY KEY and UNIQUE constraints satisfy single-column FK index checks", async () => {
+  const report = await runRules({
+    projectFiles: [
+      {
+        path: "migrations/009_inline_unique_fk.sql",
+        extension: ".sql",
+        lineCount: 6,
+        content: [
+          "CREATE TABLE public.order_deliveries (",
+          "  id text PRIMARY KEY,",
+          "  order_id text NOT NULL UNIQUE REFERENCES public_orders(id),",
+          "  tracking_reference text NOT NULL UNIQUE",
+          ");"
+        ].join("\n")
+      },
+      {
+        path: "migrations/010_inline_primary_fk.sql",
+        extension: ".sql",
+        lineCount: 4,
+        content: [
+          "CREATE TABLE public.admin_user_roles (",
+          "  user_id text PRIMARY KEY REFERENCES admin_users(id),",
+          "  role_key text NOT NULL",
+          ");"
+        ].join("\n")
+      }
+    ],
+    projectScan: { lockFiles: [], environmentFiles: [], sensitiveFiles: [] },
+    packageManifests: []
+  });
+
+  assert.equal(
+    report.diagnostics.filter((item) => item.id.startsWith("DB-FK-INDEX-")).length,
+    0,
+    "column-level UNIQUE and PRIMARY KEY constraints create supporting indexes",
+  );
+});
+
 test("scanner marks the result truncated when it reaches the depth limit", async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-depth-"));
   try {
