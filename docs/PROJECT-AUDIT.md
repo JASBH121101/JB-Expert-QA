@@ -64,6 +64,7 @@ OSV.dev is an external advisory source, not a guarantee that every vulnerability
 - **Security:** likely hardcoded credentials (redacted from output), dynamic code execution, raw HTML sinks, disabled TLS verification, and local sensitive files.
 - **Dependencies:** floating package versions, missing root lockfiles, malformed package manifests, and risky install lifecycle scripts.
 - **Database:** destructive SQL operations, PostgreSQL SECURITY DEFINER functions without an explicit per-function search_path, unsafe Prisma raw-query APIs, Prisma and SQL foreign-key fields that may lack a supporting leading index, broad grants to `PUBLIC`, elevated PostgreSQL role attributes, and `CREATE INDEX CONCURRENTLY` inside explicit transactions.
+  Column-level PostgreSQL `PRIMARY KEY` and `UNIQUE` constraints inside `CREATE TABLE` are recognized as supporting indexes for single-column foreign keys; the rule still reports an unindexed referencing column.
 
 ## HTML sink classification
 
