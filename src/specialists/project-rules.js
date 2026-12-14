@@ -739,6 +739,85 @@ function sqlColumns(value) {
   }).filter(Boolean);
 }
 
+function splitSqlTopLevelCommaSeparated(value) {
+  const parts = [];
+  let start = 0;
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index];
+    const next = value[index + 1];
+
+    if (quote) {
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === "\\" && quote === "'") {
+        escaped = true;
+        continue;
+      }
+      if (char === quote) {
+        if (next === quote) {
+          index += 1;
+          continue;
+        }
+        quote = null;
+      }
+      continue;
+    }
+
+    if (char === "'" || char === '"') {
+      quote = char;
+      continue;
+    }
+    if (char === "(" || char === "[" || char === "{") {
+      depth += 1;
+      continue;
+    }
+    if (char === ")" || char === "]" || char === "}") {
+      depth = Math.max(0, depth - 1);
+      continue;
+    }
+    if (char === "," && depth === 0) {
+      parts.push(value.slice(start, index));
+      start = index + 1;
+    }
+  }
+
+  parts.push(value.slice(start));
+  return parts;
+}
+
+/**
+ * PostgreSQL creates a btree index for inline PRIMARY KEY and UNIQUE column
+ * constraints. Extract those single-column indexes from CREATE TABLE bodies so
+ * the foreign-key rule does not report columns that are already indexed.
+ */
+function sqlInlineUniqueColumns(statement) {
+  const createTableIndex = statement.search(/\bCREATE\s+TABLE\b/i);
+  const openIndex = statement.indexOf("(", createTableIndex < 0 ? 0 : createTableIndex);
+  if (openIndex < 0) return [];
+  const closeIndex = balancedClose(statement, openIndex, "(", ")");
+  if (closeIndex < 0) return [];
+
+  const body = statement.slice(openIndex + 1, closeIndex);
+  const columns = [];
+  for (const definition of splitSqlTopLevelCommaSeparated(body)) {
+    const trimmed = definition.trim();
+    if (!trimmed || /^(?:CONSTRAINT|PRIMARY|UNIQUE|FOREIGN|CHECK|EXCLUDE)\b/i.test(trimmed)) continue;
+    const columnMatch = trimmed.match(/^("(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)\s+/);
+    if (!columnMatch) continue;
+    const constraintText = maskNonCode(trimmed.slice(columnMatch[0].length));
+    if (/\bPRIMARY\s+KEY\b|\bUNIQUE\b/i.test(constraintText)) {
+      columns.push(sqlIdentifier(columnMatch[1]));
+    }
+  }
+  return [...new Set(columns)];
+}
+
 function tableKeyFromStatement(statement) {
   const match = /\b(?:CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?|ALTER\s+TABLE\s+(?:ONLY\s+)?)(("(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)(?:\s*\.\s*("(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*))?)/i.exec(statement);
   return match ? sqlIdentifier(match[1]) : null;
@@ -877,6 +956,9 @@ export const postgresMigrationRules = [
         const table = tableKeyFromStatement(item.text);
         if (!table) continue;
         if (/^\s*CREATE\s+TABLE\b/i.test(item.text)) {
+          for (const column of sqlInlineUniqueColumns(item.text)) {
+            indexes.push({ table, columns: [column] });
+          }
           for (const constraint of item.text.matchAll(/\b(?:PRIMARY\s+KEY|UNIQUE)\s*\(([^)]+)\)/gi)) {
             indexes.push({ table, columns: sqlColumns(constraint[1]) });
           }
