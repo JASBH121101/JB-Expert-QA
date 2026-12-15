@@ -4,6 +4,7 @@ import { join, isAbsolute } from "node:path";
 import { ENGINE_VERSION } from "../../core/version.js";
 import { redactSensitiveText } from "../../core/redaction.js";
 import { auditViewports, DEFAULT_VIEWPORTS, FULL_VIEWPORTS } from "../../adapters/playwright/audit-url.js";
+import { normalizeVisualContract } from "../../adapters/playwright/visual-contract.js";
 
 const ADAPTER_ID = "jb.visual-qa-engine";
 const MAX_URL_LENGTH = 2048;
@@ -22,7 +23,8 @@ const CAPABILITIES = Object.freeze([
   "bounded-visual-findings",
   "read-only-baseline-comparison",
   "interactive-state-exploration",
-  "axe-accessibility-scan"
+  "axe-accessibility-scan",
+  "explicit-visual-contract-assertions"
 ]);
 
 export const VISUAL_QA_ADAPTER_ID = ADAPTER_ID;
@@ -79,7 +81,7 @@ function validateCommand(value) {
   const command = readRecord(value, "command", new Set([
     "url", "matrix", "themes", "timeout", "baselineDir",
     "visualThreshold", "maxDiffPixelRatio", "updateBaselines",
-    "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs"
+    "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs", "visualContract"
   ]));
 
   if (typeof command.url !== "string" || !command.url.trim() ||
@@ -166,6 +168,10 @@ function validateCommand(value) {
     throw new VisualQaAdapterError("INVALID_INTERACTION_SETTLE", "interactionSettleMs must be an integer between 0 and 500");
   }
 
+  let visualContract = null;
+  try { visualContract = normalizeVisualContract(command.visualContract); }
+  catch (error) { throw new VisualQaAdapterError("INVALID_VISUAL_CONTRACT", error instanceof Error ? error.message : "visualContract is invalid"); }
+
   return Object.freeze({
     url: parsed.href,
     matrix,
@@ -178,7 +184,8 @@ function validateCommand(value) {
     interactionExploration,
     runAxe,
     maxInteractionActions,
-    interactionSettleMs
+    interactionSettleMs,
+    visualContract
   });
 }
 
@@ -229,7 +236,7 @@ function safeVisualComparison(value) {
   });
 }
 
-function summarizeReport(report, { expectedViewports, themes, baselineEnabled, interactionExplorationRequested, axeRequested }) {
+function summarizeReport(report, { expectedViewports, themes, baselineEnabled, interactionExplorationRequested, axeRequested, visualContractRequested }) {
   if (!report || !Array.isArray(report.viewports) ||
       report.viewports.length !== expectedViewports.length * themes.length ||
       !report.summary || !Array.isArray(report.themeComparisons)) {
@@ -254,6 +261,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let interactionStates = 0;
   let interactionOverlaps = 0;
   let axeViolations = 0;
+  let visualContractComplete = true;
+  let visualContractPassed = true;
 
   const viewports = report.viewports.map((item) => {
     if (!item || typeof item.name !== "string" || !themes.includes(item.theme) ||
@@ -289,6 +298,11 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       }
     }
     if (axeRequested && item.evidence?.axeScanCompleted !== true) axeScanComplete = false;
+    if (visualContractRequested) {
+      const contract = item.evidence?.visualContract;
+      if (!contract || contract.enabled !== true || typeof contract.passed !== "boolean") visualContractComplete = false;
+      if (contract?.passed !== true) visualContractPassed = false;
+    }
     axeViolations += finiteInteger(item.evidence?.axeViolations, 10000);
 
     for (const finding of item.findings) {
@@ -337,9 +351,9 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   const baselineComparisonComplete = !baselineEnabled ||
     report.viewports.every((item) => item.visualComparison?.status === "compared");
   const complete = executionComplete && matrixComplete && baselineComparisonComplete &&
-    interactionCoverageComplete && axeScanComplete;
+    interactionCoverageComplete && axeScanComplete && visualContractComplete;
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
-    visualFailures === 0 && baselineMissing === 0;
+    visualFailures === 0 && baselineMissing === 0 && visualContractPassed;
 
   return Object.freeze({
     adapter: ADAPTER_ID,
@@ -376,6 +390,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       interactionOverlaps,
       axeScanComplete,
       axeViolations,
+      visualContractComplete,
+      visualContractPassed,
       bySeverity: Object.freeze({ ...severityCounts }),
       themePairsCompared: finiteInteger(report.summary.themePairsCompared, MAX_VIEWPORTS)
     }),
