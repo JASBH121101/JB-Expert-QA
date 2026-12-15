@@ -1,0 +1,1 @@
+{"name":"@jb/advisor-engine-fragrance-worker","private":true,"type":"module","scripts":{"build:data":"node ../scripts/build-fragrance-worker-data.mjs","test":"node --test src/*.test.mjs","dev":"npm run build:data && npx wrangler dev"}}

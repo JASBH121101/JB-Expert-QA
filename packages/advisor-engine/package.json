@@ -21,7 +21,8 @@
   "scripts": {
     "test": "node --test",
     "check": "node --check src/index.js && node --test",
-    "build:fragrance-library": "node scripts/build-fragrance-library.mjs"
+    "build:fragrance-library": "node scripts/build-fragrance-library.mjs",
+    "build:fragrance-worker-data": "node scripts/build-fragrance-worker-data.mjs"
   },
   "repository": {
     "type": "git",
