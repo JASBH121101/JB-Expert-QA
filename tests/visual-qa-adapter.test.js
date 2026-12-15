@@ -100,7 +100,8 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
     "bounded-visual-findings",
     "read-only-baseline-comparison",
     "interactive-state-exploration",
-    "axe-accessibility-scan"
+    "axe-accessibility-scan",
+    "explicit-visual-contract-assertions"
   ]);
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
