@@ -38,3 +38,7 @@ An absent or incomplete contract result is not treated as a pass.
 Contracts inspect the rendered DOM, visibility, geometry, and document order. They do not authenticate, mutate application data, update screenshot baselines, or click controls. Use the existing bounded interaction exploration or a dedicated read-only browser audit for functional navigation checks.
 
 A visual contract is one component of certification; it does not replace security, functional, accessibility, regression, compatibility, or ecosystem-level certification.
+
+## Release gate
+
+Do not merge a change that introduces a required visual contract until the corresponding viewport/theme matrix has completed and its contract evidence is PASS. A green unit-test job alone is not a visual certification.
