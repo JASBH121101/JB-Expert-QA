@@ -72,8 +72,10 @@ test("JBAE research aggregates one perfume's fields with independent unconfirmed
   assert.equal(result.decision, "pending_review");
   assert.equal(result.changesVerifiedData, false);
   assert.equal(calls.length, 1, "the detailed provider search should be served from the JBAE provider cache for subsequent fields");
-  assert.equal(result.matches.length, 1);
-  const match = result.matches[0];
+  assert.equal(result.brandHint, "Rabanne");
+  assert.equal(result.matches.length, 2, "brand hints must not discard legitimate brand aliases");
+  const match = result.matches.find(item => item.name === "Invictus");
+  assert.ok(match, "Invictus must remain selectable");
   assert.equal(match.name, "Invictus");
   assert.equal(match.brand, "Rabanne");
   assert.equal(match.concentration, "EDT");
