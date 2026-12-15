@@ -297,7 +297,8 @@ export async function auditUrl(url, {
       themeStorageKey === null &&
       themeTransitionAudit === false &&
       targetLanguage === null &&
-      preserveTerms === undefined;
+      preserveTerms === undefined &&
+      visualContract === null;
 
     let context;
     if (performanceOnly) {
