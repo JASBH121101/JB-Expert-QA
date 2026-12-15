@@ -20,6 +20,7 @@ import {
 import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
+import { collectVisualContract } from "./visual-contract.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 import { analyzeContrastSamples, summarizeContrastResults } from "../visual/contrast.js";
 import { exploreInteractionStates } from "./interactions.js";
@@ -170,7 +171,8 @@ export async function auditUrl(url, {
   themeStorageKey = null,
   themeTransitionAudit = false,
   targetLanguage = null,
-  preserveTerms
+  preserveTerms,
+  visualContract = null
 } = {}) {
   if (!["light", "dark"].includes(colorScheme)) throw new TypeError("colorScheme must be light or dark");
   if (targetLanguage !== null &&
@@ -282,6 +284,7 @@ export async function auditUrl(url, {
 
     await page.goto(parsed.href, { waitUntil: "domcontentloaded", timeout });
     await page.waitForLoadState("networkidle", { timeout: Math.min(timeout, 5000) }).catch(() => {});
+    const visualContractResult = await collectVisualContract(page, visualContract);
 
     // The isolated performance adapter consumes only DOM count, image dimensions
     // and Resource Timing. Skip visual/layout/theme collectors only when none of
@@ -307,6 +310,7 @@ export async function auditUrl(url, {
       const themeContext = await collectThemeContext(page);
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
+      context.visualContract = visualContractResult;
       const themeTransition = themeTransitionAudit
         ? await auditThemeRoundTrip(page, {
             initialContext: themeContext,
@@ -481,7 +485,8 @@ export async function auditUrl(url, {
         localizationAudit: context.localizationAudit,
         contrastSummary: context.contrastSummary,
         contrastSamplesTruncated: context.interactionExploration?.contrastSamplesTruncated ?? false,
-        screenshotPath
+        screenshotPath,
+        visualContract: visualContractResult
       }
     };
   } finally {
