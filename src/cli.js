@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { readFile } from "node:fs/promises";
 import { auditUrl, auditViewports, FULL_VIEWPORTS } from "./adapters/playwright/audit-url.js";
 import { formatReport } from "./reporters/index.js";
 
 const [url, ...args] = process.argv.slice(2);
 if (!url) {
-  console.error("Usage: npm run audit -- https://example.com [--mobile|--matrix|--full-matrix] [--themes=light,dark] [--language=es|en] [--preserve-term=term] [--theme-attribute=data-theme|class] [--theme-storage-key=KEY] [--format=json|markdown|html] [--output=path] [--allow-private-network] [--screenshots=DIR] [--baseline-dir=DIR] [--diff-dir=DIR] [--update-baselines] [--visual-threshold=0.1] [--max-diff-ratio=0.005] [--full-page] [--ai-visual-fallback] [--explore-interactions] [--max-interaction-actions=8]");
+  console.error("Usage: npm run audit -- https://example.com [--mobile|--matrix|--full-matrix] [--themes=light,dark] [--language=es|en] [--preserve-term=term] [--theme-attribute=data-theme|class] [--theme-storage-key=KEY] [--format=json|markdown|html] [--output=path] [--allow-private-network] [--screenshots=DIR] [--baseline-dir=DIR] [--diff-dir=DIR] [--update-baselines] [--visual-threshold=0.1] [--max-diff-ratio=0.005] [--full-page] [--ai-visual-fallback] [--explore-interactions] [--max-interaction-actions=8] [--visual-contract=path.json]");
   process.exitCode = 2;
 } else {
   try {
@@ -74,9 +75,15 @@ if (!url) {
     const format = formatArg ? formatArg.slice("--format=".length) : "json";
     const outputPath = outputArg ? outputArg.slice("--output=".length) : null;
 
+    const visualContractArg = args.find((arg) => arg.startsWith("--visual-contract="));
+    const visualContractPath = visualContractArg ? visualContractArg.slice("--visual-contract=".length) : null;
+    if (visualContractArg && !visualContractPath) throw new Error("--visual-contract must include a JSON file path");
+    const visualContract = visualContractPath
+      ? JSON.parse(await readFile(visualContractPath, "utf8"))
+      : null;
     const auditOptions = {
       allowPrivateNetworks, interactionExploration, maxInteractionActions,
-      themeAttribute, themeStorageKey, targetLanguage, preserveTerms
+      themeAttribute, themeStorageKey, targetLanguage, preserveTerms, visualContract
     };
     let report = matrix
       ? await auditViewports(url, {
