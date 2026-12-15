@@ -58,6 +58,10 @@ test("serves a bounded JBAE fragrance search with source and reported evidence",
   assert.equal(payload.dataset.licenseUrl, dataset.licenseUrl);
   assert.equal(payload.dataset.repositoryUrl, dataset.repositoryUrl);
   assert.match(payload.disclaimer, /Scento no respalda ni avala/u);
+  assert.match(payload.disclaimer, /permisos separados/u);
+  assert.equal(payload.matches[0].evidence.source.license, dataset.license);
+  assert.equal(payload.matches[0].evidence.source.licenseUrl, dataset.licenseUrl);
+  assert.match(payload.matches[0].evidence.source.notice, /Scento no respalda ni avala/u);
   assert.match(payload.matches[0].evidence.note, /no ha verificado independientemente/u);
   assert.deepEqual(calls[0], { query: "Invictus", domain: "fragrance", brand: "Rabanne", limit: 6 });
 });
