@@ -126,7 +126,7 @@ test("research result is limited to selected fragrance identity and never invent
   }];
   const { fetchImpl } = fakeFetchFactory({ results: sparse });
   const result = await researchFragrances({ query: "Minimal" }, {
-    provider: (await import("../../../src/research/tenml-provider.js")).createTenMlResearchProvider({
+    provider: (await import("../src/research/tenml-provider.js")).createTenMlResearchProvider({
       fetchImpl, clock, minRequestIntervalMs: 0,
     }),
     clock,
