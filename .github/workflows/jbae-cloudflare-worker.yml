@@ -77,7 +77,7 @@ jobs:
           dist_dir="$RUNNER_TEMP/jbae-worker-dist"
           mkdir -p "$dist_dir"
           cp /tmp/jbae-worker-bundle/worker.js "$dist_dir/worker.js"
-          find /tmp/jbae-worker-bundle -maxdepth 1 -type f -name '*.csv' -exec cp {} "$dist_dir/" \\;
+          for csv in /tmp/jbae-worker-bundle/*.csv; do cp "$csv" "$dist_dir/"; done
           test -s "$dist_dir/worker.js"
           test "$(find "$dist_dir" -maxdepth 1 -type f -name '*.csv' | wc -l)" -eq 3
           git config user.name "github-actions[bot]"
