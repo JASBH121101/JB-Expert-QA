@@ -61,7 +61,7 @@ function toMatch(result, index, dataset) {
         url: dataset.sourceUrl,
         attribution: dataset.attribution,
       },
-      note: "Dato importado del snapshot fechado de Scento. JBAE no ha verificado independientemente esta afirmación.",
+      note: "Dato importado del snapshot fechado de Scento. JBAE no ha verificado independientemente esta afirmación. Scento no respalda ni avala a JBAE o JB Parfums.",
     },
     ranking: {
       score: Number.isFinite(result.score) ? result.score : null,
@@ -150,8 +150,12 @@ export function createJbaeFragranceApi({ index, dataset }) {
           version: dataset.version,
           snapshotDate: dataset.snapshotDate,
           license: dataset.license,
+          licenseUrl: dataset.licenseUrl,
+          sourceUrl: dataset.sourceUrl,
+          repositoryUrl: dataset.repositoryUrl,
         },
         attribution: dataset.attribution,
+        disclaimer: "Scento no respalda ni avala a JBAE o JB Parfums. Las afirmaciones importadas permanecen como reported y no han sido verificadas independientemente por JBAE.",
         matches,
       });
     },
