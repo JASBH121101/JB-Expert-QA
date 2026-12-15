@@ -53,3 +53,21 @@ export const functionalRules = [
     }
   }
 ];
+
+  ,{
+    id: "functional.visual-contract",
+    specialist: "functional",
+    evaluate(context) {
+      const contract = context.visualContract;
+      if (!contract || contract.passed === true) return [];
+      return (contract.checks ?? []).filter((check) => check?.passed !== true).map((check, index) => ({
+        id: "FUNC-VISUAL-CONTRACT-" + (index + 1),
+        title: "Required visual contract failed",
+        description: "A required visual assertion failed: " + String(check.reason ?? "contract-mismatch") + ".",
+        severity: "critical",
+        location: check.selector ?? check.before ?? null,
+        evidence: check,
+        recommendation: "Restore the required visible element, top-of-page placement, and document order before release."
+      }));
+    }
+  }
