@@ -446,6 +446,7 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
         interactionExploration: command.interactionExploration,
         maxInteractionActions: command.maxInteractionActions,
         interactionSettleMs: command.interactionSettleMs,
+        visualContract: command.visualContract,
         runAxe: command.runAxe,
         headless: true,
         allowPrivateNetworks: false,
@@ -456,7 +457,8 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
         themes: command.themes,
         baselineEnabled: Boolean(command.baselineDir),
         interactionExplorationRequested: command.interactionExploration,
-        axeRequested: command.runAxe
+        axeRequested: command.runAxe,
+        visualContractRequested: command.visualContract !== null
       });
     } catch (error) {
       if (error instanceof VisualQaAdapterError) throw error;
