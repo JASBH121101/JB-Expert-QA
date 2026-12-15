@@ -40,6 +40,18 @@ function reportFor(options, overrides = {}) {
       recommendation: "Align the element."
     }],
     execution: [{ ruleId: "ui-ux.alignment", status: "passed" }],
+    evidence: {
+      interactionExploration: {
+        enabled: options.interactionExploration === true,
+        candidatesDiscovered: options.interactionExploration === true ? 2 : 0,
+        actionsAttempted: options.interactionExploration === true ? 2 : 0,
+        statesCaptured: options.interactionExploration === true ? 2 : 0,
+        overlapsFound: 0,
+        states: options.interactionExploration === true ? [{ kind: "button", label: "Open menu" }, { kind: "navigation", label: "Section" }] : []
+      },
+      axeScanCompleted: options.runAxe === true,
+      axeViolations: 0
+    },
     screenshotPath: join(options.screenshotDir, viewport.name + "-" + theme + ".png"),
     visualComparison: options.baselineDir
       ? {
@@ -86,14 +98,18 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
     "layout-overflow-detection",
     "theme-consistency-observation",
     "bounded-visual-findings",
-    "read-only-baseline-comparison"
+    "read-only-baseline-comparison",
+    "interactive-state-exploration",
+    "axe-accessibility-scan"
   ]);
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
   assert.ok(Object.isFrozen(VISUAL_QA_LIMITS));
   assert.equal(VISUAL_QA_LIMITS.baselineWrites, false);
+  assert.equal(VISUAL_QA_LIMITS.interactionExploration, true);
+  assert.equal(VISUAL_QA_LIMITS.axeScanning, true);
   assert.equal(VISUAL_QA_LIMITS.aiReview, false);
-  assert.match(adapter.description, /no baseline writes, AI calls, authentication or interaction exploration/iu);
+  assert.match(adapter.description, /capped interaction-state exploration and axe-core coverage/iu);
 });
 
 test("registration is metadata-only and does not navigate or capture screenshots", () => {
@@ -140,6 +156,11 @@ test("URL, credentials, matrix, themes, timeout and baseline mutation validation
     [{ url: validUrl, updateBaselines: true }, "BASELINE_WRITES_DISABLED"],
     [{ url: validUrl, visualThreshold: 1.1 }, "INVALID_VISUAL_THRESHOLD"],
     [{ url: validUrl, maxDiffPixelRatio: -0.1 }, "INVALID_VISUAL_THRESHOLD"],
+    [{ url: validUrl, interactionExploration: "yes" }, "INVALID_AUDIT_FEATURES"],
+    [{ url: validUrl, runAxe: 1 }, "INVALID_AUDIT_FEATURES"],
+    [{ url: validUrl, maxInteractionActions: 0 }, "INVALID_INTERACTION_LIMIT"],
+    [{ url: validUrl, maxInteractionActions: 9 }, "INVALID_INTERACTION_LIMIT"],
+    [{ url: validUrl, interactionSettleMs: 501 }, "INVALID_INTERACTION_SETTLE"],
     [{ url: validUrl, allowPrivateNetworks: true }, "UNSUPPORTED_FIELD"]
   ];
   for (const [command, code] of invalidCases) {
@@ -230,8 +251,10 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
     assert.equal(received.options.baselineDir, null);
     assert.equal(received.options.updateBaselines, false);
     assert.equal(received.options.screenshotFullPage, false);
-    assert.equal(received.options.interactionExploration, false);
-    assert.equal(received.options.runAxe, false);
+    assert.equal(received.options.interactionExploration, true);
+    assert.equal(received.options.maxInteractionActions, 4);
+    assert.equal(received.options.interactionSettleMs, 120);
+    assert.equal(received.options.runAxe, true);
     assert.equal(received.options.allowPrivateNetworks, false);
     assert.ok(received.options.screenshotDir.startsWith(tempRoot));
     assert.equal(result.complete, true);
@@ -240,6 +263,12 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
     assert.equal(result.matrix.totalResults, DEFAULT_VIEWPORTS.length);
     assert.equal(result.summary.screenshotsCaptured, DEFAULT_VIEWPORTS.length);
     assert.equal(result.summary.visualComparisons, 0);
+    assert.equal(result.summary.interactionCoverageComplete, true);
+    assert.equal(result.summary.interactionCandidates, DEFAULT_VIEWPORTS.length * 2);
+    assert.equal(result.summary.interactionActions, DEFAULT_VIEWPORTS.length * 2);
+    assert.equal(result.summary.interactionStates, DEFAULT_VIEWPORTS.length * 2);
+    assert.equal(result.summary.axeScanComplete, true);
+    assert.equal(result.summary.axeViolations, 0);
     assert.equal(result.summary.baselineWrites, 0);
     assert.equal(result.findings.length, DEFAULT_VIEWPORTS.length);
     assert.equal(JSON.stringify(result).includes("private-selector"), false);
@@ -492,4 +521,43 @@ test("orchestrator requires exact policy, execution permission and external appr
   assert.equal(approvedResult.actions[0].output.adapter, VISUAL_QA_ADAPTER_ID);
   assert.equal(auditCalls, 1);
   assert.equal(approved.verifyLedger().valid, true);
+});
+
+
+test("snapshot-only mode is an explicit opt-out and is reported as such without claiming interaction or axe coverage", async () => {
+  let received;
+  const adapter = createVisualQaEngineAdapter({
+    audit: async (_url, options) => {
+      received = options;
+      return reportFor(options);
+    }
+  });
+  const result = await adapter.run({
+    url: "https://example.test/",
+    interactionExploration: false,
+    runAxe: false
+  });
+  assert.equal(received.interactionExploration, false);
+  assert.equal(received.runAxe, false);
+  assert.equal(result.complete, true);
+  assert.equal(result.summary.interactionCoverageComplete, true);
+  assert.equal(result.summary.interactionActions, 0);
+  assert.equal(result.summary.axeScanComplete, true);
+});
+
+test("requested interaction and axe coverage make missing evidence inconclusive rather than passing", async () => {
+  const adapter = createVisualQaEngineAdapter({
+    audit: async (_url, options) => {
+      const report = reportFor(options);
+      delete report.viewports[0].evidence.interactionExploration;
+      report.viewports[0].evidence.axeScanCompleted = false;
+      return report;
+    }
+  });
+  const result = await adapter.run({ url: "https://example.test/" });
+  assert.equal(result.complete, false);
+  assert.equal(result.passed, false);
+  assert.equal(result.assessmentStatus, "inconclusive");
+  assert.equal(result.summary.interactionCoverageComplete, false);
+  assert.equal(result.summary.axeScanComplete, false);
 });
