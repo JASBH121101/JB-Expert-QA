@@ -45,9 +45,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - name: Install monorepo dependencies
-        run: npm ci --ignore-scripts
       - name: Build private JBAE Worker without deployment
         run: npx --yes wrangler@4.162.0 deploy --dry-run --outdir /tmp/jbae-worker-bundle --config packages/advisor-engine/wrangler.toml
       - name: Report generated bundle size
