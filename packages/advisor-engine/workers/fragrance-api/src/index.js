@@ -158,6 +158,7 @@ export async function researchFragrances(input, { provider, clock = () => new Da
         providerId: provider.id,
         limit: normalized.limit,
       });
+      if (field === "identity" && result.candidateCount === 0) break;
       for (const candidate of result.candidates) {
         const id = sourceRecordId(candidate);
         if (!id) continue;
@@ -167,8 +168,8 @@ export async function researchFragrances(input, { provider, clock = () => new Da
     } catch (error) {
       fieldErrors.push({ field, message: error instanceof Error ? error.message : "Field research failed." });
       if (field === "identity" || field === "house") {
-        // A missing identity/brand means the candidate cannot safely be selected.
-        continue;
+        // Identity fields are essential; fail fast rather than repeat a failing upstream request.
+        throw error;
       }
     }
   }
