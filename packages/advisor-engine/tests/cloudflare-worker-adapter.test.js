@@ -8,7 +8,9 @@ const dataset = Object.freeze({
   version: "2026.10.29",
   snapshotDate: "2026-10-29",
   license: "CC BY 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
   sourceUrl: "https://www.scento.com/perfume-database",
+  repositoryUrl: "https://github.com/Scento-com/perfume-dataset",
   attribution: "Scento — https://www.scento.com/perfume-database",
 });
 const product = Object.freeze({
@@ -53,6 +55,10 @@ test("serves a bounded JBAE fragrance search with source and reported evidence",
   assert.equal(payload.matches[0].evidence.status, "reported");
   assert.equal(payload.matches[0].evidence.source.name, "Scento — Scento Perfume Database (2026.10.29)");
   assert.equal(payload.attribution, dataset.attribution);
+  assert.equal(payload.dataset.licenseUrl, dataset.licenseUrl);
+  assert.equal(payload.dataset.repositoryUrl, dataset.repositoryUrl);
+  assert.match(payload.disclaimer, /Scento no respalda ni avala/u);
+  assert.match(payload.matches[0].evidence.note, /no ha verificado independientemente/u);
   assert.deepEqual(calls[0], { query: "Invictus", domain: "fragrance", brand: "Rabanne", limit: 6 });
 });
 
