@@ -1,0 +1,43 @@
+name: JBAE Fragrance Worker build
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "packages/advisor-engine/src/research/**"
+      - "packages/advisor-engine/workers/fragrance-api/**"
+      - "packages/advisor-engine/tests/fragrance-worker.test.js"
+      - ".github/workflows/jbae-fragrance-worker.yml"
+  push:
+    branches: ["feat/jbae-fragrance-research-worker-*"]
+    paths:
+      - "packages/advisor-engine/src/research/**"
+      - "packages/advisor-engine/workers/fragrance-api/**"
+      - "packages/advisor-engine/tests/fragrance-worker.test.js"
+      - ".github/workflows/jbae-fragrance-worker.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jbae-fragrance-worker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Worker bundle and synthetic contract tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Test fragrance Worker contract with synthetic provider response
+        run: node --test packages/advisor-engine/tests/fragrance-worker.test.js
+      - name: Bundle the private Worker with pinned Wrangler (no deployment)
+        run: npx --yes wrangler@4.162.0 deploy --dry-run --outdir "$RUNNER_TEMP/jbae-fragrance-worker" --config packages/advisor-engine/workers/fragrance-api/wrangler.toml
