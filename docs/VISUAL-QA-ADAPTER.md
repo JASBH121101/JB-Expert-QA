@@ -11,7 +11,8 @@ Expose the canonical visual/layout browser audit through the versioned JB QA eng
 - `themes: ["light"]` is the default; `["light", "dark"]` compares both themes. The matrix is capped at 18 captures.
 - Each browser navigation is capped at 30 seconds and each viewport uses the canonical 32-megapixel viewport ceiling.
 - Screenshots are written to an ephemeral temporary directory and removed after the result has been summarized.
-- Full-page screenshots, interaction exploration, axe scans and AI-provider calls are disabled by this adapter.
+- The default run performs a capped interaction-state exploration (four controls per viewport by default, up to eight when explicitly requested) and an axe-core scan. Both can be explicitly disabled for a snapshot-only run; the report records whether the requested coverage completed.
+- Full-page screenshots and AI-provider calls remain disabled by this adapter.
 
 ## Baseline policy
 
@@ -21,9 +22,9 @@ This engine does not create approved baselines. Baseline creation or promotion m
 
 ## Output and privacy
 
-The report contains bounded viewport summaries, pixel-difference metrics and up to 100 sanitized findings. It omits target URLs, CSS selectors, raw evidence objects, screenshot paths and baseline paths. A report is marked inconclusive when the canonical viewport matrix, screenshots or rule execution evidence are incomplete.
+The report contains bounded viewport summaries, pixel-difference metrics, interaction candidate/action/state/overlap counts, axe violation counts and up to 100 sanitized findings. It omits target URLs, CSS selectors, raw evidence objects, screenshot paths and baseline paths. A report is marked inconclusive when the requested viewport, screenshot, interaction or axe evidence is incomplete.
 
-AI screenshot review remains a separate optional capability in the existing visual-review module. This adapter does not call an AI provider and does not imply that AI review or human sign-off has occurred.
+AI screenshot review remains a separate optional capability in the existing visual-review module. This adapter does not call an AI provider and does not imply that AI review or human sign-off has occurred. The dedicated Accessibility QA engine remains responsible for the full accessibility assessment; Visual QA records axe coverage as an additional visual-quality signal.
 
 ## Orchestration
 
