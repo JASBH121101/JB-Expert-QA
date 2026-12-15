@@ -1,0 +1,13 @@
+name = "jbae-fragrance"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-15"
+workers_dev = false
+preview_urls = false
+
+# JBAE is consumed internally through a Cloudflare Service Binding.
+# It is deliberately not exposed through a workers.dev hostname.
+
+[[rules]]
+type = "Text"
+globs = ["**/*.csv"]
+fallthrough = false
