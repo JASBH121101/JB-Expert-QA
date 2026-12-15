@@ -561,3 +561,33 @@ test("requested interaction and axe coverage make missing evidence inconclusive 
   assert.equal(result.summary.interactionCoverageComplete, false);
   assert.equal(result.summary.axeScanComplete, false);
 });
+
+test("Visual QA adapter validates explicit contracts and refuses incomplete or failed contract evidence", async () => {
+  const adapter = createVisualQaEngineAdapter({
+    audit: async (_url, options) => {
+      const report = reportFor(options);
+      for (const item of report.viewports) {
+        item.evidence.visualContract = {
+          enabled: true,
+          passed: false,
+          failedChecks: 1,
+          checks: [{ type: "required-visible", selector: "#hero-carousel", passed: false }]
+        };
+      }
+      report.passed = false;
+      return report;
+    }
+  });
+  await assert.rejects(
+    adapter.run({ url: "https://example.test/", visualContract: { requiredVisible: "main" } }),
+    (error) => error instanceof VisualQaAdapterError && error.code === "INVALID_VISUAL_CONTRACT"
+  );
+  const result = await adapter.run({
+    url: "https://example.test/",
+    visualContract: { requiredVisible: ["#hero-carousel"] }
+  });
+  assert.equal(result.complete, true);
+  assert.equal(result.summary.visualContractComplete, true);
+  assert.equal(result.summary.visualContractPassed, false);
+  assert.equal(result.passed, false);
+});
