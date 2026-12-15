@@ -59,7 +59,7 @@ The package now exposes a minimal internal HTTP adapter at `cloudflare/worker.js
 - Internal route: `POST /v1/fragrance/search`.
 - Public `workers.dev` hostname and preview URLs are disabled. The Worker is intended to be invoked through an explicit Service Binding in the same Cloudflare account.
 - The adapter imports the JBAE package source directly. It does not copy or fork the matching/indexing implementation into MAISON JB.
-- Search uses the pinned offline Scento snapshot. Imported claims remain `reported`; the dataset source, snapshot date and CC BY 4.0 attribution are carried in every response. JBAE does not claim independent verification of those claims.
+- Search uses the pinned offline Scento snapshot. Imported claims remain `reported`; the dataset source, snapshot date, repository URL, CC BY 4.0 license URL and attribution are carried in every response. The payload also states that Scento does not endorse JBAE or JB Parfums, and that JBAE has not independently verified the imported claims.
 - No paid API, AI inference provider, database, npm publication or external live-research provider is required for this initial integration.
 
 From the repository root, use the installed Wrangler CLI with `packages/advisor-engine/wrangler.toml` as the config. Deployment is a separate release step and must occur only after the JBAE and MAISON JB checks pass. The MAISON JB caller binds `JBAE_FRAGRANCE` to the deployed Worker name `jbae-fragrance`.
