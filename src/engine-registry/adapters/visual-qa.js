@@ -20,7 +20,9 @@ const CAPABILITIES = Object.freeze([
   "layout-overflow-detection",
   "theme-consistency-observation",
   "bounded-visual-findings",
-  "read-only-baseline-comparison"
+  "read-only-baseline-comparison",
+  "interactive-state-exploration",
+  "axe-accessibility-scan"
 ]);
 
 export const VISUAL_QA_ADAPTER_ID = ADAPTER_ID;
@@ -34,7 +36,10 @@ export const VISUAL_QA_LIMITS = Object.freeze({
   maxTimeoutMs: MAX_TIMEOUT_MS,
   maxViewportPixels: 33_554_432,
   baselineWrites: false,
-  interactionExploration: false,
+  interactionExploration: true,
+  axeScanning: true,
+  maxInteractionActions: 8,
+  defaultInteractionActions: 4,
   aiReview: false
 });
 
@@ -73,7 +78,8 @@ function readRecord(value, label, allowedKeys) {
 function validateCommand(value) {
   const command = readRecord(value, "command", new Set([
     "url", "matrix", "themes", "timeout", "baselineDir",
-    "visualThreshold", "maxDiffPixelRatio", "updateBaselines"
+    "visualThreshold", "maxDiffPixelRatio", "updateBaselines",
+    "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs"
   ]));
 
   if (typeof command.url !== "string" || !command.url.trim() ||
@@ -145,6 +151,21 @@ function validateCommand(value) {
     }
   }
 
+  const interactionExploration = command.interactionExploration ?? true;
+  const runAxe = command.runAxe ?? true;
+  if (typeof interactionExploration !== "boolean" || typeof runAxe !== "boolean") {
+    throw new VisualQaAdapterError("INVALID_AUDIT_FEATURES", "interactionExploration and runAxe must be booleans");
+  }
+  const maxInteractionActions = command.maxInteractionActions ?? VISUAL_QA_LIMITS.defaultInteractionActions;
+  if (!Number.isSafeInteger(maxInteractionActions) || maxInteractionActions < 1 ||
+      maxInteractionActions > VISUAL_QA_LIMITS.maxInteractionActions) {
+    throw new VisualQaAdapterError("INVALID_INTERACTION_LIMIT", "maxInteractionActions must be an integer between 1 and " + VISUAL_QA_LIMITS.maxInteractionActions);
+  }
+  const interactionSettleMs = command.interactionSettleMs ?? 120;
+  if (!Number.isSafeInteger(interactionSettleMs) || interactionSettleMs < 0 || interactionSettleMs > 500) {
+    throw new VisualQaAdapterError("INVALID_INTERACTION_SETTLE", "interactionSettleMs must be an integer between 0 and 500");
+  }
+
   return Object.freeze({
     url: parsed.href,
     matrix,
@@ -153,7 +174,11 @@ function validateCommand(value) {
     timeout,
     baselineDir: baselineDir ? baselineDir.trim() : null,
     visualThreshold,
-    maxDiffPixelRatio
+    maxDiffPixelRatio,
+    interactionExploration,
+    runAxe,
+    maxInteractionActions,
+    interactionSettleMs
   });
 }
 
@@ -204,7 +229,7 @@ function safeVisualComparison(value) {
   });
 }
 
-function summarizeReport(report, { expectedViewports, themes, baselineEnabled }) {
+function summarizeReport(report, { expectedViewports, themes, baselineEnabled, interactionExplorationRequested, axeRequested }) {
   if (!report || !Array.isArray(report.viewports) ||
       report.viewports.length !== expectedViewports.length * themes.length ||
       !report.summary || !Array.isArray(report.themeComparisons)) {
@@ -222,6 +247,13 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled })
   let baselineMissing = 0;
   let visualFailures = 0;
   let viewportsPassed = 0;
+  let interactionCoverageComplete = true;
+  let axeScanComplete = true;
+  let interactionCandidates = 0;
+  let interactionActions = 0;
+  let interactionStates = 0;
+  let interactionOverlaps = 0;
+  let axeViolations = 0;
 
   const viewports = report.viewports.map((item) => {
     if (!item || typeof item.name !== "string" || !themes.includes(item.theme) ||
@@ -241,6 +273,23 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled })
     if (comparison?.status === "baseline-missing") baselineMissing += 1;
     if (comparison?.status === "compared" && !comparison.passed) visualFailures += 1;
     if (item.passed === true) viewportsPassed += 1;
+
+    const interaction = item.evidence?.interactionExploration;
+    if (interactionExplorationRequested) {
+      if (!interaction || interaction.enabled !== true || !Array.isArray(interaction.states)) {
+        interactionCoverageComplete = false;
+      } else {
+        interactionCandidates += finiteInteger(interaction.candidatesDiscovered, VISUAL_QA_LIMITS.maxInteractionActions * 10);
+        interactionActions += finiteInteger(interaction.actionsAttempted, VISUAL_QA_LIMITS.maxInteractionActions);
+        interactionStates += finiteInteger(interaction.statesCaptured, VISUAL_QA_LIMITS.maxInteractionActions);
+        interactionOverlaps += finiteInteger(interaction.overlapsFound, 1000);
+        if (interaction.states.length !== finiteInteger(interaction.statesCaptured, VISUAL_QA_LIMITS.maxInteractionActions)) {
+          interactionCoverageComplete = false;
+        }
+      }
+    }
+    if (axeRequested && item.evidence?.axeScanCompleted !== true) axeScanComplete = false;
+    axeViolations += finiteInteger(item.evidence?.axeViolations, 10000);
 
     for (const finding of item.findings) {
       if (SEVERITIES.includes(finding?.severity)) severityCounts[finding.severity] += 1;
@@ -267,7 +316,16 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled })
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
       screenshotCaptured: typeof item.screenshotPath === "string" && item.screenshotPath.length > 0,
-      visualComparison: comparison
+      visualComparison: comparison,
+      interaction: Object.freeze({
+        enabled: interaction?.enabled === true,
+        candidatesDiscovered: finiteInteger(interaction?.candidatesDiscovered, VISUAL_QA_LIMITS.maxInteractionActions * 10),
+        actionsAttempted: finiteInteger(interaction?.actionsAttempted, VISUAL_QA_LIMITS.maxInteractionActions),
+        statesCaptured: finiteInteger(interaction?.statesCaptured, VISUAL_QA_LIMITS.maxInteractionActions),
+        overlapsFound: finiteInteger(interaction?.overlapsFound, 1000)
+      }),
+      axeScanCompleted: item.evidence?.axeScanCompleted === true,
+      axeViolations: finiteInteger(item.evidence?.axeViolations, 10000)
     });
   });
 
@@ -278,7 +336,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled })
     screenshotsCaptured === expectedViewports.length * themes.length;
   const baselineComparisonComplete = !baselineEnabled ||
     report.viewports.every((item) => item.visualComparison?.status === "compared");
-  const complete = executionComplete && matrixComplete && baselineComparisonComplete;
+  const complete = executionComplete && matrixComplete && baselineComparisonComplete &&
+    interactionCoverageComplete && axeScanComplete;
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
     visualFailures === 0 && baselineMissing === 0;
 
@@ -310,16 +369,24 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled })
       findingsReturned: findings.length,
       findingsTruncated: totalFindings > findings.length,
       rulesWithErrors,
+      interactionCoverageComplete,
+      interactionCandidates,
+      interactionActions,
+      interactionStates,
+      interactionOverlaps,
+      axeScanComplete,
+      axeViolations,
       bySeverity: Object.freeze({ ...severityCounts }),
       themePairsCompared: finiteInteger(report.summary.themePairsCompared, MAX_VIEWPORTS)
     }),
     viewports: Object.freeze(viewports),
     findings: Object.freeze(findings),
     limitations: Object.freeze([
-      "The adapter captures one unauthenticated page state per selected viewport and theme; it does not crawl routes or explore interactive states.",
+      "The adapter explores a bounded set of visible controls on the audited page; it does not crawl routes or authenticate into protected areas.",
+      "axe-core findings are counted in the report; accessibility severity and remediation remain available through the dedicated Accessibility QA engine.",
       "Pixel comparison is performed only when a baseline directory is supplied. Missing or unreadable baseline evidence is not treated as a pass.",
       "Baseline directories are read-only through this adapter; baseline creation and updates are intentionally disabled.",
-      "AI screenshot review is not invoked. Findings come from the deterministic canonical browser and specialist rules.",
+      "AI screenshot review is not invoked. Findings come from deterministic browser, interaction and specialist rules.",
       "The browser URL safety guard blocks private and reserved destinations; cross-origin public resources may load as part of the page.",
       "Each browser navigation is capped by the requested timeout; the canonical viewport loop does not expose mid-run AbortSignal cancellation."
     ])
@@ -360,8 +427,10 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
         updateBaselines: false,
         visualThreshold: command.visualThreshold,
         maxDiffPixelRatio: command.maxDiffPixelRatio,
-        interactionExploration: false,
-        runAxe: false,
+        interactionExploration: command.interactionExploration,
+        maxInteractionActions: command.maxInteractionActions,
+        interactionSettleMs: command.interactionSettleMs,
+        runAxe: command.runAxe,
         headless: true,
         allowPrivateNetworks: false,
         viewport: { width: 1365, height: 900 }
@@ -369,7 +438,9 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
       return summarizeReport(report, {
         expectedViewports: command.viewports,
         themes: command.themes,
-        baselineEnabled: Boolean(command.baselineDir)
+        baselineEnabled: Boolean(command.baselineDir),
+        interactionExplorationRequested: command.interactionExploration,
+        axeRequested: command.runAxe
       });
     } catch (error) {
       if (error instanceof VisualQaAdapterError) throw error;
@@ -390,7 +461,7 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
     targetType: "url",
     executionMode: "browser",
     capabilities: CAPABILITIES,
-    description: "Bounded viewport and theme screenshots using the canonical visual/layout audit and optional read-only PNG baselines; ephemeral screenshots, no baseline writes, AI calls, authentication or interaction exploration.",
+    description: "Bounded viewport and theme screenshots plus capped interaction-state exploration and axe-core coverage, using optional read-only PNG baselines; ephemeral screenshots, no baseline writes, AI calls or authentication.",
     run
   });
 }
