@@ -10,3 +10,4 @@ preview_urls = false
 [[rules]]
 type = "Text"
 globs = ["**/*.csv"]
+fallthrough = false
