@@ -174,20 +174,17 @@ export async function researchFragrances(input, { provider, clock = () => new Da
     }
   }
 
-  let matches = [...records.values()].map(buildMatch).filter(Boolean);
-  if (normalized.brand) {
-    const requestedBrand = normalizeText(normalized.brand);
-    matches = matches.filter(match => {
-      const returnedBrand = normalizeText(match.brand);
-      return returnedBrand.includes(requestedBrand) || requestedBrand.includes(returnedBrand);
-    });
-  }
+  // The optional brand is included in the provider query, but it is not a hard
+  // filter: houses are sometimes normalized differently by fragrance databases
+  // (for example "Paco Rabanne" versus "Rabanne"). Let the admin compare candidates.
+  const matches = [...records.values()].map(buildMatch).filter(Boolean);
 
   const result = Object.freeze({
     engine: "JBAE",
     version: "0.1.1",
     provider: provider.id,
     query: normalized.query,
+    brandHint: normalized.brand || null,
     matches: Object.freeze(matches.slice(0, normalized.limit)),
     attribution: "Data: 10ML Fragrance Index",
     attributionUrl: "https://10ml.com/perfume-api",
