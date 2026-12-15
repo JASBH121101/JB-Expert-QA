@@ -209,3 +209,8 @@ Use getLiveness() for a lightweight process-state probe and await getReadiness()
 Interrupted jobs remain quarantined. Recovery is never automatic: after reviewing an individual job, an operator may explicitly call recoverInterrupted(id), failInterrupted(id, reason) or retryFailed(id, options). Call await host.stop() for an ordered graceful shutdown.
 
 See [Phase 5 Block 13.5 — Host Bootstrap & Operational Readiness](../../docs/PHASE5-BLOCK13-5-HOST-BOOTSTRAP-READINESS.md) for the full contract and validation scope.
+
+
+## Visual QA Engine — interactive coverage
+
+The registered Visual QA Engine defaults to a bounded mobile/tablet/desktop viewport and theme matrix, ephemeral screenshots, safe interaction-state exploration (four controls per viewport by default, at most eight), and an axe-core scan. Its report records candidate/action/state/overlap counts and whether interaction and axe evidence completed. Snapshot-only mode is available only by explicitly setting `interactionExploration: false` and/or `runAxe: false`. The adapter still performs no authentication, AI-provider calls, private-network access, full-page capture, or baseline writes; approved PNG baselines remain read-only.
