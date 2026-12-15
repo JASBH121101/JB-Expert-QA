@@ -51,10 +51,8 @@ export const functionalRules = [
           recommendation: "Verify the endpoint, resource path, server response, and deployment configuration."
         }));
     }
-  }
-];
-
-  ,{
+  },
+  {
     id: "functional.visual-contract",
     specialist: "functional",
     evaluate(context) {
@@ -71,3 +69,4 @@ export const functionalRules = [
       }));
     }
   }
+];
