@@ -633,7 +633,7 @@ test("CREATE TABLE IF NOT EXISTS recognizes FK indexes supplied by inline UNIQUE
         "  user_id TEXT PRIMARY KEY REFERENCES public.admin_users(id),",
         "  unindexed_assigned_by TEXT REFERENCES public.admin_users(id)",
         ");"
-      ].join("\\n")
+      ].join("\n")
     }],
     projectScan: { lockFiles: [], environmentFiles: [], sensitiveFiles: [] },
     packageManifests: []
@@ -659,7 +659,7 @@ test("plain HTTP detector ignores multiline SVG XML namespaces but retains real 
         'const icon = \'<svg xmlns=',
         '  "http://www.w3.org/2000/svg"></svg>\';',
         'fetch("http://api.example.com/v1/catalog");'
-      ].join("\\n")
+      ].join("\n")
     }],
     projectScan: { lockFiles: [], environmentFiles: [], sensitiveFiles: [] },
     packageManifests: []
