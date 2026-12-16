@@ -15,8 +15,10 @@ const SEARCH_FIELDS = Object.freeze([
   "occasions",
   "seasons",
   "styles",
+  "intensity",
   "longevity",
   "projection",
+  "sillage",
 ]);
 const MAX_PROFILES = 6;
 const MAX_QUERY_LENGTH = 120;
@@ -129,8 +131,10 @@ function buildMatch(record) {
     ...(fields.occasions ? { occasions: fields.occasions.value } : {}),
     ...(fields.seasons ? { seasons: fields.seasons.value } : {}),
     ...(fields.styles ? { styles: fields.styles.value } : {}),
+    ...(fields.intensity ? { intensity: fields.intensity.value } : {}),
     ...(fields.longevity ? { longevity: fields.longevity.value } : {}),
     ...(fields.projection ? { projection: fields.projection.value } : {}),
+    ...(fields.sillage ? { sillage: fields.sillage.value } : {}),
   };
   const evidences = Object.freeze(Object.fromEntries(
     Object.entries(fields).map(([field, item]) => [field, item]),
