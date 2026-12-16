@@ -575,3 +575,81 @@ test("test fixture examples are informational but real credential-like values re
   assert.equal(dynamicCode?.metadata.sourceScope, "test-fixture");
   assert.equal(dynamicCode?.metadata.originalSeverity, "high");
 });
+
+
+test("PostgreSQL FK index analysis recognizes inline UNIQUE and PRIMARY KEY indexes", async () => {
+  const report = await runRules({
+    projectFiles: [{
+      path: "migrations/001_delivery_and_staff.sql",
+      extension: ".sql",
+      lineCount: 24,
+      content: [
+        "CREATE TABLE public.public_orders (",
+        "  id TEXT PRIMARY KEY",
+        ");",
+        "CREATE TABLE public.order_deliveries (",
+        "  id TEXT PRIMARY KEY,",
+        "  order_id TEXT NOT NULL UNIQUE REFERENCES public.public_orders(id) ON DELETE RESTRICT,",
+        "  unindexed_order_id TEXT REFERENCES public.public_orders(id) ON DELETE RESTRICT",
+        ");",
+        "CREATE TABLE public.admin_users (",
+        "  id TEXT PRIMARY KEY",
+        ");",
+        "CREATE TABLE public.admin_user_roles (",
+        "  user_id TEXT PRIMARY KEY REFERENCES public.admin_users(id) ON DELETE CASCADE",
+        ");"
+      ].join("\n")
+    }],
+    projectScan: { environmentFiles: [], sensitiveFiles: [] },
+    packageManifests: []
+  });
+
+  const findings = report.diagnostics.filter((item) => item.ruleId === "database.foreign-key-index");
+  assert.equal(findings.length, 1);
+  assert.match(findings[0].description, /unindexed_order_id/u);
+  assert.equal(findings[0].metadata.table, "order_deliveries");
+  assert.deepEqual(findings[0].metadata.foreignKeyColumns, ["unindexed_order_id"]);
+});
+
+test("project file-size scoring preserves inherited debt and penalizes only baseline growth", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-file-size-baseline-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await writeFile(join(root, "src", "legacy.js"),
+      Array.from({ length: 10 }, (_, index) => "export const legacy" + index + " = true;").join("\n"));
+    await writeFile(join(root, "src", "legacy-growth.js"),
+      Array.from({ length: 11 }, (_, index) => "export const growth" + index + " = true;").join("\n"));
+    await writeFile(join(root, "src", "new-large.js"),
+      Array.from({ length: 6 }, (_, index) => "export const fresh" + index + " = true;").join("\n"));
+
+    const report = await auditProject(root, {
+      config: {
+        ...projectConfig,
+        thresholds: { ...projectConfig.thresholds, minimumScore: 80, maxFileLines: 5 },
+        fileSizeBaseline: {
+          "src/legacy.js": 10,
+          "src/legacy-growth.js": 10
+        }
+      }
+    });
+    const findings = report.diagnostics.filter((item) => item.ruleId === "code-quality.file-size");
+    const legacy = findings.find((item) => item.evidence.path === "src/legacy.js");
+    const growth = findings.find((item) => item.evidence.path === "src/legacy-growth.js");
+    const fresh = findings.find((item) => item.evidence.path === "src/new-large.js");
+
+    assert.equal(legacy.severity, "info");
+    assert.equal(legacy.metadata.baselineDebt, true);
+    assert.equal(legacy.metadata.baselineLineCount, 10);
+    assert.equal(growth.severity, "medium");
+    assert.equal(growth.metadata.baselineDebt, undefined);
+    assert.equal(growth.metadata.baselineGrowthLines, 1);
+    assert.equal(fresh.severity, "medium");
+    assert.equal(fresh.metadata.baselineLineCount, undefined);
+    assert.equal(report.baselineAssessment.acceptedDebtFiles, 1);
+    assert.ok(report.scoring.specialistScores["code-quality"] >
+      report.absoluteScoring.specialistScores["code-quality"]);
+    assert.equal(report.absoluteScoring.minimumScore, 80);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
