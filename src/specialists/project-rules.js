@@ -268,14 +268,40 @@ export const codeQualityRules = [
     specialist: "code-quality",
     evaluate(context) {
       const limit = context.thresholds?.maxFileLines ?? 800;
+      const baseline = context.fileSizeBaseline ?? {};
       return (context.projectFiles ?? [])
-        .filter((file) => SOURCE_EXTENSIONS.has(file.extension) && file.lineCount > limit).map((file) =>
-        finding("CODE-SIZE-" + file.path.replace(/[^a-z0-9]+/gi, "-"),
-          "Large source file",
-          "This file contains " + file.lineCount + " lines, above the configured review threshold of " + limit + ".",
-          "medium", file.path,
-          "Consider separating unrelated responsibilities into smaller modules.",
-          { lineCount: file.lineCount, threshold: limit }));
+        .filter((file) => SOURCE_EXTENSIONS.has(file.extension) && file.lineCount > limit).map((file) => {
+          const baselineLineCount = baseline[file.path];
+          const acceptedBaselineDebt = Number.isInteger(baselineLineCount) && file.lineCount <= baselineLineCount;
+          const metadata = {
+            lineCount: file.lineCount,
+            threshold: limit,
+            ...(Number.isInteger(baselineLineCount) ? {
+              baselineLineCount,
+              baselineGrowthLines: Math.max(0, file.lineCount - baselineLineCount)
+            } : {}),
+            ...(acceptedBaselineDebt ? {
+              baselineDebt: true,
+              originalSeverity: "medium",
+              sourceScope: "accepted-baseline-debt"
+            } : {})
+          };
+          return finding("CODE-SIZE-" + file.path.replace(/[^a-z0-9]+/gi, "-"),
+            acceptedBaselineDebt ? "Large source file — inherited baseline debt" : "Large source file",
+            acceptedBaselineDebt
+              ? "This file contains " + file.lineCount + " lines, above the configured review threshold of " + limit +
+                ", but it does not exceed its recorded main-branch baseline of " + baselineLineCount +
+                " lines. The architectural debt remains visible and will be penalized again if the file grows."
+              : "This file contains " + file.lineCount + " lines, above the configured review threshold of " + limit +
+                (Number.isInteger(baselineLineCount)
+                  ? " and has grown " + (file.lineCount - baselineLineCount) + " line(s) beyond its recorded main-branch baseline of " + baselineLineCount + "."
+                  : "."),
+            acceptedBaselineDebt ? "info" : "medium", file.path,
+            acceptedBaselineDebt
+              ? "Track this inherited file-size debt for a separate refactor; keep the configured line threshold and do not increase this file."
+              : "Split the new or expanded responsibility into smaller modules and keep the file below the configured threshold.",
+            metadata);
+        });
     }
   },
   {
