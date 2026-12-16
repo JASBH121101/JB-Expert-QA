@@ -39,6 +39,20 @@ export function validateEngineConfig(input = {}) {
     throw new TypeError("config.thresholds.failOnCritical must be a boolean");
   }
 
+  const fileSizeBaseline = snapshotPlainRecord(
+    suppliedConfig.fileSizeBaseline ?? {}, "config.fileSizeBaseline"
+  );
+  for (const [sourcePath, lineCount] of Object.entries(fileSizeBaseline)) {
+    const segments = sourcePath.split("/");
+    if (!sourcePath.trim() || sourcePath.startsWith("/") ||
+        sourcePath.includes("\\") || segments.some((segment) => !segment || segment === "." || segment === "..")) {
+      throw new TypeError("config.fileSizeBaseline contains an invalid project-relative path: " + sourcePath);
+    }
+    if (!Number.isInteger(lineCount) || lineCount < 1) {
+      throw new TypeError("config.fileSizeBaseline." + sourcePath + " must be a positive integer");
+    }
+  }
+
   const scan = snapshotPlainRecord(suppliedConfig.scan ?? {}, "config.scan");
   const scanDefaults = {
     maxFiles: 2500,
@@ -122,6 +136,7 @@ export function validateEngineConfig(input = {}) {
       failOnCritical
     }),
     scan: Object.freeze({ ...scanDefaults, ...scan }),
+    fileSizeBaseline: Object.freeze({ ...fileSizeBaseline }),
     advisories: Object.freeze(advisories),
     execution: Object.freeze(execution)
   });
