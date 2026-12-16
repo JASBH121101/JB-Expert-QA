@@ -607,7 +607,7 @@ test("PostgreSQL FK index analysis recognizes inline UNIQUE and PRIMARY KEY inde
   const findings = report.diagnostics.filter((item) => item.ruleId === "database.foreign-key-index");
   assert.equal(findings.length, 1);
   assert.match(findings[0].description, /unindexed_order_id/u);
-  assert.equal(findings[0].metadata.table, "order_deliveries");
+  assert.equal(findings[0].metadata.table, "public.order_deliveries");
   assert.deepEqual(findings[0].metadata.foreignKeyColumns, ["unindexed_order_id"]);
 });
 
