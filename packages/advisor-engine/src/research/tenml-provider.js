@@ -36,8 +36,10 @@ function pickTenMlFragranceValue(detail, field) {
     seasons: detail.seasons,
     occasions: detail.occasions,
     styles: detail.styles,
+    intensity: detail.intensity,
     longevity: detail.longevity,
     projection: detail.projection,
+    sillage: detail.sillage,
     perfumers: detail.perfumers,
   };
   return map[field] ?? map[field.replace(/[A-Z]/gu, letter => "_" + letter.toLowerCase())];
