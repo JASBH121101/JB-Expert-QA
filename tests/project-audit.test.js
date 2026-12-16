@@ -611,6 +611,66 @@ test("PostgreSQL FK index analysis recognizes inline UNIQUE and PRIMARY KEY inde
   assert.deepEqual(findings[0].metadata.foreignKeyColumns, ["unindexed_order_id"]);
 });
 
+test("CREATE TABLE IF NOT EXISTS recognizes FK indexes supplied by inline UNIQUE and PRIMARY KEY", async () => {
+  const report = await runRules({
+    projectFiles: [{
+      path: "migrations/realistic-inline-keys.sql",
+      extension: ".sql",
+      lineCount: 17,
+      content: [
+        "CREATE TABLE IF NOT EXISTS public.public_orders (",
+        "  id TEXT PRIMARY KEY",
+        ");",
+        "CREATE TABLE IF NOT EXISTS public.order_deliveries (",
+        "  id TEXT PRIMARY KEY,",
+        "  order_id TEXT NOT NULL UNIQUE REFERENCES public.public_orders(id),",
+        "  unindexed_delivery_actor TEXT REFERENCES public.admin_users(id)",
+        ");",
+        "CREATE TABLE IF NOT EXISTS public.admin_users (",
+        "  id TEXT PRIMARY KEY",
+        ");",
+        "CREATE TABLE IF NOT EXISTS public.admin_user_roles (",
+        "  user_id TEXT PRIMARY KEY REFERENCES public.admin_users(id),",
+        "  unindexed_assigned_by TEXT REFERENCES public.admin_users(id)",
+        ");"
+      ].join("\\n")
+    }],
+    projectScan: { lockFiles: [], environmentFiles: [], sensitiveFiles: [] },
+    packageManifests: []
+  });
+  const findings = report.diagnostics.filter((item) => item.ruleId === "database.foreign-key-index");
+  assert.equal(findings.length, 2);
+  assert.deepEqual(
+    findings.map((item) => item.metadata.foreignKeyColumns[0]).sort(),
+    ["unindexed_assigned_by", "unindexed_delivery_actor"]
+  );
+  assert.equal(findings.some((item) => item.metadata.foreignKeyColumns[0] === "order_id"), false);
+  assert.equal(findings.some((item) => item.metadata.foreignKeyColumns[0] === "user_id"), false);
+});
+
+
+test("plain HTTP detector ignores multiline SVG XML namespaces but retains real external HTTP endpoints", async () => {
+  const report = await runRules({
+    projectFiles: [{
+      path: "src/inline-svg.html",
+      extension: ".html",
+      lineCount: 3,
+      content: [
+        'const icon = \'<svg xmlns=',
+        '  "http://www.w3.org/2000/svg"></svg>\';',
+        'fetch("http://api.example.com/v1/catalog");'
+      ].join("\\n")
+    }],
+    projectScan: { lockFiles: [], environmentFiles: [], sensitiveFiles: [] },
+    packageManifests: []
+  });
+  const findings = report.diagnostics.filter((item) => item.id.startsWith("SEC-HTTP-"));
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].metadata.hostname, "api.example.com");
+  assert.equal(findings[0].location, "src/inline-svg.html:3");
+});
+
+
 test("project file-size scoring preserves inherited debt and penalizes only baseline growth", async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-file-size-baseline-"));
   try {
