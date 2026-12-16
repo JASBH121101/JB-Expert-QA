@@ -65,10 +65,10 @@ export function buildFragranceSearchQueries(query, brand = "") {
   forms.push(original.replace(/\s*&\s*/gu, " and "));
   forms.push(original.replace(/\s*&\s*/gu, " y "));
   forms.push(original.replace(/\b(?:and|y)\b/giu, "&"));
-  forms.push(original.replace(/\bglory\b/giu, "gloria"));
-  forms.push(original.replace(/\bgloria\b/giu, "glory"));
-  forms.push(original.replace(/\bhonor\b/giu, "honour"));
-  forms.push(original.replace(/\bhonour\b/giu, "honor"));
+  forms.push(original.replace(/\bglory\b/giu, match => match[0] === match[0].toUpperCase() ? "Gloria" : "gloria"));
+  forms.push(original.replace(/\bgloria\b/giu, match => match[0] === match[0].toUpperCase() ? "Glory" : "glory"));
+  forms.push(original.replace(/\bhonor\b/giu, match => match[0] === match[0].toUpperCase() ? "Honour" : "honour"));
+  forms.push(original.replace(/\bhonour\b/giu, match => match[0] === match[0].toUpperCase() ? "Honor" : "honor"));
 
   const candidates = [];
   for (const form of forms) {
