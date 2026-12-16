@@ -11,6 +11,7 @@ import { DOMAINS } from "../core/domains.js";
 import { SOURCE_TYPES } from "../core/evidence.js";
 import { assertFetch, assertPositiveInteger, createJsonReader, isoNow, readLimit, requireText } from "./provider-utils.js";
 import { createCoreInfoResearchProvider } from "./coreinfo-provider.js";
+import { createTenMlResearchProvider } from "./tenml-provider.js";
 
 const SCENTO_BASE = "https://www.scento.com/api/perfume/v1";
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
@@ -616,4 +617,5 @@ export const WIKIDATA_RESEARCH_FIELDS = Object.freeze(Object.keys(WIKIDATA_FIELD
 
 
 export { createCoreInfoResearchProvider };
+export { createTenMlResearchProvider } from "./tenml-provider.js";
 export { createTechApiResearchProvider } from "./techapi-provider.js";
