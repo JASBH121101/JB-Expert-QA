@@ -217,7 +217,9 @@ export async function researchFragrances(input, { provider, clock = () => new Da
         query: searchQuery,
         message: error instanceof Error ? error.message : "Identity research failed.",
       });
-      break;
+      // A provider outage is not a genuine no-match. Fail closed so the host can
+      // report an unavailable research source instead of misleading the user.
+      throw error;
     }
   }
 
