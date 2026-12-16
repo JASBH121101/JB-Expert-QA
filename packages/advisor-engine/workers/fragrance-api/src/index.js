@@ -20,6 +20,7 @@ const SEARCH_FIELDS = Object.freeze([
 ]);
 const MAX_PROFILES = 6;
 const MAX_QUERY_LENGTH = 120;
+const MAX_PROVIDER_QUERY_LENGTH = 200;
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -41,7 +42,7 @@ function uniqueQueries(values) {
   const seen = new Set();
   return values.filter(value => {
     const query = String(value ?? "").replace(/\s+/gu, " ").trim();
-    if (query.length < 2 || query.length > MAX_QUERY_LENGTH) return false;
+    if (query.length < 2 || query.length > MAX_PROVIDER_QUERY_LENGTH) return false;
     const key = normalizeText(query);
     if (!key || seen.has(key)) return false;
     seen.add(key);
