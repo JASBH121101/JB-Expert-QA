@@ -139,3 +139,96 @@ test("research result is limited to selected fragrance identity and never invent
   assert.equal(result.matches[0].attributes.heartNotes, undefined);
   assert.equal(result.matches[0].attributes.baseNotes, undefined);
 });
+
+
+test("search variants include bounded English and Spanish connectors and honor/glory spelling aliases", async () => {
+  const { buildFragranceSearchQueries } = await import("../workers/fragrance-api/src/index.js");
+  const english = buildFragranceSearchQueries("Honor & Glory", "Lattafa");
+  const spanish = buildFragranceSearchQueries("Honor y Gloria", "Lattafa");
+  assert.ok(english.includes("Honor & Glory Lattafa"));
+  assert.ok(english.includes("Honor and Glory Lattafa"));
+  assert.ok(english.includes("Honor & Gloria Lattafa"));
+  assert.ok(spanish.includes("Honor y Gloria Lattafa"));
+  assert.ok(spanish.includes("Honor y Glory Lattafa"));
+  assert.ok(english.length <= 8 && spanish.length <= 8);
+  assert.equal(new Set(english.map(value => value.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase())).size, english.length);
+});
+
+test("research retries only zero-result identity variants and returns the source identity with unconfirmed evidence", async () => {
+  const calls = [];
+  const source = {
+    name: "10ML Fragrance Index",
+    url: "https://mcp.10ml.com/api/v1/perfumes/honor-glory-lattafa",
+    type: "database",
+    attribution: "Data: 10ML Fragrance Index",
+    license: "10ML API terms: free commercial use and caching with visible attribution",
+  };
+  const provider = {
+    id: "10ml-fragrance-index",
+    async search({ field, query }) {
+      calls.push({ field, query });
+      if (field === "identity" && query === "Honor and Glory Lattafa") {
+        return [{ id: "honor-glory-lattafa", value: "Honor & Glory", confidence: 0.92, source, observedAt: clock().toISOString() }];
+      }
+      if (field === "house" && query === "Honor and Glory Lattafa") {
+        return [{ id: "honor-glory-lattafa", value: "Lattafa", confidence: 0.92, source, observedAt: clock().toISOString() }];
+      }
+      return [];
+    },
+  };
+  const result = await researchFragrances({ query: "Honor & Glory", brand: "Lattafa" }, { provider, clock });
+  assert.equal(result.searchStatus, "matched");
+  assert.equal(result.matchedQuery, "Honor and Glory Lattafa");
+  assert.deepEqual(result.searchAttempts.map(item => item.candidateCount), [0, 1]);
+  assert.deepEqual(result.searchAttempts.map(item => item.query), ["Honor & Glory Lattafa", "Honor and Glory Lattafa"]);
+  assert.equal(result.matches.length, 1);
+  assert.equal(result.matches[0].name, "Honor & Glory");
+  assert.equal(result.matches[0].brand, "Lattafa");
+  assert.equal(result.matches[0].evidence.status, "unconfirmed");
+  assert.equal(result.decision, "pending_review");
+  assert.equal(result.changesVerifiedData, false);
+  assert.ok(calls.some(item => item.field === "house" && item.query === result.matchedQuery));
+});
+
+test("Spanish honor y gloria lookup can recover the original English source identity without renaming it", async () => {
+  const source = {
+    name: "10ML Fragrance Index",
+    url: "https://mcp.10ml.com/api/v1/perfumes/honor-glory-lattafa",
+    type: "database",
+    attribution: "Data: 10ML Fragrance Index",
+  };
+  const provider = {
+    id: "10ml-fragrance-index",
+    async search({ field, query }) {
+      if (query !== "Honor y Glory Lattafa") return [];
+      if (field === "identity") return [{ id: "honor-glory-lattafa", value: "Honor & Glory", confidence: 0.9, source, observedAt: clock().toISOString() }];
+      if (field === "house") return [{ id: "honor-glory-lattafa", value: "Lattafa", confidence: 0.9, source, observedAt: clock().toISOString() }];
+      return [];
+    },
+  };
+  const result = await researchFragrances({ query: "Honor y Gloria", brand: "Lattafa" }, { provider, clock });
+  assert.equal(result.searchStatus, "matched");
+  assert.equal(result.matchedQuery, "Honor y Glory Lattafa");
+  assert.equal(result.matches[0].name, "Honor & Glory");
+  assert.equal(result.matches[0].brand, "Lattafa");
+  assert.equal(result.matches[0].evidence.status, "unconfirmed");
+});
+
+test("no-match fallback is bounded and never creates or verifies a fragrance record", async () => {
+  const calls = [];
+  const provider = {
+    id: "10ml-fragrance-index",
+    async search({ field, query }) {
+      calls.push({ field, query });
+      return [];
+    },
+  };
+  const result = await researchFragrances({ query: "Unknown perfume", brand: "Unknown house" }, { provider, clock });
+  assert.equal(result.searchStatus, "no_match");
+  assert.equal(result.matchedQuery, null);
+  assert.ok(result.searchAttempts.length <= 8);
+  assert.ok(calls.every(item => item.field === "identity"));
+  assert.deepEqual(result.matches, []);
+  assert.equal(result.decision, "pending_review");
+  assert.equal(result.changesVerifiedData, false);
+});
