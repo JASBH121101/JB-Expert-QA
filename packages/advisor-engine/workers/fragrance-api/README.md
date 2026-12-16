@@ -33,7 +33,7 @@ The response contract is `{ "engine": "JBAE", "version": "0.1.2", "matches": [..
 ## Evidence and safety
 
 - Research uses JBAE `ResearchEngine` and `createTenMlResearchProvider`; it does not reimplement the provider parser.
-- Identity, house, concentration, family, note pyramid, accords, audience and editorial profile fields are requested separately through JBAE research.
+- Identity, house, concentration, family, note pyramid, accords, audience, editorial profile, intensity and sillage fields are requested separately through JBAE research. Intensity and sillage are emitted only when the source actually supplies them; otherwise they remain absent.
 - JBAE marks every fetched result `unconfirmed` and `pending_review`; retrieval never verifies a claim or writes to a knowledge store.
 - Missing notes and attributes remain missing. Only source-returned values are emitted; intensity and sillage are not invented when the provider does not return them. Alias matching changes the lookup query only and does not alter the identity from the source record.
 - The Worker performs no writes to MAISON JB, Neon, R2 or a JBAE knowledge store.
