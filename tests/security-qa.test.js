@@ -91,7 +91,7 @@ test("HTTP URLs inside XML namespace attributes are identifiers, not outbound en
       'const endpoint = "http://api.example.com/v1";'
     ].join("\n"));
     await writeFile(join(root, "src", "svg-fixture.mjs"),
-      String.raw\`const svg = "<svg xmlns=\"http://www.w3.org/2000/svg\"/>";\`);
+      "const svg = \"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\"/>\";");
 
     const report = await auditSecurityProject(root);
     const findings = report.diagnostics.filter((item) => item.id.startsWith("SEC-HTTP-"));
