@@ -53,7 +53,7 @@ export const securityDefenseRules = Object.freeze([
         if (!isCodeFile(file)) continue;
         const lines = sourceLines(file);
         const namespaceValueRanges = [...file.content.matchAll(
-          /\bxmlns(?::[a-z0-9_.-]+)?\s*=\s*(['"])([\s\S]*?)\1/gis
+          /\bxmlns(?::[a-z0-9_.-]+)?\s*=\s*\\?(['"])([\s\S]*?)\\?\1/gis
         )].map((attribute) => {
           const valueStart = attribute.index + attribute[0].indexOf(attribute[2]);
           return { start: valueStart, end: valueStart + attribute[2].length };
