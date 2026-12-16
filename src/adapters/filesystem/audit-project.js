@@ -1,5 +1,6 @@
 import { basename, resolve } from "node:path";
 import { ExpertQAEngine } from "../../core/engine.js";
+import { calculateScore } from "../../core/scoring.js";
 import { validateEngineConfig } from "../../core/config.js";
 import { RuleRegistry } from "../../core/rule-registry.js";
 import { ENGINE_VERSION } from "../../core/version.js";
@@ -42,6 +43,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     packageManifests: scan.manifests,
     projectScan: scan,
     thresholds: validatedConfig.thresholds,
+    fileSizeBaseline: validatedConfig.fileSizeBaseline,
     dependencyAdvisoryScan: dependencyAdvisories,
     languageAudit
   };
@@ -56,6 +58,42 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     ...report.scoring,
     passed: false,
     blockedByCoverage: true
+  });
+  const baselineDebtFindings = report.diagnostics.filter((item) =>
+    item.metadata?.baselineDebt === true && item.ruleId === "code-quality.file-size"
+  );
+  const absoluteScoring = baselineDebtFindings.length
+    ? calculateScore(
+      report.diagnostics.map((item) => item.metadata?.baselineDebt === true
+        ? { ...item, severity: item.metadata.originalSeverity || "medium" }
+        : item),
+      {
+        weights: validatedConfig.weights,
+        severityPenalties: validatedConfig.severityPenalties,
+        minimumScore: validatedConfig.thresholds.minimumScore,
+        failOnCritical: validatedConfig.thresholds.failOnCritical,
+        executionErrors: report.scoring.blockedByExecutionErrors ? 1 : 0,
+        includedSpecialists: report.scoring.assessedSpecialists
+      }
+    )
+    : report.scoring;
+  const absoluteHealthScoring = hasSourceFiles ? absoluteScoring : Object.freeze({
+    ...absoluteScoring,
+    passed: false,
+    blockedByCoverage: true
+  });
+  const baselineAssessment = Object.freeze({
+    mode: Object.keys(validatedConfig.fileSizeBaseline ?? {}).length
+      ? "main-branch-file-size-baseline"
+      : "absolute",
+    lineThreshold: validatedConfig.thresholds.maxFileLines ?? 800,
+    baselineFiles: Object.keys(validatedConfig.fileSizeBaseline ?? {}).length,
+    acceptedDebtFiles: baselineDebtFindings.length,
+    acceptedDebt: Object.freeze(baselineDebtFindings.map((item) => Object.freeze({
+      path: item.evidence?.path || item.location,
+      lineCount: item.metadata.lineCount,
+      baselineLineCount: item.metadata.baselineLineCount
+    })))
   });
 
   const deadCodeRuleIds = new Set([
@@ -78,6 +116,8 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
   return Object.freeze({
     ...report,
     scoring,
+    absoluteScoring: absoluteHealthScoring,
+    baselineAssessment,
     engine: "JB Expert QA — Project Auditor",
     version: ENGINE_VERSION,
     target: Object.freeze({ project: basename(root) }),
