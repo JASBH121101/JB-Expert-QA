@@ -19,8 +19,10 @@ const fragranceResults = [
     occasions: ["day", "casual"],
     seasons: ["spring", "summer"],
     styles: ["fresh"],
+    intensity: "strong",
     longevity: "reported",
     projection: "reported",
+    sillage: "moderate",
   },
   {
     id: "light-blue-edt",
@@ -82,10 +84,15 @@ test("JBAE research aggregates one perfume's fields with independent unconfirmed
   assert.deepEqual(match.attributes.topNotes, ["Grapefruit", "Marine notes"]);
   assert.deepEqual(match.attributes.heartNotes, ["Bay leaf", "Jasmine"]);
   assert.deepEqual(match.attributes.baseNotes, ["Guaiac wood", "Oakmoss", "Ambergris"]);
+  assert.equal(match.attributes.intensity, "strong");
+  assert.equal(match.attributes.projection, "reported");
+  assert.equal(match.attributes.sillage, "moderate");
   assert.equal(match.evidence.status, "unconfirmed");
   assert.equal(match.evidence.source.attribution, "Data: 10ML Fragrance Index");
   assert.ok(match.evidence.fields.identity);
   assert.ok(match.evidence.fields.top_notes);
+  assert.ok(match.evidence.fields.intensity);
+  assert.ok(match.evidence.fields.sillage);
   assert.equal(result.attributionUrl, "https://10ml.com/perfume-api");
 });
 
@@ -138,6 +145,8 @@ test("research result is limited to selected fragrance identity and never invent
   assert.equal(result.matches[0].attributes.topNotes, undefined);
   assert.equal(result.matches[0].attributes.heartNotes, undefined);
   assert.equal(result.matches[0].attributes.baseNotes, undefined);
+  assert.equal(result.matches[0].attributes.intensity, undefined);
+  assert.equal(result.matches[0].attributes.sillage, undefined);
 });
 
 
