@@ -4,7 +4,7 @@ Private, internal Cloudflare Worker adapter for the JB Advisor Engine fragrance 
 
 ## Purpose
 
-Expose JBAE fragrance research to trusted backend Workers through the **`JBAE_FRAGRANCE` Cloudflare Service Binding**. The configured Worker name is `jbae-fragrance`, matching MAISON JB `wrangler.api.toml`. The Worker is configured with `workers_dev = false`; it does not publish a public `workers.dev` endpoint or add a public route. The host API remains responsible for user authentication, RBAC, same-origin checks and request rate limiting.
+Expose JBAE fragrance research to trusted backend Workers through the **`JBAE_FRAGRANCE` Cloudflare Service Binding**. The configured Worker name is `jbae-fragrance`. The Worker has `workers_dev = false`: it has no public `workers.dev` endpoint or public route. The host API remains responsible for authentication, RBAC, same-origin checks and request rate limiting.
 
 ## Endpoint
 
@@ -25,24 +25,22 @@ Request:
 - `limit`: optional integer from 1 to 6.
 
 The resolver performs up to eight bounded query variants when identity search returns zero candidates. It tries original text and narrow connector/name variants (`&`, `and`, `y`, `glory`/`gloria`, `honor`/`honour`), with and without the brand. It reports `matchedQuery` and `searchAttempts`; it never renames or combines source identities.
-- `brand`: optional, up to 80 characters.
-- `limit`: optional integer from 1 to 6.
 
-The response contract is `{ "engine": "JBAE", "version": "0.1.2", "matches": [...] }`. Each result contains the original fragrance identity, brand/house, concentration when present, olfactory attributes, and field-scoped evidence records.
+The response contract is `{ "engine": "JBAE", "version": "0.1.2", "matches": [...] }`. Each result contains the source fragrance identity, brand/house, concentration when present, olfactory attributes and field-scoped evidence records.
 
 ## Evidence and safety
 
 - Research uses JBAE `ResearchEngine` and `createTenMlResearchProvider`; it does not reimplement the provider parser.
 - Identity, house, concentration, family, note pyramid, accords, audience, editorial profile, intensity and sillage fields are requested separately through JBAE research. Intensity and sillage are emitted only when the source actually supplies them; otherwise they remain absent.
-- JBAE marks every fetched result `unconfirmed` and `pending_review`; retrieval never verifies a claim or writes to a knowledge store.
-- Missing notes and attributes remain missing. Only source-returned values are emitted; intensity and sillage are not invented when the provider does not return them. Alias matching changes the lookup query only and does not alter the identity from the source record.
+- Every fetched result remains `unconfirmed` and `pending_review`. Retrieval does not verify a claim or write to a knowledge store.
+- Missing notes and attributes remain missing. Alias matching changes the lookup query only and does not alter the identity from the source record.
 - The Worker performs no writes to MAISON JB, Neon, R2 or a JBAE knowledge store.
-- Results retain source links, per-field evidence, observed timestamps, assessment and provider candidate identifiers.
+- Results retain source links, per-field evidence, observed timestamps, source assessment and provider candidate identifiers.
 - Search requests are bounded to six profiles and use the provider's five-minute in-memory cache.
 
 ## Attribution
 
-Every host UI that displays imported 10ML data must visibly show **Data: 10ML Fragrance Index** and link to [10ML Perfume API](https://10ml.com/perfume-api). The provider terms allow free commercial use and caching subject to that visible attribution. Provider/editorial claims remain unconfirmed; do not present longevity or projection values as independent test results.
+Every host UI that displays imported 10ML data must visibly show **Data: 10ML Fragrance Index** and link to [10ML Perfume API](https://10ml.com/perfume-api). Provider/editorial claims remain unconfirmed; do not present longevity or projection values as independent test results.
 
 ## Local tests
 
@@ -53,16 +51,18 @@ node --test packages/advisor-engine/tests/fragrance-worker.test.js
 node --test packages/advisor-engine/tests/*.test.js
 ```
 
-The tests use a synthetic 10ML response fixture; they do not make live API requests or contact production systems.
+The worker contract tests use a synthetic 10ML response fixture. They do not make live provider requests.
 
-## Deployment gate
+## Merge and deployment status
 
-This source is not deployed by this PR. Before deployment:
-1. Confirm ownership and license status of the private JBAE code. The package currently declares `UNLICENSED`; do not publish it to npm or distribute it as a public package.
-2. Build and test the Worker bundle with the repository's pinned Wrangler toolchain.
-3. Deploy this Worker privately with no public route.
-4. Add a `JBAE_FRAGRANCE` Service Binding to the MAISON JB staging Worker configuration.
-5. Run an authenticated staging smoke test and confirm it returns only unconfirmed candidates.
-6. Only after staging QA passes should a production binding be considered.
+- PR [#326](https://github.com/JASBH121101/JB-Expert-QA/pull/326) is merged into `main` at `6653e856d3f7df7f274f86316d2d3534dc346b88`.
+- The six associated GitHub Actions workflows completed with `success`, including the JBAE Worker contract tests, Wrangler dry-run, Security QA and JB Engines Certification.
+- Cloudflare Worker `jbae-fragrance` is deployed privately. Active version: `9c31d9fa-f4da-4450-9b48-4e0fcc9e6456`, receiving 100% of traffic. The deployed module contains the PR #326 implementation and reports contract version `0.1.2`.
+- `workers.dev` and preview URLs remain disabled; no public route was added.
+- MAISON JB staging Worker `perfumeria-jb-stage` has the `JBAE_FRAGRANCE` Service Binding pointing to `jbae-fragrance` in the `production` environment. Its deployed API route is `POST /api/admin/advisor/fragrance-search`.
 
-The MAISON JB API must not fall back to a public URL if the service binding is unavailable.
+## Remaining certification gate
+
+The authenticated end-to-end smoke test from the actual MAISON JB Admin is still pending. A real Admin session is required to verify the browser-to-staging API request and inspect the returned live provider evidence. Until that succeeds, this integration is **deployed but not end-to-end certified**.
+
+The MAISON JB API must fail closed if the service binding is unavailable; it must not fall back to a public URL. No result may be applied to a product automatically: human review and preservation of manually edited fields remain mandatory.
