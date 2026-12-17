@@ -212,11 +212,12 @@ export async function researchFragrances(input, { provider, clock = () => new Da
   if (!provider || typeof provider.search !== "function" || provider.id !== "10ml-fragrance-index") {
     throw new TypeError("Se requiere el proveedor JBAE 10ML Fragrance Index.");
   }
-  const researchEngine = new ResearchEngine({
+  const createResearchEngine = () => new ResearchEngine({
     providers: [provider],
     clock,
     maxPendingCandidates: normalized.limit * SEARCH_FIELDS.length,
   });
+  let researchEngine = null;
   const searchQueries = buildFragranceSearchQueries(normalized.query, normalized.brand);
   const subjectId = await createSubjectId(normalized.query, normalized.brand);
   const records = new Map();
@@ -229,7 +230,11 @@ export async function researchFragrances(input, { provider, clock = () => new Da
   // A transport/provider exception is recorded and stops retries to avoid hammering an unavailable source.
   for (const searchQuery of searchQueries) {
     try {
-      const result = await researchEngine.research({
+      // Each alias attempt gets an isolated evidence accumulator. The same source
+      // record may legitimately appear for multiple query variants; duplicate
+      // evidence IDs must not turn a later no-match into a provider failure.
+      const attemptEngine = createResearchEngine();
+      const result = await attemptEngine.research({
         domain: "fragrance",
         subjectId,
         field: "identity",
@@ -248,6 +253,7 @@ export async function researchFragrances(input, { provider, clock = () => new Da
       });
       if (relevantCandidates.length > 0) {
         matchedQuery = searchQuery;
+        researchEngine = attemptEngine;
         identityResult = Object.freeze({
           ...result,
           candidateCount: relevantCandidates.length,
