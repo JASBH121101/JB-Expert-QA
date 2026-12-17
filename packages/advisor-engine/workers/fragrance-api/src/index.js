@@ -99,15 +99,22 @@ function sourceRecordId(candidate) {
 
 const IDENTITY_STOP_WORDS = new Set([
   "a", "al", "and", "by", "de", "eau", "edc", "edp", "edt",
-  "for", "fragrance", "fragrances", "of", "parfum", "perfume", "perfumes", "the", "y",
+  "for", "fragrance", "fragrances", "of", "parfum", "perfume", "perfumes", "the",
 ]);
 
 function canonicalIdentityTokens(value) {
-  return normalizeText(value).split(" ").filter(Boolean).map(token => {
+  const tokens = normalizeText(value).split(" ").filter(Boolean).map(token => {
     if (token === "honour") return "honor";
     if (token === "gloria") return "glory";
     return token;
-  }).filter(token => !IDENTITY_STOP_WORDS.has(token));
+  });
+  return tokens.filter((token, index) => {
+    // "and"/"y" are connectors only between name tokens. Preserve them in
+    // edge positions because a real fragrance identity may be the single name "Y".
+    const isInternalConnector = (token === "and" || token === "y") &&
+      index > 0 && index < tokens.length - 1;
+    return !isInternalConnector && !IDENTITY_STOP_WORDS.has(token);
+  });
 }
 
 /**
