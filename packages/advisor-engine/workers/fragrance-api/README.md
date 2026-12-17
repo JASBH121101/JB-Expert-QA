@@ -59,11 +59,25 @@ The worker contract tests use a synthetic 10ML response fixture. They do not mak
 
 - PR [#326](https://github.com/JASBH121101/JB-Expert-QA/pull/326) is merged into `main` at `6653e856d3f7df7f274f86316d2d3534dc346b88`.
 - Follow-up PR [#328](https://github.com/JASBH121101/JB-Expert-QA/pull/328) adds the identity relevance gate after a live negative control exposed unrelated Lattafa results being accepted as matches. It is merged; all six associated workflows passed.
-- Follow-up PR [#329](https://github.com/JASBH121101/JB-Expert-QA/pull/329) allows a single-character perfume name only when the brand is present. It adds a `Y` / Yves Saint Laurent contract test; CI and deployment remain pending.
+- Follow-up PR [#329](https://github.com/JASBH121101/JB-Expert-QA/pull/329) is merged at `047da0ac016b33600718cfc3719983adbad1863d`. It permits a one-character name only when a brand is supplied; all six workflows passed, including the JBAE Worker build and JB Engines Certification.
 - The six associated GitHub Actions workflows completed with `success`, including the JBAE Worker contract tests, Wrangler dry-run, Security QA and JB Engines Certification.
-- Cloudflare Worker `jbae-fragrance` is deployed privately. Active version: `9c31d9fa-f4da-4450-9b48-4e0fcc9e6456`, receiving 100% of traffic. The currently deployed module contains the PR #326 implementation and reports contract version `0.1.2`. PR #328 contract version `0.1.3` is deployed privately and verified against positive aliases and a negative control. PR #329 proposes `0.1.4`; it is not deployed until its workflows pass and a private staging deployment is verified.
+- Cloudflare Worker `jbae-fragrance` is deployed privately. Active version: `9c31d9fa-f4da-4450-9b48-4e0fcc9e6456`, receiving 100% of traffic. The currently deployed module contains PRs #326, #328 and #329 and reports contract version `0.1.4`. Active version: `2c803133-aae1-41d6-9630-ccb2c2065b35`, deployment `6eceaf0a-ab94-4510-981e-969b939ca45c`, 100% of traffic, deployed `2026-12-17T01:00:42Z`. It was verified through the private Service Binding for Honor & Glory aliases, the negative control and `Y` / Yves Saint Laurent.
 - `workers.dev` and preview URLs remain disabled; no public route was added.
 - MAISON JB staging Worker `perfumeria-jb-stage` has the `JBAE_FRAGRANCE` Service Binding pointing to `jbae-fragrance` in the `production` environment. Its deployed API route is `POST /api/admin/advisor/fragrance-search`.
+
+## Live private Service Binding smoke test — 2026-12-17
+
+A temporary fixed-case Worker invoked `JBAE_FRAGRANCE` and was deleted immediately after the checks. It was not an open proxy and is no longer present.
+
+| Input | HTTP | Result |
+|---|---:|---|
+| `Honor & Glory` + `Lattafa` | 200 | Canonical Lattafa Honor & Glory candidate |
+| `Honor y Gloria` + `Lattafa` | 200 | Canonical candidate; five unrelated provider candidates rejected |
+| `Honour & Glory` + `Lattafa` | 200 | Canonical candidate |
+| `JBQA perfume nonexistent control 2026` + `Lattafa` | 200 | `no_match`; all six unrelated provider candidates rejected |
+| `Y` + `Yves Saint Laurent` | 200 | Four distinct YSL identities retained: EDP, EDT, Le Parfum and Elixir |
+
+All provider claims remain `unconfirmed` and require human review. Similar results are not merged; concentration/version variants remain separate candidates.
 
 ## Remaining certification gate
 
