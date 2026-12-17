@@ -202,11 +202,11 @@ export function validateFragranceSearchInput(input) {
   const query = typeof input.query === "string" ? input.query.trim() : "";
   const brand = input.brand === undefined ? "" : typeof input.brand === "string" ? input.brand.trim() : null;
   const limit = input.limit === undefined ? MAX_PROFILES : input.limit;
-  if (query.length < 2 || query.length > MAX_QUERY_LENGTH) {
-    throw new TypeError("El perfume debe contener entre 2 y 120 caracteres.");
-  }
   if (brand === null || brand.length > 80) {
     throw new TypeError("La marca debe contener como máximo 80 caracteres.");
+  }
+  if (query.length < 1 || query.length > MAX_QUERY_LENGTH || (query.length === 1 && !brand)) {
+    throw new TypeError("El perfume debe contener entre 2 y 120 caracteres, salvo una búsqueda de un carácter acompañada de marca.");
   }
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_PROFILES) {
     throw new TypeError("El límite debe ser un entero entre 1 y 6.");
@@ -320,7 +320,7 @@ export async function researchFragrances(input, { provider, clock = () => new Da
 
   const result = Object.freeze({
     engine: "JBAE",
-    version: "0.1.3",
+    version: "0.1.4",
     provider: provider.id,
     query: normalized.query,
     matchedQuery: matchedQuery || null,

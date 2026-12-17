@@ -54,7 +54,11 @@ test("validates the bounded perfume search contract", () => {
   assert.deepEqual(validateFragranceSearchInput({ query: "Invictus", brand: "Rabanne", limit: 3 }), {
     query: "Invictus", brand: "Rabanne", limit: 3,
   });
-  assert.throws(() => validateFragranceSearchInput({ query: "x" }), /entre 2 y 120/u);
+  assert.throws(() => validateFragranceSearchInput({ query: "x" }), /una búsqueda de un carácter acompañada de marca/u);
+  assert.deepEqual(validateFragranceSearchInput({ query: "Y", brand: "Yves Saint Laurent" }), {
+    query: "Y", brand: "Yves Saint Laurent", limit: 6,
+  });
+  assert.throws(() => validateFragranceSearchInput({ query: "Y" }), /una búsqueda de un carácter acompañada de marca/u);
   assert.throws(() => validateFragranceSearchInput({ query: "Invictus", limit: 7 }), /entre 1 y 6/u);
   assert.throws(() => validateFragranceSearchInput({ query: "Invictus", brand: 12 }), /marca/u);
 });
@@ -145,6 +149,38 @@ test("identity research rejects unrelated provider results instead of treating t
   assert.ok(calls.every(item => item.field === "identity"), "attribute research must not run after identity candidates are rejected");
   assert.equal(result.decision, "pending_review");
   assert.equal(result.changesVerifiedData, false);
+});
+
+test("one-character perfume identities are searchable only with a disambiguating brand", async () => {
+  const calls = [];
+  const source = {
+    name: "10ML Fragrance Index",
+    url: "https://mcp.10ml.com/api/v1/perfumes/ysl-y-eau-de-parfum",
+    type: "database",
+    attribution: "Data: 10ML Fragrance Index",
+  };
+  const provider = {
+    id: "10ml-fragrance-index",
+    async search({ field, query }) {
+      calls.push({ field, query });
+      if (query !== "Y Yves Saint Laurent") return [];
+      if (field === "identity") {
+        return [{ id: "ysl-y-eau-de-parfum", value: "Y", confidence: 0.82, source, observedAt: clock().toISOString() }];
+      }
+      if (field === "house") {
+        return [{ id: "ysl-y-eau-de-parfum", value: "Yves Saint Laurent", confidence: 0.82, source, observedAt: clock().toISOString() }];
+      }
+      return [];
+    },
+  };
+  const result = await researchFragrances({ query: "Y", brand: "Yves Saint Laurent" }, { provider, clock });
+  assert.equal(result.version, "0.1.4");
+  assert.equal(result.searchStatus, "matched");
+  assert.equal(result.matches.length, 1);
+  assert.equal(result.matches[0].name, "Y");
+  assert.equal(result.matches[0].brand, "Yves Saint Laurent");
+  assert.equal(result.matches[0].evidence.status, "unconfirmed");
+  assert.ok(calls.some(item => item.field === "house" && item.query === "Y Yves Saint Laurent"));
 });
 
 test("Worker rejects malformed bodies and unsupported routes without contacting the provider", async () => {
