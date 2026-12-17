@@ -41,3 +41,11 @@ jobs:
         run: node --test packages/advisor-engine/tests/fragrance-worker.test.js
       - name: Bundle the private Worker with pinned Wrangler (no deployment)
         run: npx --yes wrangler@4.162.0 deploy --dry-run --outdir "$RUNNER_TEMP/jbae-fragrance-worker" --config packages/advisor-engine/workers/fragrance-api/wrangler.toml
+
+      - name: Upload certified private Worker bundle for staging deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: jbae-fragrance-worker-bundle
+          path: ${{ runner.temp }}/jbae-fragrance-worker/
+          if-no-files-found: error
+          retention-days: 3
