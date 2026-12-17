@@ -102,6 +102,8 @@ test("identity relevance accepts known Honor and Glory aliases but rejects parti
   assert.equal(isRelevantFragranceIdentity(canonical, "Honor & Glory", "Lattafa"), true);
   assert.equal(isRelevantFragranceIdentity(canonical, "Honor y Gloria", "Lattafa"), true);
   assert.equal(isRelevantFragranceIdentity(canonical, "Honour & Glory", "Lattafa"), true);
+  assert.equal(isRelevantFragranceIdentity(canonical, "Honor and Glory", "Lattafa"), true);
+  assert.equal(isRelevantFragranceIdentity(candidate("Y Eau de Parfum"), "Y", "Yves Saint Laurent"), true);
   assert.equal(isRelevantFragranceIdentity(candidate("Maahir Honor"), "Honor & Glory", "Lattafa"), false);
   assert.equal(isRelevantFragranceIdentity(candidate("Khamrah"), "JBQA perfume nonexistent control 2026", "Lattafa"), false);
 });
