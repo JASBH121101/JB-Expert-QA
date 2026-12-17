@@ -97,6 +97,45 @@ function sourceRecordId(candidate) {
   }
 }
 
+const IDENTITY_STOP_WORDS = new Set([
+  "a", "al", "and", "by", "de", "eau", "edc", "edp", "edt",
+  "for", "fragrance", "fragrances", "of", "parfum", "perfume", "perfumes", "the",
+]);
+
+function canonicalIdentityTokens(value) {
+  const tokens = normalizeText(value).split(" ").filter(Boolean).map(token => {
+    if (token === "honour") return "honor";
+    if (token === "gloria") return "glory";
+    return token;
+  });
+  return tokens.filter((token, index) => {
+    // "and"/"y" are connectors only between name tokens. Preserve them in
+    // edge positions because a real fragrance identity may be the single name "Y".
+    const isInternalConnector = (token === "and" || token === "y") &&
+      index > 0 && index < tokens.length - 1;
+    return !isInternalConnector && !IDENTITY_STOP_WORDS.has(token);
+  });
+}
+
+/**
+ * Keep provider results only when their source identity overlaps the requested
+ * perfume name. Brand hints are removed from the query side: house similarity
+ * alone must never turn an unrelated perfume into an identity match.
+ */
+export function isRelevantFragranceIdentity(candidate, query, brand = "") {
+  const identity = candidate?.evidence?.value;
+  if (typeof identity !== "string" || !identity.trim()) return false;
+  const brandTokens = new Set(canonicalIdentityTokens(brand));
+  const queryTokens = [...new Set(canonicalIdentityTokens(query))]
+    .filter(token => !brandTokens.has(token));
+  if (queryTokens.length === 0) return false;
+
+  const identityTokens = new Set(canonicalIdentityTokens(identity));
+  const matchedCount = queryTokens.filter(token => identityTokens.has(token)).length;
+  const requiredCount = Math.min(2, queryTokens.length);
+  return matchedCount >= requiredCount && matchedCount / queryTokens.length >= 0.5;
+}
+
 function candidateField(candidate) {
   const evidence = candidate.evidence;
   return Object.freeze({
@@ -180,11 +219,12 @@ export async function researchFragrances(input, { provider, clock = () => new Da
   if (!provider || typeof provider.search !== "function" || provider.id !== "10ml-fragrance-index") {
     throw new TypeError("Se requiere el proveedor JBAE 10ML Fragrance Index.");
   }
-  const researchEngine = new ResearchEngine({
+  const createResearchEngine = () => new ResearchEngine({
     providers: [provider],
     clock,
     maxPendingCandidates: normalized.limit * SEARCH_FIELDS.length,
   });
+  let researchEngine = null;
   const searchQueries = buildFragranceSearchQueries(normalized.query, normalized.brand);
   const subjectId = await createSubjectId(normalized.query, normalized.brand);
   const records = new Map();
@@ -197,7 +237,11 @@ export async function researchFragrances(input, { provider, clock = () => new Da
   // A transport/provider exception is recorded and stops retries to avoid hammering an unavailable source.
   for (const searchQuery of searchQueries) {
     try {
-      const result = await researchEngine.research({
+      // Each alias attempt gets an isolated evidence accumulator. The same source
+      // record may legitimately appear for multiple query variants; duplicate
+      // evidence IDs must not turn a later no-match into a provider failure.
+      const attemptEngine = createResearchEngine();
+      const result = await attemptEngine.research({
         domain: "fragrance",
         subjectId,
         field: "identity",
@@ -205,10 +249,23 @@ export async function researchFragrances(input, { provider, clock = () => new Da
         providerId: provider.id,
         limit: normalized.limit,
       });
-      searchAttempts.push({ query: searchQuery, candidateCount: result.candidateCount });
-      if (result.candidateCount > 0) {
+      const relevantCandidates = result.candidates.filter(candidate =>
+        isRelevantFragranceIdentity(candidate, normalized.query, normalized.brand),
+      );
+      searchAttempts.push({
+        query: searchQuery,
+        candidateCount: relevantCandidates.length,
+        providerCandidateCount: result.candidateCount,
+        rejectedCandidateCount: result.candidateCount - relevantCandidates.length,
+      });
+      if (relevantCandidates.length > 0) {
         matchedQuery = searchQuery;
-        identityResult = result;
+        researchEngine = attemptEngine;
+        identityResult = Object.freeze({
+          ...result,
+          candidateCount: relevantCandidates.length,
+          candidates: Object.freeze(relevantCandidates),
+        });
         break;
       }
     } catch (error) {
@@ -263,7 +320,7 @@ export async function researchFragrances(input, { provider, clock = () => new Da
 
   const result = Object.freeze({
     engine: "JBAE",
-    version: "0.1.2",
+    version: "0.1.3",
     provider: provider.id,
     query: normalized.query,
     matchedQuery: matchedQuery || null,
