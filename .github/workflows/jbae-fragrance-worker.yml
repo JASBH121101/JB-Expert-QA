@@ -14,6 +14,7 @@ on:
       - "packages/advisor-engine/src/research/**"
       - "packages/advisor-engine/workers/fragrance-api/**"
       - "packages/advisor-engine/tests/fragrance-worker.test.js"
+      - "packages/advisor-engine/tests/fragrance-worker-live-smoke.mjs"
       - ".github/workflows/jbae-fragrance-worker.yml"
 
 permissions:
