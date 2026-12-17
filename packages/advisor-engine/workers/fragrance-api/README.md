@@ -20,13 +20,13 @@ Request:
 }
 ```
 
-- `query`: required, 2–120 characters.
+- `query`: required, 2–120 characters; a single-character name is accepted only when a brand is supplied to disambiguate it.
 - `brand`: optional, up to 80 characters.
 - `limit`: optional integer from 1 to 6.
 
 The resolver performs up to eight bounded query variants when identity search returns zero relevant candidates. It tries original text and narrow connector/name variants (`&`, `and`, `y`, `glory`/`gloria`, `honor`/`honour`), with and without the brand. Each provider result is checked against the requested perfume name before a match is accepted; a brand-only or unrelated catalog hit is rejected. `searchAttempts` reports provider, accepted and rejected candidate counts. Alias queries never rename or combine source identities.
 
-The response contract is `{ "engine": "JBAE", "version": "0.1.3", "matches": [...] }`. Each result contains the source fragrance identity, brand/house, concentration when present, olfactory attributes and field-scoped evidence records.
+The response contract is `{ "engine": "JBAE", "version": "0.1.4", "matches": [...] }`. Each result contains the source fragrance identity, brand/house, concentration when present, olfactory attributes and field-scoped evidence records.
 
 ## Evidence and safety
 
@@ -34,7 +34,7 @@ The response contract is `{ "engine": "JBAE", "version": "0.1.3", "matches": [..
 - Identity, house, concentration, family, note pyramid, accords, audience, editorial profile, intensity and sillage fields are requested separately through JBAE research. Intensity and sillage are emitted only when the source actually supplies them; otherwise they remain absent.
 - Every fetched result remains `unconfirmed` and `pending_review`. Retrieval does not verify a claim or write to a knowledge store.
 - Missing notes and attributes remain missing. Alias matching changes the lookup query only and does not alter the identity from the source record.
-- Identity relevance compares normalized name tokens with the requested perfume, canonicalizing `honour`/`honor` and `gloria`/`glory`. The optional brand tokens are excluded from name scoring so a popular brand cannot cause unrelated products to pass. Partial one-token overlap is insufficient for multi-token perfume names.
+- Identity relevance compares normalized name tokens with the requested perfume, canonicalizing `honour`/`honor` and `gloria`/`glory`. The optional brand tokens are excluded from name scoring so a popular brand cannot cause unrelated products to pass. Partial one-token overlap is insufficient for multi-token perfume names. Single-character perfume names such as `Y` are allowed only with a brand hint; an unqualified one-character search is rejected.
 - Rejected identity candidates are diagnostic counts only; attributes are not researched unless at least one relevant identity candidate survives.
 - The Worker performs no writes to MAISON JB, Neon, R2 or a JBAE knowledge store.
 - Results retain source links, per-field evidence, observed timestamps, source assessment and provider candidate identifiers.
@@ -58,9 +58,10 @@ The worker contract tests use a synthetic 10ML response fixture. They do not mak
 ## Merge and deployment status
 
 - PR [#326](https://github.com/JASBH121101/JB-Expert-QA/pull/326) is merged into `main` at `6653e856d3f7df7f274f86316d2d3534dc346b88`.
-- Follow-up PR [#328](https://github.com/JASBH121101/JB-Expert-QA/pull/328) adds the identity relevance gate after a live negative control exposed unrelated Lattafa results being accepted as matches. Its CI and controlled staging deployment remain pending.
+- Follow-up PR [#328](https://github.com/JASBH121101/JB-Expert-QA/pull/328) adds the identity relevance gate after a live negative control exposed unrelated Lattafa results being accepted as matches. It is merged; all six associated workflows passed.
+- Follow-up PR [#329](https://github.com/JASBH121101/JB-Expert-QA/pull/329) allows a single-character perfume name only when the brand is present. It adds a `Y` / Yves Saint Laurent contract test; CI and deployment remain pending.
 - The six associated GitHub Actions workflows completed with `success`, including the JBAE Worker contract tests, Wrangler dry-run, Security QA and JB Engines Certification.
-- Cloudflare Worker `jbae-fragrance` is deployed privately. Active version: `9c31d9fa-f4da-4450-9b48-4e0fcc9e6456`, receiving 100% of traffic. The currently deployed module contains the PR #326 implementation and reports contract version `0.1.2`. PR #328 proposes contract version `0.1.3`; do not treat it as deployed until its workflows pass and a private staging deployment is verified.
+- Cloudflare Worker `jbae-fragrance` is deployed privately. Active version: `9c31d9fa-f4da-4450-9b48-4e0fcc9e6456`, receiving 100% of traffic. The currently deployed module contains the PR #326 implementation and reports contract version `0.1.2`. PR #328 contract version `0.1.3` is deployed privately and verified against positive aliases and a negative control. PR #329 proposes `0.1.4`; it is not deployed until its workflows pass and a private staging deployment is verified.
 - `workers.dev` and preview URLs remain disabled; no public route was added.
 - MAISON JB staging Worker `perfumeria-jb-stage` has the `JBAE_FRAGRANCE` Service Binding pointing to `jbae-fragrance` in the `production` environment. Its deployed API route is `POST /api/admin/advisor/fragrance-search`.
 
