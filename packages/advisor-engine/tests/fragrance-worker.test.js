@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createFragranceResearchWorker, researchFragrances, validateFragranceSearchInput } from "../workers/fragrance-api/src/index.js";
+import { createFragranceResearchWorker, isRelevantFragranceIdentity, researchFragrances, validateFragranceSearchInput } from "../workers/fragrance-api/src/index.js";
 
 const fragranceResults = [
   {
@@ -75,7 +75,7 @@ test("JBAE research aggregates one perfume's fields with independent unconfirmed
   assert.equal(result.changesVerifiedData, false);
   assert.equal(calls.length, 1, "the detailed provider search should be served from the JBAE provider cache for subsequent fields");
   assert.equal(result.brandHint, "Rabanne");
-  assert.equal(result.matches.length, 2, "brand hints must not discard legitimate brand aliases");
+  assert.equal(result.matches.length, 1, "identity results must match the requested perfume name, not just the provider query");
   const match = result.matches.find(item => item.name === "Invictus");
   assert.ok(match, "Invictus must remain selectable");
   assert.equal(match.name, "Invictus");
@@ -94,6 +94,55 @@ test("JBAE research aggregates one perfume's fields with independent unconfirmed
   assert.ok(match.evidence.fields.intensity);
   assert.ok(match.evidence.fields.sillage);
   assert.equal(result.attributionUrl, "https://10ml.com/perfume-api");
+});
+
+test("identity relevance accepts known Honor and Glory aliases but rejects partial and unrelated names", () => {
+  const candidate = name => ({ evidence: { value: name } });
+  const canonical = candidate("Bade'e Al Oud Honor & Glory");
+  assert.equal(isRelevantFragranceIdentity(canonical, "Honor & Glory", "Lattafa"), true);
+  assert.equal(isRelevantFragranceIdentity(canonical, "Honor y Gloria", "Lattafa"), true);
+  assert.equal(isRelevantFragranceIdentity(canonical, "Honour & Glory", "Lattafa"), true);
+  assert.equal(isRelevantFragranceIdentity(candidate("Maahir Honor"), "Honor & Glory", "Lattafa"), false);
+  assert.equal(isRelevantFragranceIdentity(candidate("Khamrah"), "JBQA perfume nonexistent control 2026", "Lattafa"), false);
+});
+
+test("identity research rejects unrelated provider results instead of treating them as a match", async () => {
+  const calls = [];
+  const source = {
+    name: "10ML Fragrance Index",
+    url: "https://mcp.10ml.com/api/v1/perfumes/lattafa-khamrah",
+    type: "database",
+    attribution: "Data: 10ML Fragrance Index",
+  };
+  const provider = {
+    id: "10ml-fragrance-index",
+    async search({ field, query }) {
+      calls.push({ field, query });
+      if (field !== "identity") return [];
+      return [
+        { id: "lattafa-khamrah", value: "Khamrah", confidence: 0.82, source, observedAt: clock().toISOString() },
+        { id: "lattafa-asad", value: "Asad", confidence: 0.82, source: { ...source, url: "https://mcp.10ml.com/api/v1/perfumes/lattafa-asad" }, observedAt: clock().toISOString() },
+      ];
+    },
+  };
+
+  const result = await researchFragrances({
+    query: "JBQA perfume nonexistent control 2026",
+    brand: "Lattafa",
+  }, { provider, clock });
+
+  assert.equal(result.searchStatus, "no_match");
+  assert.equal(result.matchedQuery, null);
+  assert.deepEqual(result.matches, []);
+  assert.ok(result.searchAttempts.length <= 8);
+  assert.ok(result.searchAttempts.every(item =>
+    item.candidateCount === 0 &&
+    item.providerCandidateCount === 2 &&
+    item.rejectedCandidateCount === 2,
+  ));
+  assert.ok(calls.every(item => item.field === "identity"), "attribute research must not run after identity candidates are rejected");
+  assert.equal(result.decision, "pending_review");
+  assert.equal(result.changesVerifiedData, false);
 });
 
 test("Worker rejects malformed bodies and unsupported routes without contacting the provider", async () => {
