@@ -97,6 +97,38 @@ function sourceRecordId(candidate) {
   }
 }
 
+const IDENTITY_STOP_WORDS = new Set([
+  "a", "al", "and", "by", "de", "eau", "edc", "edp", "edt",
+  "for", "fragrance", "fragrances", "of", "parfum", "perfume", "perfumes", "the", "y",
+]);
+
+function canonicalIdentityTokens(value) {
+  return normalizeText(value).split(" ").filter(Boolean).map(token => {
+    if (token === "honour") return "honor";
+    if (token === "gloria") return "glory";
+    return token;
+  }).filter(token => !IDENTITY_STOP_WORDS.has(token));
+}
+
+/**
+ * Keep provider results only when their source identity overlaps the requested
+ * perfume name. Brand hints are removed from the query side: house similarity
+ * alone must never turn an unrelated perfume into an identity match.
+ */
+export function isRelevantFragranceIdentity(candidate, query, brand = "") {
+  const identity = candidate?.evidence?.value;
+  if (typeof identity !== "string" || !identity.trim()) return false;
+  const brandTokens = new Set(canonicalIdentityTokens(brand));
+  const queryTokens = [...new Set(canonicalIdentityTokens(query))]
+    .filter(token => !brandTokens.has(token));
+  if (queryTokens.length === 0) return false;
+
+  const identityTokens = new Set(canonicalIdentityTokens(identity));
+  const matchedCount = queryTokens.filter(token => identityTokens.has(token)).length;
+  const requiredCount = Math.min(2, queryTokens.length);
+  return matchedCount >= requiredCount && matchedCount / queryTokens.length >= 0.5;
+}
+
 function candidateField(candidate) {
   const evidence = candidate.evidence;
   return Object.freeze({
@@ -205,10 +237,22 @@ export async function researchFragrances(input, { provider, clock = () => new Da
         providerId: provider.id,
         limit: normalized.limit,
       });
-      searchAttempts.push({ query: searchQuery, candidateCount: result.candidateCount });
-      if (result.candidateCount > 0) {
+      const relevantCandidates = result.candidates.filter(candidate =>
+        isRelevantFragranceIdentity(candidate, normalized.query, normalized.brand),
+      );
+      searchAttempts.push({
+        query: searchQuery,
+        candidateCount: relevantCandidates.length,
+        providerCandidateCount: result.candidateCount,
+        rejectedCandidateCount: result.candidateCount - relevantCandidates.length,
+      });
+      if (relevantCandidates.length > 0) {
         matchedQuery = searchQuery;
-        identityResult = result;
+        identityResult = Object.freeze({
+          ...result,
+          candidateCount: relevantCandidates.length,
+          candidates: Object.freeze(relevantCandidates),
+        });
         break;
       }
     } catch (error) {
@@ -263,7 +307,7 @@ export async function researchFragrances(input, { provider, clock = () => new Da
 
   const result = Object.freeze({
     engine: "JBAE",
-    version: "0.1.2",
+    version: "0.1.3",
     provider: provider.id,
     query: normalized.query,
     matchedQuery: matchedQuery || null,
