@@ -262,15 +262,20 @@ function classifyVisualFinding(finding) {
     case "responsive.horizontal-overflow":
       return failure("measured-document-overflow");
     case "responsive.fixed-width-on-small-screen":
-      return failure("measured-mobile-fixed-width");
+      return warning("measured-mobile-fixed-width-may-be-scroll-contained");
     case "ui-ux.clipped-text":
-      return failure("measured-self-clipping");
+      return Number.parseInt(evidence.lineClamp, 10) > 0 || evidence.textOverflow === "ellipsis"
+        ? warning("explicit-text-truncation-may-be-intentional")
+        : failure("measured-self-clipping");
     case "ui-ux.ancestor-clipping":
       return failure("measured-ancestor-clipping");
     case "ui-ux.localization-direction":
       return failure("document-direction-mismatch");
     case "ui-ux.carousel-single-active-slide":
-      return failure("rendered-slide-state-mismatch");
+      return finiteInteger(evidence.hiddenButVisibleCount, 10000) > 0 ||
+        finiteInteger(evidence.visibleButNotCurrentCount, 10000) > 0
+        ? failure("hidden-or-inert-slide-still-rendered")
+        : warning("active-slide-count-convention");
     case "ui-ux.layout-pair-balance":
       return evidence.reason === "direction"
         ? failure("measured-composition-direction")
