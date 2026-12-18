@@ -244,6 +244,15 @@ export const layoutIntegrityRules = [
               message: "Stacked media and copy widths differ by more than 22% (ratio " + ratio + ")."
             });
           }
+          const columnGapPx = Number(pair.mediaCopyGapPx);
+          const columnGapLimitPx = Math.max(48, Number(pair.rootWidthPx || 0) * 0.1);
+          if (expected === "columns" && Number.isFinite(columnGapPx) && columnGapPx > columnGapLimitPx) {
+            issues.push({
+              reason: "column-gap",
+              message: "Media/copy columns are separated by " + columnGapPx +
+                "px; the advisory limit for this container is " + Math.round(columnGapLimitPx) + "px."
+            });
+          }
           const topDelta = Number(pair.topDeltaPx);
           const alignmentLimit = Math.max(24, Number(pair.rootHeightPx || 0) * 0.08);
           if (expected === "columns" && Number.isFinite(topDelta) && topDelta > alignmentLimit) {
@@ -274,6 +283,8 @@ export const layoutIntegrityRules = [
               mediaWidthPx: pair.mediaWidthPx,
               copyWidthPx: pair.copyWidthPx,
               mediaCopyWidthRatio: pair.mediaCopyWidthRatio,
+              mediaCopyGapPx: pair.mediaCopyGapPx ?? null,
+              columnGapLimitPx: expected === "columns" ? Math.round(columnGapLimitPx) : null,
               topDeltaPx: pair.topDeltaPx,
               alignmentLimitPx: alignmentLimit
             },
@@ -291,26 +302,49 @@ export const layoutIntegrityRules = [
           (carousel.activeCount !== carousel.expectedActiveCount ||
            carousel.hiddenButVisibleCount > 0 ||
            carousel.visibleButNotCurrentCount > 0))
-        .map((carousel, index) => ({
-          id: "UIUX-016-" + (index + 1),
-          title: "Carousel displays more than its declared active slide",
-          description: carousel.selector + " declares " + carousel.expectedActiveCount +
-            " active slide(s), but " + carousel.activeCount + " are visible in layout; " +
-            carousel.hiddenButVisibleCount + " inactive slide(s) remain visible.",
-          severity: "critical",
-          classification: "failure",
-          location: carousel.selector,
-          evidence: {
-            kind: "single-active-carousel",
-            slidesDeclared: carousel.slidesDeclared,
-            expectedActiveCount: carousel.expectedActiveCount,
-            activeCount: carousel.activeCount,
-            hiddenButVisibleCount: carousel.hiddenButVisibleCount,
-            visibleButNotCurrentCount: carousel.visibleButNotCurrentCount,
-            states: carousel.states
-          },
-          recommendation: "Ensure inactive slides are removed from layout and hit testing. The [hidden] attribute must win over component display rules; synchronize hidden, inert and aria-hidden state with the active slide."
-        }));
+        .map((carousel, index) => {
+          const expectedCountDeclared = carousel.expectedActiveCountDeclared === true;
+          const countMismatch = carousel.activeCount !== carousel.expectedActiveCount;
+          const stateViolation = carousel.hiddenButVisibleCount > 0 ||
+            carousel.visibleButNotCurrentCount > 0;
+          const noActiveSlides = carousel.activeCount === 0;
+          const confirmedFailure = stateViolation || noActiveSlides ||
+            (expectedCountDeclared && countMismatch);
+          const classification = confirmedFailure ? "failure" : "warning";
+          const severity = stateViolation || noActiveSlides
+            ? "critical"
+            : confirmedFailure ? "high" : "medium";
+          const description = !expectedCountDeclared && countMismatch && !noActiveSlides
+            ? carousel.selector + " has " + carousel.activeCount +
+              " visible slides and no explicit active-slide count. Multi-slide layouts can be intentional; declare data-qa-carousel-active-count when a specific count is required."
+            : carousel.selector + " expects " + carousel.expectedActiveCount +
+              (expectedCountDeclared ? " explicitly declared" : " by the default single-slide assumption") +
+              " active slide(s), but " + carousel.activeCount + " are visible in layout; " +
+              carousel.hiddenButVisibleCount + " hidden and " + carousel.visibleButNotCurrentCount +
+              " aria-hidden/inert slide(s) remain visible.";
+          return {
+            id: "UIUX-016-" + (index + 1),
+            title: confirmedFailure
+              ? "Carousel violates its active-slide visibility contract"
+              : "Carousel has multiple visible slides without an explicit active-slide count",
+            description,
+            severity,
+            classification,
+            location: carousel.selector,
+            evidence: {
+              kind: "carousel-active-slide-contract",
+              slidesDeclared: carousel.slidesDeclared,
+              expectedActiveCount: carousel.expectedActiveCount,
+              expectedActiveCountDeclared: expectedCountDeclared,
+              activeCount: carousel.activeCount,
+              countMismatch,
+              hiddenButVisibleCount: carousel.hiddenButVisibleCount,
+              visibleButNotCurrentCount: carousel.visibleButNotCurrentCount,
+              states: carousel.states
+            },
+            recommendation: "Declare data-qa-carousel-active-count when the carousel has a specific expected number of simultaneously active slides. Regardless of that count, slides marked hidden, aria-hidden, or inert must not remain visibly exposed or hit-testable."
+          };
+        });
     }
   }
 

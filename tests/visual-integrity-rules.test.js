@@ -144,6 +144,52 @@ test("flags CSS display rules that keep hidden carousel slides visible", () => {
   assert.equal(findings[0].evidence.activeCount, 3);
 });
 
+test("treats an unannotated multi-slide carousel as a warning, not a confirmed failure", () => {
+  const findings = evaluate("ui-ux.carousel-single-active-slide", {
+    layoutIntegrity: {
+      carouselMetrics: [{
+        selector: "#multi-card-carousel",
+        slidesDeclared: 4,
+        expectedActiveCount: 1,
+        expectedActiveCountDeclared: false,
+        activeCount: 3,
+        hiddenButVisibleCount: 0,
+        visibleButNotCurrentCount: 0,
+        states: Array.from({ length: 4 }, (_value, index) => ({
+          hiddenAttribute: false,
+          ariaHidden: null,
+          inert: false,
+          visibleInLayout: index < 3
+        }))
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "medium");
+  assert.equal(findings[0].evidence.expectedActiveCountDeclared, false);
+});
+
+test("keeps an explicit active-slide count mismatch as a confirmed failure", () => {
+  const findings = evaluate("ui-ux.carousel-single-active-slide", {
+    layoutIntegrity: {
+      carouselMetrics: [{
+        selector: "#contracted-carousel",
+        slidesDeclared: 4,
+        expectedActiveCount: 1,
+        expectedActiveCountDeclared: true,
+        activeCount: 2,
+        hiddenButVisibleCount: 0,
+        visibleButNotCurrentCount: 0,
+        states: []
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].severity, "high");
+});
+
 test("accepts balanced desktop columns and a full-width mobile stack", () => {
   const metrics = [{
     selector: "#feature",
@@ -192,6 +238,37 @@ test("accepts reversed media/copy order when the responsive composition axis is 
   }).length, 0);
 });
 
+test("flags excessive reversed column separation as a warning without rejecting the layout direction", () => {
+  const findings = evaluate("ui-ux.layout-pair-balance", {
+    viewport: { width: 1366, height: 768 },
+    layoutIntegrity: {
+      layoutPairs: [{
+        selector: "#feature-reversed-wide-gap",
+        mediaSelector: ".media",
+        copySelector: ".copy",
+        expectedDesktopDirection: "columns",
+        expectedMobileDirection: "stack",
+        actualDirection: "columns",
+        mediaVisible: true,
+        copyVisible: true,
+        rootWidthPx: 1000,
+        rootHeightPx: 420,
+        mediaWidthPx: 360,
+        copyWidthPx: 360,
+        mediaCopyWidthRatio: 1,
+        mediaCopyGapPx: 160,
+        topDeltaPx: 2
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.reason, "column-gap");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "medium");
+  assert.equal(findings[0].evidence.mediaCopyGapPx, 160);
+  assert.equal(findings[0].evidence.columnGapLimitPx, 100);
+});
+
 test("keeps severe typography findings high rather than critical", () => {
   const findings = evaluate("ui-ux.minimum-readable-typography", {
     viewport: { width: 390, height: 844 },
@@ -235,7 +312,8 @@ test("interactive overlap is a failure only when hit testing confirms obstructio
     selectorA: "#menu",
     selectorB: "#action",
     overlapPercentOfSmallerTarget: 30,
-    blockedSampleRatio: 0
+    blockedSampleRatio: 0,
+    sampleCount: 5
   };
   const geometricOnly = evaluateUiUx("ui-ux.interactive-overlap", {
     interactiveOverlaps: [overlap]
@@ -246,9 +324,29 @@ test("interactive overlap is a failure only when hit testing confirms obstructio
   const obstructed = evaluateUiUx("ui-ux.interactive-overlap", {
     interactiveOverlaps: [{ ...overlap, blockedSelector: "#action", blockingSelector: "#menu", blockedSampleRatio: 0.8 }]
   });
+  const incompleteHitTest = evaluateUiUx("ui-ux.interactive-overlap", {
+    interactiveOverlaps: [{
+      ...overlap,
+      blockedSelector: "#action",
+      blockingSelector: "#menu",
+      blockedSampleRatio: 1,
+      sampleCount: 1
+    }]
+  });
+  const missingSampleCount = evaluateUiUx("ui-ux.interactive-overlap", {
+    interactiveOverlaps: [{
+      ...overlap,
+      blockedSelector: "#action",
+      blockingSelector: "#menu",
+      blockedSampleRatio: 1,
+      sampleCount: undefined
+    }]
+  });
   assert.equal(geometricOnly[0].classification, "warning");
   assert.equal(partialHitTest[0].classification, "warning");
   assert.equal(obstructed[0].classification, "failure");
+  assert.equal(incompleteHitTest[0].classification, "warning");
+  assert.equal(missingSampleCount[0].classification, "warning");
 });
 
 test("language phrase matching is a warning while a measured direction mismatch is a failure", () => {

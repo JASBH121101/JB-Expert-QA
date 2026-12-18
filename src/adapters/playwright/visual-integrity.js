@@ -314,6 +314,24 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         ));
         const columns = horizontalSeparation && verticalOverlap;
         const stack = verticalSeparation && horizontalOverlap;
+        const mediaCopyGapPx = (() => {
+          if (!mediaRect || !copyRect) return null;
+          if (columns) {
+            const mediaPrecedesCopy = mediaRect.right <= copyRect.left + 2;
+            const gap = mediaPrecedesCopy
+              ? copyRect.left - mediaRect.right
+              : mediaRect.left - copyRect.right;
+            return Math.max(0, Math.round(gap));
+          }
+          if (stack) {
+            const mediaPrecedesCopy = mediaRect.bottom <= copyRect.top + 2;
+            const gap = mediaPrecedesCopy
+              ? copyRect.top - mediaRect.bottom
+              : mediaRect.top - copyRect.bottom;
+            return Math.max(0, Math.round(gap));
+          }
+          return null;
+        })();
         return {
           selector: selectorFor(element),
           mediaSelector: media ? selectorFor(media) : null,
@@ -333,9 +351,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           mediaCopyWidthRatio: mediaRect && copyRect && copyRect.width > 0
             ? Number((mediaRect.width / copyRect.width).toFixed(3)) : null,
           topDeltaPx: mediaRect && copyRect ? Math.round(Math.abs(mediaRect.top - copyRect.top)) : null,
-          mediaCopyGapPx: mediaRect && copyRect
-            ? Math.round(columns ? copyRect.left - mediaRect.right : stack ? copyRect.top - mediaRect.bottom : 0)
-            : null
+          mediaCopyGapPx
         };
       });
 
@@ -349,25 +365,41 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           const rect = slide.getBoundingClientRect();
           const visibleInLayout = style.display !== "none" && style.visibility !== "hidden" &&
             Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
+          let visibleInCarouselViewport = visibleInLayout;
+          for (let ancestor = slide.parentElement;
+            visibleInCarouselViewport && ancestor && ancestor !== document.body &&
+            ancestor !== document.documentElement; ancestor = ancestor.parentElement) {
+            const ancestorStyle = getComputedStyle(ancestor);
+            const bounds = ancestor.getBoundingClientRect();
+            const clipsX = ["hidden", "clip", "auto", "scroll"].includes(ancestorStyle.overflowX);
+            const clipsY = ["hidden", "clip", "auto", "scroll"].includes(ancestorStyle.overflowY);
+            if ((clipsX && (rect.right <= bounds.left || rect.left >= bounds.right)) ||
+                (clipsY && (rect.bottom <= bounds.top || rect.top >= bounds.bottom))) {
+              visibleInCarouselViewport = false;
+            }
+          }
           return {
             hiddenAttribute: slide.hidden === true,
             ariaHidden: slide.getAttribute("aria-hidden"),
             inert: slide.inert === true,
             display: style.display,
             visibleInLayout,
+            visibleInCarouselViewport,
             widthPx: Math.round(rect.width),
             heightPx: Math.round(rect.height)
           };
         });
-        const activeCount = states.filter((state) => state.visibleInLayout).length;
+        const activeCount = states.filter((state) => state.visibleInCarouselViewport).length;
         return {
           selector: selectorFor(element),
           slidesDeclared: slides.length,
           expectedActiveCount: Number.parseInt(element.dataset.qaCarouselActiveCount || "1", 10) || 1,
+          expectedActiveCountDeclared: element.hasAttribute("data-qa-carousel-active-count"),
           activeCount,
-          hiddenButVisibleCount: states.filter((state) => state.hiddenAttribute && state.visibleInLayout).length,
+          hiddenButVisibleCount: states.filter((state) =>
+            state.hiddenAttribute && state.visibleInCarouselViewport).length,
           visibleButNotCurrentCount: states.filter((state) =>
-            state.visibleInLayout && (state.ariaHidden === "true" || state.inert)).length,
+            state.visibleInCarouselViewport && (state.ariaHidden === "true" || state.inert)).length,
           states
         };
       });

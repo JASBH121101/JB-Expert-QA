@@ -8,6 +8,7 @@ import {
   consistencyRules,
   uiUxRules
 } from "../src/specialists/index.js";
+import { responsiveRules } from "../src/specialists/responsive/index.js";
 
 const config = {
   profile: "expanded-specialists",
@@ -21,6 +22,47 @@ async function runRules(rules, context) {
   rules.forEach((rule) => registry.register(rule));
   return new ExpertQAEngine({ registry, config }).audit(context);
 }
+
+
+test("responsive page overflow requires measured document overflow while element-edge and fixed-width hints remain warnings", () => {
+  const context = {
+    viewport: { width: 390, height: 844 },
+    documentScrollWidth: 430,
+    elements: [
+      { selector: "#carousel-track", visible: true, right: 432, width: 620, fixedWidth: true },
+      { selector: "#contained-track", visible: true, right: 390, width: 620, fixedWidth: true }
+    ]
+  };
+  const findings = responsiveRules.flatMap((rule) => {
+    const result = rule.evaluate(context);
+    return Array.isArray(result) ? result : result ? [result] : [];
+  });
+  const pageOverflow = findings.find((item) => item.id === "RESP-001");
+  const elementOverflow = findings.find((item) => item.id === "RESP-002-1");
+  const fixedWidth = findings.find((item) => item.id === "RESP-003-1");
+  assert.ok(pageOverflow);
+  assert.ok(elementOverflow);
+  assert.ok(fixedWidth);
+  assert.equal(pageOverflow.classification, "failure");
+  assert.equal(elementOverflow.classification, "warning");
+  assert.equal(fixedWidth.classification, "warning");
+});
+
+test("a scroll-contained fixed-width element does not become a page-overflow failure", () => {
+  const context = {
+    viewport: { width: 390, height: 844 },
+    documentScrollWidth: 390,
+    elements: [
+      { selector: "#contained-carousel-track", visible: true, right: 390, width: 620, fixedWidth: true }
+    ]
+  };
+  const findings = responsiveRules.flatMap((rule) => {
+    const result = rule.evaluate(context);
+    return Array.isArray(result) ? result : result ? [result] : [];
+  });
+  assert.equal(findings.some((item) => item.id === "RESP-001"), false);
+  assert.equal(findings.find((item) => item.id === "RESP-003-1")?.classification, "warning");
+});
 
 test("accessibility converts axe-core violations into actionable findings", async () => {
   const report = await runRules(accessibilityRules, {
