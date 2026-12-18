@@ -53,6 +53,8 @@ The current Visual QA rules use conservative classifications:
 | Column/stack proportions or alignment outside advisory ranges | `warning` | These proportion thresholds are heuristic. Reversed DOM order is valid when the geometric axis is correct; excessive horizontal column separation (over max(48px, 10% of the pair width)) is reported as a warning, not a direction failure. |
 | Carousel hidden-slide visibility violation | `failure` | The measured inactive slide remains rendered or exposed. |
 | Language text-direction mismatch | `failure` | The selected language direction and computed document direction disagree. |
+| Measured document scroll width beyond the viewport | `failure` | The page itself has horizontal overflow, measured from the document dimensions. |
+| A visible element crossing a viewport edge or a fixed-width element on mobile, without measured document overflow | `warning` | The element may be intentionally contained in a horizontal scroller, carousel, or off-canvas region; its geometry alone does not prove page overflow. |
 | Primary container width heuristic and theme transition drift | `warning` | These signals can be deliberate or affected by dynamic UI state. |
 
 This policy changes classification, not collection coverage or configured measurement thresholds. Warnings remain in reports and are not deleted. Deterministic failure gates, browser evidence, axe coverage, baseline completeness and rule execution errors remain active.
