@@ -103,6 +103,7 @@ export class ExpertQAEngine {
         rulesExecuted: execution.length,
         rulesWithErrors: execution.filter((item) => item.status === "error").length,
         findings: diagnostics.length,
+        classificationCounts: scoring.classificationCounts,
         specialists: Object.freeze(includedSpecialists)
       }),
       scoring,
