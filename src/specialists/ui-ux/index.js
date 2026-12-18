@@ -95,11 +95,14 @@ export const uiUxRules = [
         )
         .map((overlap, index) => {
           const overlapPercent = Number(overlap.overlapPercentOfSmallerTarget);
-          const blockedRatio = Number(overlap.blockedSampleRatio ?? 0);
+          const blockedRatio = Number(overlap.blockedSampleRatio);
+          const sampleCount = Number(overlap.sampleCount);
           // A single sampled point can be a transient edge/stacking artifact.
-          // Require a majority of the five overlap hit-test samples before treating
-          // an obstruction as a confirmed failure; weaker signals remain warnings.
-          const blocked = Boolean(overlap.blockedSelector) && blockedRatio >= 0.6;
+          // Require at least the five planned hit-test samples and a majority result
+          // before treating an obstruction as a confirmed failure.
+          const hasCompleteHitTest = Number.isInteger(sampleCount) && sampleCount >= 5;
+          const blocked = hasCompleteHitTest && Boolean(overlap.blockedSelector) &&
+            Number.isFinite(blockedRatio) && blockedRatio >= 0.6 && blockedRatio <= 1;
           const severity = blocked && blockedRatio >= 0.6 && overlapPercent >= 25
             ? "high"
             : blocked || overlapPercent >= 25
@@ -110,7 +113,9 @@ export const uiUxRules = [
             ? (overlap.blockingSelector
                 ? overlap.blockingSelector + " covers " + overlap.blockedSelector
                 : overlap.blockedSelector + " is obscured")
-            : "Neither target consistently blocked the other's hit test";
+            : overlap.blockedSelector
+              ? "Hit-test evidence is incomplete or did not confirm a consistent obstruction"
+              : "Neither target consistently blocked the other's hit test";
 
           return {
             id: "UIUX-004-" + (index + 1),
