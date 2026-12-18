@@ -38,11 +38,12 @@ function showToast(message) {
 }
 function outcomeText(value) {
   return value === "passed" ? "PASSED" :
-    value === "passed_with_observations" ? "OBSERVATIONS" : "NOT PASSED";
+    value === "passed_with_observations" ? "OBSERVATIONS" :
+    value === "inconclusive" ? "INCONCLUSIVE" : "NOT PASSED";
 }
 function outcomeClass(value) {
   return value === "passed" ? "pass" :
-    value === "passed_with_observations" ? "warn" : "fail";
+    value === "passed_with_observations" || value === "inconclusive" ? "warn" : "fail";
 }
 function formatScore(value) {
   return Number.isFinite(value) ? String(Math.round(value)) + "/100" : "—";
@@ -585,14 +586,30 @@ function renderAnalytics(data) {
     NOT_ASSESSED: "NOT ASSESSED",
     NOT_PASSED: "NOT PASSED",
     REVIEW_REQUIRED: "REVIEW REQUIRED",
+    INCONCLUSIVE: "INCONCLUSIVE · REVIEW REQUIRED",
     OBSERVATIONS: "OBSERVATIONS",
     PASSED_WITHIN_RECORDED_SCOPE: "PASSED · RECORDED SCOPE"
   };
   const assessment = $("analytics-assessment");
   assessment.textContent = assessmentLabels[data.assessment] || "NOT ASSESSED";
   assessment.className = "assessment-tag " + (data.assessment === "NOT_PASSED" ? "fail" :
-    data.assessment === "REVIEW_REQUIRED" || data.assessment === "OBSERVATIONS" ? "warn" :
+    data.assessment === "REVIEW_REQUIRED" || data.assessment === "INCONCLUSIVE" || data.assessment === "OBSERVATIONS" ? "warn" :
     data.assessment === "PASSED_WITHIN_RECORDED_SCOPE" ? "pass" : "");
+
+  const classificationContainer = $("classification-breakdown");
+  classificationContainer.replaceChildren();
+  const classificationOrder = ["failure", "inconclusive", "warning", "observation"];
+  const classificationCounts = data.classificationCounts || {};
+  const maxClassification = Math.max(0, ...classificationOrder.map((key) => Number(classificationCounts[key] || 0)));
+  if (!maxClassification) {
+    const empty = document.createElement("p");
+    empty.className = "empty-insight";
+    empty.textContent = data.currentSnapshotCount ? "No classified findings in the latest snapshots." : "No audit snapshots yet.";
+    classificationContainer.append(empty);
+  } else {
+    classificationOrder.forEach((key) => appendInsightBar(classificationContainer, key.toUpperCase(),
+      Number(classificationCounts[key] || 0), maxClassification, key));
+  }
 
   const severityContainer = $("severity-breakdown");
   severityContainer.replaceChildren();
@@ -652,12 +669,15 @@ function renderAnalytics(data) {
     card.className = "top-finding-row";
     const header = document.createElement("div");
     header.className = "top-finding-head";
+    const classification = document.createElement("span");
+    classification.className = "top-finding-classification classification-" + (finding.classification || "failure");
+    classification.textContent = (finding.classification || "failure").toUpperCase();
     const severity = document.createElement("span");
     severity.className = "top-finding-severity severity-" + finding.severity;
     severity.textContent = finding.severity.toUpperCase();
     const occurrences = document.createElement("strong");
     occurrences.textContent = finding.occurrences + " occurrence(s)";
-    header.append(severity, occurrences);
+    header.append(classification, severity, occurrences);
     const title = document.createElement("strong");
     title.className = "top-finding-title";
     title.textContent = finding.title;
@@ -1007,13 +1027,12 @@ async function runSelected() {
         id: record.id, createdAt: record.createdAt, engineId: record.engineId,
         engineName: record.engineName, targetLabel: record.targetLabel, outcome: record.outcome,
         score: record.score, findingsCount: record.findingsCount, durationMs: record.durationMs,
-        comparison: record.comparison, screenshots: record.screenshots
+        classificationCounts: record.classificationCounts, comparison: record.comparison, screenshots: record.screenshots
       });
       state.history = state.history.slice(0, 50);
-      if (record.outcome === "not_passed") failed += 1;
+      if (record.outcome === "not_passed" || record.outcome === "inconclusive") failed += 1;
       else passed += 1;
-      addActivity(engine.name, record.outcome === "passed" ? "PASSED" :
-        record.outcome === "passed_with_observations" ? "OBSERVATIONS" : "FAILED",
+      addActivity(engine.name, outcomeText(record.outcome),
         formatScore(record.score) + " · " + record.findingsCount + " finding(s)");
     } catch (error) {
       failed += 1;
