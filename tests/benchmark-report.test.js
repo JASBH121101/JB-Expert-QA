@@ -50,6 +50,7 @@ test("ecosystem report adapts performance audit full/minimal cases", () => {
       id: "performance-qa",
       report: {
         benchmark: "Browser context",
+        resources: { cpuUserMs: 3.2, cpuSystemMs: 0.8, rssPeakMiB: 71.5, heapUsedDeltaMiB: 2.1 },
         medianSpeedup: 1.6,
         results: {
           full: { meanMs: 18.2, medianMs: 17.4, p95Ms: 22.1, p99Ms: 22.1 },
@@ -64,10 +65,14 @@ test("ecosystem report adapts performance audit full/minimal cases", () => {
   assert.equal(engine.cases[0].scenario, "full");
   assert.equal(engine.cases[1].measurements.latencyMs.median, 10.9);
   assert.deepEqual(engine.comparisons, [{
-    name: "full-to-minimal median speed ratio",
+    name: "full-to-minimal median latency ratio",
     value: 1.6,
     unit: "x"
   }]);
+  assert.deepEqual(engine.runResources, {
+    cpuMs: { user: 3.2, system: 0.8 },
+    memoryMiB: { rssPeak: 71.5, heapUsedDelta: 2.1 }
+  });
 });
 
 test("report omits metrics that the source did not measure instead of inventing zeros", () => {
