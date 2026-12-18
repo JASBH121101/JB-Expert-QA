@@ -187,7 +187,7 @@ export const layoutIntegrityRules = [
             title: "Visible interface text is below its readable size threshold",
             description: item.selector + " renders " + actual + "px " + item.category +
               " text; this viewport requires at least " + minimum + "px.",
-            severity: severe ? "critical" : "medium",
+            severity: severe ? "high" : "medium",
             location: item.selector,
             evidence: {
               kind: "responsive-typography",

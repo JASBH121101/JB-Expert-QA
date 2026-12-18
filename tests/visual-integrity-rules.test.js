@@ -84,7 +84,7 @@ test("flags body copy below 14px and controls below their readable threshold", (
   assert.equal(findings.length, 2);
   assert.equal(findings[0].severity, "medium");
   assert.equal(findings[0].evidence.minimumFontSizePx, 14);
-  assert.equal(findings[1].severity, "critical");
+  assert.equal(findings[1].severity, "high");
 });
 
 test("flags desktop compositions with the wrong direction or unbalanced columns", () => {
@@ -183,4 +183,20 @@ test("accepts reversed media/copy order when the responsive composition axis is 
     viewport: { width: 1366, height: 768 },
     layoutIntegrity: { layoutPairs: [pair] }
   }).length, 0);
+});
+
+test("keeps severe typography findings high rather than critical", () => {
+  const findings = evaluate("ui-ux.minimum-readable-typography", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: {
+      typographyMetrics: [
+        { selector: ".tiny-supporting-copy", tagName: "small", category: "secondary", fontSizePx: 10, minimumFontSizePx: 12, text: "Supporting information" },
+        { selector: ".slightly-small-copy", tagName: "p", category: "body", fontSizePx: 13, minimumFontSizePx: 14, text: "Body copy" }
+      ]
+    }
+  });
+  assert.equal(findings.length, 2);
+  assert.equal(findings[0].severity, "high");
+  assert.equal(findings[1].severity, "medium");
+  assert.equal(findings[0].evidence.deficitPx, 2);
 });
