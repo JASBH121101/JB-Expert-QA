@@ -111,3 +111,49 @@ test("markdown summary labels missing values and includes the schema contract", 
   assert.match(markdown, /—/);
   assert.match(markdown, /never inferred or filled with zero/);
 });
+
+
+test("ecosystem report includes the scheduler-to-engine execution stack workload", () => {
+  const report = createEcosystemReport({
+    sources: [{
+      id: "execution-stack",
+      report: {
+        benchmark: "Autonomous execution lifecycle",
+        configuration: {
+          scheduler: "real",
+          worker: "real",
+          runtime: "enabled"
+        },
+        cases: [{
+          name: "queue-24-batch-4",
+          medianMs: 7.2,
+          p95Ms: 9.1,
+          p99Ms: 9.8,
+          jobsPerSecond: 130.2,
+          jobCount: 24,
+          maxJobsPerTick: 4,
+          schedulerIntervalMs: 10,
+          actionWorkUnits: 2500,
+          ticks: 6,
+          completedJobs: 24,
+          failedJobs: 0,
+          cpuUserMs: 12.1,
+          cpuSystemMs: 1.4,
+          rssBeforeMiB: 60,
+          rssAfterMiB: 61,
+          rssPeakMiB: 62,
+          heapUsedDeltaMiB: 0.8,
+          status: "passed"
+        }]
+      }
+    }]
+  });
+
+  const item = report.engines[0].cases[0];
+  assert.equal(item.measurements.latencyMs.median, 7.2);
+  assert.equal(item.measurements.throughput[0].unit, "jobs/s");
+  assert.equal(item.workload.jobCount, 24);
+  assert.equal(item.workload.maxJobsPerTick, 4);
+  assert.equal(item.workload.actionWorkUnits, 2500);
+  assert.equal(item.measurements.memoryMiB.rssPeak, 62);
+});
