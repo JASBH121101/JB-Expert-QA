@@ -2,17 +2,26 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { auditUrl, auditViewports, FULL_VIEWPORTS } from "./adapters/playwright/audit-url.js";
+import { QUICK_VIEWPORTS, resolveVisualAuditProfile } from "./cli-profiles.js";
 import { formatReport } from "./reporters/index.js";
 
 const [url, ...args] = process.argv.slice(2);
 if (!url) {
-  console.error("Usage: npm run audit -- https://example.com [--mobile|--matrix|--full-matrix] [--themes=light,dark] [--language=es|en] [--preserve-term=term] [--theme-attribute=data-theme|class] [--theme-storage-key=KEY] [--format=json|markdown|html] [--output=path] [--allow-private-network] [--screenshots=DIR] [--baseline-dir=DIR] [--diff-dir=DIR] [--update-baselines] [--visual-threshold=0.1] [--max-diff-ratio=0.005] [--full-page] [--ai-visual-fallback] [--explore-interactions] [--max-interaction-actions=8]");
+  console.error("Usage: npm run audit -- https://example.com [--profile=quick|standard|full] [--themes=light,dark] [--language=es|en] [--preserve-term=term] [--theme-attribute=data-theme|class] [--theme-storage-key=KEY] [--format=json|markdown|html] [--output=path] [--allow-private-network] [--screenshots=DIR] [--baseline-dir=DIR] [--diff-dir=DIR] [--update-baselines] [--visual-threshold=0.1] [--max-diff-ratio=0.005] [--full-page] [--ai-visual-fallback] [--explore-interactions] [--max-interaction-actions=8]");
   process.exitCode = 2;
 } else {
   try {
-    const fullMatrix = args.includes("--full-matrix");
+    const profileArgs = args.filter((arg) => arg.startsWith("--profile="));
+    if (profileArgs.length > 1) throw new Error("--profile may only be supplied once");
+    const profileName = profileArgs.length ? profileArgs[0].slice("--profile=".length).trim() : null;
+    if (profileArgs.length && !profileName) throw new Error("--profile requires quick, standard or full");
+    const profile = profileName ? resolveVisualAuditProfile(profileName) : null;
+    if (profile && args.some((arg) => ["--mobile", "--matrix", "--full-matrix"].includes(arg))) {
+      throw new Error("--profile cannot be combined with --mobile, --matrix or --full-matrix");
+    }
+    const fullMatrix = args.includes("--full-matrix") || profile?.viewportMode === "full";
     if (fullMatrix && args.includes("--matrix")) throw new Error("Use --matrix or --full-matrix, not both");
-    const matrix = args.includes("--matrix") || fullMatrix;
+    const matrix = profile !== null || args.includes("--matrix") || fullMatrix;
     const themesArg = args.find((arg) => arg.startsWith("--themes="));
     const themeAttributeArg = args.find((arg) => arg.startsWith("--theme-attribute="));
     const themeStorageKeyArg = args.find((arg) => arg.startsWith("--theme-storage-key="));
@@ -22,7 +31,7 @@ if (!url) {
     if (themeStorageKeyArg && !themeStorageKey) throw new Error("--theme-storage-key must not be empty");
     const themes = themesArg
       ? themesArg.slice("--themes=".length).split(",").map((theme) => theme.trim()).filter(Boolean)
-      : (matrix ? ["light", "dark"] : ["light"]);
+      : (profile ? [...profile.themes] : (matrix ? ["light", "dark"] : ["light"]));
     const languageArg = args.find((arg) => arg.startsWith("--language="));
     const targetLanguage = languageArg ? languageArg.slice("--language=".length).trim() : null;
     if (languageArg && !["es", "en"].includes(targetLanguage?.toLowerCase())) {
@@ -49,7 +58,7 @@ if (!url) {
     const updateBaselines = args.includes("--update-baselines");
     const aiVisualReview = args.includes("--ai-visual-fallback") || args.includes("--ai-visual-review");
     const screenshotFullPage = args.includes("--full-page");
-    const interactionExploration = args.includes("--explore-interactions") || fullMatrix;
+    const interactionExploration = args.includes("--explore-interactions") || fullMatrix || profile?.interactionExploration === true;
     const maxInteractionArg = args.find((arg) => arg.startsWith("--max-interaction-actions="));
     const maxInteractionActions = maxInteractionArg ? Number(maxInteractionArg.slice("--max-interaction-actions=".length)) : 8;
     if (!Number.isInteger(maxInteractionActions) || maxInteractionActions < 1 || maxInteractionActions > 30) {
@@ -81,6 +90,7 @@ if (!url) {
     let report = matrix
       ? await auditViewports(url, {
           ...auditOptions,
+          ...(profile?.viewportMode === "quick" ? { viewports: QUICK_VIEWPORTS } : {}),
           ...(fullMatrix ? { viewports: FULL_VIEWPORTS } : {}),
           screenshotDir,
           screenshotFullPage,
@@ -97,6 +107,7 @@ if (!url) {
           screenshotFullPage,
           viewport: mobile ? { width: 390, height: 844 } : { width: 1365, height: 900 }
         });
+    if (profile) report = { ...report, executionProfile: profile.name };
 
     if (aiVisualReview) {
       // Emergency-only path: AI modules are loaded only after an explicit CLI flag.
