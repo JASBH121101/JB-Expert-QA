@@ -130,6 +130,11 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
           <div data-qa-layout-side="copy"><h2>Second fragrance</h2><p>Visible only because the hidden rule is overridden.</p></div>
         </article>
       </section>
+      <section id="multi-card-carousel" data-qa-carousel="multi-card">
+        <article data-qa-slide><h2>Card one</h2></article>
+        <article data-qa-slide><h2>Card two</h2></article>
+        <article data-qa-slide><h2>Card three</h2></article>
+      </section>
     </main></body></html>`);
   });
   await new Promise((resolve, reject) => {
@@ -160,7 +165,15 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.layout-pair-balance" &&
       item.evidence?.reason === "column-balance"));
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.carousel-single-active-slide" &&
-      item.evidence?.hiddenButVisibleCount === 1));
+      item.evidence?.hiddenButVisibleCount === 1 &&
+      item.classification === "failure"));
+    const multiCardFinding = report.diagnostics.find((item) =>
+      item.ruleId === "ui-ux.carousel-single-active-slide" &&
+      item.location === "#multi-card-carousel");
+    assert.ok(multiCardFinding);
+    assert.equal(multiCardFinding.classification, "warning");
+    assert.equal(multiCardFinding.severity, "medium");
+    assert.equal(multiCardFinding.evidence.expectedActiveCountDeclared, false);
     assert.equal(report.evidence.layoutIntegrity.carouselsWithSingleActiveSlide, 0);
     assert.ok(report.evidence.layoutIntegrity.typographyElementsMeasured > 0);
     assert.equal(report.scoring.passed, false);
