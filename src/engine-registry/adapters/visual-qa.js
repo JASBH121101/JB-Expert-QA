@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, isAbsolute } from "node:path";
 import { ENGINE_VERSION } from "../../core/version.js";
+import { FINDING_CLASSIFICATIONS } from "../../core/classifications.js";
 import { redactSensitiveText } from "../../core/redaction.js";
 import { auditViewports, DEFAULT_VIEWPORTS, FULL_VIEWPORTS } from "../../adapters/playwright/audit-url.js";
 import { QUICK_VIEWPORTS } from "../../cli-profiles.js";
@@ -255,6 +256,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   }
 
   const severityCounts = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0]));
+  const classificationCounts = Object.fromEntries(FINDING_CLASSIFICATIONS.map((classification) => [classification, 0]));
   const findings = [];
   let rulesWithErrors = 0;
   let screenshotsCaptured = 0;
@@ -308,12 +310,16 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
 
     for (const finding of item.findings) {
       if (SEVERITIES.includes(finding?.severity)) severityCounts[finding.severity] += 1;
+      const classification = FINDING_CLASSIFICATIONS.includes(finding?.classification)
+        ? finding.classification : "failure";
+      classificationCounts[classification] += 1;
       if (findings.length < MAX_FINDINGS) {
         findings.push(Object.freeze({
           id: safeIdentifier(finding?.id),
           ruleId: safeIdentifier(finding?.ruleId),
           specialist: safeIdentifier(finding?.specialist),
           severity: SEVERITIES.includes(finding?.severity) ? finding.severity : "info",
+          classification,
           title: safeText(finding?.title, 180),
           description: safeText(finding?.description, MAX_FINDING_TEXT),
           viewport: safeText(item.name, 80),
@@ -353,8 +359,9 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     report.viewports.every((item) => item.visualComparison?.status === "compared");
   const complete = executionComplete && matrixComplete && baselineComparisonComplete &&
     interactionCoverageComplete && axeScanComplete;
+  const hasInconclusiveFindings = classificationCounts.inconclusive > 0;
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
-    visualFailures === 0 && baselineMissing === 0;
+    visualFailures === 0 && baselineMissing === 0 && !hasInconclusiveFindings;
 
   return Object.freeze({
     adapter: ADAPTER_ID,
@@ -363,7 +370,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     version: safeText(report.version, 32),
     generatedAt: safeText(report.generatedAt, 40),
     complete,
-    assessmentStatus: complete ? "complete" : "inconclusive",
+    assessmentStatus: complete && !hasInconclusiveFindings ? "complete" : "inconclusive",
     passed,
     matrix: Object.freeze({
       profile: expectedViewports.length === FULL_VIEWPORTS.length ? "full" : "default",
@@ -392,6 +399,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       axeScanComplete,
       axeViolations,
       bySeverity: Object.freeze({ ...severityCounts }),
+      byClassification: Object.freeze({ ...classificationCounts }),
       themePairsCompared: finiteInteger(report.summary.themePairsCompared, MAX_VIEWPORTS)
     }),
     viewports: Object.freeze(viewports),
