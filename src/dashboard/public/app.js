@@ -723,8 +723,9 @@ function renderAnalytics(data) {
   const posture = {
     NOT_ASSESSED: "No audit data available.",
     NOT_PASSED: "At least one latest snapshot did not pass.",
-    REVIEW_REQUIRED: "Critical or high-severity findings require review.",
-    OBSERVATIONS: "Findings remain in the latest snapshots.",
+    REVIEW_REQUIRED: "Confirmed critical or high-severity failures require review.",
+    INCONCLUSIVE: "Evidence is insufficient; rerun or complete the affected checks.",
+    OBSERVATIONS: "Warnings and observations remain in the latest snapshots.",
     PASSED_WITHIN_RECORDED_SCOPE: "No findings in the latest saved snapshots."
   };
   $("analytics-scope").textContent = posture[data.assessment] +
