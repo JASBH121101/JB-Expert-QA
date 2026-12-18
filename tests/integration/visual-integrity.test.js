@@ -168,3 +168,37 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("ignores content hidden by ancestor opacity while auditing visible translucent content", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Ancestor visibility</title></head><body>
+      <main>
+        <section id="closed-panel" style="opacity: 0"><button>Sign in</button></section>
+        <section id="translucent-panel" style="opacity: 0.5"><button>Sign up</button></section>
+      </main>
+    </body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config,
+      viewport: { width: 390, height: 844 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      targetLanguage: "es"
+    });
+    const findings = report.diagnostics.filter((item) => item.id.startsWith("UIUX-010-"));
+    const texts = findings.map((item) => item.evidence?.text);
+    assert.equal(texts.includes("Sign in"), false);
+    assert.equal(texts.includes("Sign up"), true);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
