@@ -163,7 +163,7 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
       item.evidence?.hiddenButVisibleCount === 1));
     assert.equal(report.evidence.layoutIntegrity.carouselsWithSingleActiveSlide, 0);
     assert.ok(report.evidence.layoutIntegrity.typographyElementsMeasured > 0);
-    assert.equal(report.passed, false);
+    assert.equal(report.scoring.passed, false);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
