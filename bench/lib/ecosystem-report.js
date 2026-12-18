@@ -110,6 +110,31 @@ function sourceCases(report) {
   throw new TypeError("benchmark report must contain cases[] or results{}");
 }
 
+function normalizeRunResources(report) {
+  const resources = report.resources;
+  if (!resources || typeof resources !== "object") return null;
+
+  const cpuMs = {};
+  putIfDefined(cpuMs, "user", readNumber(resources, ["cpuUserMs"]));
+  putIfDefined(cpuMs, "system", readNumber(resources, ["cpuSystemMs"]));
+
+  const memoryMiB = {};
+  for (const [name, field] of [
+    ["rssBefore", "rssBeforeMiB"],
+    ["rssAfter", "rssAfterMiB"],
+    ["rssPeak", "rssPeakMiB"],
+    ["rssPeakDelta", "rssPeakDeltaMiB"],
+    ["heapUsedDelta", "heapUsedDeltaMiB"]
+  ]) {
+    putIfDefined(memoryMiB, name, readNumber(resources, [field]));
+  }
+
+  const normalized = {};
+  if (Object.keys(cpuMs).length) normalized.cpuMs = cpuMs;
+  if (Object.keys(memoryMiB).length) normalized.memoryMiB = memoryMiB;
+  return Object.keys(normalized).length ? normalized : null;
+}
+
 function normalizeSource(source) {
   if (!source || typeof source.id !== "string" ||
       typeof source.report !== "object" || source.report === null) {
@@ -124,13 +149,13 @@ function normalizeSource(source) {
   const speedup = readNumber(source.report, ["medianSpeedup"]);
   if (speedup !== undefined) {
     comparisons.push({
-      name: "full-to-minimal median speed ratio",
+      name: "full-to-minimal median latency ratio",
       value: speedup,
       unit: "x"
     });
   }
 
-  return {
+  const normalized = {
     id: source.id,
     name: String(source.report.benchmark ?? source.id),
     generatedAt: source.report.generatedAt ?? null,
@@ -145,8 +170,12 @@ function normalizeSource(source) {
         source.report.configuration?.performanceThresholds ?? null
     },
     comparisons,
+    setupMetrics: source.report.engineInitialization ?? null,
     cases: cases.map((item) => normalizeCase(source.id, item))
   };
+  const runResources = normalizeRunResources(source.report);
+  if (runResources) normalized.runResources = runResources;
+  return normalized;
 }
 
 export function createEcosystemReport({
@@ -223,6 +252,26 @@ export function renderEcosystemMarkdown(report) {
         display(latency.median) + " ms | " + display(latency.p95) + " ms | " +
         (throughput ? display(throughput.value) + " " + throughput.unit : "—") +
         " | " + (peak !== undefined ? display(peak) + " MiB" : "—") + " |"
+      );
+    }
+  }
+
+  const runResourceEngines = report.engines.filter((engine) => engine.runResources);
+  if (runResourceEngines.length) {
+    lines.push(
+      "",
+      "## Run-level resources",
+      "",
+      "| Engine | CPU user | CPU system | RSS peak | Heap delta |",
+      "|---|---:|---:|---:|---:|"
+    );
+    for (const engine of runResourceEngines) {
+      const cpu = engine.runResources.cpuMs ?? {};
+      const memory = engine.runResources.memoryMiB ?? {};
+      lines.push(
+        "| " + engine.id + " | " + display(cpu.user) + " ms | " +
+        display(cpu.system) + " ms | " + display(memory.rssPeak) + " MiB | " +
+        display(memory.heapUsedDelta) + " MiB |"
       );
     }
   }
