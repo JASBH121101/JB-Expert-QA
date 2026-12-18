@@ -268,14 +268,40 @@ export const codeQualityRules = [
     specialist: "code-quality",
     evaluate(context) {
       const limit = context.thresholds?.maxFileLines ?? 800;
+      const baseline = context.fileSizeBaseline ?? {};
       return (context.projectFiles ?? [])
-        .filter((file) => SOURCE_EXTENSIONS.has(file.extension) && file.lineCount > limit).map((file) =>
-        finding("CODE-SIZE-" + file.path.replace(/[^a-z0-9]+/gi, "-"),
-          "Large source file",
-          "This file contains " + file.lineCount + " lines, above the configured review threshold of " + limit + ".",
-          "medium", file.path,
-          "Consider separating unrelated responsibilities into smaller modules.",
-          { lineCount: file.lineCount, threshold: limit }));
+        .filter((file) => SOURCE_EXTENSIONS.has(file.extension) && file.lineCount > limit).map((file) => {
+          const baselineLineCount = baseline[file.path];
+          const acceptedBaselineDebt = Number.isInteger(baselineLineCount) && file.lineCount <= baselineLineCount;
+          const metadata = {
+            lineCount: file.lineCount,
+            threshold: limit,
+            ...(Number.isInteger(baselineLineCount) ? {
+              baselineLineCount,
+              baselineGrowthLines: Math.max(0, file.lineCount - baselineLineCount)
+            } : {}),
+            ...(acceptedBaselineDebt ? {
+              baselineDebt: true,
+              originalSeverity: "medium",
+              sourceScope: "accepted-baseline-debt"
+            } : {})
+          };
+          return finding("CODE-SIZE-" + file.path.replace(/[^a-z0-9]+/gi, "-"),
+            acceptedBaselineDebt ? "Large source file — inherited baseline debt" : "Large source file",
+            acceptedBaselineDebt
+              ? "This file contains " + file.lineCount + " lines, above the configured review threshold of " + limit +
+                ", but it does not exceed its recorded main-branch baseline of " + baselineLineCount +
+                " lines. The architectural debt remains visible and will be penalized again if the file grows."
+              : "This file contains " + file.lineCount + " lines, above the configured review threshold of " + limit +
+                (Number.isInteger(baselineLineCount)
+                  ? " and has grown " + (file.lineCount - baselineLineCount) + " line(s) beyond its recorded main-branch baseline of " + baselineLineCount + "."
+                  : "."),
+            acceptedBaselineDebt ? "info" : "medium", file.path,
+            acceptedBaselineDebt
+              ? "Track this inherited file-size debt for a separate refactor; keep the configured line threshold and do not increase this file."
+              : "Split the new or expanded responsibility into smaller modules and keep the file below the configured threshold.",
+            metadata);
+        });
     }
   },
   {
@@ -744,6 +770,60 @@ function tableKeyFromStatement(statement) {
   return match ? sqlIdentifier(match[1]) : null;
 }
 
+function sqlTableDefinitions(statement) {
+  if (!/^\s*CREATE\s+TABLE\b/i.test(statement)) return [];
+  const tableMatch = /^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)(?:\s*\.\s*(?:"(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*))?/i.exec(statement);
+  if (!tableMatch) return [];
+  const openIndex = statement.indexOf("(", tableMatch[0].length);
+  if (openIndex < 0) return [];
+
+  const definitions = [];
+  let start = openIndex + 1;
+  let parentheses = 0;
+  let brackets = 0;
+  let quote = null;
+
+  const push = (end) => {
+    const raw = statement.slice(start, end);
+    const leading = raw.match(/^\s*/)?.[0].length ?? 0;
+    if (raw.trim()) definitions.push({ text: raw.trim(), offset: start + leading });
+    start = end + 1;
+  };
+
+  for (let index = openIndex + 1; index < statement.length; index += 1) {
+    const char = statement[index];
+    const next = statement[index + 1];
+    if (quote) {
+      if (char === quote) {
+        if (next === quote) {
+          index += 1;
+          continue;
+        }
+        quote = null;
+      } else if (char === "\\" && index + 1 < statement.length) {
+        index += 1;
+      }
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      continue;
+    }
+    if (char === "(") parentheses += 1;
+    else if (char === ")") {
+      if (parentheses === 0 && brackets === 0) {
+        push(index);
+        return definitions;
+      }
+      parentheses = Math.max(0, parentheses - 1);
+    } else if (char === "[") brackets += 1;
+    else if (char === "]") brackets = Math.max(0, brackets - 1);
+    else if (char === "," && parentheses === 0 && brackets === 0) push(index);
+  }
+
+  return definitions;
+}
+
 function sourceLine(content, offset) {
   return content.slice(0, offset).split(/\r\n|\n|\r/).length;
 }
@@ -880,6 +960,12 @@ export const postgresMigrationRules = [
           for (const constraint of item.text.matchAll(/\b(?:PRIMARY\s+KEY|UNIQUE)\s*\(([^)]+)\)/gi)) {
             indexes.push({ table, columns: sqlColumns(constraint[1]) });
           }
+          for (const definition of sqlTableDefinitions(item.text)) {
+            if (/^(?:CONSTRAINT|FOREIGN|PRIMARY|UNIQUE|CHECK|EXCLUDE)\b/i.test(definition.text)) continue;
+            const column = definition.text.match(/^("(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)\s+([\s\S]*)$/);
+            if (!column || !/\b(?:PRIMARY\s+KEY|UNIQUE)\b/i.test(column[2])) continue;
+            indexes.push({ table, columns: [sqlIdentifier(column[1])] });
+          }
         } else if (/^\s*ALTER\s+TABLE\b/i.test(item.text)) {
           for (const constraint of item.text.matchAll(/\bADD\s+(?:CONSTRAINT\s+\S+\s+)?(?:PRIMARY\s+KEY|UNIQUE)\s*\(([^)]+)\)/gi)) {
             indexes.push({ table, columns: sqlColumns(constraint[1]) });
@@ -894,8 +980,11 @@ export const postgresMigrationRules = [
         const foreignKeys = [...item.text.matchAll(/\bFOREIGN\s+KEY\s*\(([^)]+)\)/gi)]
           .map((match) => ({ columns: sqlColumns(match[1]), offset: match.index }));
         if (/^\s*CREATE\s+TABLE\b/i.test(item.text)) {
-          for (const match of item.text.matchAll(/^[ \t]*(?!(?:CONSTRAINT|FOREIGN|PRIMARY|UNIQUE|CHECK)\b)("?[\w$]+"?)[ \t]+[^,\r\n]*\bREFERENCES\b/gim)) {
-            foreignKeys.push({ columns: sqlColumns(match[1]), offset: match.index });
+          for (const definition of sqlTableDefinitions(item.text)) {
+            if (/^(?:CONSTRAINT|FOREIGN|PRIMARY|UNIQUE|CHECK|EXCLUDE)\b/i.test(definition.text)) continue;
+            const column = definition.text.match(/^("(?:[^"]|"")+"|[A-Za-z_][A-Za-z0-9_$]*)\s+([\s\S]*)$/);
+            if (!column || !/\bREFERENCES\b/i.test(column[2])) continue;
+            foreignKeys.push({ columns: [sqlIdentifier(column[1])], offset: definition.offset });
           }
         }
 

@@ -83,3 +83,31 @@ This is deterministic static analysis, not a generative AI review or a complete 
 The project auditor does not execute source files, install packages, access a database, resolve dependency CVEs, or query an online advisory service. It cannot certify that dependencies are safe or current. Database checks are limited to visible SQL and recognized source patterns; they do not inspect a live database schema or migration history.
 
 All scanning is read-only. Findings are recommendations for a human reviewer; the engine does not repair project files.
+
+## Main-branch file-size baselines
+
+Large source files remain findings. A repository may provide a reviewed fileSizeBaseline map in its project profile, keyed by exact repository-relative path and containing the recorded line count from the selected base branch.
+
+~~~json
+{
+  "thresholds": {
+    "minimumScore": 80,
+    "failOnCritical": true,
+    "maxFileLines": 700
+  },
+  "fileSizeBaseline": {
+    "src/legacy-module.js": 1840
+  }
+}
+~~~
+
+The configured maxFileLines threshold is not changed by a baseline. A file already above the threshold but no larger than its recorded baseline remains visible as an informational baselineDebt diagnostic. Its original medium severity is retained in absoluteScoring, so the absolute project-health score still reflects the debt. The main scoring result is baseline-adjusted and is suitable for a pull-request regression gate.
+
+Any growth above the recorded line count returns to medium severity, and a new file that exceeds the limit is medium from its first audit. Baseline paths and counts are validated; absolute paths, traversal segments, and invalid counts are rejected. Keep the baseline pinned to an identified base commit and refresh it only as an explicit architecture-maintenance decision, never to conceal growth.
+
+Reports expose:
+- scoring: baseline-adjusted score used by the PR gate.
+- absoluteScoring: score with accepted inherited file-size findings restored to their original severity.
+- baselineAssessment: threshold, baseline entry count, and the exact inherited files accepted for delta scoring.
+
+An absolute score below the configured minimum remains visible and must be addressed as project-wide architectural debt. The baseline mechanism does not waive critical findings, incomplete scans, execution errors, dependency findings, security findings, or database findings.

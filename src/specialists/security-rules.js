@@ -52,16 +52,29 @@ export const securityDefenseRules = Object.freeze([
       for (const file of context.projectFiles ?? []) {
         if (!isCodeFile(file)) continue;
         const lines = sourceLines(file);
+        const namespaceValueRanges = [...file.content.matchAll(
+          /\bxmlns(?::[a-z0-9_.-]+)?\s*=\s*\\?(['"])([\s\S]*?)\\?\1/gis
+        )].map((attribute) => {
+          const valueStart = attribute.index + attribute[0].indexOf(attribute[2]);
+          return { start: valueStart, end: valueStart + attribute[2].length };
+        });
+        const lineOffsets = [];
+        let sourceOffset = 0;
+        for (const sourceLine of lines) {
+          lineOffsets.push(sourceOffset);
+          sourceOffset += sourceLine.length;
+          if (file.content.startsWith("\r\n", sourceOffset)) sourceOffset += 2;
+          else if (file.content[sourceOffset] === "\n" || file.content[sourceOffset] === "\r") sourceOffset += 1;
+        }
         for (let index = 0; index < lines.length; index += 1) {
           const line = lines[index];
           if (isCommentLine(line)) continue;
           const matches = [...line.matchAll(/\bhttp:\/\/([a-z0-9.-]+)(?::\d+)?/gi)];
           for (const match of matches) {
-            const namespaceAttributes = [...line.matchAll(/\bxmlns(?::[a-z0-9_.-]+)?\s*=\s*(["'])(.*?)\1/gi)];
-            const isXmlNamespaceReference = namespaceAttributes.some((attribute) => {
-              const valueStart = attribute.index + attribute[0].indexOf(attribute[2]);
-              return match.index >= valueStart && match.index < valueStart + attribute[2].length;
-            });
+            const absoluteOffset = lineOffsets[index] + match.index;
+            const isXmlNamespaceReference = namespaceValueRanges.some((range) =>
+              absoluteOffset >= range.start && absoluteOffset < range.end
+            );
             if (isXmlNamespaceReference) continue;
 
             const host = match[1].toLowerCase();
