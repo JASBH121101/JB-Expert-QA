@@ -304,10 +304,16 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           Math.min(mediaRect.right, copyRect.right) > Math.max(mediaRect.left, copyRect.left) + 2);
         const verticalOverlap = Boolean(mediaRect && copyRect &&
           Math.min(mediaRect.bottom, copyRect.bottom) > Math.max(mediaRect.top, copyRect.top) + 2);
-        const columns = Boolean(mediaRect && copyRect && mediaRect.left < copyRect.left &&
-          mediaRect.right <= copyRect.left + 2 && verticalOverlap);
-        const stack = Boolean(mediaRect && copyRect && mediaRect.top < copyRect.top &&
-          mediaRect.bottom <= copyRect.top + 2 && horizontalOverlap);
+        // Direction describes the axis of the composition, not which side is first.
+        // Valid media-right/copy-left and copy-above/media-below layouts must pass too.
+        const horizontalSeparation = Boolean(mediaRect && copyRect && (
+          mediaRect.right <= copyRect.left + 2 || copyRect.right <= mediaRect.left + 2
+        ));
+        const verticalSeparation = Boolean(mediaRect && copyRect && (
+          mediaRect.bottom <= copyRect.top + 2 || copyRect.bottom <= mediaRect.top + 2
+        ));
+        const columns = horizontalSeparation && verticalOverlap;
+        const stack = verticalSeparation && horizontalOverlap;
         return {
           selector: selectorFor(element),
           mediaSelector: media ? selectorFor(media) : null,
