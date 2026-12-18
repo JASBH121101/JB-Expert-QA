@@ -1,7 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import {
   createEcosystemReport,
@@ -105,8 +105,9 @@ const sources = [];
 for (const benchmark of benchmarks) {
   const directory = path.join(outputRoot, benchmark.directory);
   await mkdir(directory, { recursive: true });
-  runBenchmark(benchmark, directory);
   const reportPath = path.join(directory, benchmark.report);
+  await rm(reportPath, { force: true });
+  runBenchmark(benchmark, directory);
   sources.push({
     id: benchmark.id,
     report: await readJson(reportPath)
