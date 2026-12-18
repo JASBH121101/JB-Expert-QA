@@ -210,7 +210,7 @@ test("measures reversed media/copy order with a positive gap and warns only when
       specialist: "ui-ux",
       targetLanguage: "es"
     });
-    const pair = report.evidence.layoutIntegrity.layoutPairs.find((item) => item.selector === "#reversed-pair");
+    const pair = report.evidence.layoutPairs.find((item) => item.selector === "#reversed-pair");
     assert.ok(pair);
     assert.equal(pair.actualDirection, "columns");
     assert.equal(pair.mediaCopyGapPx, 160);
