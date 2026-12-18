@@ -19,7 +19,7 @@
   "thresholds": {
     "minimumScore": 80,
     "failOnCritical": true,
-    "minimumBodyFontPx": 12,
+    "minimumBodyFontPx": 14,
     "largeEmptySpacePx": 160,
     "minimumTargetSizePx": 24,
     "largeResourceBytes": 500000,
