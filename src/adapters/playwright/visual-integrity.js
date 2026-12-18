@@ -62,10 +62,20 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
 
   return page.evaluate(({ requestedLanguage: requested, preservedTerms, markerMap, textSelector }) => {
     const visible = (element) => {
-      const style = getComputedStyle(element);
+      const ownStyle = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
-      return style.display !== "none" && style.visibility !== "hidden" &&
-        Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
+      if (ownStyle.visibility === "hidden" || ownStyle.visibility === "collapse" ||
+          rect.width <= 0 || rect.height <= 0) return false;
+
+      let effectiveOpacity = 1;
+      for (let current = element; current; current = current.parentElement) {
+        const style = current === element ? ownStyle : getComputedStyle(current);
+        if (style.display === "none" || style.contentVisibility === "hidden") return false;
+        const opacity = Number.parseFloat(style.opacity);
+        if (Number.isFinite(opacity)) effectiveOpacity *= opacity;
+        if (effectiveOpacity <= 0.01) return false;
+      }
+      return true;
     };
     const selectorFor = (element) => {
       if (element.id) return "#" + CSS.escape(element.id);
