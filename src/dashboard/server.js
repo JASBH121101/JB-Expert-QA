@@ -367,13 +367,13 @@ function certificate(record) {
     "- **Score:** " + (Number.isFinite(record.score) ? record.score + "/100" : "Not reported"),
     "- **Findings:** " + record.findingsCount, "",
     "## Findings", "",
-    "| Severity | Finding | Location | Viewport |",
-    "| --- | --- | --- | --- |"
+    "| Classification | Severity | Finding | Location | Viewport |",
+    "| --- | --- | --- | --- | --- |"
   ];
-  if (!record.findings.length) lines.push("| — | No findings recorded | — | — |");
+  if (!record.findings.length) lines.push("| — | — | No findings recorded | — | — |");
   for (const item of record.findings) {
-    lines.push("| " + markdown(item.severity) + " | " + markdown(item.title) + " | " +
-      markdown(item.location || "—") + " | " + markdown(item.viewport || "—") + " |");
+    lines.push("| " + markdown(item.classification || "failure") + " | " + markdown(item.severity) + " | " +
+      markdown(item.title) + " | " + markdown(item.location || "—") + " | " + markdown(item.viewport || "—") + " |");
   }
   if (record.findingsOmitted) lines.push("", record.findingsOmitted + " additional findings were omitted.");
   if (record.comparison) {
