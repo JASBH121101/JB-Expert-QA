@@ -144,6 +144,52 @@ test("flags CSS display rules that keep hidden carousel slides visible", () => {
   assert.equal(findings[0].evidence.activeCount, 3);
 });
 
+test("treats an unannotated multi-slide carousel as a warning, not a confirmed failure", () => {
+  const findings = evaluate("ui-ux.carousel-single-active-slide", {
+    layoutIntegrity: {
+      carouselMetrics: [{
+        selector: "#multi-card-carousel",
+        slidesDeclared: 4,
+        expectedActiveCount: 1,
+        expectedActiveCountDeclared: false,
+        activeCount: 3,
+        hiddenButVisibleCount: 0,
+        visibleButNotCurrentCount: 0,
+        states: Array.from({ length: 4 }, (_value, index) => ({
+          hiddenAttribute: false,
+          ariaHidden: null,
+          inert: false,
+          visibleInLayout: index < 3
+        }))
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "medium");
+  assert.equal(findings[0].evidence.expectedActiveCountDeclared, false);
+});
+
+test("keeps an explicit active-slide count mismatch as a confirmed failure", () => {
+  const findings = evaluate("ui-ux.carousel-single-active-slide", {
+    layoutIntegrity: {
+      carouselMetrics: [{
+        selector: "#contracted-carousel",
+        slidesDeclared: 4,
+        expectedActiveCount: 1,
+        expectedActiveCountDeclared: true,
+        activeCount: 2,
+        hiddenButVisibleCount: 0,
+        visibleButNotCurrentCount: 0,
+        states: []
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].severity, "high");
+});
+
 test("accepts balanced desktop columns and a full-width mobile stack", () => {
   const metrics = [{
     selector: "#feature",
