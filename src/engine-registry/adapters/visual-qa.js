@@ -10,11 +10,14 @@ const MAX_URL_LENGTH = 2048;
 const MAX_TIMEOUT_MS = 30000;
 const MAX_FINDINGS = 100;
 const MAX_FINDING_TEXT = 280;
-const MAX_VIEWPORTS = 9;
+const MAX_VIEWPORTS = 16;
 const MAX_THEMES = 2;
 const SEVERITIES = Object.freeze(["critical", "high", "medium", "low", "info"]);
 const CAPABILITIES = Object.freeze([
   "browser-visual-layout-audit",
+  "responsive-typography-audit",
+  "composition-balance-audit",
+  "single-active-carousel-audit",
   "viewport-screenshot-capture",
   "pixel-baseline-comparison",
   "layout-overflow-detection",
