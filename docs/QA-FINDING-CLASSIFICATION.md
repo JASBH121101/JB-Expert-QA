@@ -42,8 +42,8 @@ The current Visual QA rules use conservative classifications:
 | --- | --- | --- |
 | Very small text, measured body typography, small target size | `warning` | Size thresholds are useful signals but do not cover every intentional design or applicable exception. |
 | Large vertical empty space | `warning` | Space can be intentional; geometry alone does not prove a broken layout. |
-| Geometric interactive overlap without hit-test obstruction | `warning` | The boxes intersect, but the sampled hit test did not confirm that a control is blocked. |
-| Interactive overlap with hit-test obstruction | `failure` | Browser hit testing confirms an obstructed target. |
+| Geometric interactive overlap or an isolated/weak hit-test signal | `warning` | The boxes intersect, but fewer than 60% of the five sampled hit-test points confirm obstruction. |
+| Interactive overlap with majority hit-test obstruction | `failure` | Browser hit testing confirms obstruction in at least three of five sampled points (60%). |
 | Phrase-based opposite-language match | `warning` | Phrase matching is high-confidence but cannot judge every context or loanword. |
 | Missing document language, with localization audit skipped | `inconclusive` | Localization coverage cannot be established from the current evidence. |
 | Measured text/component contrast below its applicable ratio | `failure` | The foreground/background colors and ratio were resolved and measured. |
@@ -56,6 +56,10 @@ The current Visual QA rules use conservative classifications:
 | Primary container width heuristic and theme transition drift | `warning` | These signals can be deliberate or affected by dynamic UI state. |
 
 This policy changes classification, not collection coverage or configured measurement thresholds. Warnings remain in reports and are not deleted. Deterministic failure gates, browser evidence, axe coverage, baseline completeness and rule execution errors remain active.
+
+## Dashboard and retained history
+
+The local dashboard persists each finding classification and the per-run classification counts. Current-snapshot analytics aggregate classifications separately from severity. A high-severity warning alone produces an observations state, not `REVIEW_REQUIRED`; only confirmed high/critical failures activate that severity-based review gate. Inconclusive snapshots are surfaced as `INCONCLUSIVE` and always require review. Existing history records that lack the field retain the legacy `failure` interpretation.
 
 ## Reports
 
