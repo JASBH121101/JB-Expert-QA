@@ -3,11 +3,16 @@ function findingsFor(report) {
     return report.viewports.flatMap((viewport) =>
       (viewport.findings ?? []).map((finding) => ({
         ...finding,
+        classification: ["failure", "warning", "observation", "inconclusive"].includes(finding.classification) ? finding.classification : "failure",
         viewport: viewport.name + (viewport.theme ? " / " + viewport.theme : "")
       }))
     );
   }
-  return (report.diagnostics ?? []).map((finding) => ({ ...finding, viewport: "single" }));
+  return (report.diagnostics ?? []).map((finding) => ({
+    ...finding,
+    classification: ["failure", "warning", "observation", "inconclusive"].includes(finding.classification) ? finding.classification : "failure",
+    viewport: "single"
+  }));
 }
 
 function cell(value) {
@@ -23,6 +28,14 @@ function cell(value) {
 
 export function formatMarkdownReport(report) {
   const findings = findingsFor(report);
+  const classificationCounts = report.scoring?.classificationCounts ?? report.summary?.byClassification ??
+    findings.reduce((counts, finding) => {
+      counts[finding.classification] = (counts[finding.classification] ?? 0) + 1;
+      return counts;
+    }, { failure: 0, warning: 0, observation: 0, inconclusive: 0 });
+  const warningCount = classificationCounts.warning ?? 0;
+  const observationCount = classificationCounts.observation ?? 0;
+  const inconclusiveCount = classificationCounts.inconclusive ?? 0;
   const target = cell(report.target?.url ?? report.target?.project ?? "Not specified");
   const score = report.scoring?.score ?? null;
   const basePassed = Array.isArray(report.viewports)
@@ -35,10 +48,18 @@ export function formatMarkdownReport(report) {
   ));
   const passed = Boolean(basePassed && !coverageIncomplete);
   const statusLabel = passed
-    ? "PASS"
-    : coverageIncomplete
-      ? "REVIEW REQUIRED — PARTIAL COVERAGE"
-      : "REVIEW REQUIRED";
+    ? warningCount > 0 && observationCount > 0
+      ? "PASS WITH WARNINGS AND OBSERVATIONS"
+      : warningCount > 0
+        ? "PASS WITH WARNINGS"
+        : observationCount > 0
+          ? "PASS WITH OBSERVATIONS"
+          : "PASS"
+    : inconclusiveCount > 0 || report.scoring?.blockedByInconclusive || report.assessmentStatus === "inconclusive"
+      ? "INCONCLUSIVE — REVIEW REQUIRED"
+      : coverageIncomplete
+        ? "REVIEW REQUIRED — PARTIAL COVERAGE"
+        : "REVIEW REQUIRED";
 
   const lines = [
     "# JB Expert QA report",
@@ -49,6 +70,11 @@ export function formatMarkdownReport(report) {
     "- **Score:** " + (score === null ? "Per viewport" : cell(score) + "/100"),
     "",
     "## Summary",
+    "",
+    "- Findings by classification: failures " + cell(classificationCounts.failure ?? 0) +
+      ", warnings " + cell(warningCount) +
+      ", observations " + cell(observationCount) +
+      ", inconclusive " + cell(inconclusiveCount),
     ""
   ];
 
@@ -328,18 +354,19 @@ export function formatMarkdownReport(report) {
   lines.push(
     "## Findings",
     "",
-    "| Viewport | Specialist | Severity | Finding | Location | Recommendation |",
-    "|---|---|---|---|---|---|"
+    "| Viewport | Specialist | Severity | Classification | Finding | Location | Recommendation |",
+    "|---|---|---|---|---|---|---|"
   );
 
   if (!findings.length) {
-    lines.push("| — | — | — | No findings reported | — | — |");
+    lines.push("| — | — | — | — | No findings reported | — | — |");
   } else {
     for (const item of findings) {
       lines.push("| " + [
         item.viewport,
         cell(item.specialist),
         cell(item.severity),
+        cell(item.classification),
         cell(item.title),
         cell(item.location),
         cell(item.recommendation)
