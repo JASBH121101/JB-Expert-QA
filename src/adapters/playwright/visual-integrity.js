@@ -365,11 +365,10 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           const rect = slide.getBoundingClientRect();
           const visibleInLayout = style.display !== "none" && style.visibility !== "hidden" &&
             Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
-          let visibleInCarouselViewport = visibleInLayout &&
-            rect.right > 0 && rect.left < window.innerWidth &&
-            rect.bottom > 0 && rect.top < window.innerHeight;
-          for (let ancestor = slide.parentElement; visibleInCarouselViewport && ancestor;
-            ancestor = ancestor.parentElement) {
+          let visibleInCarouselViewport = visibleInLayout;
+          for (let ancestor = slide.parentElement;
+            visibleInCarouselViewport && ancestor && ancestor !== document.body &&
+            ancestor !== document.documentElement; ancestor = ancestor.parentElement) {
             const ancestorStyle = getComputedStyle(ancestor);
             const bounds = ancestor.getBoundingClientRect();
             const clipsX = ["hidden", "clip", "auto", "scroll"].includes(ancestorStyle.overflowX);
