@@ -396,6 +396,55 @@ test("classifies measured failures, threshold warnings and non-blocking observat
   assert.equal(result.passed, false);
 });
 
+
+test("treats intentional truncation and conventional multi-slide layouts as warnings", async () => {
+  const adapter = createVisualQaEngineAdapter({
+    audit: async (_url, options) => {
+      const result = reportFor(options);
+      result.viewports[0].findings = [
+        {
+          id: "UIUX-008-1",
+          ruleId: "ui-ux.clipped-text",
+          specialist: "ui-ux",
+          severity: "medium",
+          title: "Text is clamped",
+          description: "The summary uses an explicit line clamp.",
+          evidence: { lineClamp: "2", textOverflow: "ellipsis" }
+        },
+        {
+          id: "UIUX-016-1",
+          ruleId: "ui-ux.carousel-single-active-slide",
+          specialist: "ui-ux",
+          severity: "critical",
+          title: "Multiple slides are visible",
+          description: "The carousel exposes several active cards.",
+          evidence: { activeCount: 3, expectedActiveCount: 1, hiddenButVisibleCount: 0, visibleButNotCurrentCount: 0 }
+        },
+        {
+          id: "UIUX-016-2",
+          ruleId: "ui-ux.carousel-single-active-slide",
+          specialist: "ui-ux",
+          severity: "critical",
+          title: "An inactive slide remains visible",
+          description: "A slide marked hidden remains rendered.",
+          evidence: { activeCount: 2, expectedActiveCount: 1, hiddenButVisibleCount: 1, visibleButNotCurrentCount: 0 }
+        }
+      ];
+      result.viewports[1].findings = [];
+      result.viewports[0].passed = false;
+      result.passed = false;
+      return result;
+    }
+  });
+  const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+  assert.deepEqual(result.findings.map((item) => item.classification), [
+    "warning", "warning", "failure"
+  ]);
+  assert.deepEqual(result.summary.byClassification, {
+    failure: 1, warning: 2, observation: 0
+  });
+});
+
 test("full responsive matrix and light/dark themes cover sixteen viewport widths", async () => {
   let received;
   const adapter = createVisualQaEngineAdapter({
