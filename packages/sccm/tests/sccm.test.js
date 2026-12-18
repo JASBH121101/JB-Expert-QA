@@ -151,6 +151,22 @@ test("the append-only evidence ledger contains valid per-source exact-SHA assess
   }));
 });
 
+test("current-main snapshot assessments are exact-SHA PENDING until fresh evidence is attached", () => {
+  const current = history.filter((entry) => entry.sourceId === currentSnapshotSourceId);
+  const inScope = inventory.nodes.filter((node) => node.inScope !== false);
+  const source = inventory.sources.find((item) => item.id === currentSnapshotSourceId);
+  assert.equal(current.length, inScope.length);
+  assert.equal(source.commitSha, "77352d6fb1758678cb87aa5005ce4d3823cf35aa");
+  assert.ok(current.every((entry) =>
+    entry.status === "PENDING" &&
+    entry.commitSha === source.commitSha &&
+    entry.evidence.length === 0 &&
+    entry.findings.length > 0
+  ));
+  assert.equal(current.some((entry) => entry.status === "PASS"), false);
+  assert.equal(current.some((entry) => entry.status === "FAIL"), false);
+});
+
 test("PASS requires success evidence bound to the exact source commit", () => {
   const component = assessment("jb.expert-qa.language.semantic-integrity");
   assert.equal(validateSccmAssessment(inventory, component).valid, true);
@@ -499,7 +515,7 @@ test("Security Guard runtime request-defense hierarchy passes within exact-SHA N
 });
 
 
-test("all in-scope recently assessed modules pass and A2/A3 are excluded without erasing history", () => {
+test("historical module PASS evidence is preserved while A2/A3 remain excluded", () => {
   const certified = [
     "jb.security-guard.adapters.php", "jb.security-guard.adapters.python", "jb.security-guard.adapters.contracts",
     "jb.security-guard.adapters.module", "jb.security-guard.adapters.php-python", "jb.security-guard.adapters",
