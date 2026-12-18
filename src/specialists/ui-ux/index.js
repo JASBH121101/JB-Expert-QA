@@ -5,7 +5,11 @@ export const uiUxRules = [
     id: "ui-ux.tiny-text",
     specialist: "ui-ux",
     evaluate(context) {
-      const minimum = Number(context.thresholds?.minimumBodyFontPx ?? 12);
+      // The richer browser collector applies semantic thresholds to headings,
+      // body copy, controls and supporting labels. Keep this fallback only for
+      // contexts that do not include those browser measurements.
+      if (Array.isArray(context.layoutIntegrity?.typographyMetrics)) return [];
+      const minimum = Number(context.thresholds?.minimumBodyFontPx ?? 14);
       return getElements(context, "textElements")
         .filter((element) => isVisible(element) && Number.isFinite(Number(element.fontSize)) && Number(element.fontSize) < minimum)
         .map((element, index) => ({
