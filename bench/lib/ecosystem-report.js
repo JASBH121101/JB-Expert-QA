@@ -245,12 +245,14 @@ export function renderEcosystemMarkdown(report) {
   for (const engine of report.engines) {
     for (const item of engine.cases) {
       const latency = item.measurements.latencyMs;
-      const throughput = item.measurements.throughput[0];
+      const throughput = item.measurements.throughput
+        .map((metric) => display(metric.value) + " " + metric.unit)
+        .join("; ");
       const peak = item.measurements.memoryMiB?.rssPeak;
       lines.push(
         "| " + engine.id + " | " + item.scenario + " | " +
         display(latency.median) + " ms | " + display(latency.p95) + " ms | " +
-        (throughput ? display(throughput.value) + " " + throughput.unit : "—") +
+        (throughput || "—") +
         " | " + (peak !== undefined ? display(peak) + " MiB" : "—") + " |"
       );
     }
