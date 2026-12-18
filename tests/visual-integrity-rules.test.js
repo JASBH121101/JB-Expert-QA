@@ -84,7 +84,7 @@ test("flags body copy below 14px and controls below their readable threshold", (
   assert.equal(findings.length, 2);
   assert.equal(findings[0].severity, "medium");
   assert.equal(findings[0].evidence.minimumFontSizePx, 14);
-  assert.equal(findings[1].severity, "high");
+  assert.equal(findings[1].severity, "critical");
 });
 
 test("flags desktop compositions with the wrong direction or unbalanced columns", () => {
