@@ -314,5 +314,5 @@ test("reporters never show PASS for an inconclusive assessment", () => {
   assert.match(markdown, /INCONCLUSIVE — REVIEW REQUIRED/);
   assert.match(html, /INCONCLUSIVE — REVIEW REQUIRED/);
   assert.doesNotMatch(markdown, /Status: PASS(?:\s|$)/);
-  assert.doesNotMatch(html, /Status: PASS(?:\\s|·|<)/);
+  assert.doesNotMatch(html, /Status: PASS/);
 });
