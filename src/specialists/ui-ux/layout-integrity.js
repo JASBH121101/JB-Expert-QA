@@ -181,13 +181,13 @@ export const layoutIntegrityRules = [
           const actual = Number(item.fontSizePx);
           const minimum = Number(item.minimumFontSizePx);
           const deficit = Number((minimum - actual).toFixed(2));
-          const severe = actual < 11 || (item.category === "heading" && actual < minimum * 0.75);
+          const severe = actual <= 11 || (item.category === "heading" && actual < minimum * 0.75);
           return {
             id: "UIUX-014-" + (index + 1),
             title: "Visible interface text is below its readable size threshold",
             description: item.selector + " renders " + actual + "px " + item.category +
               " text; this viewport requires at least " + minimum + "px.",
-            severity: severe ? "high" : "medium",
+            severity: severe ? "critical" : "medium",
             location: item.selector,
             evidence: {
               kind: "responsive-typography",
@@ -248,7 +248,9 @@ export const layoutIntegrityRules = [
             id: "UIUX-015-" + (index + 1) + "-" + (issueIndex + 1),
             title: "Primary visual composition is not balanced",
             description: pair.selector + ": " + issue.message,
-            severity: issue.reason === "direction" ? "high" : "medium",
+            severity: issue.reason === "direction" ||
+              (issue.reason === "column-balance" && Number(pair.mediaCopyWidthRatio) < 0.4)
+              ? "critical" : "medium",
             location: pair.selector,
             evidence: {
               kind: "responsive-layout-pair",
@@ -286,7 +288,7 @@ export const layoutIntegrityRules = [
           description: carousel.selector + " declares " + carousel.expectedActiveCount +
             " active slide(s), but " + carousel.activeCount + " are visible in layout; " +
             carousel.hiddenButVisibleCount + " inactive slide(s) remain visible.",
-          severity: "high",
+          severity: "critical",
           location: carousel.selector,
           evidence: {
             kind: "single-active-carousel",
