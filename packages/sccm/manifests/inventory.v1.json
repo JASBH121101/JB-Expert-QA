@@ -1,7 +1,7 @@
 {
   "schema": "jb.sccm.inventory/v1",
-  "inventoryVersion": "1.2.7",
-  "generatedAt": "2026-11-20T12:15:00.000Z",
+  "inventoryVersion": "1.2.8",
+  "generatedAt": "2026-12-18T13:00:00.000Z",
   "sources": [
     {
       "id": "jb-expert-qa-main",
@@ -116,6 +116,12 @@
       "repository": "JASBH121101/JB-Expert-QA",
       "ref": "main",
       "commitSha": "035960437100ecba2f7e3183fa44a9bac762eccc"
+    },
+    {
+      "id": "jb-expert-qa-main-77352d6",
+      "repository": "JASBH121101/JB-Expert-QA",
+      "ref": "main",
+      "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa"
     }
   ],
   "nodes": [
@@ -1576,6 +1582,16 @@
       "parentId": "jb.expert-qa.language.module",
       "sourceId": "jb-expert-qa-pr225-language-signals",
       "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.api-testing-engine",
+      "name": "JB API Testing Engine",
+      "level": "engine",
+      "parentId": "jb.ecosystem",
+      "sourceId": "jb-expert-qa-main-77352d6",
+      "version": "0.1.0",
       "critical": true,
       "dependencies": []
     }
