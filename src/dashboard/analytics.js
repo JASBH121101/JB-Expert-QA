@@ -1,5 +1,7 @@
 const SEVERITY_ORDER = Object.freeze(["critical", "high", "medium", "low", "info", "other"]);
 const SEVERITY_WEIGHT = Object.freeze({ critical: 5, high: 4, medium: 3, low: 2, info: 1, other: 0 });
+const CLASSIFICATIONS = Object.freeze(["failure", "warning", "observation", "inconclusive"]);
+const CLASSIFICATION_WEIGHT = Object.freeze({ failure: 4, inconclusive: 3, warning: 2, observation: 1 });
 
 function finite(value) {
   return typeof value === "number" && Number.isFinite(value);
@@ -13,6 +15,25 @@ function timestamp(value) {
 function severity(value) {
   const normalized = String(value ?? "").trim().toLowerCase();
   return SEVERITY_ORDER.includes(normalized) ? normalized : "other";
+}
+
+function classification(value) {
+  return CLASSIFICATIONS.includes(value) ? value : "failure";
+}
+
+function classificationCountsFor(record, findings) {
+  const supplied = record.summary?.classificationCounts;
+  if (supplied && typeof supplied === "object") {
+    return Object.fromEntries(CLASSIFICATIONS.map((name) => [
+      name,
+      Number.isSafeInteger(supplied[name]) && supplied[name] >= 0
+        ? supplied[name] : 0
+    ]));
+  }
+  return Object.fromEntries(CLASSIFICATIONS.map((name) => [
+    name,
+    findings.filter((finding) => classification(finding?.classification) === name).length
+  ]));
 }
 
 function safeCount(value) {
@@ -37,10 +58,13 @@ function safeMarkdown(value) {
     .slice(0, 240);
 }
 
-function assessmentFor(snapshots, severities, activeFindingCount) {
+function assessmentFor(snapshots, failureSeverities, classifications, activeFindingCount) {
   if (!snapshots.length) return "NOT_ASSESSED";
+  if (classifications.inconclusive > 0 || snapshots.some((record) => record.outcome === "inconclusive")) {
+    return "INCONCLUSIVE";
+  }
   if (snapshots.some((record) => record.outcome === "not_passed")) return "NOT_PASSED";
-  if (severities.critical > 0 || severities.high > 0) return "REVIEW_REQUIRED";
+  if (failureSeverities.critical > 0 || failureSeverities.high > 0) return "REVIEW_REQUIRED";
   if (activeFindingCount > 0 || snapshots.some((record) => record.outcome === "passed_with_observations")) return "OBSERVATIONS";
   return "PASSED_WITHIN_RECORDED_SCOPE";
 }
@@ -71,6 +95,8 @@ export function buildDashboardAnalytics(history, engineDefinitions = []) {
     .sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt));
 
   const severityCounts = Object.fromEntries(SEVERITY_ORDER.map((key) => [key, 0]));
+  const failureSeverityCounts = Object.fromEntries(SEVERITY_ORDER.map((key) => [key, 0]));
+  const findingClassificationCounts = Object.fromEntries(CLASSIFICATIONS.map((key) => [key, 0]));
   const findingGroups = new Map();
   let activeFindingCount = 0;
   let findingsNotClassified = 0;
@@ -78,10 +104,14 @@ export function buildDashboardAnalytics(history, engineDefinitions = []) {
   for (const record of snapshots) {
     activeFindingCount += safeCount(record.findingsCount);
     const findings = Array.isArray(record.findings) ? record.findings : [];
+    const recordClassificationCounts = classificationCountsFor(record, findings);
+    for (const name of CLASSIFICATIONS) findingClassificationCounts[name] += recordClassificationCounts[name];
     for (const finding of findings) {
       const level = severity(finding?.severity);
+      const kind = classification(finding?.classification);
       severityCounts[level] += 1;
-      const key = issueIdentity(finding);
+      if (kind === "failure") failureSeverityCounts[level] += 1;
+      const key = issueIdentity(finding) + "|" + kind;
       const existing = findingGroups.get(key);
       if (existing) {
         existing.occurrences += 1;
@@ -93,6 +123,7 @@ export function buildDashboardAnalytics(history, engineDefinitions = []) {
           ruleId: String(finding?.ruleId || finding?.id || "unclassified").slice(0, 160),
           title: String(finding?.title || "QA finding").slice(0, 240),
           severity: level,
+          classification: kind,
           occurrences: 1,
           engines: new Set([record.engineId])
         });
@@ -132,13 +163,15 @@ export function buildDashboardAnalytics(history, engineDefinitions = []) {
   const currentOutcomes = {
     passed: snapshots.filter((record) => record.outcome === "passed").length,
     observations: snapshots.filter((record) => record.outcome === "passed_with_observations").length,
+    inconclusive: snapshots.filter((record) => record.outcome === "inconclusive").length,
     notPassed: snapshots.filter((record) => record.outcome === "not_passed").length
   };
   const scores = snapshots.map((record) => record.score).filter(finite);
   const availableEngineCount = availableEngines.length;
   const usedEngineCount = engineCoverage.filter((engine) => engine.auditCount > 0).length;
   const topFindings = [...findingGroups.values()]
-    .sort((a, b) => (SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity]) ||
+    .sort((a, b) => (CLASSIFICATION_WEIGHT[b.classification] - CLASSIFICATION_WEIGHT[a.classification]) ||
+      (SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity]) ||
       (b.occurrences - a.occurrences) || a.title.localeCompare(b.title))
     .slice(0, 10)
     .map((item) => ({ ...item, engines: [...item.engines].sort() }));
@@ -172,9 +205,11 @@ export function buildDashboardAnalytics(history, engineDefinitions = []) {
     activeFindingCount,
     findingsNotClassified,
     currentOutcomes,
+    classificationCounts: Object.freeze({ ...findingClassificationCounts }),
+    failureSeverityCounts: Object.freeze({ ...failureSeverityCounts }),
     cleanPassRate: snapshots.length ? Math.round(currentOutcomes.passed / snapshots.length * 100) : null,
     severityCounts,
-    assessment: assessmentFor(snapshots, severityCounts, activeFindingCount),
+    assessment: assessmentFor(snapshots, failureSeverityCounts, findingClassificationCounts, activeFindingCount),
     engineCoverage,
     topFindings,
     scoreTrend,
@@ -207,7 +242,7 @@ export function buildConsolidatedReport(history, engineDefinitions = [], generat
       : analytics.assessment === "NOT_PASSED"
         ? "At least one latest engine/target snapshot did not pass."
         : analytics.assessment === "REVIEW_REQUIRED"
-          ? "Critical or high-severity findings remain in the latest saved snapshots and require review."
+          ? "Confirmed critical or high-severity failures remain in the latest saved snapshots and require review."
           : analytics.assessment === "OBSERVATIONS"
             ? "Findings remain in the latest saved snapshots. Review the severity and engine breakdown below."
             : "No findings were recorded in the latest saved snapshots. This result applies only to the recorded scope.",
@@ -220,7 +255,14 @@ export function buildConsolidatedReport(history, engineDefinitions = [], generat
     "| --- | ---: |",
     "| Passed with no recorded findings | " + analytics.currentOutcomes.passed + " |",
     "| Passed with observations | " + analytics.currentOutcomes.observations + " |",
+    "| Inconclusive | " + analytics.currentOutcomes.inconclusive + " |",
     "| Not passed | " + analytics.currentOutcomes.notPassed + " |",
+    "",
+    "## Active finding classification",
+    "",
+    "| Classification | Count |",
+    "| --- | ---: |",
+    ...CLASSIFICATIONS.map((key) => "| " + key + " | " + analytics.classificationCounts[key] + " |"),
     "",
     "## Active finding severity",
     "",
@@ -240,12 +282,12 @@ export function buildConsolidatedReport(history, engineDefinitions = [], generat
     "",
     "## Most recurrent findings in current snapshots",
     "",
-    "| Rule / finding | Severity | Occurrences | Engines |",
-    "| --- | --- | ---: | --- |",
+    "| Rule / finding | Classification | Severity | Occurrences | Engines |",
+    "| --- | --- | --- | ---: | --- |
     ...(analytics.topFindings.length
       ? analytics.topFindings.map((finding) =>
         "| " + safeMarkdown(finding.ruleId) + " — " + safeMarkdown(finding.title) + " | " +
-        finding.severity + " | " + finding.occurrences + " | " +
+        finding.classification + " | " + finding.severity + " | " + finding.occurrences + " | " +
         safeMarkdown(finding.engines.join(", ")) + " |")
       : ["| No retained findings | — | 0 | — |"]),
     "",
