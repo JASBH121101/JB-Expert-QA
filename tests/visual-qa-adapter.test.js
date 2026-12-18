@@ -376,6 +376,7 @@ test("classifies measured failures, threshold warnings and non-blocking observat
           evidence: { changedTokens: ["--surface"] }
         }
       ];
+      result.viewports[1].findings = [];
       result.viewports[0].passed = false;
       result.passed = false;
       return result;
