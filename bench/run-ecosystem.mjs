@@ -46,6 +46,13 @@ const benchmarks = [
     environment: { BENCH_ITERATIONS: process.env.ECOSYSTEM_GUARD_ITERATIONS ?? "8" }
   },
   {
+    id: "execution-stack",
+    script: "bench/execution-stack.js",
+    directory: "execution-stack",
+    report: "execution-stack-benchmark.json",
+    environment: {}
+  },
+  {
     id: "malware-engine",
     script: "packages/malware-engine/bench/run.js",
     directory: "malware-engine",
