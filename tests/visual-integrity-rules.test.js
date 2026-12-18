@@ -161,3 +161,26 @@ test("accepts balanced desktop columns and a full-width mobile stack", () => {
     layoutIntegrity: { layoutPairs: [{ ...metrics[0], actualDirection: "stack", mediaCopyWidthRatio: 1 }] }
   }).length, 0);
 });
+
+test("accepts reversed media/copy order when the responsive composition axis is correct", () => {
+  const pair = {
+    selector: "#feature-reversed",
+    mediaSelector: ".media",
+    copySelector: ".copy",
+    expectedDesktopDirection: "columns",
+    expectedMobileDirection: "stack",
+    actualDirection: "columns",
+    mediaVisible: true,
+    copyVisible: true,
+    rootWidthPx: 1100,
+    rootHeightPx: 420,
+    mediaWidthPx: 506,
+    copyWidthPx: 594,
+    mediaCopyWidthRatio: 0.852,
+    topDeltaPx: 2
+  };
+  assert.equal(evaluate("ui-ux.layout-pair-balance", {
+    viewport: { width: 1366, height: 768 },
+    layoutIntegrity: { layoutPairs: [pair] }
+  }).length, 0);
+});
