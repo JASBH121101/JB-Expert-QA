@@ -244,6 +244,15 @@ export const layoutIntegrityRules = [
               message: "Stacked media and copy widths differ by more than 22% (ratio " + ratio + ")."
             });
           }
+          const columnGapPx = Number(pair.mediaCopyGapPx);
+          const columnGapLimitPx = Math.max(48, Number(pair.rootWidthPx || 0) * 0.1);
+          if (expected === "columns" && Number.isFinite(columnGapPx) && columnGapPx > columnGapLimitPx) {
+            issues.push({
+              reason: "column-gap",
+              message: "Media/copy columns are separated by " + columnGapPx +
+                "px; the advisory limit for this container is " + Math.round(columnGapLimitPx) + "px."
+            });
+          }
           const topDelta = Number(pair.topDeltaPx);
           const alignmentLimit = Math.max(24, Number(pair.rootHeightPx || 0) * 0.08);
           if (expected === "columns" && Number.isFinite(topDelta) && topDelta > alignmentLimit) {
@@ -274,6 +283,8 @@ export const layoutIntegrityRules = [
               mediaWidthPx: pair.mediaWidthPx,
               copyWidthPx: pair.copyWidthPx,
               mediaCopyWidthRatio: pair.mediaCopyWidthRatio,
+              mediaCopyGapPx: pair.mediaCopyGapPx ?? null,
+              columnGapLimitPx: expected === "columns" ? Math.round(columnGapLimitPx) : null,
               topDeltaPx: pair.topDeltaPx,
               alignmentLimitPx: alignmentLimit
             },
