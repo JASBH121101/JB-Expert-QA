@@ -494,8 +494,7 @@ function renderMetrics() {
   $("metric-score-foot").textContent = latest.engineName;
   const result = $("metric-result");
   result.textContent = outcomeText(latest.outcome);
-  result.className = "metric-status " + (latest.outcome === "passed" ? "pass" :
-    latest.outcome === "passed_with_observations" ? "warn" : "fail");
+  result.className = "metric-status " + outcomeClass(latest.outcome);
   $("metric-result-foot").textContent = latest.findingsCount + " finding(s) recorded";
 }
 function renderHistory() {
