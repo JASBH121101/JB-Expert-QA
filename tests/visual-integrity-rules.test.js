@@ -98,6 +98,8 @@ test("flags desktop compositions with the wrong direction or unbalanced columns"
         expectedDesktopDirection: "columns",
         expectedMobileDirection: "stack",
         actualDirection: "columns",
+        mediaVisible: true,
+        copyVisible: true,
         rootWidthPx: 1100,
         rootHeightPx: 420,
         mediaWidthPx: 260,
