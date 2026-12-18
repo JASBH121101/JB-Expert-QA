@@ -5,7 +5,8 @@ import {
   ExpertQAEngine,
   RuleRegistry,
   createDiagnostic,
-  calculateScore
+  calculateScore,
+  FINDING_CLASSIFICATIONS
 } from "../src/index.js";
 
 const config = {
@@ -496,4 +497,87 @@ test("engine rejects accessor-backed findings arrays without invoking index gett
   assert.equal(invoked, false);
   assert.equal(report.execution[0].status, "error");
   assert.equal(report.scoring.blockedByExecutionErrors, true);
+});
+
+
+test("diagnostics default to failure classification and reject unknown classifications", () => {
+  const diagnostic = createDiagnostic({
+    id: "UIUX-LEGACY",
+    specialist: "ui-ux",
+    title: "Legacy finding",
+    description: "Existing rules keep their historical failure semantics.",
+    severity: "medium"
+  });
+  assert.equal(diagnostic.classification, "failure");
+  assert.deepEqual(FINDING_CLASSIFICATIONS, ["failure", "warning", "observation", "inconclusive"]);
+  assert.throws(() => createDiagnostic({
+    id: "UIUX-INVALID-CLASS",
+    specialist: "ui-ux",
+    title: "Invalid classification",
+    description: "Must reject unsupported classifications.",
+    severity: "low",
+    classification: "maybe"
+  }), /Unknown finding classification/);
+});
+
+test("warnings and observations remain visible without reducing the score", () => {
+  const result = calculateScore([
+    { specialist: "responsive", severity: "high", classification: "warning" },
+    { specialist: "responsive", severity: "critical", classification: "observation" }
+  ], {
+    weights: { responsive: 100 },
+    includedSpecialists: ["responsive"]
+  });
+  assert.equal(result.score, 100);
+  assert.equal(result.passed, true);
+  assert.deepEqual(result.classificationCounts, {
+    failure: 0, warning: 1, observation: 1, inconclusive: 0
+  });
+  assert.equal(result.blockedByCritical, false);
+});
+
+test("inconclusive findings do not reduce score but always block certification", () => {
+  const result = calculateScore([
+    { specialist: "responsive", severity: "info", classification: "inconclusive" }
+  ], {
+    weights: { responsive: 100 },
+    includedSpecialists: ["responsive"]
+  });
+  assert.equal(result.score, 100);
+  assert.equal(result.passed, false);
+  assert.equal(result.blockedByInconclusive, true);
+  assert.deepEqual(result.classificationCounts, {
+    failure: 0, warning: 0, observation: 0, inconclusive: 1
+  });
+});
+
+test("critical warnings and unweighted warnings do not block a pass", () => {
+  const criticalWarning = calculateScore([
+    { specialist: "responsive", severity: "critical", classification: "warning" }
+  ], {
+    weights: { responsive: 100 },
+    includedSpecialists: ["responsive"],
+    failOnCritical: true
+  });
+  assert.equal(criticalWarning.score, 100);
+  assert.equal(criticalWarning.passed, true);
+  assert.equal(criticalWarning.blockedByCritical, false);
+
+  const unweightedWarning = calculateScore([
+    { specialist: "language", severity: "high", classification: "warning" }
+  ], {
+    weights: { responsive: 100 },
+    includedSpecialists: ["responsive", "language"]
+  });
+  assert.equal(unweightedWarning.passed, true);
+  assert.equal(unweightedWarning.blockedByUnweightedFindings, false);
+});
+
+test("invalid finding classifications are rejected by scoring", () => {
+  assert.throws(() => calculateScore([
+    { specialist: "responsive", severity: "low", classification: "unverified" }
+  ], {
+    weights: { responsive: 100 },
+    includedSpecialists: ["responsive"]
+  }), /valid classification/);
 });
