@@ -141,7 +141,12 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
     const report = await auditUrl(url, {
       config: {
         ...config,
-        thresholds: { ...config.thresholds, minimumBodyFontPx: 14 }
+        thresholds: {
+          ...config.thresholds,
+          minimumBodyFontPx: 14,
+          minimumScore: 100,
+          failOnCritical: true
+        }
       },
       viewport: { width: 1366, height: 900 },
       timeout: 10000,
