@@ -1,0 +1,67 @@
+name: JB Engines Ecosystem Performance Benchmark
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "packages/**"
+      - "bench/**"
+      - "package.json"
+      - ".github/workflows/benchmark-ecosystem.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "bench/**"
+      - "package.json"
+      - ".github/workflows/benchmark-ecosystem.yml"
+  schedule:
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-ecosystem-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    name: Unified engine performance baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install monorepo dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium for the local browser benchmark
+        run: npx playwright install chromium
+      - name: Validate shared ecosystem report contract
+        run: npm run test:benchmark-report
+      - name: Run all engine benchmarks sequentially
+        env:
+          ECOSYSTEM_EXPERT_ITERATIONS: "8"
+          ECOSYSTEM_BROWSER_ITERATIONS: "2"
+          ECOSYSTEM_LANGUAGE_ITERATIONS: "20"
+          ECOSYSTEM_GUARD_ITERATIONS: "8"
+          ECOSYSTEM_MALWARE_ITERATIONS: "3"
+          ECOSYSTEM_BENCH_OUTPUT_DIR: benchmark-results/ecosystem
+        run: npm run benchmark:ecosystem
+      - name: Add unified summary to workflow report
+        run: cat benchmark-results/ecosystem/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload unified and engine-specific benchmark reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: jb-engines-ecosystem-benchmark-${{ github.run_number }}
+          path: benchmark-results/ecosystem/
+          if-no-files-found: error
+          retention-days: 30
