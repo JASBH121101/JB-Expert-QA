@@ -4,7 +4,15 @@ export function collectVerticalGaps(groups = []) {
 
   for (const group of Array.isArray(groups) ? groups : []) {
     if (!group || typeof group !== "object") continue;
-    const candidates = Array.isArray(group.candidates) ? group.candidates : [];
+    const candidates = Array.isArray(group.candidates)
+      ? [...group.candidates].sort((left, right) => {
+          const leftTop = Number(left?.top);
+          const rightTop = Number(right?.top);
+          if (!Number.isFinite(leftTop)) return 1;
+          if (!Number.isFinite(rightTop)) return -1;
+          return leftTop - rightTop;
+        })
+      : [];
     const parentSelector = group.parentSelector ?? null;
 
     for (let currentIndex = 0; currentIndex < candidates.length; currentIndex += 1) {
