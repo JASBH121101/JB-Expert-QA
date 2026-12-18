@@ -266,7 +266,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       const category = headingMinimums[tagName] ? "heading" : control ? "control" : bodyCopy ? "body" : "secondary";
       const minimumFontSizePx = headingMinimums[tagName] ??
         (control ? 13 : bodyCopy ? 14 : 12);
-      const text = (element.innerText ?? element.textContent ?? "").replace(/\\s+/g, " ").trim();
+      const text = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
       return {
         selector: selectorFor(element),
         tagName,
@@ -277,7 +277,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         lineHeightPx: Number.parseFloat(style.lineHeight) || null,
         fontWeight: style.fontWeight
       };
-    }).filter((item) => item.text.length >= 2 && !/^[\\d\\s.,:;/%$€£¥+-]+$/u.test(item.text));
+    }).filter((item) => item.text.length >= 2 && !/^[\d\s.,:;/%$€£¥+-]+$/u.test(item.text));
 
     const layoutPairs = [...document.querySelectorAll("[data-qa-layout-pair]")]
       .filter((element) => visible(element))
