@@ -41,7 +41,8 @@ export function formatHtmlReport(report) {
     ["partial", "insufficient-source"].includes(report.analysisScope.assessmentStatus) ||
     report.analysisScope.deadCodeAnalysis?.status === "partial"
   ));
-  const passed = Boolean(basePassed && !coverageIncomplete);
+  const inconclusivePresent = inconclusiveCount > 0 || report.scoring?.blockedByInconclusive || report.assessmentStatus === "inconclusive";
+  const passed = Boolean(basePassed && !coverageIncomplete && !inconclusivePresent);
   const status = passed
     ? warningCount > 0 && observationCount > 0
       ? "PASS WITH WARNINGS AND OBSERVATIONS"
