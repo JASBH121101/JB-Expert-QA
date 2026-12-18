@@ -13,15 +13,28 @@ function findingsFor(report) {
     return report.viewports.flatMap((viewport) =>
       (viewport.findings ?? []).map((finding) => ({
         ...finding,
+        classification: ["failure", "warning", "observation", "inconclusive"].includes(finding.classification) ? finding.classification : "failure",
         viewport: viewport.name + (viewport.theme ? " / " + viewport.theme : "")
       }))
     );
   }
-  return (report.diagnostics ?? []).map((finding) => ({ ...finding, viewport: "single" }));
+  return (report.diagnostics ?? []).map((finding) => ({
+    ...finding,
+    classification: ["failure", "warning", "observation", "inconclusive"].includes(finding.classification) ? finding.classification : "failure",
+    viewport: "single"
+  }));
 }
 
 export function formatHtmlReport(report) {
   const findings = findingsFor(report);
+  const classificationCounts = report.scoring?.classificationCounts ?? report.summary?.byClassification ??
+    findings.reduce((counts, finding) => {
+      counts[finding.classification] = (counts[finding.classification] ?? 0) + 1;
+      return counts;
+    }, { failure: 0, warning: 0, observation: 0, inconclusive: 0 });
+  const warningCount = classificationCounts.warning ?? 0;
+  const observationCount = classificationCounts.observation ?? 0;
+  const inconclusiveCount = classificationCounts.inconclusive ?? 0;
   const basePassed = Array.isArray(report.viewports) ? report.passed : report.scoring?.passed;
   const coverageIncomplete = Boolean(report.analysisScope && (
     report.analysisScope.complete === false ||
@@ -29,14 +42,26 @@ export function formatHtmlReport(report) {
     report.analysisScope.deadCodeAnalysis?.status === "partial"
   ));
   const passed = Boolean(basePassed && !coverageIncomplete);
-  const status = passed ? "PASS" : coverageIncomplete ? "REVIEW REQUIRED — PARTIAL COVERAGE" : "REVIEW REQUIRED";
+  const status = passed
+    ? warningCount > 0 && observationCount > 0
+      ? "PASS WITH WARNINGS AND OBSERVATIONS"
+      : warningCount > 0
+        ? "PASS WITH WARNINGS"
+        : observationCount > 0
+          ? "PASS WITH OBSERVATIONS"
+          : "PASS"
+    : inconclusiveCount > 0 || report.scoring?.blockedByInconclusive || report.assessmentStatus === "inconclusive"
+      ? "INCONCLUSIVE — REVIEW REQUIRED"
+      : coverageIncomplete
+        ? "REVIEW REQUIRED — PARTIAL COVERAGE"
+        : "REVIEW REQUIRED";
   const score = report.scoring?.score;
   const target = report.target?.url ?? report.target?.project ?? "Not specified";
   const rows = findings.length
     ? findings.map((item) => "<tr>" + [
-        item.viewport, item.specialist, item.severity, item.title, item.location, item.recommendation
+        item.viewport, item.specialist, item.severity, item.classification, item.title, item.location, item.recommendation
       ].map((value) => "<td>" + escapeHtml(value) + "</td>").join("") + "</tr>").join("\n")
-    : '<tr><td colspan="6">No findings reported.</td></tr>';
+    : '<tr><td colspan="7">No findings reported.</td></tr>';
 
   const summary = Array.isArray(report.viewports)
     ? "Viewports: " + (report.summary?.viewportsChecked ?? report.viewports.length) +
@@ -48,6 +73,9 @@ export function formatHtmlReport(report) {
     : "Rules: " + (report.summary?.rulesExecuted ?? 0) +
       " · Execution errors: " + (report.summary?.rulesWithErrors ?? 0) +
       " · Findings: " + (report.summary?.findings ?? findings.length);
+  const classificationSummary = " · Failures: " + (classificationCounts.failure ?? 0) +
+    " · Warnings: " + warningCount + " · Observations: " + observationCount +
+    " · Inconclusive: " + inconclusiveCount;
 
   const projectSummary = report.projectScan
     ? '<p class="meta">Project files read: ' + escapeHtml(report.projectScan.filesRead) +
@@ -270,7 +298,7 @@ export function formatHtmlReport(report) {
     '<p class="status">Status: ' + escapeHtml(status) + " · Score: " +
       escapeHtml(score === undefined || score === null ? "Per viewport" : score + "/100") + "</p>",
     '<p class="meta">Target: <code>' + escapeHtml(target) + "</code></p>",
-    '<p class="meta">Generated: ' + escapeHtml(report.generatedAt) + " · " + escapeHtml(summary) + "</p>",
+    '<p class="meta">Generated: ' + escapeHtml(report.generatedAt) + " · " + escapeHtml(summary + classificationSummary) + "</p>",
     projectSummary,
     coverageSection,
     deadCodeSection,
@@ -281,7 +309,7 @@ export function formatHtmlReport(report) {
     aiSection,
     "<h2>Findings</h2>",
     "<table>",
-    "<thead><tr><th>Viewport</th><th>Specialist</th><th>Severity</th><th>Finding</th><th>Location</th><th>Recommendation</th></tr></thead>",
+    "<thead><tr><th>Viewport</th><th>Specialist</th><th>Severity</th><th>Classification</th><th>Finding</th><th>Location</th><th>Recommendation</th></tr></thead>",
     "<tbody>" + rows + "</tbody>",
     "</table>",
     "</body>",
