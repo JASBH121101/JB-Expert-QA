@@ -10,6 +10,7 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 - Container width measurements and a conservative warning for unusually constrained primary desktop content.
 - Light/dark theme contrast, theme token inspection, and optional theme round-trip stability checks.
 - Visible UI localization checks for high-confidence opposite-language phrases, including text, aria-label, aria-description, title, placeholder, image alt, data-tooltip, and submit/button input values.
+- Visibility checks account for ancestor-level display/content-visibility and cumulative opacity, so text inside fully or effectively transparent panels is not treated as visible UI.
 - Axe accessibility checks and optional interaction-state exploration.
 - Nested vertical-gap detection inside flex-column and single-column grid groups, in addition to page-level section spacing.
 - Adjacent form/catalogue control groups use a dedicated 96px default spacing threshold, including nested wrappers using block flow; general page-level empty-space detection retains its 160px threshold.
