@@ -33,6 +33,7 @@ function reportFor(options, overrides = {}) {
       ruleId: "ui-ux.alignment",
       specialist: "ui-ux",
       severity: "low",
+      classification: "observation",
       title: "Minor alignment variation",
       description: "A bounded visual observation.",
       location: "button.private-selector",
@@ -618,4 +619,50 @@ test("requested interaction and axe coverage make missing evidence inconclusive 
   assert.equal(result.assessmentStatus, "inconclusive");
   assert.equal(result.summary.interactionCoverageComplete, false);
   assert.equal(result.summary.axeScanComplete, false);
+});
+
+
+test("Visual QA preserves finding classifications and reports their counts", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-classifications-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => reportFor(options)
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.complete, true);
+    assert.equal(result.passed, true);
+    assert.equal(result.findings[0].classification, "observation");
+    assert.equal(result.summary.byClassification.observation, 2);
+    assert.equal(result.summary.byClassification.failure, 0);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("Visual QA never passes an assessment containing inconclusive findings", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-inconclusive-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const result = reportFor(options);
+        result.viewports = result.viewports.map((viewport) => ({
+          ...viewport,
+          findings: viewport.findings.map((finding) => ({
+            ...finding,
+            classification: "inconclusive"
+          }))
+        }));
+        return result;
+      }
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.complete, true);
+    assert.equal(result.passed, false);
+    assert.equal(result.assessmentStatus, "inconclusive");
+    assert.equal(result.summary.byClassification.inconclusive, 2);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
 });
