@@ -14,7 +14,14 @@ test("context collector requests DOM metrics from browser page", async () => {
         elements: [],
         textElements: [],
         interactiveElements: [],
-        verticalGaps: []
+        verticalGapGroups: [{
+          parentSelector: ".form",
+          layoutMode: "nested-control-flow",
+          candidates: [
+            { selector: "#first", top: 0, bottom: 48, left: 0, right: 320, width: 320, hasInteractiveControl: true },
+            { selector: "#second", top: 160, bottom: 208, left: 0, right: 320, width: 320, hasInteractiveControl: true }
+          ]
+        }]
       };
     }
   };
@@ -28,6 +35,8 @@ test("context collector requests DOM metrics from browser page", async () => {
   });
   assert.equal(context.viewport.width, 390);
   assert.equal(context.documentScrollWidth, 420);
+  assert.equal(context.verticalGaps.length, 1);
+  assert.equal(context.verticalGaps[0].height, 112);
 });
 
 
