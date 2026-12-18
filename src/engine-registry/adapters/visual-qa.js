@@ -114,7 +114,7 @@ function validateCommand(value) {
   if (!["default", "full"].includes(matrix)) {
     throw new VisualQaAdapterError("INVALID_MATRIX", "matrix must be default or full");
   }
-  if (profile === "quick" && matrix === "full" || profile === "full" && matrix === "default") {
+  if (profile !== null && matrix !== defaultMatrix) {
     throw new VisualQaAdapterError("PROFILE_MATRIX_CONFLICT", "matrix conflicts with the selected Visual QA profile");
   }
   const viewports = profile === "quick" ? QUICK_VIEWPORTS :
@@ -476,7 +476,7 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
     targetType: "url",
     executionMode: "browser",
     capabilities: CAPABILITIES,
-    description: "Bounded viewport and theme screenshots plus capped interaction-state exploration and axe-core coverage, using optional read-only PNG baselines; ephemeral screenshots, no baseline writes, AI calls or authentication.",
+    description: "Quick, standard and full viewport/theme profiles with capped interaction exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots, no baseline writes, AI calls or authentication.",
     run
   });
 }
