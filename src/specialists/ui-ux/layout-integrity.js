@@ -11,6 +11,8 @@ export const layoutIntegrityRules = [
           (item.clippedHorizontally && item.clippedVertically ? " and " : "") +
           (item.clippedVertically ? "vertical overflow" : "") + ".",
         severity: item.control ? "high" : "medium",
+        classification: item.textOverflow === "ellipsis" || Number.parseInt(item.lineClamp, 10) > 0
+          ? "warning" : "failure",
         location: item.selector ?? null,
         evidence: {
           kind: "self-clipped-content",
@@ -43,6 +45,7 @@ export const layoutIntegrityRules = [
         description: item.selector + " extends beyond " + item.ancestorSelector +
           " and is clipped on the " + item.clippedEdges.join(", ") + " edge(s).",
         severity: item.control ? "high" : "medium",
+        classification: "failure",
         location: item.selector,
         evidence: {
           kind: "ancestor-clipping",
@@ -72,6 +75,7 @@ export const layoutIntegrityRules = [
           item.detectedLanguage.toUpperCase() + " while the requested interface language is " +
           item.expectedLanguage.toUpperCase() + ". Matched phrase: \"" + item.marker + "\".",
         severity: item.control ? "high" : "medium",
+        classification: "warning",
         location: item.selector,
         evidence: {
           kind: "localization",
@@ -100,6 +104,7 @@ export const layoutIntegrityRules = [
         description: "The selected language expects " + audit.expected.toUpperCase() +
           " text direction, but the document computes to " + audit.computed.toUpperCase() + ".",
         severity: "high",
+        classification: "failure",
         location: "html",
         evidence: {
           kind: "localization-direction",
@@ -139,6 +144,7 @@ export const layoutIntegrityRules = [
             "px inside a " + Number(item.parentContentWidthPx) +
             "px parent at a " + viewportWidth + "px viewport.",
           severity: "low",
+          classification: "warning",
           location: item.selector,
           evidence: {
             widthPx: item.widthPx,
@@ -163,6 +169,7 @@ export const layoutIntegrityRules = [
         title: "Document language is not declared",
         description: "JB Expert QA could not determine whether the page is Spanish or English, so the localization completeness check was skipped.",
         severity: "low",
+        classification: "inconclusive",
         location: "html",
         evidence: { localizationStatus: audit.status, languageSource: audit.languageSource },
         recommendation: "Set the correct lang attribute on the html element (for example, lang=\"es\" or lang=\"en\") or pass --language=es|en when auditing a specific localized version."
@@ -188,6 +195,7 @@ export const layoutIntegrityRules = [
             description: item.selector + " renders " + actual + "px " + item.category +
               " text; this viewport requires at least " + minimum + "px.",
             severity: severe ? "high" : "medium",
+            classification: "warning",
             location: item.selector,
             evidence: {
               kind: "responsive-typography",
@@ -251,6 +259,7 @@ export const layoutIntegrityRules = [
             severity: issue.reason === "direction" ||
               (issue.reason === "column-balance" && Number(pair.mediaCopyWidthRatio) < 0.4)
               ? "critical" : "medium",
+            classification: issue.reason === "direction" ? "failure" : "warning",
             location: pair.selector,
             evidence: {
               kind: "responsive-layout-pair",
@@ -289,6 +298,7 @@ export const layoutIntegrityRules = [
             " active slide(s), but " + carousel.activeCount + " are visible in layout; " +
             carousel.hiddenButVisibleCount + " inactive slide(s) remain visible.",
           severity: "critical",
+          classification: "failure",
           location: carousel.selector,
           evidence: {
             kind: "single-active-carousel",
