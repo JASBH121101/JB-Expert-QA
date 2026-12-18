@@ -377,7 +377,7 @@ test("Database QA PostgreSQL integration hierarchy passes without certifying uns
   assert.equal(module.children.length, 3);
   assert.ok(module.children.every((component) => component.ownStatus === "PASS" && component.status === "PASS"));
   assert.equal(evaluateSccmNode(inventory, historicalHistory, "jb.expert-qa").status, "PASS");
-  assert.equal(evaluateSccmNode(inventory, historicalHistory, "jb.ecosystem").status, "PASS");
+  assert.equal(evaluateSccmNode(historicalInventory, historicalHistory, "jb.ecosystem").status, "PASS");
 });
 
 test("Package QA distribution hierarchy is PASS on the clean consumer install matrix", () => {
