@@ -75,9 +75,25 @@ function normalizeCase(engineId, source) {
     putIfDefined(workload, key, source[key]);
   }
 
+  const actionTiming = {};
+  for (const [target, sourceKey] of [
+    ["queueWaitMs", "queueWait"],
+    ["actionExecutionMs", "actionExecution"]
+  ]) {
+    const sourceTiming = source[sourceKey];
+    if (!sourceTiming || typeof sourceTiming !== "object") continue;
+    const normalizedTiming = {};
+    for (const key of ["meanMs", "medianMs", "p95Ms", "p99Ms", "minMs", "maxMs"]) {
+      const value = readNumber(sourceTiming, [key]);
+      putIfDefined(normalizedTiming, key.replace(/Ms$/u, ""), value);
+    }
+    if (Object.keys(normalizedTiming).length) actionTiming[target] = normalizedTiming;
+  }
+
   const measurements = {
     latencyMs,
-    throughput
+    throughput,
+    ...actionTiming
   };
   if (Object.keys(cpuMs).length) measurements.cpuMs = cpuMs;
   if (Object.keys(memoryMiB).length) measurements.memoryMiB = memoryMiB;
@@ -240,8 +256,8 @@ export function renderEcosystemMarkdown(report) {
     "- Engines measured: " + report.summary.enginesMeasured,
     "- Scenarios measured: " + report.summary.scenariosMeasured,
     "",
-    "| Engine | Scenario | Median | p95 | Throughput | Peak RSS |",
-    "|---|---|---:|---:|---:|---:|"
+    "| Engine | Scenario | Median E2E | p95 E2E | Queue wait | Action | Throughput | Peak RSS |",
+    "|---|---|---:|---:|---:|---:|---:|---:|"
   ];
 
   for (const engine of report.engines) {
@@ -250,10 +266,14 @@ export function renderEcosystemMarkdown(report) {
       const throughput = item.measurements.throughput
         .map((metric) => display(metric.value) + " " + metric.unit)
         .join("; ");
+      const queueWait = item.measurements.queueWaitMs?.median;
+      const actionExecution = item.measurements.actionExecutionMs?.median;
       const peak = item.measurements.memoryMiB?.rssPeak;
       lines.push(
         "| " + engine.id + " | " + item.scenario + " | " +
         display(latency.median) + " ms | " + display(latency.p95) + " ms | " +
+        (queueWait !== undefined ? display(queueWait) + " ms" : "—") + " | " +
+        (actionExecution !== undefined ? display(actionExecution) + " ms" : "—") + " | " +
         (throughput || "—") +
         " | " + (peak !== undefined ? display(peak) + " MiB" : "—") + " |"
       );
