@@ -33,7 +33,7 @@ test("ecosystem report normalizes latency, throughput, CPU and memory aliases", 
     }]
   });
 
-  assert.equal(report.schema, "jb.performance.ecosystem");
+  assert.equal(report.schema, "jb.performance.ecosystem/v1");
   assert.equal(report.summary.enginesMeasured, 1);
   assert.equal(report.summary.scenariosMeasured, 1);
   const item = report.engines[0].cases[0];
