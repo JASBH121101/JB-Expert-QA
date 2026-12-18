@@ -244,6 +244,72 @@ function safeVisualComparison(value) {
   });
 }
 
+function classifyVisualFinding(finding) {
+  const ruleId = typeof finding?.ruleId === "string" ? finding.ruleId : "";
+  const evidence = finding?.evidence && typeof finding.evidence === "object" &&
+    !Array.isArray(finding.evidence) ? finding.evidence : {};
+  const failure = (evidenceBasis) => ({
+    classification: "failure", confidence: "high", evidenceBasis
+  });
+  const warning = (evidenceBasis) => ({
+    classification: "warning", confidence: "medium", evidenceBasis
+  });
+  const observation = (evidenceBasis, confidence = "low") => ({
+    classification: "observation", confidence, evidenceBasis
+  });
+
+  switch (ruleId) {
+    case "responsive.horizontal-overflow":
+      return failure("measured-document-overflow");
+    case "responsive.fixed-width-on-small-screen":
+      return failure("measured-mobile-fixed-width");
+    case "ui-ux.clipped-text":
+      return failure("measured-self-clipping");
+    case "ui-ux.ancestor-clipping":
+      return failure("measured-ancestor-clipping");
+    case "ui-ux.localization-direction":
+      return failure("document-direction-mismatch");
+    case "ui-ux.carousel-single-active-slide":
+      return failure("rendered-slide-state-mismatch");
+    case "ui-ux.layout-pair-balance":
+      return evidence.reason === "direction"
+        ? failure("measured-composition-direction")
+        : warning("composition-proportion-threshold");
+    case "ui-ux.interactive-overlap": {
+      const overlap = Number(evidence.overlapPercentOfSmallerTarget);
+      const blockedRatio = Number(evidence.blockedSampleRatio);
+      const sampleCount = finiteInteger(evidence.sampleCount, 10000);
+      if (evidence.blockedSelector && blockedRatio >= 0.6 && overlap >= 25 && sampleCount > 0) {
+        return failure("hit-test-obstruction-confirmed");
+      }
+      return evidence.blockedSelector
+        ? warning("partial-hit-test-obstruction")
+        : observation("geometric-overlap-without-blocked-hit-test", "medium");
+    }
+    case "ui-ux.localization-opposite-language":
+      return warning("high-confidence-phrase-match");
+    case "ui-ux.minimum-readable-typography":
+    case "ui-ux.tiny-text":
+      return warning("semantic-typography-threshold");
+    case "ui-ux.small-interactive-target":
+      return warning("interactive-target-size-threshold");
+    case "ui-ux.missing-document-language":
+      return warning("missing-language-declaration");
+    case "ui-ux.theme-contrast":
+      return warning("sampled-contrast-threshold");
+    case "responsive.element-overflow":
+      return warning("measured-element-viewport-boundary");
+    case "ui-ux.oversized-empty-space":
+      return observation("spacing-threshold-can-be-intentional", "medium");
+    case "ui-ux.constrained-primary-container":
+      return observation("primary-container-width-heuristic");
+    case "ui-ux.theme-transition-drift":
+      return observation("theme-token-transition-difference", "medium");
+    default:
+      return observation("unclassified-rule", "low");
+  }
+}
+
 function summarizeReport(report, { expectedViewports, themes, baselineEnabled, interactionExplorationRequested, axeRequested }) {
   if (!report || !Array.isArray(report.viewports) ||
       report.viewports.length !== expectedViewports.length * themes.length ||
@@ -255,6 +321,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   }
 
   const severityCounts = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0]));
+  const classificationCounts = { failure: 0, warning: 0, observation: 0 };
   const findings = [];
   let rulesWithErrors = 0;
   let screenshotsCaptured = 0;
@@ -308,12 +375,17 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
 
     for (const finding of item.findings) {
       if (SEVERITIES.includes(finding?.severity)) severityCounts[finding.severity] += 1;
+      const classification = classifyVisualFinding(finding);
+      classificationCounts[classification.classification] += 1;
       if (findings.length < MAX_FINDINGS) {
         findings.push(Object.freeze({
           id: safeIdentifier(finding?.id),
           ruleId: safeIdentifier(finding?.ruleId),
           specialist: safeIdentifier(finding?.specialist),
           severity: SEVERITIES.includes(finding?.severity) ? finding.severity : "info",
+          classification: classification.classification,
+          confidence: classification.confidence,
+          evidenceBasis: classification.evidenceBasis,
           title: safeText(finding?.title, 180),
           description: safeText(finding?.description, MAX_FINDING_TEXT),
           viewport: safeText(item.name, 80),
@@ -355,6 +427,9 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     interactionCoverageComplete && axeScanComplete;
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
     visualFailures === 0 && baselineMissing === 0;
+  const assessmentClassification = !complete ? "inconclusive"
+    : classificationCounts.failure > 0 ? "failure"
+      : classificationCounts.warning > 0 ? "warning" : "observation";
 
   return Object.freeze({
     adapter: ADAPTER_ID,
@@ -364,6 +439,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     generatedAt: safeText(report.generatedAt, 40),
     complete,
     assessmentStatus: complete ? "complete" : "inconclusive",
+    assessmentClassification,
     passed,
     matrix: Object.freeze({
       profile: expectedViewports.length === FULL_VIEWPORTS.length ? "full" : "default",
@@ -392,6 +468,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       axeScanComplete,
       axeViolations,
       bySeverity: Object.freeze({ ...severityCounts }),
+      byClassification: Object.freeze({ ...classificationCounts }),
       themePairsCompared: finiteInteger(report.summary.themePairsCompared, MAX_VIEWPORTS)
     }),
     viewports: Object.freeze(viewports),
