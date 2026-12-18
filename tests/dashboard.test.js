@@ -1137,4 +1137,17 @@ test("dashboard persists finding classifications and marks inconclusive outcomes
   assert.deepEqual(history.history[0].classificationCounts, {
     failure: 0, warning: 0, observation: 0, inconclusive: 1
   });
+
+  const analyticsResponse = await fetch(origin + "/api/analytics");
+  assert.equal(analyticsResponse.status, 200);
+  const analytics = await analyticsResponse.json();
+  assert.equal(analytics.assessment, "INCONCLUSIVE");
+  assert.equal(analytics.classificationCounts.warning, 1);
+  assert.equal(analytics.classificationCounts.inconclusive, 1);
+
+  const certificateResponse = await fetch(origin + "/api/certificates/" + inconclusiveRecord.id);
+  assert.equal(certificateResponse.status, 200);
+  const certificate = await certificateResponse.text();
+  assert.match(certificate, /Classification \| Severity \| Finding/);
+  assert.match(certificate, /inconclusive \| low \| Document language is unknown/);
 });
