@@ -51,7 +51,7 @@ The current Visual QA rules use conservative classifications:
 | Other measured self-clipping and ancestor clipping | `failure` | Content is geometrically cut off. |
 | Wrong responsive composition direction or missing composition side | `failure` | The marked layout does not match its declared responsive direction. |
 | Column/stack proportions or alignment outside advisory ranges | `warning` | These proportion thresholds are heuristic. Reversed DOM order is valid when the geometric axis is correct; excessive horizontal column separation (over max(48px, 10% of the pair width)) is reported as a warning, not a direction failure. |
-| Carousel hidden-slide visibility violation | `failure` | The measured inactive slide remains rendered or exposed. |
+| Carousel hidden-slide visibility violation or mismatch against an explicitly declared active-slide count | `failure` | Hidden/aria-hidden/inert slides must not remain exposed; an explicit data-qa-carousel-active-count contract is measured directly. A carousel with multiple visible slides and no declared active count is a warning, not a confirmed defect. |
 | Language text-direction mismatch | `failure` | The selected language direction and computed document direction disagree. |
 | Measured document scroll width beyond the viewport | `failure` | The page itself has horizontal overflow, measured from the document dimensions. |
 | A visible element crossing a viewport edge or a fixed-width element on mobile, without measured document overflow | `warning` | The element may be intentionally contained in a horizontal scroller, carousel, or off-canvas region; its geometry alone does not prove page overflow. |
