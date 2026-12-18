@@ -1,5 +1,76 @@
+export function collectVerticalGaps(groups = []) {
+  const verticalGaps = [];
+  const recordedGapPairs = new Set();
+
+  for (const group of Array.isArray(groups) ? groups : []) {
+    if (!group || typeof group !== "object") continue;
+    const candidates = Array.isArray(group.candidates)
+      ? [...group.candidates].sort((left, right) => {
+          const leftTop = Number(left?.top);
+          const rightTop = Number(right?.top);
+          if (!Number.isFinite(leftTop)) return 1;
+          if (!Number.isFinite(rightTop)) return -1;
+          return leftTop - rightTop;
+        })
+      : [];
+    const parentSelector = group.parentSelector ?? null;
+
+    for (let currentIndex = 0; currentIndex < candidates.length; currentIndex += 1) {
+      const current = candidates[currentIndex];
+      const currentTop = Number(current?.top);
+      const currentBottom = Number(current?.bottom);
+      const currentLeft = Number(current?.left);
+      const currentRight = Number(current?.right);
+      const currentWidth = Number(current?.width);
+      if (![currentTop, currentBottom, currentLeft, currentRight, currentWidth].every(Number.isFinite) ||
+          currentWidth <= 0 || currentBottom <= currentTop) continue;
+
+      let previous = null;
+      for (let previousIndex = 0; previousIndex < currentIndex; previousIndex += 1) {
+        const candidate = candidates[previousIndex];
+        const top = Number(candidate?.top);
+        const bottom = Number(candidate?.bottom);
+        const left = Number(candidate?.left);
+        const right = Number(candidate?.right);
+        const width = Number(candidate?.width);
+        if (![top, bottom, left, right, width].every(Number.isFinite) ||
+            width <= 0 || bottom <= top || bottom > currentTop + 1) continue;
+
+        const horizontalOverlap = Math.max(0, Math.min(right, currentRight) - Math.max(left, currentLeft));
+        const narrowerWidth = Math.min(width, currentWidth);
+        if (narrowerWidth <= 0 || horizontalOverlap / narrowerWidth < 0.5) continue;
+
+        if (!previous || bottom > Number(previous.bottom)) previous = candidate;
+      }
+
+      if (!previous) continue;
+      const gap = currentTop - Number(previous.bottom);
+      if (gap <= 0) continue;
+
+      const selector = current.selector ?? null;
+      const previousSelector = previous.selector ?? null;
+      if (!selector || !previousSelector) continue;
+      const key = parentSelector + "|" + previousSelector + "|" + selector;
+      if (recordedGapPairs.has(key)) continue;
+      recordedGapPairs.add(key);
+
+      verticalGaps.push({
+        selector,
+        previousSelector,
+        parentSelector,
+        height: gap,
+        containsContent: false,
+        visible: true,
+        layoutMode: group.layoutMode ?? "document-flow",
+        controlPair: previous.hasInteractiveControl === true && current.hasInteractiveControl === true
+      });
+    }
+  }
+  return verticalGaps;
+}
+
 export async function collectPageContext(page, { thresholds = {} } = {}) {
-  return page.evaluate((settings) => {
+  const collected = await page.evaluate((settings) => {
     const visible = (element) => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
@@ -189,37 +260,28 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       }
     }
 
-    const verticalGaps = [];
-    const recordedGapPairs = new Set();
+    const verticalGapGroups = [];
     const hasInteractiveControl = (element) =>
       element.matches("input,select,textarea,button,a,[role='button'],[role='link'],[tabindex]") ||
       Boolean(element.querySelector("input,select,textarea,button,a,[role='button'],[role='link'],[tabindex]"));
     const recordVerticalGaps = (parent, candidates, layoutMode) => {
-      for (let index = 1; index < candidates.length; index += 1) {
-        const previousNode = candidates[index - 1];
-        const currentNode = candidates[index];
-        const previous = previousNode.getBoundingClientRect();
-        const current = currentNode.getBoundingClientRect();
-        const gap = current.top - previous.bottom;
-        if (gap <= 0) continue;
-        const selector = selectorFor(currentNode);
-        const parentSelector = selectorFor(parent);
-        const key = parentSelector + "|" + selector;
-        if (recordedGapPairs.has(key)) continue;
-        recordedGapPairs.add(key);
-        const previousIsControl = hasInteractiveControl(previousNode);
-        const currentIsControl = hasInteractiveControl(currentNode);
-        verticalGaps.push({
-          selector,
-          previousSelector: selectorFor(previousNode),
-          parentSelector,
-          height: gap,
-          containsContent: false,
-          visible: true,
-          layoutMode,
-          controlPair: previousIsControl && currentIsControl
-        });
-      }
+      if (candidates.length < 2) return;
+      verticalGapGroups.push({
+        parentSelector: selectorFor(parent),
+        layoutMode,
+        candidates: candidates.map((element) => {
+          const rect = element.getBoundingClientRect();
+          return {
+            selector: selectorFor(element),
+            top: rect.top,
+            bottom: rect.bottom,
+            left: rect.left,
+            right: rect.right,
+            width: rect.width,
+            hasInteractiveControl: hasInteractiveControl(element)
+          };
+        })
+      });
     };
 
     // Preserve page-level section spacing checks.
@@ -334,7 +396,7 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       interactiveElements,
       interactiveOverlaps,
       activeOverlay: activeOverlayRoot ? selectorFor(activeOverlayRoot) : null,
-      verticalGaps,
+      verticalGapGroups,
       images,
       formControls,
       headings,
@@ -343,4 +405,10 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       thresholds: settings.thresholds
     };
   }, { thresholds });
+
+  const { verticalGapGroups = [], ...context } = collected ?? {};
+  return {
+    ...context,
+    verticalGaps: collectVerticalGaps(verticalGapGroups)
+  };
 }
