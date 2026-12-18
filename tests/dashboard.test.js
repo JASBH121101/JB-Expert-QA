@@ -1069,3 +1069,72 @@ test("Phase 5 dashboard refuses inherited host bootstrap control methods", () =>
     (error) => error instanceof TypeError && error.message.includes("own getStatus() method")
   );
 });
+
+
+test("dashboard persists finding classifications and marks inconclusive outcomes for review", async (t) => {
+  let iteration = 0;
+  const registry = createAuditEngineRegistry({
+    adapters: {
+      static: async () => {
+        iteration += 1;
+        if (iteration === 1) {
+          return {
+            scoring: { passed: true, score: 100, classificationCounts: { failure: 0, warning: 1, observation: 0, inconclusive: 0 } },
+            summary: { findings: 1, rulesExecuted: 4, rulesWithErrors: 0 },
+            diagnostics: [{
+              id: "UIUX-WARN",
+              ruleId: "ui-ux.minimum-readable-typography",
+              title: "Text is below its readability threshold",
+              description: "A heuristic typography signal.",
+              severity: "high",
+              classification: "warning",
+              location: "#caption"
+            }]
+          };
+        }
+        return {
+          scoring: {
+            passed: false,
+            score: 100,
+            blockedByInconclusive: true,
+            classificationCounts: { failure: 0, warning: 0, observation: 0, inconclusive: 1 }
+          },
+          summary: { findings: 1, rulesExecuted: 4, rulesWithErrors: 0 },
+          diagnostics: [{
+            id: "LOC-UNKNOWN",
+            ruleId: "ui-ux.missing-document-language",
+            title: "Document language is unknown",
+            description: "Localization could not be assessed.",
+            severity: "low",
+            classification: "inconclusive",
+            location: "html"
+          }]
+        };
+      }
+    }
+  });
+  const { origin } = await startTestDashboard(t, { registry });
+  const target = { path: "./classification-fixture" };
+
+  const warningResponse = await postRun(origin, { engineId: "static", target });
+  assert.equal(warningResponse.status, 201);
+  const warningRecord = (await warningResponse.json()).record;
+  assert.equal(warningRecord.outcome, "passed_with_observations");
+  assert.equal(warningRecord.summary.classificationCounts.warning, 1);
+  assert.equal(warningRecord.findings[0].classification, "warning");
+
+  const inconclusiveResponse = await postRun(origin, { engineId: "static", target });
+  assert.equal(inconclusiveResponse.status, 201);
+  const inconclusiveRecord = (await inconclusiveResponse.json()).record;
+  assert.equal(inconclusiveRecord.outcome, "inconclusive");
+  assert.equal(inconclusiveRecord.score, 100);
+  assert.equal(inconclusiveRecord.summary.classificationCounts.inconclusive, 1);
+  assert.equal(inconclusiveRecord.findings[0].classification, "inconclusive");
+
+  const historyResponse = await fetch(origin + "/api/history");
+  const history = await historyResponse.json();
+  assert.equal(history.count, 2);
+  assert.deepEqual(history.history[0].classificationCounts, {
+    failure: 0, warning: 0, observation: 0, inconclusive: 1
+  });
+});
