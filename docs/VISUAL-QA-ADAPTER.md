@@ -48,3 +48,16 @@ Standalone package validation:
 node scripts/build-expert-qa-package.js
 node --test packages/expert-qa/package-tests/complete-engine.spec.js
 ```
+
+
+## Matrix execution profiles and browser reuse
+
+The CLI exposes three explicit profiles:
+
+- `--profile=quick`: two representative viewports (mobile and desktop), light theme, axe scan enabled, interaction exploration disabled.
+- `--profile=standard`: the canonical mobile/tablet/desktop matrix, light theme, axe scan enabled, interaction exploration disabled.
+- `--profile=full`: all sixteen canonical viewport widths, light and dark themes, axe scan and bounded interaction exploration enabled.
+
+Profiles are opt-in; legacy `--matrix` and `--full-matrix` flags retain their existing behavior. A profile cannot be combined with `--mobile`, `--matrix` or `--full-matrix`. The `--themes` and `--explore-interactions` flags can still expand profile coverage.
+
+A matrix run launches Chromium once and creates a fresh browser context for each viewport/theme pair. Contexts are closed sequentially to avoid state leakage, while the shared browser process avoids repeated cold launches. The generated report exposes `execution.browserLaunches`, `execution.browserContextsCreated` and the execution strategy so the optimization can be measured. The full profile remains the integral visual gate; quick and standard are scoped feedback profiles, not substitutes for full certification.

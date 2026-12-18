@@ -28,6 +28,7 @@ import defaultConfig from "../../../config/default.config.json" with { type: "js
 const require = createRequire(import.meta.url);
 const axeScriptPath = require.resolve("axe-core/axe.min.js");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+const SHARED_BROWSER = Symbol("jbqa.sharedBrowser");
 
 function themeTokenMap(themeContext = {}) {
   return new Map((themeContext.themeAudit?.colorTokens ?? []).map((token) => [
@@ -170,7 +171,8 @@ export async function auditUrl(url, {
   themeStorageKey = null,
   themeTransitionAudit = false,
   targetLanguage = null,
-  preserveTerms
+  preserveTerms,
+  [SHARED_BROWSER]: sharedBrowser = null
 } = {}) {
   if (!["light", "dark"].includes(colorScheme)) throw new TypeError("colorScheme must be light or dark");
   if (targetLanguage !== null &&
@@ -205,7 +207,8 @@ export async function auditUrl(url, {
   const assertSafeUrl = createUrlSafetyGuard({ allowPrivateNetworks });
   const parsed = await assertSafeUrl(url);
 
-  const browser = await chromium.launch({ headless, env: createBrowserEnvironment(process.env) });
+  const ownsBrowser = sharedBrowser === null;
+  const browser = sharedBrowser ?? await chromium.launch({ headless, env: createBrowserEnvironment(process.env) });
   let browserContext;
   try {
     browserContext = await browser.newContext({ viewport, serviceWorkers: "block", colorScheme });
@@ -489,7 +492,7 @@ export async function auditUrl(url, {
     };
   } finally {
     if (browserContext) await browserContext.close().catch(() => {});
-    await browser.close();
+    if (ownsBrowser) await browser.close();
   }
 }
 
@@ -567,6 +570,11 @@ export async function auditViewports(url, {
     return { viewport, safeName };
   });
 
+  const browser = await chromium.launch({
+    headless: options.headless ?? true,
+    env: createBrowserEnvironment(process.env)
+  });
+  try {
   for (const { viewport, safeName } of validatedViewports) {
     for (const theme of themes) {
       const artifactName = themes.length > 1 || theme === "dark"
@@ -575,6 +583,7 @@ export async function auditViewports(url, {
       const screenshotPath = screenshotDir ? join(screenshotDir, artifactName + ".png") : null;
       const report = await auditUrl(url, {
         ...options,
+        [SHARED_BROWSER]: browser,
         colorScheme: theme,
         themeTransitionAudit: themes.length > 1,
         screenshotPath,
@@ -709,10 +718,18 @@ export async function auditViewports(url, {
         sum + (item.evidence?.interactionExploration?.states ?? [])
           .filter((state) => state.visualComparison?.status === "baseline-updated").length, 0)
     }),
+    execution: Object.freeze({
+      browserLaunches: 1,
+      browserContextsCreated: results.length,
+      strategy: "shared-browser-sequential-contexts"
+    }),
     passed: results.every((item) => item.passed),
     themeComparisons: Object.freeze(themeTokenComparisons),
     viewports: Object.freeze(results)
   });
+  } finally {
+    await browser.close();
+  }
 }
 
 export { DEFAULT_VIEWPORTS, FULL_VIEWPORTS };

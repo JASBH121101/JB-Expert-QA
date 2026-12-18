@@ -43,7 +43,23 @@ const CORE_TASKS = [
   }
 ];
 
+const QUICK_TASKS = [
+  {
+    id: "qa-flow-contracts",
+    title: "Focused Visual QA, orchestration and certification contracts",
+    npmScript: "test:qa-flow",
+    timeoutMs: 5 * 60 * 1000
+  },
+  {
+    id: "package-build-smoke",
+    title: "Standalone Expert QA package build and API smoke test",
+    npmScript: "test:expert-qa-package-smoke",
+    timeoutMs: 8 * 60 * 1000
+  }
+];
+
 export const LOCAL_CERTIFICATION_PROFILES = Object.freeze({
+  quick: Object.freeze(QUICK_TASKS.map((task) => Object.freeze({ ...task }))),
   core: Object.freeze(CORE_TASKS.map((task) => Object.freeze({ ...task }))),
   full: Object.freeze([
     ...CORE_TASKS,
@@ -92,7 +108,7 @@ export function parseRunnerArgs(args = []) {
 
   const profile = options.get("--profile") ?? "core";
   if (!Object.hasOwn(LOCAL_CERTIFICATION_PROFILES, profile)) {
-    throw new TypeError("--profile must be core or full");
+    throw new TypeError("--profile must be quick, core or full");
   }
   const timeoutMs = options.has("--timeout-ms") ? Number(options.get("--timeout-ms")) : null;
   if (timeoutMs !== null && (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 60 * 60 * 1000)) {
@@ -300,7 +316,7 @@ export async function runLocalCertification({
   writeReports = true
 } = {}) {
   if (!Object.hasOwn(LOCAL_CERTIFICATION_PROFILES, profile)) {
-    throw new TypeError("profile must be core or full");
+    throw new TypeError("profile must be quick, core or full");
   }
   const packageJson = JSON.parse(await readFile(resolve(cwd, "package.json"), "utf8"));
   if (packageJson.name !== "jb-expert-qa") throw new Error("Local certification must run from the JB-Expert-QA repository root");
@@ -331,6 +347,7 @@ export async function runLocalCertification({
   const selectedIds = new Set(tasks.map((task) => task.id));
   const notIncluded = LOCAL_CERTIFICATION_PROFILES.full.filter((task) => !selectedIds.has(task.id));
   const coverageLimitations = Object.freeze([
+    ...(profile === "quick" ? ["The quick profile is a focused development smoke check, not an integral engine certification."] : []),
     "Runs only on the current operating system and Node.js version; it does not reproduce GitHub-hosted OS/version matrices.",
     "A PASS represents a successful exit code and no skipped cases in captured Node.js TAP summaries; TAP skip counts are tracked as PARTIAL and block a full pass.",
     "Browser binaries are not installed by this runner. Install the required Playwright browser separately before running browser-dependent test commands.",
@@ -374,11 +391,13 @@ export function printHelp() {
     "JB Expert QA — local certification runner",
     "",
     "Usage:",
+    "  npm run qa:local:quick",
     "  npm run qa:local",
     "  npm run qa:local:full",
-    "  node scripts/local-certification.mjs --profile=core|full [--report-dir=PATH] [--timeout-ms=MS]",
+    "  node scripts/local-certification.mjs --profile=quick|core|full [--report-dir=PATH] [--timeout-ms=MS]",
     "",
     "Profiles:",
+    "  quick Focused Visual QA/orchestration contracts and standalone package build/API smoke checks",
     "  core  Root regression, package distribution, engine contracts, autonomous execution and Threat Lab",
     "  full  Core plus Security Guard, Resilience, internationalization, dead-code and autonomous-execution tests",
     "",

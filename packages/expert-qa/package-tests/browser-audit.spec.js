@@ -81,6 +81,9 @@ test("Playwright audits a local page, explores a safe interaction and captures v
       ]
     });
     assert.equal(matrix.summary.viewportsChecked, 2);
+    assert.equal(matrix.execution.browserLaunches, 1);
+    assert.equal(matrix.execution.browserContextsCreated, 2);
+    assert.equal(matrix.execution.strategy, "shared-browser-sequential-contexts");
     assert.ok(matrix.viewports.every((item) => item.evidence.interactionActionsAttempted >= 1));
     assert.ok(matrix.viewports.every((item) => existsSync(item.screenshotPath)));
   } finally {

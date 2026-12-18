@@ -38,6 +38,9 @@ function fakeSpawn({ code = 0, stdout = "ok\n", stderr = "", delayMs = 0, error 
 }
 
 test("local profiles use only allowlisted repository npm scripts", () => {
+  assert.deepEqual(LOCAL_CERTIFICATION_PROFILES.quick.map((task) => task.npmScript), [
+    "test:qa-flow", "test:expert-qa-package-smoke"
+  ]);
   assert.deepEqual(LOCAL_CERTIFICATION_PROFILES.core.map((task) => task.npmScript), [
     "check", "test:package-distributions", "test:engine-contracts", "test:autonomous-execution", "test:threat-lab"
   ]);
@@ -51,6 +54,7 @@ test("local profiles use only allowlisted repository npm scripts", () => {
 test("repository exposes local commands without GitHub or Cloudflare API wiring", async () => {
   const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   const runnerSource = await readFile(new URL("../scripts/local-certification.mjs", import.meta.url), "utf8");
+  assert.equal(packageJson.scripts["qa:local:quick"], "node scripts/local-certification.mjs --profile=quick");
   assert.equal(packageJson.scripts["qa:local"], "node scripts/local-certification.mjs --profile=core");
   assert.equal(packageJson.scripts["qa:local:full"], "node scripts/local-certification.mjs --profile=full");
   assert.doesNotMatch(runnerSource, /api\.github\.com|actions\/checkout|actions\/setup-node|cloudflare\.com\/client/u);
@@ -68,6 +72,7 @@ test("argument parser accepts safe profiles and report directories", () => {
   assert.equal(parsed.profile, "full");
   assert.equal(parsed.timeoutMs, 12000);
   assert.match(parsed.reportDirectory, /\.reports[\\/]local$/u);
+  assert.equal(parseRunnerArgs(["--profile=quick"]).profile, "quick");
   assert.equal(parseRunnerArgs([]).profile, "core");
   assert.equal(parseRunnerArgs(["--help"]).help, true);
 });
@@ -75,7 +80,7 @@ test("argument parser accepts safe profiles and report directories", () => {
 test("argument parser rejects unknown, duplicate and unsafe timeout values", () => {
   assert.throws(() => parseRunnerArgs(["--unknown=yes"]), /Unknown option/u);
   assert.throws(() => parseRunnerArgs(["--profile=core", "--profile=full"]), /only be supplied once/u);
-  assert.throws(() => parseRunnerArgs(["--profile=production"]), /must be core or full/u);
+  assert.throws(() => parseRunnerArgs(["--profile=production"]), /must be quick, core or full/u);
   assert.throws(() => parseRunnerArgs(["--timeout-ms=1"]), /between 1000 and 3600000/u);
   assert.throws(() => parseRunnerArgs(["--report-dir="]), /non-empty value/u);
 });
