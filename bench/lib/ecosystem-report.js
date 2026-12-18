@@ -31,6 +31,7 @@ function normalizeCase(engineId, source) {
     ["MiBPerSecond", "MiB/s"],
     ["uploadsPerSecond", "uploads/s"],
     ["filesPerSecond", "files/s"],
+    ["jobsPerSecond", "jobs/s"],
     ["operationsPerSecond", "operations/s"]
   ];
   for (const [field, unit] of throughputFields) {
@@ -68,7 +69,8 @@ function normalizeCase(engineId, source) {
   for (const key of [
     "ruleCount", "sourceBytes", "fixtureBytes", "iterations", "signatureCount",
     "concurrency", "batches", "operationsPerSample", "inputMessages",
-    "operationsPerIteration"
+    "operationsPerIteration", "jobCount", "maxJobsPerTick",
+    "schedulerIntervalMs", "actionWorkUnits", "ticks", "completedJobs", "failedJobs"
   ]) {
     putIfDefined(workload, key, source[key]);
   }
