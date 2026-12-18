@@ -380,6 +380,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           selector: selectorFor(element),
           slidesDeclared: slides.length,
           expectedActiveCount: Number.parseInt(element.dataset.qaCarouselActiveCount || "1", 10) || 1,
+          expectedActiveCountDeclared: element.hasAttribute("data-qa-carousel-active-count"),
           activeCount,
           hiddenButVisibleCount: states.filter((state) => state.hiddenAttribute && state.visibleInLayout).length,
           visibleButNotCurrentCount: states.filter((state) =>
