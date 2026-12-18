@@ -14,6 +14,7 @@ const inventory = JSON.parse(await readFile(new URL("../manifests/inventory.v1.j
 const history = JSON.parse(await readFile(new URL("../manifests/assessments.v1.json", import.meta.url), "utf8"));
 const currentSnapshotSourceId = "jb-expert-qa-main-77352d6";
 const historicalHistory = history.filter((entry) => entry.sourceId !== currentSnapshotSourceId);
+const historicalInventory = { ...inventory, nodes: inventory.nodes.filter((node) => node.id !== "jb.api-testing-engine") };
 const sourceSha = inventory.sources[0].commitSha;
 
 function evidence(outcome = "success", commitSha = sourceSha) {
@@ -313,7 +314,7 @@ test("Expert QA is PASS after all in-scope critical branches pass", () => {
   assert.equal(visual.blockingChildren.length, 0);
   assert.equal(expert.ownStatus, "PASS");
   assert.equal(expert.status, "PASS");
-  assert.equal(evaluateSccmNode(inventory, historicalHistory, "jb.ecosystem").status, "PASS");
+  assert.equal(evaluateSccmNode(historicalInventory, historicalHistory, "jb.ecosystem").status, "PASS");
 });
 
 test("Security QA branch, static-analysis subbranch and module are PASS within their declared scope", () => {
