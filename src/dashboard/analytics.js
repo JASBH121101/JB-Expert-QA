@@ -243,9 +243,11 @@ export function buildConsolidatedReport(history, engineDefinitions = [], generat
         ? "At least one latest engine/target snapshot did not pass."
         : analytics.assessment === "REVIEW_REQUIRED"
           ? "Confirmed critical or high-severity failures remain in the latest saved snapshots and require review."
-          : analytics.assessment === "OBSERVATIONS"
-            ? "Findings remain in the latest saved snapshots. Review the severity and engine breakdown below."
-            : "No findings were recorded in the latest saved snapshots. This result applies only to the recorded scope.",
+          : analytics.assessment === "INCONCLUSIVE"
+            ? "At least one current snapshot lacks sufficient evidence for a reliable pass/fail decision. Review and rerun the affected checks."
+            : analytics.assessment === "OBSERVATIONS"
+              ? "Warnings and observations remain in the latest saved snapshots. Review the classification and severity breakdown below."
+              : "No findings were recorded in the latest saved snapshots. This result applies only to the recorded scope.",
     "",
     "This report consolidates the dashboard's bounded local history. Each current snapshot is the newest saved run for one engine and target identity. Engine coverage means an engine appears somewhere in retained history; it does not mean every engine audited the same target.",
     "",
@@ -283,7 +285,7 @@ export function buildConsolidatedReport(history, engineDefinitions = [], generat
     "## Most recurrent findings in current snapshots",
     "",
     "| Rule / finding | Classification | Severity | Occurrences | Engines |",
-    "| --- | --- | --- | ---: | --- |
+    "| --- | --- | --- | ---: | --- |",
     ...(analytics.topFindings.length
       ? analytics.topFindings.map((finding) =>
         "| " + safeMarkdown(finding.ruleId) + " — " + safeMarkdown(finding.title) + " | " +
