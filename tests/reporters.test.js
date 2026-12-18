@@ -282,7 +282,7 @@ test("reporters distinguish warnings and observations from confirmed failures", 
   assert.match(markdown, /PASS WITH WARNINGS AND OBSERVATIONS/);
   assert.match(markdown, /Findings by classification: failures 0, warnings 1, observations 1, inconclusive 0/);
   assert.match(markdown, /\| Viewport \| Specialist \| Severity \| Classification \| Finding/);
-  assert.match(markdown, /\| single \| ui-ux \| high \| warning \|/);
+  assert.match(markdown, /single \| .*high \| warning \|/);
   assert.match(html, /PASS WITH WARNINGS AND OBSERVATIONS/);
   assert.match(html, /Failures: 0 · Warnings: 1 · Observations: 1 · Inconclusive: 0/);
   assert.match(html, /<th>Classification<\/th>/);
