@@ -7296,5 +7296,1656 @@
     ],
     "sourceId": "jb-expert-qa-main-2026-11-20-03596043",
     "findings": []
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.ecosystem",
+    "nodeId": "jb.ecosystem",
+    "version": "1.0.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa",
+    "nodeId": "jb.expert-qa",
+    "version": "0.2.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard",
+    "nodeId": "jb.security-guard",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine",
+    "nodeId": "jb.malware-engine",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.resilience-engine",
+    "nodeId": "jb.resilience-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab",
+    "nodeId": "jb.threat-lab",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine",
+    "nodeId": "jb.advisor-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine",
+    "nodeId": "jb.localization-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine",
+    "nodeId": "jb.currency-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language",
+    "nodeId": "jb.expert-qa.language",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.translation-integrity",
+    "nodeId": "jb.expert-qa.language.translation-integrity",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.module",
+    "nodeId": "jb.expert-qa.language.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.locale-normalization",
+    "nodeId": "jb.expert-qa.language.locale-normalization",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.catalog-parser",
+    "nodeId": "jb.expert-qa.language.catalog-parser",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.placeholder-parity",
+    "nodeId": "jb.expert-qa.language.placeholder-parity",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.glossary",
+    "nodeId": "jb.expert-qa.language.glossary",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.translation-memory",
+    "nodeId": "jb.expert-qa.language.translation-memory",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.cldr-catalog-audit",
+    "nodeId": "jb.expert-qa.language.cldr-catalog-audit",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.semantic-integrity",
+    "nodeId": "jb.expert-qa.language.semantic-integrity",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.filesystem-adapter",
+    "nodeId": "jb.expert-qa.language.filesystem-adapter",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.review-state",
+    "nodeId": "jb.expert-qa.language.review-state",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.visual",
+    "nodeId": "jb.expert-qa.visual",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.visual.browser-analysis",
+    "nodeId": "jb.expert-qa.visual.browser-analysis",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.visual.module",
+    "nodeId": "jb.expert-qa.visual.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.visual.screenshot-diff",
+    "nodeId": "jb.expert-qa.visual.screenshot-diff",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.visual.layout-overflow",
+    "nodeId": "jb.expert-qa.visual.layout-overflow",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.visual.responsive-matrix",
+    "nodeId": "jb.expert-qa.visual.responsive-matrix",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.visual.browser-state",
+    "nodeId": "jb.expert-qa.visual.browser-state",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.security",
+    "nodeId": "jb.expert-qa.security",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.security.static-analysis",
+    "nodeId": "jb.expert-qa.security.static-analysis",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.security.module",
+    "nodeId": "jb.expert-qa.security.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.security.rule-integrity",
+    "nodeId": "jb.expert-qa.security.rule-integrity",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.security.dependency-audit",
+    "nodeId": "jb.expert-qa.security.dependency-audit",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.security.finding-evidence",
+    "nodeId": "jb.expert-qa.security.finding-evidence",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.currency",
+    "nodeId": "jb.expert-qa.currency",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.currency.locale-validation",
+    "nodeId": "jb.expert-qa.currency.locale-validation",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.currency.module",
+    "nodeId": "jb.expert-qa.currency.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.currency.iso-registry",
+    "nodeId": "jb.expert-qa.currency.iso-registry",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.currency.decimal-precision",
+    "nodeId": "jb.expert-qa.currency.decimal-precision",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.currency.formatting",
+    "nodeId": "jb.expert-qa.currency.formatting",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.core",
+    "nodeId": "jb.expert-qa.core",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.core.analysis-core",
+    "nodeId": "jb.expert-qa.core.analysis-core",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.core.module",
+    "nodeId": "jb.expert-qa.core.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.core.parser",
+    "nodeId": "jb.expert-qa.core.parser",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.core.rules",
+    "nodeId": "jb.expert-qa.core.rules",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.core.findings",
+    "nodeId": "jb.expert-qa.core.findings",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.database",
+    "nodeId": "jb.expert-qa.database",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.database.integration",
+    "nodeId": "jb.expert-qa.database.integration",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.database.module",
+    "nodeId": "jb.expert-qa.database.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.database.postgres",
+    "nodeId": "jb.expert-qa.database.postgres",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.database.migrations",
+    "nodeId": "jb.expert-qa.database.migrations",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.database.transactions",
+    "nodeId": "jb.expert-qa.database.transactions",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.package",
+    "nodeId": "jb.expert-qa.package",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.package.distribution",
+    "nodeId": "jb.expert-qa.package.distribution",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.package.module",
+    "nodeId": "jb.expert-qa.package.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.package.consumer-install",
+    "nodeId": "jb.expert-qa.package.consumer-install",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.package.exports",
+    "nodeId": "jb.expert-qa.package.exports",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.package.boundaries",
+    "nodeId": "jb.expert-qa.package.boundaries",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.regression",
+    "nodeId": "jb.expert-qa.regression",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.regression.matrix",
+    "nodeId": "jb.expert-qa.regression.matrix",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.regression.module",
+    "nodeId": "jb.expert-qa.regression.module",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.regression.node-matrix",
+    "nodeId": "jb.expert-qa.regression.node-matrix",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.regression.platform-matrix",
+    "nodeId": "jb.expert-qa.regression.platform-matrix",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.regression.fixture-integrity",
+    "nodeId": "jb.expert-qa.regression.fixture-integrity",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.runtime",
+    "nodeId": "jb.security-guard.runtime",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.runtime.request-defense",
+    "nodeId": "jb.security-guard.runtime.request-defense",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.runtime.module",
+    "nodeId": "jb.security-guard.runtime.module",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.runtime.authentication",
+    "nodeId": "jb.security-guard.runtime.authentication",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.runtime.rate-limit",
+    "nodeId": "jb.security-guard.runtime.rate-limit",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.runtime.csrf",
+    "nodeId": "jb.security-guard.runtime.csrf",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.runtime.upload",
+    "nodeId": "jb.security-guard.runtime.upload",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.adapters",
+    "nodeId": "jb.security-guard.adapters",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.adapters.php-python",
+    "nodeId": "jb.security-guard.adapters.php-python",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.adapters.module",
+    "nodeId": "jb.security-guard.adapters.module",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.adapters.php",
+    "nodeId": "jb.security-guard.adapters.php",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.adapters.python",
+    "nodeId": "jb.security-guard.adapters.python",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.security-guard.adapters.contracts",
+    "nodeId": "jb.security-guard.adapters.contracts",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.analysis",
+    "nodeId": "jb.malware-engine.analysis",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.analysis.static-inspection",
+    "nodeId": "jb.malware-engine.analysis.static-inspection",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.analysis.module",
+    "nodeId": "jb.malware-engine.analysis.module",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.analysis.archive",
+    "nodeId": "jb.malware-engine.analysis.archive",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.analysis.patterns",
+    "nodeId": "jb.malware-engine.analysis.patterns",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.analysis.calibration",
+    "nodeId": "jb.malware-engine.analysis.calibration",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.safety",
+    "nodeId": "jb.malware-engine.safety",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.safety.resource-bounds",
+    "nodeId": "jb.malware-engine.safety.resource-bounds",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.safety.module",
+    "nodeId": "jb.malware-engine.safety.module",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.safety.size-limits",
+    "nodeId": "jb.malware-engine.safety.size-limits",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.safety.object-safety",
+    "nodeId": "jb.malware-engine.safety.object-safety",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.malware-engine.safety.temp-files",
+    "nodeId": "jb.malware-engine.safety.temp-files",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.resilience-engine.orchestration",
+    "nodeId": "jb.resilience-engine.orchestration",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.resilience-engine.policy",
+    "nodeId": "jb.resilience-engine.policy",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.resilience-engine.policy.a1-gates",
+    "nodeId": "jb.resilience-engine.policy.a1-gates",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.resilience-engine.policy.a1-module",
+    "nodeId": "jb.resilience-engine.policy.a1-module",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.resilience-engine.policy.owner-approval",
+    "nodeId": "jb.resilience-engine.policy.owner-approval",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.resilience-engine.policy.action-eligibility",
+    "nodeId": "jb.resilience-engine.policy.action-eligibility",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab.simulation",
+    "nodeId": "jb.threat-lab.simulation",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab.simulation.six-tier",
+    "nodeId": "jb.threat-lab.simulation.six-tier",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab.simulation.module",
+    "nodeId": "jb.threat-lab.simulation.module",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab.simulation.isolation",
+    "nodeId": "jb.threat-lab.simulation.isolation",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab.simulation.safety-policy",
+    "nodeId": "jb.threat-lab.simulation.safety-policy",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab.simulation.coverage",
+    "nodeId": "jb.threat-lab.simulation.coverage",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.threat-lab.simulation.evidence",
+    "nodeId": "jb.threat-lab.simulation.evidence",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine.recommendation",
+    "nodeId": "jb.advisor-engine.recommendation",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine.recommendation.fragrance",
+    "nodeId": "jb.advisor-engine.recommendation.fragrance",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine.recommendation.module",
+    "nodeId": "jb.advisor-engine.recommendation.module",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine.recommendation.identity",
+    "nodeId": "jb.advisor-engine.recommendation.identity",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine.recommendation.ranking",
+    "nodeId": "jb.advisor-engine.recommendation.ranking",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine.recommendation.explanation",
+    "nodeId": "jb.advisor-engine.recommendation.explanation",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.advisor-engine.recommendation.domain-adapter",
+    "nodeId": "jb.advisor-engine.recommendation.domain-adapter",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine.runtime",
+    "nodeId": "jb.localization-engine.runtime",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine.runtime.intl",
+    "nodeId": "jb.localization-engine.runtime.intl",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine.runtime.module",
+    "nodeId": "jb.localization-engine.runtime.module",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine.runtime.canonicalization",
+    "nodeId": "jb.localization-engine.runtime.canonicalization",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine.runtime.fallback",
+    "nodeId": "jb.localization-engine.runtime.fallback",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine.runtime.plurals",
+    "nodeId": "jb.localization-engine.runtime.plurals",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.localization-engine.runtime.dates-numbers",
+    "nodeId": "jb.localization-engine.runtime.dates-numbers",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine.money",
+    "nodeId": "jb.currency-engine.money",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine.money.precision",
+    "nodeId": "jb.currency-engine.money.precision",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine.money.module",
+    "nodeId": "jb.currency-engine.money.module",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine.money.iso4217",
+    "nodeId": "jb.currency-engine.money.iso4217",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine.money.minor-units",
+    "nodeId": "jb.currency-engine.money.minor-units",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine.money.fx",
+    "nodeId": "jb.currency-engine.money.fx",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.currency-engine.money.formatting",
+    "nodeId": "jb.currency-engine.money.formatting",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.linguistic-signals",
+    "nodeId": "jb.expert-qa.language.linguistic-signals",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.regional-style-signals",
+    "nodeId": "jb.expert-qa.language.regional-style-signals",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.expert-qa.language.register-signals",
+    "nodeId": "jb.expert-qa.language.register-signals",
+    "version": "0.8.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.current-20261218.jb.api-testing-engine",
+    "nodeId": "jb.api-testing-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PENDING",
+    "assessedAt": "2026-12-18T13:00:00Z",
+    "evidence": [],
+    "findings": [
+      "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
+    ],
+    "sourceId": "jb-expert-qa-main-77352d6"
   }
 ]
