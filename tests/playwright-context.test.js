@@ -64,3 +64,20 @@ test("preserves large vertical gaps within one aligned control column", () => {
   assert.equal(gaps[0].controlPair, true);
   assert.equal(gaps[0].previousSelector, "#email");
 });
+
+
+test("sorts gap candidates by rendered vertical position rather than source order", () => {
+  const gaps = collectVerticalGaps([{
+    parentSelector: ".reordered-flow",
+    layoutMode: "document-flow",
+    candidates: [
+      { selector: "#second", top: 180, bottom: 228, left: 0, right: 360, width: 360, hasInteractiveControl: true },
+      { selector: "#first", top: 0, bottom: 48, left: 0, right: 360, width: 360, hasInteractiveControl: true }
+    ]
+  }]);
+
+  assert.equal(gaps.length, 1);
+  assert.equal(gaps[0].previousSelector, "#first");
+  assert.equal(gaps[0].selector, "#second");
+  assert.equal(gaps[0].height, 132);
+});
