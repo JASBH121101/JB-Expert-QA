@@ -60,6 +60,7 @@ const requiredFiles = [
   "src/dashboard/public/app.css",
   "src/dashboard/public/app.js",
   "src/cli.js",
+  "src/cli-profiles.js",
   "src/project-cli.js",
   "src/database-cli.js",
   "src/update-manager/cli.js",

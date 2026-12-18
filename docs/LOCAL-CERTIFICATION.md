@@ -20,6 +20,10 @@ The repository currently has no npm lockfile, so `npm ci` cannot be used until a
 
 ## Run
 
+Quick focused development profile:
+
+    npm run qa:local:quick
+
 Core local profile:
 
     npm run qa:local
@@ -30,6 +34,7 @@ Expanded local profile:
 
 Equivalent direct invocation:
 
+    node scripts/local-certification.mjs --profile=quick
     node scripts/local-certification.mjs --profile=core
     node scripts/local-certification.mjs --profile=full --report-dir=.jb-expert-qa/certification
 
@@ -40,6 +45,15 @@ Optional timeout override:
 The timeout override applies to each selected check and accepts values from 1,000 to 3,600,000 milliseconds.
 
 ## Profiles
+
+### quick
+
+Runs a focused development smoke profile:
+
+1. Visual QA adapter, engine orchestration, benchmark-report and CLI-profile contract tests.
+2. Standalone Expert QA package rebuild and public API smoke test.
+
+This profile shortens the feedback loop for changes to visual QA and certification plumbing. It is not an integral certification and does not replace `core`, `full`, GitHub Actions or cross-platform browser validation.
 
 ### core
 
@@ -88,7 +102,7 @@ Exit codes: 0 means the selected profile passed with no detected test skips; 1 m
 - A run checks only the current host operating system and installed Node.js version. It does not reproduce a multi-OS or multi-Node CI matrix.
 - Node.js TAP summaries in the captured output are parsed for skipped-test counts. Any detected skip changes the task status to PARTIAL and prevents the profile from returning a full pass. Non-TAP test reporters and output truncated before the summary cannot be classified this way.
 - Browser binaries are not provisioned by this runner. Install the required Playwright browser separately before executing browser-dependent tests.
-- The core profile intentionally does not execute the additional suites in the full profile. The report lists those omitted checks.
+- The quick profile is intentionally focused and does not certify the complete engine. The core profile intentionally does not execute the additional suites in the full profile. Reports list omitted checks.
 - This runner replaces the execution entry point for local use; it does not yet replace package publishing, cross-platform certification, browser provisioning, or every specialized workflow.
 
 A green report is evidence that the selected commands passed on the recorded local environment. It is not an independent security certification or proof of production readiness.
