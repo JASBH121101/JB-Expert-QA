@@ -4,6 +4,7 @@ export { validateEngineConfig } from "./core/config.js";
 export { createDiagnostic } from "./core/diagnostic.js";
 export { calculateScore } from "./core/scoring.js";
 export { SEVERITIES, DEFAULT_SEVERITY_PENALTIES } from "./core/severities.js";
+export { FINDING_CLASSIFICATIONS, assertFindingClassification } from "./core/classifications.js";
 export {
   responsiveRules,
   uiUxRules,
