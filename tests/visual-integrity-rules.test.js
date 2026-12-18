@@ -69,3 +69,95 @@ test("does not report a missing language when a target language was detected", (
     localizationAudit: { status: "checked", languageSource: "option", language: "es" }
   }).length, 0);
 });
+
+
+test("flags body copy below 14px and controls below their readable threshold", () => {
+  const findings = evaluate("ui-ux.minimum-readable-typography", {
+    viewport: { width: 1440, height: 900 },
+    layoutIntegrity: {
+      typographyMetrics: [
+        { selector: "#description", tagName: "p", category: "body", fontSizePx: 12, minimumFontSizePx: 14, text: "Commercial copy" },
+        { selector: "#action", tagName: "button", category: "control", fontSizePx: 11, minimumFontSizePx: 13, text: "Continue" }
+      ]
+    }
+  });
+  assert.equal(findings.length, 2);
+  assert.equal(findings[0].severity, "medium");
+  assert.equal(findings[0].evidence.minimumFontSizePx, 14);
+  assert.equal(findings[1].severity, "critical");
+});
+
+test("flags desktop compositions with the wrong direction or unbalanced columns", () => {
+  const findings = evaluate("ui-ux.layout-pair-balance", {
+    viewport: { width: 1366, height: 768 },
+    layoutIntegrity: {
+      layoutPairs: [{
+        selector: "#feature",
+        mediaSelector: ".media",
+        copySelector: ".copy",
+        expectedDesktopDirection: "columns",
+        expectedMobileDirection: "stack",
+        actualDirection: "columns",
+        mediaVisible: true,
+        copyVisible: true,
+        rootWidthPx: 1100,
+        rootHeightPx: 420,
+        mediaWidthPx: 260,
+        copyWidthPx: 840,
+        mediaCopyWidthRatio: 0.31,
+        topDeltaPx: 4
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.reason, "column-balance");
+  assert.equal(findings[0].severity, "critical");
+});
+
+test("flags CSS display rules that keep hidden carousel slides visible", () => {
+  const findings = evaluate("ui-ux.carousel-single-active-slide", {
+    layoutIntegrity: {
+      carouselMetrics: [{
+        selector: "#fragrance-carousel",
+        slidesDeclared: 3,
+        expectedActiveCount: 1,
+        activeCount: 3,
+        hiddenButVisibleCount: 2,
+        visibleButNotCurrentCount: 0,
+        states: [
+          { hiddenAttribute: false, visibleInLayout: true, display: "grid" },
+          { hiddenAttribute: true, visibleInLayout: true, display: "grid" },
+          { hiddenAttribute: true, visibleInLayout: true, display: "flex" }
+        ]
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].severity, "critical");
+  assert.equal(findings[0].evidence.activeCount, 3);
+});
+
+test("accepts balanced desktop columns and a full-width mobile stack", () => {
+  const metrics = [{
+    selector: "#feature",
+    mediaVisible: true,
+    copyVisible: true,
+    expectedDesktopDirection: "columns",
+    expectedMobileDirection: "stack",
+    actualDirection: "columns",
+    rootWidthPx: 1100,
+    rootHeightPx: 420,
+    mediaWidthPx: 506,
+    copyWidthPx: 594,
+    mediaCopyWidthRatio: 0.852,
+    topDeltaPx: 2
+  }];
+  assert.equal(evaluate("ui-ux.layout-pair-balance", {
+    viewport: { width: 1366, height: 768 },
+    layoutIntegrity: { layoutPairs: metrics }
+  }).length, 0);
+  assert.equal(evaluate("ui-ux.layout-pair-balance", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: { layoutPairs: [{ ...metrics[0], actualDirection: "stack", mediaCopyWidthRatio: 1 }] }
+  }).length, 0);
+});

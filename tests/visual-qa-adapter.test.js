@@ -93,6 +93,9 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
   assert.equal(adapter.executionMode, "browser");
   assert.deepEqual(adapter.capabilities, [
     "browser-visual-layout-audit",
+    "responsive-typography-audit",
+    "composition-balance-audit",
+    "single-active-carousel-audit",
     "viewport-screenshot-capture",
     "pixel-baseline-comparison",
     "layout-overflow-detection",
@@ -283,7 +286,7 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
   }
 });
 
-test("full matrix and light/dark themes are capped at eighteen screenshot results", async () => {
+test("full responsive matrix and light/dark themes cover sixteen viewport widths", async () => {
   let received;
   const adapter = createVisualQaEngineAdapter({
     audit: async (_url, options) => {
@@ -300,9 +303,9 @@ test("full matrix and light/dark themes are capped at eighteen screenshot result
   assert.deepEqual(received.viewports, FULL_VIEWPORTS);
   assert.deepEqual(received.themes, ["light", "dark"]);
   assert.equal(result.matrix.profile, "full");
-  assert.equal(result.matrix.totalResults, 18);
-  assert.equal(result.viewports.length, 18);
-  assert.equal(result.summary.screenshotsCaptured, 18);
+  assert.equal(result.matrix.totalResults, 32);
+  assert.equal(result.viewports.length, 32);
+  assert.equal(result.summary.screenshotsCaptured, 32);
   assert.equal(result.complete, true);
   assert.equal(result.passed, true);
 });
@@ -396,7 +399,7 @@ test("findings are globally capped and rule execution errors make the assessment
     }
   });
   const result = await adapter.run({ url: "https://example.test/", matrix: "full", themes: ["light", "dark"] });
-  assert.equal(result.summary.totalFindings, 18 * 45);
+  assert.equal(result.summary.totalFindings, 32 * 45);
   assert.equal(result.findings.length, VISUAL_QA_LIMITS.maxFindings);
   assert.equal(result.summary.findingsTruncated, true);
   assert.equal(result.complete, false);

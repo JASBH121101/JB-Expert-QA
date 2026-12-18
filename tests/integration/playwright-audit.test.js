@@ -66,7 +66,7 @@ test("Playwright and axe-core detect page defects with browser evidence", { time
 
     const ids = report.diagnostics.map((item) => item.id);
     assert.ok(ids.includes("RESP-001"), "should detect document horizontal overflow");
-    assert.ok(ids.some((id) => id.startsWith("UIUX-001")), "should detect small text");
+    assert.ok(ids.some((id) => id.startsWith("UIUX-014")), "should detect small text");
     assert.ok(ids.some((id) => id.startsWith("UIUX-003")), "should detect small interactive target");
     const nestedGapFinding = report.diagnostics.find((item) =>
       item.id.startsWith("UIUX-002-") && item.location === "#nested-second-control");

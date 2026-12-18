@@ -150,7 +150,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     }
 
     const textTargets = [...document.querySelectorAll(
-      "button,a,[role='button'],[role='link'],label,h1,h2,h3,h4,h5,h6,p,li,summary,[data-qa-text]"
+      "button,a,[role='button'],[role='link'],label,input,textarea,select,small,h1,h2,h3,h4,h5,h6,p,li,summary,[data-qa-text]"
     )].filter((element) => visible(element) && !ignored(element) &&
       !element.matches(".sr-only,.visually-hidden,.screen-reader-only")).slice(0, 1800);
     const clippedText = [];
@@ -250,6 +250,113 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         };
       });
 
+    const typographyMetrics = textTargets.map((element) => {
+      const tagName = element.tagName.toLowerCase();
+      const style = getComputedStyle(element);
+      const fontSizePx = Number.parseFloat(style.fontSize) || 0;
+      const headingMinimums = {
+        h1: window.innerWidth <= 480 ? 26 : 28,
+        h2: window.innerWidth <= 480 ? 20 : 22,
+        h3: window.innerWidth <= 480 ? 17 : 18,
+        h4: 16, h5: 16, h6: 16
+      };
+      const control = tagName === "button" || tagName === "a" ||
+        element.matches("input,textarea,select,[role='button'],[role='link']");
+      const bodyCopy = ["p", "li", "label", "summary"].includes(tagName);
+      const category = headingMinimums[tagName] ? "heading" : control ? "control" : bodyCopy ? "body" : "secondary";
+      const minimumFontSizePx = headingMinimums[tagName] ??
+        (control ? 13 : bodyCopy ? 14 : 12);
+      const text = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
+      return {
+        selector: selectorFor(element),
+        tagName,
+        category,
+        text: text.slice(0, 140),
+        fontSizePx: Number(fontSizePx.toFixed(2)),
+        minimumFontSizePx,
+        lineHeightPx: Number.parseFloat(style.lineHeight) || null,
+        fontWeight: style.fontWeight
+      };
+    }).filter((item) => item.text.length >= 2 && !/^[\d\s.,:;/%$€£¥+-]+$/u.test(item.text));
+
+    const layoutPairs = [...document.querySelectorAll("[data-qa-layout-pair]")]
+      .filter((element) => visible(element))
+      .slice(0, 100)
+      .map((element) => {
+        const media = element.querySelector('[data-qa-layout-side="media"]');
+        const copy = element.querySelector('[data-qa-layout-side="copy"]');
+        const mediaRect = media?.getBoundingClientRect();
+        const copyRect = copy?.getBoundingClientRect();
+        const rootRect = element.getBoundingClientRect();
+        const mediaVisible = Boolean(media && visible(media));
+        const copyVisible = Boolean(copy && visible(copy));
+        const horizontalOverlap = Boolean(mediaRect && copyRect &&
+          Math.min(mediaRect.right, copyRect.right) > Math.max(mediaRect.left, copyRect.left) + 2);
+        const verticalOverlap = Boolean(mediaRect && copyRect &&
+          Math.min(mediaRect.bottom, copyRect.bottom) > Math.max(mediaRect.top, copyRect.top) + 2);
+        const columns = Boolean(mediaRect && copyRect && mediaRect.left < copyRect.left &&
+          mediaRect.right <= copyRect.left + 2 && verticalOverlap);
+        const stack = Boolean(mediaRect && copyRect && mediaRect.top < copyRect.top &&
+          mediaRect.bottom <= copyRect.top + 2 && horizontalOverlap);
+        return {
+          selector: selectorFor(element),
+          mediaSelector: media ? selectorFor(media) : null,
+          copySelector: copy ? selectorFor(copy) : null,
+          expectedDesktopDirection: element.dataset.qaLayoutDesktop || "columns",
+          expectedMobileDirection: element.dataset.qaLayoutMobile || "stack",
+          actualDirection: columns ? "columns" : stack ? "stack" : "overlap-or-gapped",
+          viewportWidth: window.innerWidth,
+          rootWidthPx: Math.round(rootRect.width),
+          rootHeightPx: Math.round(rootRect.height),
+          mediaVisible,
+          copyVisible,
+          mediaWidthPx: mediaRect ? Math.round(mediaRect.width) : 0,
+          copyWidthPx: copyRect ? Math.round(copyRect.width) : 0,
+          mediaHeightPx: mediaRect ? Math.round(mediaRect.height) : 0,
+          copyHeightPx: copyRect ? Math.round(copyRect.height) : 0,
+          mediaCopyWidthRatio: mediaRect && copyRect && copyRect.width > 0
+            ? Number((mediaRect.width / copyRect.width).toFixed(3)) : null,
+          topDeltaPx: mediaRect && copyRect ? Math.round(Math.abs(mediaRect.top - copyRect.top)) : null,
+          mediaCopyGapPx: mediaRect && copyRect
+            ? Math.round(columns ? copyRect.left - mediaRect.right : stack ? copyRect.top - mediaRect.bottom : 0)
+            : null
+        };
+      });
+
+    const carouselMetrics = [...document.querySelectorAll("[data-qa-carousel]")]
+      .filter((element) => visible(element))
+      .slice(0, 80)
+      .map((element) => {
+        const slides = [...element.querySelectorAll("[data-qa-slide]")];
+        const states = slides.map((slide) => {
+          const style = getComputedStyle(slide);
+          const rect = slide.getBoundingClientRect();
+          const visibleInLayout = style.display !== "none" && style.visibility !== "hidden" &&
+            Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
+          return {
+            hiddenAttribute: slide.hidden === true,
+            ariaHidden: slide.getAttribute("aria-hidden"),
+            inert: slide.inert === true,
+            display: style.display,
+            visibleInLayout,
+            widthPx: Math.round(rect.width),
+            heightPx: Math.round(rect.height)
+          };
+        });
+        const activeCount = states.filter((state) => state.visibleInLayout).length;
+        return {
+          selector: selectorFor(element),
+          slidesDeclared: slides.length,
+          expectedActiveCount: Number.parseInt(element.dataset.qaCarouselActiveCount || "1", 10) || 1,
+          activeCount,
+          hiddenButVisibleCount: states.filter((state) => state.hiddenAttribute && state.visibleInLayout).length,
+          visibleButNotCurrentCount: states.filter((state) =>
+            state.visibleInLayout && (state.ariaHidden === "true" || state.inert)).length,
+          states
+        };
+      });
+
+
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       localizationAudit: {
@@ -262,10 +369,19 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       },
       layoutIntegrity: {
         clippedText, clippedByAncestor, containerMetrics,
+        typographyMetrics, layoutPairs, carouselMetrics,
         summary: {
           clippedTextCount: clippedText.length,
           clippedByAncestorCount: clippedByAncestor.length,
-          containersMeasured: containerMetrics.length
+          containersMeasured: containerMetrics.length,
+          typographyElementsMeasured: typographyMetrics.length,
+          typographyBelowMinimumCount: typographyMetrics.filter((item) => item.fontSizePx < item.minimumFontSizePx).length,
+          layoutPairsMeasured: layoutPairs.length,
+          carouselRootsAudited: carouselMetrics.length,
+          carouselSlidesMeasured: carouselMetrics.reduce((sum, item) => sum + item.slidesDeclared, 0),
+          carouselsWithSingleActiveSlide: carouselMetrics.filter((item) =>
+            item.activeCount === item.expectedActiveCount && item.hiddenButVisibleCount === 0 &&
+            item.visibleButNotCurrentCount === 0).length
         }
       }
     };

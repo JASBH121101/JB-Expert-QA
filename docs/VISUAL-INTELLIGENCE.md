@@ -16,13 +16,18 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 - Browser audit evidence reports how many vertical gaps and adjacent control gaps were measured, with bounded selector/height samples so a missing finding can be distinguished from missing measurement.
 - Screenshot evidence and visual regression comparisons when a baseline is supplied.
 
+- Semantic responsive typography thresholds are measured in the rendered browser for headings, body copy, controls and supporting labels; below-threshold visible copy produces explicit findings.
+- Marked media/copy layout pairs are measured for desktop column order, mobile stack order, width ratio and alignment; a layout with missing, overlapping or badly unbalanced sides is not certified.
+- Marked carousels are measured by actual rendered geometry, not only the hidden attribute. Hidden slides that remain in layout, and slides left visible but marked inert/aria-hidden, produce a high-severity finding.
+- Visual evidence includes measured typography counts, composition-pair metrics, and active/hidden slide counts so a missing audit surface is distinguishable from a successful empty result.
+
 ## Suggested runs
 
 Standard responsive matrix, both themes, Spanish interface:
 
     npx jb-qa-url https://example.com --matrix --language=es --format=html --output=qa-report.html
 
-Full viewport matrix (320px through 1920px), both themes, and interaction exploration:
+Full 16-viewport matrix (320px through 1920px, including the 650/651px layout breakpoint), both themes (32 results), and interaction exploration:
 
     npx jb-qa-url https://example.com --full-matrix --language=es --format=json --output=qa-full.json
 

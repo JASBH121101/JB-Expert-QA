@@ -103,3 +103,68 @@ test("does not flag intentionally visually-hidden accessible headings as clipped
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("visual QA fails when hidden carousel slides remain visible and desktop composition is unbalanced", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Visual composition regression</title>
+      <style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        main { width: 1000px; margin: 0 auto; }
+        [data-qa-carousel] { display: block; width: 1000px; }
+        [data-qa-slide] { display: grid; grid-template-columns: 25% 75%; width: 100%; min-height: 240px; }
+        [data-qa-slide][hidden] { display: grid; }
+        [data-qa-layout-side="media"] { min-height: 220px; background: #171416; }
+        [data-qa-layout-side="copy"] { min-height: 220px; padding: 12px; }
+        #tiny-commercial-copy { font-size: 11px; }
+      </style>
+    </head><body><main>
+      <section id="bad-carousel" data-qa-carousel="fixture">
+        <article data-qa-slide data-qa-layout-pair="media-copy" data-qa-layout-desktop="columns" data-qa-layout-mobile="stack">
+          <div data-qa-layout-side="media"><span>Fragrance photo</span></div>
+          <div data-qa-layout-side="copy"><h2>Fragrance name</h2><p id="tiny-commercial-copy">Commercial description that is too small for comfortable reading.</p></div>
+        </article>
+        <article data-qa-slide data-qa-layout-pair="media-copy" data-qa-layout-desktop="columns" data-qa-layout-mobile="stack" hidden>
+          <div data-qa-layout-side="media"><span>Second fragrance photo</span></div>
+          <div data-qa-layout-side="copy"><h2>Second fragrance</h2><p>Visible only because the hidden rule is overridden.</p></div>
+        </article>
+      </section>
+    </main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: {
+        ...config,
+        thresholds: {
+          ...config.thresholds,
+          minimumBodyFontPx: 14,
+          minimumScore: 100,
+          failOnCritical: true
+        }
+      },
+      viewport: { width: 1366, height: 900 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "es"
+    });
+    assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.minimum-readable-typography" &&
+      item.location === "#tiny-commercial-copy"));
+    assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.layout-pair-balance" &&
+      item.evidence?.reason === "column-balance"));
+    assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.carousel-single-active-slide" &&
+      item.evidence?.hiddenButVisibleCount === 1));
+    assert.equal(report.evidence.layoutIntegrity.carouselsWithSingleActiveSlide, 0);
+    assert.ok(report.evidence.layoutIntegrity.typographyElementsMeasured > 0);
+    assert.equal(report.scoring.passed, false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

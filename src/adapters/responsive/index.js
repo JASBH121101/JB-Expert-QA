@@ -1,9 +1,9 @@
 import { auditViewports, DEFAULT_VIEWPORTS } from "../playwright/audit-url.js";
 
 export const RESPONSIVE_QA_LIMITS = Object.freeze({
-  maxViewports: 9,
+  maxViewports: 16,
   maxThemes: 2,
-  maxResults: 18,
+  maxResults: 32,
   maxFindingsPerViewport: 25,
   maxInteractionActions: 8
 });
@@ -11,7 +11,7 @@ export const RESPONSIVE_QA_LIMITS = Object.freeze({
 function validateMatrix(viewports, themes) {
   if (!Array.isArray(viewports) || viewports.length < 1 ||
       viewports.length > RESPONSIVE_QA_LIMITS.maxViewports) {
-    throw new TypeError("Responsive QA supports 1 to 9 viewports");
+    throw new TypeError("Responsive QA supports 1 to 16 viewports");
   }
   if (!Array.isArray(themes) || themes.length < 1 ||
       themes.length > RESPONSIVE_QA_LIMITS.maxThemes ||
@@ -20,7 +20,7 @@ function validateMatrix(viewports, themes) {
     throw new TypeError("Responsive QA themes must contain light, dark, or both without duplicates");
   }
   if (viewports.length * themes.length > RESPONSIVE_QA_LIMITS.maxResults) {
-    throw new TypeError("Responsive QA result matrix exceeds the 18-result limit");
+    throw new TypeError("Responsive QA result matrix exceeds the 32-result limit");
   }
 }
 
@@ -65,7 +65,7 @@ export function createResponsiveQaAdapter({ audit = auditViewports } = {}) {
       throw new TypeError("Responsive QA maxInteractionActions must be between 1 and 8");
     }
 
-    // No implicit expansion: max 9 x 2 viewport/theme captures. Interaction
+    // No implicit expansion: max 16 x 2 viewport/theme captures. Interaction
     // exploration is opt-in and capped. Baseline writes require explicit true.
     const report = await audit(target.url, {
       ...options,
@@ -83,7 +83,7 @@ export function createResponsiveQaAdapter({ audit = auditViewports } = {}) {
       limits: RESPONSIVE_QA_LIMITS,
       summary: report.summary ?? null,
       passed: report.passed === true,
-      themeComparisons: Object.freeze((report.themeComparisons ?? []).slice(0, 9)),
+      themeComparisons: Object.freeze((report.themeComparisons ?? []).slice(0, 16)),
       viewports: Object.freeze(viewportsReport.slice(0, RESPONSIVE_QA_LIMITS.maxResults).map(boundedResult))
     });
   };

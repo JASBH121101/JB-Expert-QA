@@ -478,6 +478,9 @@ export async function auditUrl(url, {
         themeTransitionAudit: context.themeTransitionAudit,
         layoutIntegrity: context.layoutIntegrity?.summary ?? null,
         containerMetrics: context.layoutIntegrity?.containerMetrics ?? [],
+        typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
+        layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
+        carouselMetrics: context.layoutIntegrity?.carouselMetrics ?? [],
         localizationAudit: context.localizationAudit,
         contrastSummary: context.contrastSummary,
         contrastSamplesTruncated: context.interactionExploration?.contrastSamplesTruncated ?? false,
@@ -497,15 +500,22 @@ const DEFAULT_VIEWPORTS = Object.freeze([
 ]);
 
 const FULL_VIEWPORTS = Object.freeze([
-  { name: "small-phone", width: 320, height: 720 },
-  { name: "phone", width: 375, height: 812 },
-  { name: "mobile", width: 390, height: 844 },
-  { name: "large-phone", width: 430, height: 932 },
-  { name: "tablet", width: 768, height: 1024 },
-  { name: "small-laptop", width: 1280, height: 720 },
-  { name: "laptop", width: 1366, height: 768 },
-  { name: "desktop", width: 1600, height: 900 },
-  { name: "wide-monitor", width: 1920, height: 1080 }
+  { name: "small-phone-320", width: 320, height: 720 },
+  { name: "phone-360", width: 360, height: 800 },
+  { name: "phone-375", width: 375, height: 812 },
+  { name: "mobile-390", width: 390, height: 844 },
+  { name: "large-phone-430", width: 430, height: 932 },
+  { name: "phone-480", width: 480, height: 900 },
+  { name: "mobile-breakpoint-650", width: 650, height: 900 },
+  { name: "desktop-breakpoint-651", width: 651, height: 900 },
+  { name: "tablet-768", width: 768, height: 1024 },
+  { name: "tablet-820", width: 820, height: 1180 },
+  { name: "desktop-1024", width: 1024, height: 768 },
+  { name: "small-laptop-1280", width: 1280, height: 720 },
+  { name: "laptop-1366", width: 1366, height: 768 },
+  { name: "desktop-1536", width: 1536, height: 960 },
+  { name: "desktop-1600", width: 1600, height: 900 },
+  { name: "wide-monitor-1920", width: 1920, height: 1080 }
 ]);
 
 export async function auditViewports(url, {

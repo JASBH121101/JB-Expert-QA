@@ -7,12 +7,16 @@ Expose the canonical visual/layout browser audit through the versioned JB QA eng
 ## Execution modes
 
 - `matrix: "default"` uses the canonical mobile, tablet and desktop viewport matrix.
-- `matrix: "full"` uses the canonical nine-viewport matrix.
-- `themes: ["light"]` is the default; `["light", "dark"]` compares both themes. The matrix is capped at 18 captures.
+- `matrix: "full"` uses the canonical sixteen-viewport matrix.
+- `themes: ["light"]` is the default; `["light", "dark"]` compares both themes. The matrix is capped at 32 captures (16 viewport widths × 2 themes).
 - Each browser navigation is capped at 30 seconds and each viewport uses the canonical 32-megapixel viewport ceiling.
 - Screenshots are written to an ephemeral temporary directory and removed after the result has been summarized.
 - The default run performs a capped interaction-state exploration (four controls per viewport by default, up to eight when explicitly requested) and an axe-core scan. Both can be explicitly disabled for a snapshot-only run; the report records whether the requested coverage completed.
 - Full-page screenshots and AI-provider calls remain disabled by this adapter.
+
+## Responsive visual gates
+
+The full matrix includes small phones, phones, 650px and 651px breakpoint edges, tablets, laptops, desktops and wide monitors. Browser evidence measures semantic text sizes, paired media/copy composition and carousel visibility. An inactive slide that remains rendered is a high-severity failure; a composition that uses the wrong layout direction or materially unbalanced columns is not treated as an acceptable responsive result.
 
 ## Baseline policy
 

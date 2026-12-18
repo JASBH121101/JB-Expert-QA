@@ -10,20 +10,22 @@ import {
 test("responsive adapter preserves canonical default and full viewport matrices", () => {
   assert.equal(DEFAULT_VIEWPORTS.length, 3);
   assert.deepEqual(DEFAULT_VIEWPORTS.map((v) => v.name), ["mobile", "tablet", "desktop"]);
-  assert.equal(FULL_VIEWPORTS.length, 9);
+  assert.equal(FULL_VIEWPORTS.length, 16);
   assert.deepEqual(FULL_VIEWPORTS.map((v) => v.name), [
-    "small-phone", "phone", "mobile", "large-phone", "tablet",
-    "small-laptop", "laptop", "desktop", "wide-monitor"
+    "small-phone-320", "phone-360", "phone-375", "mobile-390",
+    "large-phone-430", "phone-480", "mobile-breakpoint-650", "desktop-breakpoint-651",
+    "tablet-768", "tablet-820", "desktop-1024", "small-laptop-1280",
+    "laptop-1366", "desktop-1536", "desktop-1600", "wide-monitor-1920"
   ]);
-  assert.equal(RESPONSIVE_QA_LIMITS.maxResults, 18);
+  assert.equal(RESPONSIVE_QA_LIMITS.maxResults, 32);
 });
 
 test("responsive adapter rejects invalid targets and matrices before browser execution", async () => {
   await assert.rejects(runResponsiveQa({}, {}), /target.url/);
-  await assert.rejects(runResponsiveQa({ url: "https://example.test" }, { viewports: [] }), /1 to 9 viewports/);
+  await assert.rejects(runResponsiveQa({ url: "https://example.test" }, { viewports: [] }), /1 to 16 viewports/);
   await assert.rejects(
-    runResponsiveQa({ url: "https://example.test" }, { viewports: Array(10).fill(DEFAULT_VIEWPORTS[0]) }),
-    /1 to 9 viewports/
+    runResponsiveQa({ url: "https://example.test" }, { viewports: Array(17).fill(DEFAULT_VIEWPORTS[0]) }),
+    /1 to 16 viewports/
   );
   await assert.rejects(
     runResponsiveQa({ url: "https://example.test" }, { themes: ["light", "light"] }),
@@ -47,9 +49,9 @@ test("responsive adapter delegates to canonical audit with safe defaults and bou
       received = { url, options };
       return {
         passed: true,
-        summary: { viewportsChecked: 18 },
-        themeComparisons: Array.from({ length: 12 }, (_, i) => ({ index: i })),
-        viewports: Array.from({ length: 22 }, (_, i) => ({
+        summary: { viewportsChecked: 32 },
+        themeComparisons: Array.from({ length: 20 }, (_, i) => ({ index: i })),
+        viewports: Array.from({ length: 40 }, (_, i) => ({
           name: "viewport-" + i,
           theme: "light",
           viewport: { width: 390, height: 844 },
@@ -72,8 +74,8 @@ test("responsive adapter delegates to canonical audit with safe defaults and bou
   assert.equal(received.options.maxInteractionActions, 8);
   assert.equal(result.engine, "responsive");
   assert.equal(result.passed, true);
-  assert.equal(result.viewports.length, 18);
-  assert.equal(result.themeComparisons.length, 9);
+  assert.equal(result.viewports.length, 32);
+  assert.equal(result.themeComparisons.length, 16);
   assert.equal(result.viewports[0].findings.length, 25);
   assert.equal(result.viewports[0].findingsTruncated, true);
   assert.equal("evidence" in result.viewports[0], false);
