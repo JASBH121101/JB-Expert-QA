@@ -22,6 +22,7 @@ export const themeContrastRules = [
                 ") has a contrast ratio of " + sample.contrastRatio +
                 ":1; the required ratio is " + sample.requiredRatio + ":1.",
           severity: sample.contrastRatio < 3 ? "high" : "medium",
+          classification: "failure",
           location: sample.selector,
           evidence: {
             contrastRatio: sample.contrastRatio,
@@ -61,6 +62,7 @@ export const themeContrastRules = [
           (audit.removedTokens?.length ?? 0) + " missing tokens, and " +
           (audit.changedSamples?.length ?? 0) + " rendered text styles remained different.",
         severity: "medium",
+        classification: "warning",
         location: "html",
         evidence: {
           sequence: audit.sequence,
