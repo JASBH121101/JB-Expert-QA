@@ -56,7 +56,7 @@ function normalizeFindings(report) {
   }));
 }
 function issueKey(item) {
-  return [item.ruleId || item.id || item.title, item.location, item.viewport, item.theme, item.classification].join("|").toLowerCase();
+  return [item.ruleId || item.id || item.title, item.location, item.viewport, item.theme].join("|").toLowerCase();
 }
 function reference(item) {
   return { title: item.title, severity: item.severity, classification: item.classification, location: item.location, viewport: item.viewport, theme: item.theme };
@@ -98,6 +98,7 @@ function summarize(engineId, report) {
   const inconclusive = classificationCounts.inconclusive > 0 ||
     report?.scoring?.blockedByInconclusive === true ||
     report?.assessmentStatus === "inconclusive";
+  if (inconclusive && classificationCounts.inconclusive === 0) classificationCounts.inconclusive = 1;
   const passed = !inconclusive &&
     (typeof report?.passed === "boolean" ? report.passed : report?.scoring?.passed === true) &&
     Number(summary.rulesWithErrors ?? 0) === 0;
