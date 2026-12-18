@@ -399,7 +399,7 @@ test("findings are globally capped and rule execution errors make the assessment
     }
   });
   const result = await adapter.run({ url: "https://example.test/", matrix: "full", themes: ["light", "dark"] });
-  assert.equal(result.summary.totalFindings, 18 * 45);
+  assert.equal(result.summary.totalFindings, 32 * 45);
   assert.equal(result.findings.length, VISUAL_QA_LIMITS.maxFindings);
   assert.equal(result.summary.findingsTruncated, true);
   assert.equal(result.complete, false);
