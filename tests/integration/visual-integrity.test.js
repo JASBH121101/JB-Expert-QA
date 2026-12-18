@@ -170,6 +170,62 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
 });
 
 
+
+test("measures reversed media/copy order with a positive gap and warns only when separation is excessive", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reversed columns</title>
+      <style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        main { width: 1000px; margin: 0 auto; }
+        #reversed-pair {
+          display: grid;
+          grid-template-columns: 360px 360px;
+          column-gap: 160px;
+          width: 880px;
+          min-height: 260px;
+        }
+        [data-qa-layout-side="media"], [data-qa-layout-side="copy"] { min-height: 220px; }
+      </style>
+    </head><body><main>
+      <section id="reversed-pair" data-qa-layout-pair="media-copy"
+        data-qa-layout-desktop="columns" data-qa-layout-mobile="stack">
+        <div data-qa-layout-side="copy"><h2>Fragrance name</h2><p>Supporting description</p></div>
+        <div data-qa-layout-side="media"><span>Fragrance photo</span></div>
+      </section>
+    </main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config,
+      viewport: { width: 1366, height: 900 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "es"
+    });
+    const pair = report.evidence.layoutIntegrity.layoutPairs.find((item) => item.selector === "#reversed-pair");
+    assert.ok(pair);
+    assert.equal(pair.actualDirection, "columns");
+    assert.equal(pair.mediaCopyGapPx, 160);
+    const gapFinding = report.diagnostics.find((item) =>
+      item.ruleId === "ui-ux.layout-pair-balance" && item.evidence?.reason === "column-gap");
+    assert.ok(gapFinding);
+    assert.equal(gapFinding.classification, "warning");
+    assert.equal(gapFinding.severity, "medium");
+    assert.equal(report.diagnostics.some((item) =>
+      item.ruleId === "ui-ux.layout-pair-balance" && item.evidence?.reason === "direction"), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("ignores content hidden by ancestor opacity while auditing visible translucent content", { timeout: 30000 }, async () => {
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
