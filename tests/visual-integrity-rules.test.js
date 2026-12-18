@@ -240,10 +240,14 @@ test("interactive overlap is a failure only when hit testing confirms obstructio
   const geometricOnly = evaluateUiUx("ui-ux.interactive-overlap", {
     interactiveOverlaps: [overlap]
   });
+  const partialHitTest = evaluateUiUx("ui-ux.interactive-overlap", {
+    interactiveOverlaps: [{ ...overlap, blockedSelector: "#action", blockingSelector: "#menu", blockedSampleRatio: 0.2 }]
+  });
   const obstructed = evaluateUiUx("ui-ux.interactive-overlap", {
     interactiveOverlaps: [{ ...overlap, blockedSelector: "#action", blockingSelector: "#menu", blockedSampleRatio: 0.8 }]
   });
   assert.equal(geometricOnly[0].classification, "warning");
+  assert.equal(partialHitTest[0].classification, "warning");
   assert.equal(obstructed[0].classification, "failure");
 });
 
