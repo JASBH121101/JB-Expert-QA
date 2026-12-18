@@ -1123,7 +1123,7 @@ test("dashboard persists finding classifications and marks inconclusive outcomes
   assert.equal(warningRecord.summary.classificationCounts.warning, 1);
   assert.equal(warningRecord.findings[0].classification, "warning");
 
-  const inconclusiveResponse = await postRun(origin, { engineId: "static", target });
+  const inconclusiveResponse = await postRun(origin, { engineId: "static", target: { path: "./inconclusive-fixture" } });
   assert.equal(inconclusiveResponse.status, 201);
   const inconclusiveRecord = (await inconclusiveResponse.json()).record;
   assert.equal(inconclusiveRecord.outcome, "inconclusive");
