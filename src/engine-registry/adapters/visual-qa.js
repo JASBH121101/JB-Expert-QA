@@ -4,6 +4,7 @@ import { join, isAbsolute } from "node:path";
 import { ENGINE_VERSION } from "../../core/version.js";
 import { redactSensitiveText } from "../../core/redaction.js";
 import { auditViewports, DEFAULT_VIEWPORTS, FULL_VIEWPORTS } from "../../adapters/playwright/audit-url.js";
+import { QUICK_VIEWPORTS } from "../../cli-profiles.js";
 
 const ADAPTER_ID = "jb.visual-qa-engine";
 const MAX_URL_LENGTH = 2048;
@@ -80,7 +81,7 @@ function readRecord(value, label, allowedKeys) {
 
 function validateCommand(value) {
   const command = readRecord(value, "command", new Set([
-    "url", "matrix", "themes", "timeout", "baselineDir",
+    "url", "profile", "matrix", "themes", "timeout", "baselineDir",
     "visualThreshold", "maxDiffPixelRatio", "updateBaselines",
     "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs"
   ]));
@@ -104,13 +105,23 @@ function validateCommand(value) {
     throw new VisualQaAdapterError("EMBEDDED_CREDENTIALS", "URLs containing embedded credentials are not allowed");
   }
 
-  const matrix = command.matrix ?? "default";
+  const profile = command.profile ?? null;
+  if (profile !== null && !["quick", "standard", "full"].includes(profile)) {
+    throw new VisualQaAdapterError("INVALID_PROFILE", "profile must be quick, standard or full");
+  }
+  const defaultMatrix = profile === "full" ? "full" : "default";
+  const matrix = command.matrix ?? defaultMatrix;
   if (!["default", "full"].includes(matrix)) {
     throw new VisualQaAdapterError("INVALID_MATRIX", "matrix must be default or full");
   }
-  const viewports = matrix === "full" ? FULL_VIEWPORTS : DEFAULT_VIEWPORTS;
+  if (profile !== null && matrix !== defaultMatrix) {
+    throw new VisualQaAdapterError("PROFILE_MATRIX_CONFLICT", "matrix conflicts with the selected Visual QA profile");
+  }
+  const viewports = profile === "quick" ? QUICK_VIEWPORTS :
+    matrix === "full" ? FULL_VIEWPORTS : DEFAULT_VIEWPORTS;
 
-  const suppliedThemes = command.themes ?? ["light"];
+  const defaultThemes = profile === "full" ? ["light", "dark"] : ["light"];
+  const suppliedThemes = command.themes ?? defaultThemes;
   if (!Array.isArray(suppliedThemes) || suppliedThemes.length < 1 || suppliedThemes.length > MAX_THEMES) {
     throw new VisualQaAdapterError("INVALID_THEMES", "themes must contain light, dark, or both without duplicates");
   }
@@ -154,7 +165,7 @@ function validateCommand(value) {
     }
   }
 
-  const interactionExploration = command.interactionExploration ?? true;
+  const interactionExploration = command.interactionExploration ?? (profile === null || profile === "full");
   const runAxe = command.runAxe ?? true;
   if (typeof interactionExploration !== "boolean" || typeof runAxe !== "boolean") {
     throw new VisualQaAdapterError("INVALID_AUDIT_FEATURES", "interactionExploration and runAxe must be booleans");
@@ -171,6 +182,7 @@ function validateCommand(value) {
 
   return Object.freeze({
     url: parsed.href,
+    profile,
     matrix,
     viewports,
     themes: Object.freeze(themes),
@@ -438,13 +450,14 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
         allowPrivateNetworks: false,
         viewport: { width: 1365, height: 900 }
       });
-      return summarizeReport(report, {
+      const result = summarizeReport(report, {
         expectedViewports: command.viewports,
         themes: command.themes,
         baselineEnabled: Boolean(command.baselineDir),
         interactionExplorationRequested: command.interactionExploration,
         axeRequested: command.runAxe
       });
+      return Object.freeze({ ...result, executionProfile: command.profile ?? "custom" });
     } catch (error) {
       if (error instanceof VisualQaAdapterError) throw error;
       throw new VisualQaAdapterError(
@@ -464,7 +477,7 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
     targetType: "url",
     executionMode: "browser",
     capabilities: CAPABILITIES,
-    description: "Bounded viewport and theme screenshots plus capped interaction-state exploration and axe-core coverage, using optional read-only PNG baselines; ephemeral screenshots, no baseline writes, AI calls or authentication.",
+    description: "Quick, standard and full viewport/theme profiles with capped interaction-state exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots, no baseline writes, AI calls or authentication.",
     run
   });
 }
