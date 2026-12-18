@@ -28,6 +28,17 @@ This engine does not create approved baselines. Baseline creation or promotion m
 
 The report contains bounded viewport summaries, pixel-difference metrics, interaction candidate/action/state/overlap counts, axe violation counts and up to 100 sanitized findings. It omits target URLs, CSS selectors, raw evidence objects, screenshot paths and baseline paths. A report is marked inconclusive when the requested viewport, screenshot, interaction or axe evidence is incomplete.
 
+## Finding classification
+
+Each returned finding includes a triage classification, a confidence level, and a bounded evidence basis:
+
+- **failure** — high-confidence measured defects such as clipped content, ancestor clipping, horizontal page overflow, confirmed hit-test obstruction, direction mismatch, or carousel state mismatch.
+- **warning** — measurable conditions that rely on policy thresholds or heuristic interpretation, such as typography size, target size, localization phrase matching, contrast sampling, and layout proportions.
+- **observation** — non-blocking differences that can be intentional, such as spacing, container width, theme-token drift, or geometric overlap without a blocked hit test.
+- **inconclusive** — assessment-level classification used when required evidence or coverage is incomplete.
+
+Classification is for triage and reporting only. It does not modify severity penalties, rule outcomes, the pass/fail gate, baseline requirements, or required coverage. An incomplete audit remains inconclusive even when it contains individually confirmed findings.
+
 AI screenshot review remains a separate optional capability in the existing visual-review module. This adapter does not call an AI provider and does not imply that AI review or human sign-off has occurred. The dedicated Accessibility QA engine remains responsible for the full accessibility assessment; Visual QA records axe coverage as an additional visual-quality signal.
 
 ## Orchestration
