@@ -182,6 +182,7 @@ function validateCommand(value) {
 
   return Object.freeze({
     url: parsed.href,
+    profile,
     matrix,
     viewports,
     themes: Object.freeze(themes),
@@ -476,7 +477,7 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
     targetType: "url",
     executionMode: "browser",
     capabilities: CAPABILITIES,
-    description: "Quick, standard and full viewport/theme profiles with capped interaction exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots, no baseline writes, AI calls or authentication.",
+    description: "Quick, standard and full viewport/theme profiles with capped interaction-state exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots, no baseline writes, AI calls or authentication.",
     run
   });
 }
