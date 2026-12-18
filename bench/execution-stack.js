@@ -34,7 +34,9 @@ function summarize(values) {
 
 function createStack({ scenario, jobCount, maxJobsPerTick, actionWorkUnits }) {
   const enqueuedAt = new Map();
+  const queueCompletedAt = new Map();
   const endToEndSamples = [];
+  const queueWaitSamples = [];
   const actionSamples = [];
 
   const engine = createAutonomousExecutionEngine({
@@ -49,6 +51,7 @@ function createStack({ scenario, jobCount, maxJobsPerTick, actionWorkUnits }) {
           throw new Error("benchmark execution was not present in the enqueue clock");
         }
         if (signal.aborted) throw signal.reason ?? new Error("benchmark action aborted");
+        queueWaitSamples.push(started - admittedAt);
 
         let checksum = (input.sequence + 1) >>> 0;
         for (let index = 0; index < input.workUnits; index += 1) {
@@ -59,7 +62,6 @@ function createStack({ scenario, jobCount, maxJobsPerTick, actionWorkUnits }) {
         }
 
         const finished = performance.now();
-        endToEndSamples.push(finished - admittedAt);
         actionSamples.push(finished - started);
         return {
           sequence: input.sequence,
@@ -102,13 +104,34 @@ function createStack({ scenario, jobCount, maxJobsPerTick, actionWorkUnits }) {
     maxJobs: jobCount + 8,
     maxAttempts: 1
   });
+  // Instrument only the completion boundary; every operation still delegates to the real queue.
+  const instrumentedQueue = Object.freeze({
+    enqueue: (...args) => queue.enqueue(...args),
+    claimNext: (...args) => queue.claimNext(...args),
+    complete: (id, result) => {
+      const completed = queue.complete(id, result);
+      queueCompletedAt.set(id, performance.now());
+      return completed;
+    },
+    fail: (...args) => queue.fail(...args),
+    cancel: (...args) => queue.cancel(...args),
+    cancelRunning: (...args) => queue.cancelRunning(...args),
+    retryFailed: (...args) => queue.retryFailed(...args),
+    requeueInterrupted: (...args) => queue.requeueInterrupted(...args),
+    failInterrupted: (...args) => queue.failInterrupted(...args),
+    getJob: (...args) => queue.getJob(...args),
+    listJobs: (...args) => queue.listJobs(...args),
+    removeTerminal: (...args) => queue.removeTerminal(...args),
+    stats: (...args) => queue.stats(...args),
+    close: (...args) => queue.close(...args)
+  });
   const worker = createExecutionWorker({
-    queue,
+    queue: instrumentedQueue,
     runtime,
     workerId: "ecosystem-bench-worker"
   });
   const supervisor = createExecutionLifecycleSupervisor({
-    queue,
+    queue: instrumentedQueue,
     runtime,
     worker,
     supervisorId: "ecosystem-bench-supervisor"
@@ -128,7 +151,9 @@ function createStack({ scenario, jobCount, maxJobsPerTick, actionWorkUnits }) {
     supervisor,
     scheduler,
     enqueuedAt,
+    queueCompletedAt,
     endToEndSamples,
+    queueWaitSamples,
     actionSamples
   };
 }
@@ -198,7 +223,15 @@ async function runCase({ name, jobCount, maxJobsPerTick, actionWorkUnits }) {
   const memoryAfter = process.memoryUsage();
   const jobs = jobIds.map((id) => stack.supervisor.getJob(id));
   assert.equal(jobs.filter((job) => job.state === "completed").length, jobCount);
+  for (const id of jobIds) {
+    const completedAt = stack.queueCompletedAt.get(id);
+    const admittedAt = stack.enqueuedAt.get(id);
+    assert.equal(typeof completedAt, "number", name + ": queue completion timing missing");
+    assert.equal(typeof admittedAt, "number", name + ": enqueue timing missing");
+    stack.endToEndSamples.push(completedAt - admittedAt);
+  }
   assert.equal(stack.endToEndSamples.length, jobCount);
+  assert.equal(stack.queueWaitSamples.length, jobCount);
   assert.equal(stack.actionSamples.length, jobCount);
 
   const ledger = await stack.runtime.verifyLedger();
@@ -220,6 +253,7 @@ async function runCase({ name, jobCount, maxJobsPerTick, actionWorkUnits }) {
     actionWorkUnits,
     iterations: jobCount,
     ...summarize(stack.endToEndSamples),
+    queueWait: summarize(stack.queueWaitSamples),
     actionExecution: summarize(stack.actionSamples),
     setupMs: Number(setupMs.toFixed(3)),
     elapsedMs: Number(elapsedMs.toFixed(3)),
