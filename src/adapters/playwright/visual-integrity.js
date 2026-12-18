@@ -314,6 +314,24 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         ));
         const columns = horizontalSeparation && verticalOverlap;
         const stack = verticalSeparation && horizontalOverlap;
+        const mediaCopyGapPx = (() => {
+          if (!mediaRect || !copyRect) return null;
+          if (columns) {
+            const mediaPrecedesCopy = mediaRect.right <= copyRect.left + 2;
+            const gap = mediaPrecedesCopy
+              ? copyRect.left - mediaRect.right
+              : mediaRect.left - copyRect.right;
+            return Math.max(0, Math.round(gap));
+          }
+          if (stack) {
+            const mediaPrecedesCopy = mediaRect.bottom <= copyRect.top + 2;
+            const gap = mediaPrecedesCopy
+              ? copyRect.top - mediaRect.bottom
+              : mediaRect.top - copyRect.bottom;
+            return Math.max(0, Math.round(gap));
+          }
+          return null;
+        })();
         return {
           selector: selectorFor(element),
           mediaSelector: media ? selectorFor(media) : null,
@@ -333,9 +351,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           mediaCopyWidthRatio: mediaRect && copyRect && copyRect.width > 0
             ? Number((mediaRect.width / copyRect.width).toFixed(3)) : null,
           topDeltaPx: mediaRect && copyRect ? Math.round(Math.abs(mediaRect.top - copyRect.top)) : null,
-          mediaCopyGapPx: mediaRect && copyRect
-            ? Math.round(columns ? copyRect.left - mediaRect.right : stack ? copyRect.top - mediaRect.bottom : 0)
-            : null
+          mediaCopyGapPx
         };
       });
 
