@@ -341,6 +341,60 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
   }
 });
 
+
+
+test("classifies measured failures, threshold warnings and non-blocking observations without changing scoring", async () => {
+  const adapter = createVisualQaEngineAdapter({
+    audit: async (_url, options) => {
+      const result = reportFor(options);
+      result.viewports[0].findings = [
+        {
+          id: "UIUX-008-1",
+          ruleId: "ui-ux.clipped-text",
+          specialist: "ui-ux",
+          severity: "high",
+          title: "Text is clipped",
+          description: "Measured content exceeds its clipping box.",
+          evidence: { scrollWidthPx: 240, clientWidthPx: 100, overflowX: "hidden" }
+        },
+        {
+          id: "UIUX-014-1",
+          ruleId: "ui-ux.minimum-readable-typography",
+          specialist: "ui-ux",
+          severity: "medium",
+          title: "Text is below its readable threshold",
+          description: "Measured text is smaller than the semantic threshold.",
+          evidence: { fontSizePx: 12, minimumFontSizePx: 14 }
+        },
+        {
+          id: "UIUX-007",
+          ruleId: "ui-ux.theme-transition-drift",
+          specialist: "ui-ux",
+          severity: "medium",
+          title: "Theme tokens changed after transition",
+          description: "A non-blocking theme difference was observed.",
+          evidence: { changedTokens: ["--surface"] }
+        }
+      ];
+      result.viewports[0].passed = false;
+      result.passed = false;
+      return result;
+    }
+  });
+  const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+  assert.deepEqual(result.findings.map((item) => item.classification), [
+    "failure", "warning", "observation"
+  ]);
+  assert.deepEqual(result.findings.map((item) => item.confidence), [
+    "high", "medium", "medium"
+  ]);
+  assert.deepEqual(result.summary.byClassification, {
+    failure: 1, warning: 1, observation: 1
+  });
+  assert.equal(result.assessmentClassification, "failure");
+  assert.equal(result.passed, false);
+});
+
 test("full responsive matrix and light/dark themes cover sixteen viewport widths", async () => {
   let received;
   const adapter = createVisualQaEngineAdapter({
@@ -459,6 +513,7 @@ test("findings are globally capped and rule execution errors make the assessment
   assert.equal(result.summary.findingsTruncated, true);
   assert.equal(result.complete, false);
   assert.equal(result.assessmentStatus, "inconclusive");
+  assert.equal(result.assessmentClassification, "inconclusive");
   assert.equal(result.summary.rulesWithErrors, 1);
 });
 
