@@ -9,6 +9,12 @@ on:
       - "bench/**"
       - "package.json"
       - ".github/workflows/benchmark-ecosystem.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "bench/**"
+      - "package.json"
+      - ".github/workflows/benchmark-ecosystem.yml"
   schedule:
     - cron: "17 8 * * 1"
   workflow_dispatch:
