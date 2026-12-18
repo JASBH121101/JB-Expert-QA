@@ -291,7 +291,7 @@ export function buildConsolidatedReport(history, engineDefinitions = [], generat
         "| " + safeMarkdown(finding.ruleId) + " — " + safeMarkdown(finding.title) + " | " +
         finding.classification + " | " + finding.severity + " | " + finding.occurrences + " | " +
         safeMarkdown(finding.engines.join(", ")) + " |")
-      : ["| No retained findings | — | 0 | — |"]),
+      : ["| No retained findings | — | — | 0 | — |"]),
     "",
     "## Score trend — latest retained runs",
     "",
