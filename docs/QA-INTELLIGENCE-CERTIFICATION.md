@@ -48,3 +48,10 @@ node --test tests/dashboard-analytics.test.js tests/dashboard.test.js
 npm run qa:local
 npm run test:package-distributions
 \`\`\`
+
+
+## Finding classification
+
+The dashboard preserves the four finding classifications defined in [QA Finding Classification](QA-FINDING-CLASSIFICATION.md): `failure`, `warning`, `observation`, and `inconclusive`. Legacy findings without a classification retain their historical failure semantics.
+
+Current analytics count classifications separately from severity. Only confirmed failures contribute to the critical/high review gate; inconclusive snapshots receive their own assessment and cannot be shown as a clean pass. The dashboard and consolidated Markdown report display the classification distribution, and individual certificates retain the classification of each finding.

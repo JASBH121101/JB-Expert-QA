@@ -246,3 +246,73 @@ test("theme and interaction reports include contrast, CSS token, and toggle evid
   assert.match(html, /no-measurable-change|changed/);
   assert.ok(html.includes("&lt;script&gt;") || html.includes("theme-toggle"));
 });
+
+
+test("reporters distinguish warnings and observations from confirmed failures", () => {
+  const classifiedReport = {
+    ...report,
+    scoring: {
+      score: 100,
+      passed: true,
+      classificationCounts: { failure: 0, warning: 1, observation: 1, inconclusive: 0 }
+    },
+    diagnostics: [
+      {
+        id: "UIUX-WARN",
+        specialist: "ui-ux",
+        severity: "high",
+        classification: "warning",
+        title: "Heuristic typography warning",
+        description: "Review the text size.",
+        recommendation: "Check the intended design."
+      },
+      {
+        id: "UIUX-OBS",
+        specialist: "ui-ux",
+        severity: "info",
+        classification: "observation",
+        title: "Visual measurement",
+        description: "A neutral measurement.",
+        recommendation: "No immediate action required."
+      }
+    ]
+  };
+  const markdown = formatMarkdownReport(classifiedReport);
+  const html = formatHtmlReport(classifiedReport);
+  assert.match(markdown, /PASS WITH WARNINGS AND OBSERVATIONS/);
+  assert.match(markdown, /Findings by classification: failures 0, warnings 1, observations 1, inconclusive 0/);
+  assert.match(markdown, /\| Viewport \| Specialist \| Severity \| Classification \| Finding/);
+  assert.match(markdown, /single \| .*high \| warning \|/);
+  assert.match(html, /PASS WITH WARNINGS AND OBSERVATIONS/);
+  assert.match(html, /Failures: 0 · Warnings: 1 · Observations: 1 · Inconclusive: 0/);
+  assert.match(html, /<th>Classification<\/th>/);
+  assert.match(html, /<td>warning<\/td>/);
+  assert.match(html, /<td>observation<\/td>/);
+});
+
+test("reporters never show PASS for an inconclusive assessment", () => {
+  const inconclusiveReport = {
+    ...report,
+    scoring: {
+      score: 100,
+      passed: false,
+      blockedByInconclusive: true,
+      classificationCounts: { failure: 0, warning: 0, observation: 0, inconclusive: 1 }
+    },
+    diagnostics: [{
+      id: "UIUX-UNKNOWN",
+      specialist: "ui-ux",
+      severity: "low",
+      classification: "inconclusive",
+      title: "Localization could not be fully assessed",
+      description: "The document language is unknown.",
+      recommendation: "Set the document lang attribute."
+    }]
+  };
+  const markdown = formatMarkdownReport(inconclusiveReport);
+  const html = formatHtmlReport(inconclusiveReport);
+  assert.match(markdown, /INCONCLUSIVE — REVIEW REQUIRED/);
+  assert.match(html, /INCONCLUSIVE — REVIEW REQUIRED/);
+  assert.doesNotMatch(markdown, /Status: PASS(?:\s|$)/);
+  assert.doesNotMatch(html, /Status: PASS/);
+});

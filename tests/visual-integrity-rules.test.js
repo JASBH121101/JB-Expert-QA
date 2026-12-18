@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { layoutIntegrityRules } from "../src/specialists/ui-ux/layout-integrity.js";
+import { uiUxRules } from "../src/specialists/ui-ux/index.js";
+import { themeContrastRules } from "../src/specialists/ui-ux/theme-contrast.js";
 
 const evaluate = (id, context) => {
   const rule = layoutIntegrityRules.find((item) => item.id === id);
@@ -25,6 +27,7 @@ test("flags a primary desktop content container constrained to a narrow max widt
   });
   assert.equal(findings.length, 1);
   assert.equal(findings[0].severity, "low");
+  assert.equal(findings[0].classification, "warning");
   assert.equal(findings[0].evidence.widthPx, 820);
 });
 
@@ -62,6 +65,7 @@ test("reports when language detection is skipped because html lang is missing", 
   });
   assert.equal(findings.length, 1);
   assert.equal(findings[0].severity, "low");
+  assert.equal(findings[0].classification, "inconclusive");
 });
 
 test("does not report a missing language when a target language was detected", () => {
@@ -84,6 +88,7 @@ test("flags body copy below 14px and controls below their readable threshold", (
   assert.equal(findings.length, 2);
   assert.equal(findings[0].severity, "medium");
   assert.equal(findings[0].evidence.minimumFontSizePx, 14);
+  assert.equal(findings[0].classification, "warning");
   assert.equal(findings[1].severity, "high");
 });
 
@@ -111,6 +116,7 @@ test("flags desktop compositions with the wrong direction or unbalanced columns"
   });
   assert.equal(findings.length, 1);
   assert.equal(findings[0].evidence.reason, "column-balance");
+  assert.equal(findings[0].classification, "warning");
   assert.equal(findings[0].severity, "critical");
 });
 
@@ -134,6 +140,7 @@ test("flags CSS display rules that keep hidden carousel slides visible", () => {
   });
   assert.equal(findings.length, 1);
   assert.equal(findings[0].severity, "critical");
+  assert.equal(findings[0].classification, "failure");
   assert.equal(findings[0].evidence.activeCount, 3);
 });
 
@@ -199,4 +206,160 @@ test("keeps severe typography findings high rather than critical", () => {
   assert.equal(findings[0].severity, "high");
   assert.equal(findings[1].severity, "medium");
   assert.equal(findings[0].evidence.deficitPx, 2);
+});
+
+
+const evaluateUiUx = (id, context) => {
+  const rule = uiUxRules.find((item) => item.id === id);
+  assert.ok(rule, "expected UI/UX rule to exist: " + id);
+  return rule.evaluate(context);
+};
+
+test("heuristic text size, whitespace and target-size findings are warnings", () => {
+  const tinyText = evaluateUiUx("ui-ux.tiny-text", {
+    textElements: [{ selector: "#caption", visible: true, fontSize: 12 }]
+  });
+  const emptySpace = evaluateUiUx("ui-ux.oversized-empty-space", {
+    verticalGaps: [{ selector: "#next", previousSelector: "#previous", visible: true, height: 200 }]
+  });
+  const smallTarget = evaluateUiUx("ui-ux.small-interactive-target", {
+    interactiveElements: [{ selector: "#icon-button", visible: true, width: 18, height: 18 }]
+  });
+  assert.equal(tinyText[0].classification, "warning");
+  assert.equal(emptySpace[0].classification, "warning");
+  assert.equal(smallTarget[0].classification, "warning");
+});
+
+test("interactive overlap is a failure only when hit testing confirms obstruction", () => {
+  const overlap = {
+    selectorA: "#menu",
+    selectorB: "#action",
+    overlapPercentOfSmallerTarget: 30,
+    blockedSampleRatio: 0
+  };
+  const geometricOnly = evaluateUiUx("ui-ux.interactive-overlap", {
+    interactiveOverlaps: [overlap]
+  });
+  const partialHitTest = evaluateUiUx("ui-ux.interactive-overlap", {
+    interactiveOverlaps: [{ ...overlap, blockedSelector: "#action", blockingSelector: "#menu", blockedSampleRatio: 0.2 }]
+  });
+  const obstructed = evaluateUiUx("ui-ux.interactive-overlap", {
+    interactiveOverlaps: [{ ...overlap, blockedSelector: "#action", blockingSelector: "#menu", blockedSampleRatio: 0.8 }]
+  });
+  assert.equal(geometricOnly[0].classification, "warning");
+  assert.equal(partialHitTest[0].classification, "warning");
+  assert.equal(obstructed[0].classification, "failure");
+});
+
+test("language phrase matching is a warning while a measured direction mismatch is a failure", () => {
+  const phrase = evaluate("ui-ux.localization-opposite-language", {
+    localizationAudit: {
+      status: "checked",
+      languageSource: "option",
+      findings: [{
+        selector: "#button",
+        detectedLanguage: "en",
+        expectedLanguage: "es",
+        marker: "sign in",
+        text: "Sign in",
+        attribute: "text",
+        control: true
+      }]
+    }
+  });
+  const direction = evaluate("ui-ux.localization-direction", {
+    localizationAudit: {
+      directionAudit: {
+        status: "review-required",
+        expected: "rtl",
+        computed: "ltr",
+        declared: null
+      }
+    }
+  });
+  assert.equal(phrase[0].classification, "warning");
+  assert.equal(direction[0].classification, "failure");
+});
+
+test("ordinary text clipping is a failure, but intentional ellipsis is a warning", () => {
+  const ordinary = evaluate("ui-ux.clipped-text", {
+    layoutIntegrity: {
+      clippedText: [{
+        selector: "#body-copy",
+        tagName: "p",
+        text: "Some clipped content",
+        clippedVertically: true,
+        clippedHorizontally: false,
+        overflowY: "hidden"
+      }]
+    }
+  });
+  const intentional = evaluate("ui-ux.clipped-text", {
+    layoutIntegrity: {
+      clippedText: [{
+        selector: "#preview",
+        tagName: "p",
+        text: "A deliberately clamped preview",
+        clippedVertically: true,
+        clippedHorizontally: false,
+        overflowY: "hidden",
+        textOverflow: "ellipsis"
+      }]
+    }
+  });
+  assert.equal(ordinary[0].classification, "failure");
+  assert.equal(intentional[0].classification, "warning");
+});
+
+test("ancestor clipping and wrong responsive direction remain confirmed failures", () => {
+  const clipping = evaluate("ui-ux.ancestor-clipping", {
+    layoutIntegrity: {
+      clippedByAncestor: [{
+        selector: "#submit",
+        ancestorSelector: ".panel",
+        tagName: "button",
+        control: true,
+        clippedEdges: ["right"]
+      }]
+    }
+  });
+  const direction = evaluate("ui-ux.layout-pair-balance", {
+    viewport: { width: 1366, height: 768 },
+    layoutIntegrity: {
+      layoutPairs: [{
+        selector: "#hero",
+        mediaVisible: true,
+        copyVisible: true,
+        expectedDesktopDirection: "columns",
+        expectedMobileDirection: "stack",
+        actualDirection: "overlap-or-gapped",
+        mediaCopyWidthRatio: 1,
+        rootHeightPx: 400
+      }]
+    }
+  });
+  assert.equal(clipping[0].classification, "failure");
+  assert.equal(direction[0].classification, "failure");
+});
+
+test("measured contrast violations remain failures and theme drift remains a warning", () => {
+  const contrast = themeContrastRules.find((item) => item.id === "ui-ux.theme-contrast").evaluate({
+    contrastAnalysis: [{
+      status: "measured",
+      passed: false,
+      contrastRatio: 2.1,
+      requiredRatio: 4.5,
+      kind: "text",
+      selector: "#text"
+    }]
+  });
+  const drift = themeContrastRules.find((item) => item.id === "ui-ux.theme-transition-drift").evaluate({
+    themeTransitionAudit: {
+      enabled: true,
+      restoredStable: false,
+      changedTokens: ["--surface"]
+    }
+  });
+  assert.equal(contrast[0].classification, "failure");
+  assert.equal(drift[0].classification, "warning");
 });

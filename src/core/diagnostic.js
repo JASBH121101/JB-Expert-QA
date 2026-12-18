@@ -1,5 +1,6 @@
 import { snapshotPlainRecord } from "./safe-record.js";
 import { assertSeverity } from "./severities.js";
+import { assertFindingClassification } from "./classifications.js";
 
 const REQUIRED_FIELDS = ["id", "specialist", "title", "description", "severity"];
 
@@ -12,6 +13,8 @@ export function createDiagnostic(input) {
   }
 
   assertSeverity(safeInput.severity);
+  const classification = safeInput.classification ?? "failure";
+  assertFindingClassification(classification);
 
   return Object.freeze({
     id: safeInput.id,
@@ -19,6 +22,7 @@ export function createDiagnostic(input) {
     title: safeInput.title,
     description: safeInput.description,
     severity: safeInput.severity,
+    classification,
     evidence: safeInput.evidence ?? null,
     recommendation: safeInput.recommendation ?? null,
     location: safeInput.location ?? null,

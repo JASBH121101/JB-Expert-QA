@@ -48,6 +48,7 @@ function normalizeFindings(report) {
     title: cleanText(item.title || "QA finding", 240),
     description: cleanText(item.description, 700),
     severity: cleanText(item.severity || "info", 24).toLowerCase(),
+    classification: ["failure","warning","observation","inconclusive"].includes(item.classification) ? item.classification : "failure",
     recommendation: cleanText(item.recommendation, 700),
     location: cleanText(item.location, 240),
     viewport: cleanText(viewport, 60),
@@ -58,7 +59,7 @@ function issueKey(item) {
   return [item.ruleId || item.id || item.title, item.location, item.viewport, item.theme].join("|").toLowerCase();
 }
 function reference(item) {
-  return { title: item.title, severity: item.severity, location: item.location, viewport: item.viewport, theme: item.theme };
+  return { title: item.title, severity: item.severity, classification: item.classification, location: item.location, viewport: item.viewport, theme: item.theme };
 }
 function makeComparison(history, record) {
   const previous = history.find((entry) => entry.engineId === record.engineId && entry.targetHash === record.targetHash);
@@ -86,13 +87,26 @@ function summarize(engineId, report) {
     scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
   const count = Number.isFinite(summary.totalFindings) ? summary.totalFindings :
     Number.isFinite(summary.findings) ? summary.findings : findings.length;
-  const passed = (typeof report?.passed === "boolean" ? report.passed : report?.scoring?.passed === true) &&
+  const suppliedClassificationCounts = report?.scoring?.classificationCounts ??
+    report?.summary?.byClassification ?? summary.classificationCounts;
+  const classificationCounts = Object.fromEntries(["failure","warning","observation","inconclusive"].map((name) => [
+    name,
+    Number.isSafeInteger(suppliedClassificationCounts?.[name]) && suppliedClassificationCounts[name] >= 0
+      ? suppliedClassificationCounts[name]
+      : findings.filter((finding) => finding.classification === name).length
+  ]));
+  const inconclusive = classificationCounts.inconclusive > 0 ||
+    report?.scoring?.blockedByInconclusive === true ||
+    report?.assessmentStatus === "inconclusive";
+  if (inconclusive && classificationCounts.inconclusive === 0) classificationCounts.inconclusive = 1;
+  const passed = !inconclusive &&
+    (typeof report?.passed === "boolean" ? report.passed : report?.scoring?.passed === true) &&
     Number(summary.rulesWithErrors ?? 0) === 0;
   return {
     engineId,
     score,
     findingsCount: count,
-    outcome: !passed ? "not_passed" : count ? "passed_with_observations" : "passed",
+    outcome: inconclusive ? "inconclusive" : !passed ? "not_passed" : count ? "passed_with_observations" : "passed",
     findings: findings.slice(0, FINDING_LIMIT),
     findingsOmitted: Math.max(0, findings.length - FINDING_LIMIT),
     summary: {
@@ -100,7 +114,8 @@ function summarize(engineId, report) {
       rulesWithErrors: Number.isFinite(summary.rulesWithErrors) ? summary.rulesWithErrors : 0,
       viewportsChecked: Number.isFinite(summary.viewportsChecked) ? summary.viewportsChecked : null,
       passedViewports: Number.isFinite(summary.passedViewports) ? summary.passedViewports : null,
-      failedViewports: Number.isFinite(summary.failedViewports) ? summary.failedViewports : null
+      failedViewports: Number.isFinite(summary.failedViewports) ? summary.failedViewports : null,
+      classificationCounts
     },
     screenshots: engineId === "visual"
       ? [...new Set((report?.viewports ?? []).map((item) => typeof item.screenshotPath === "string" ? basename(item.screenshotPath) : null)
@@ -113,6 +128,7 @@ function compactRecord(record) {
     id: record.id, createdAt: record.createdAt, engineId: record.engineId, engineName: record.engineName,
     targetLabel: record.targetLabel, outcome: record.outcome, score: record.score,
     findingsCount: record.findingsCount, durationMs: record.durationMs,
+    classificationCounts: record.summary?.classificationCounts ?? null,
     comparison: record.comparison, screenshots: record.screenshots
   };
 }
@@ -351,13 +367,13 @@ function certificate(record) {
     "- **Score:** " + (Number.isFinite(record.score) ? record.score + "/100" : "Not reported"),
     "- **Findings:** " + record.findingsCount, "",
     "## Findings", "",
-    "| Severity | Finding | Location | Viewport |",
-    "| --- | --- | --- | --- |"
+    "| Classification | Severity | Finding | Location | Viewport |",
+    "| --- | --- | --- | --- | --- |"
   ];
-  if (!record.findings.length) lines.push("| — | No findings recorded | — | — |");
+  if (!record.findings.length) lines.push("| — | — | No findings recorded | — | — |");
   for (const item of record.findings) {
-    lines.push("| " + markdown(item.severity) + " | " + markdown(item.title) + " | " +
-      markdown(item.location || "—") + " | " + markdown(item.viewport || "—") + " |");
+    lines.push("| " + markdown(item.classification || "failure") + " | " + markdown(item.severity) + " | " +
+      markdown(item.title) + " | " + markdown(item.location || "—") + " | " + markdown(item.viewport || "—") + " |");
   }
   if (record.findingsOmitted) lines.push("", record.findingsOmitted + " additional findings were omitted.");
   if (record.comparison) {

@@ -17,6 +17,7 @@ export const uiUxRules = [
           title: "Text is below configured minimum size",
           description: `${getElementLabel(element)} uses ${Number(element.fontSize)}px text; configured minimum is ${minimum}px.`,
           severity: Number(element.fontSize) < 10 ? "high" : "medium",
+          classification: "warning",
           location: element.selector ?? null,
           evidence: { fontSizePx: Number(element.fontSize), minimumFontSizePx: minimum },
           recommendation: "Increase the text size or verify that the text is intentionally secondary and remains legible."
@@ -45,6 +46,7 @@ export const uiUxRules = [
             title: controlPair ? "Excessive spacing between adjacent controls" : "Large unexplained vertical gap",
             description: `A vertical gap of ${heightPx}px was measured${parent}${previous} without detected content.`,
             severity: heightPx >= threshold * 1.5 ? "high" : "medium",
+            classification: "warning",
             location: gap.selector ?? null,
             evidence: {
               heightPx,
@@ -75,6 +77,7 @@ export const uiUxRules = [
           title: "Interactive target is unusually small",
           description: `${getElementLabel(element)} measures ${Number(element.width)}×${Number(element.height)}px in ${element.state ?? "the initial page state"}.`,
           severity: "medium",
+          classification: "warning",
           location: element.selector ?? null,
           evidence: { widthPx: Number(element.width), heightPx: Number(element.height), configuredMinimumPx: minimum, state: element.state ?? "initial", triggerSelector: element.triggerSelector ?? null, screenshotPath: element.screenshotPath ?? null },
           recommendation: "Increase the clickable or touch area, or provide sufficient spacing around the control."
@@ -93,7 +96,10 @@ export const uiUxRules = [
         .map((overlap, index) => {
           const overlapPercent = Number(overlap.overlapPercentOfSmallerTarget);
           const blockedRatio = Number(overlap.blockedSampleRatio ?? 0);
-          const blocked = Boolean(overlap.blockedSelector);
+          // A single sampled point can be a transient edge/stacking artifact.
+          // Require a majority of the five overlap hit-test samples before treating
+          // an obstruction as a confirmed failure; weaker signals remain warnings.
+          const blocked = Boolean(overlap.blockedSelector) && blockedRatio >= 0.6;
           const severity = blocked && blockedRatio >= 0.6 && overlapPercent >= 25
             ? "high"
             : blocked || overlapPercent >= 25
@@ -115,6 +121,7 @@ export const uiUxRules = [
               (overlap.selectorB || "Control B") + " intersect by " + overlapPercent +
               "% of the smaller target in " + (overlap.state ?? "the initial page state") + ". " + obstruction + ".",
             severity,
+            classification: blocked ? "failure" : "warning",
             location,
             evidence: {
               selectorA: overlap.selectorA ?? null,
