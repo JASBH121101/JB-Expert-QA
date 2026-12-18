@@ -32,7 +32,7 @@ The report contains bounded viewport summaries, pixel-difference metrics, intera
 
 Each returned finding includes a triage classification, a confidence level, and a bounded evidence basis:
 
-- **failure** — high-confidence measured defects such as clipped content, ancestor clipping, horizontal page overflow, confirmed hit-test obstruction, direction mismatch, or carousel state mismatch.
+- **failure** — high-confidence measured defects such as unintentional clipped content, ancestor clipping, horizontal page overflow, confirmed hit-test obstruction, direction mismatch, or hidden/inert carousel slides that remain rendered.
 - **warning** — measurable conditions that rely on policy thresholds or heuristic interpretation, such as typography size, target size, localization phrase matching, contrast sampling, and layout proportions.
 - **observation** — non-blocking differences that can be intentional, such as spacing, container width, theme-token drift, or geometric overlap without a blocked hit test.
 - **inconclusive** — assessment-level classification used when required evidence or coverage is incomplete.
