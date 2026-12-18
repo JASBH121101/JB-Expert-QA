@@ -39,6 +39,7 @@ test("ecosystem report normalizes latency, throughput, CPU and memory aliases", 
   const item = report.engines[0].cases[0];
   assert.equal(item.measurements.latencyMs.median, 1.1);
   assert.equal(item.measurements.throughput[0].unit, "rule evaluations/s");
+  assert.equal(item.measurements.throughput.length, 1);
   assert.deepEqual(item.measurements.cpuMs, { user: 2.5, system: 0.5 });
   assert.equal(item.measurements.memoryMiB.rssPeak, 44);
   assert.equal(item.workload.ruleCount, 128);
