@@ -150,7 +150,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     }
 
     const textTargets = [...document.querySelectorAll(
-      "button,a,[role='button'],[role='link'],label,h1,h2,h3,h4,h5,h6,p,li,summary,[data-qa-text]"
+      "button,a,[role='button'],[role='link'],label,input,textarea,select,small,h1,h2,h3,h4,h5,h6,p,li,summary,[data-qa-text]"
     )].filter((element) => visible(element) && !ignored(element) &&
       !element.matches(".sr-only,.visually-hidden,.screen-reader-only")).slice(0, 1800);
     const clippedText = [];
