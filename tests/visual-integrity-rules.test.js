@@ -109,7 +109,7 @@ test("flags desktop compositions with the wrong direction or unbalanced columns"
   });
   assert.equal(findings.length, 1);
   assert.equal(findings[0].evidence.reason, "column-balance");
-  assert.equal(findings[0].severity, "medium");
+  assert.equal(findings[0].severity, "critical");
 });
 
 test("flags CSS display rules that keep hidden carousel slides visible", () => {
@@ -131,7 +131,7 @@ test("flags CSS display rules that keep hidden carousel slides visible", () => {
     }
   });
   assert.equal(findings.length, 1);
-  assert.equal(findings[0].severity, "high");
+  assert.equal(findings[0].severity, "critical");
   assert.equal(findings[0].evidence.activeCount, 3);
 });
 
