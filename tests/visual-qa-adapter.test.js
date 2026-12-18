@@ -150,6 +150,8 @@ test("URL, credentials, matrix, themes, timeout and baseline mutation validation
     [{ url: "file:///etc/passwd" }, "UNSUPPORTED_PROTOCOL"],
     [{ url: "https://user:password@example.test/" }, "EMBEDDED_CREDENTIALS"],
     [{ url: validUrl, matrix: "custom" }, "INVALID_MATRIX"],
+    [{ url: validUrl, profile: "fastest" }, "INVALID_PROFILE"],
+    [{ url: validUrl, profile: "quick", matrix: "full" }, "PROFILE_MATRIX_CONFLICT"],
     [{ url: validUrl, themes: [] }, "INVALID_THEMES"],
     [{ url: validUrl, themes: ["light", "light"] }, "INVALID_THEMES"],
     [{ url: validUrl, themes: ["light", "dark", "light"] }, "INVALID_THEMES"],
@@ -234,6 +236,59 @@ test("pre-aborted signals prevent screenshot directory creation and browser star
     (error) => error.name === "AbortError"
   );
   assert.equal(auditCalls, 0);
+});
+
+test("quick profile uses two light viewports, keeps axe scanning and skips interaction exploration", async () => {
+  let received;
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-quick-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (url, options) => {
+        received = { url, options };
+        return reportFor(options);
+      }
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.deepEqual(received.options.viewports.map(({ width }) => width), [390, 1365]);
+    assert.deepEqual(received.options.themes, ["light"]);
+    assert.equal(received.options.interactionExploration, false);
+    assert.equal(received.options.runAxe, true);
+    assert.equal(result.executionProfile, "quick");
+    assert.equal(result.matrix.totalResults, 2);
+    assert.equal(result.summary.axeScanComplete, true);
+    assert.equal(result.summary.interactionCoverageComplete, true);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("standard and full profiles select explicit coverage without changing legacy defaults", async () => {
+  const calls = [];
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-profiles-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (url, options) => {
+        calls.push(options);
+        return reportFor(options);
+      }
+    });
+    const standard = await adapter.run({ url: "https://example.test/", profile: "standard" });
+    const full = await adapter.run({ url: "https://example.test/", profile: "full" });
+    assert.equal(calls[0].viewports.length, DEFAULT_VIEWPORTS.length);
+    assert.deepEqual(calls[0].themes, ["light"]);
+    assert.equal(calls[0].interactionExploration, false);
+    assert.equal(calls[0].runAxe, true);
+    assert.equal(standard.executionProfile, "standard");
+    assert.equal(calls[1].viewports.length, FULL_VIEWPORTS.length);
+    assert.deepEqual(calls[1].themes, ["light", "dark"]);
+    assert.equal(calls[1].interactionExploration, true);
+    assert.equal(calls[1].runAxe, true);
+    assert.equal(full.executionProfile, "full");
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
 });
 
 test("default matrix delegates to canonical audit and keeps screenshots ephemeral", async () => {
