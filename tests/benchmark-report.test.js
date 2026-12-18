@@ -130,6 +130,8 @@ test("ecosystem report includes the scheduler-to-engine execution stack workload
           p95Ms: 9.1,
           p99Ms: 9.8,
           jobsPerSecond: 130.2,
+          queueWait: { meanMs: 5.1, medianMs: 4.9, p95Ms: 8.2, p99Ms: 8.2, minMs: 3.2, maxMs: 8.2 },
+          actionExecution: { meanMs: 1.1, medianMs: 1.0, p95Ms: 1.8, p99Ms: 1.8, minMs: 0.8, maxMs: 1.8 },
           jobCount: 24,
           maxJobsPerTick: 4,
           schedulerIntervalMs: 10,
@@ -152,6 +154,8 @@ test("ecosystem report includes the scheduler-to-engine execution stack workload
   const item = report.engines[0].cases[0];
   assert.equal(item.measurements.latencyMs.median, 7.2);
   assert.equal(item.measurements.throughput[0].unit, "jobs/s");
+  assert.equal(item.measurements.queueWaitMs.median, 4.9);
+  assert.equal(item.measurements.actionExecutionMs.median, 1.0);
   assert.equal(item.workload.jobCount, 24);
   assert.equal(item.workload.maxJobsPerTick, 4);
   assert.equal(item.workload.actionWorkUnits, 2500);
