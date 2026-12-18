@@ -168,6 +168,138 @@ export const layoutIntegrityRules = [
         recommendation: "Set the correct lang attribute on the html element (for example, lang=\"es\" or lang=\"en\") or pass --language=es|en when auditing a specific localized version."
       }];
     }
+  },
+  {
+    id: "ui-ux.minimum-readable-typography",
+    specialist: "ui-ux",
+    evaluate(context) {
+      return (context.layoutIntegrity?.typographyMetrics ?? [])
+        .filter((item) => Number(item.fontSizePx) > 0 &&
+          Number(item.minimumFontSizePx) > 0 &&
+          Number(item.fontSizePx) < Number(item.minimumFontSizePx))
+        .map((item, index) => {
+          const actual = Number(item.fontSizePx);
+          const minimum = Number(item.minimumFontSizePx);
+          const deficit = Number((minimum - actual).toFixed(2));
+          const severe = actual < 11 || (item.category === "heading" && actual < minimum * 0.75);
+          return {
+            id: "UIUX-014-" + (index + 1),
+            title: "Visible interface text is below its readable size threshold",
+            description: item.selector + " renders " + actual + "px " + item.category +
+              " text; this viewport requires at least " + minimum + "px.",
+            severity: severe ? "high" : "medium",
+            location: item.selector,
+            evidence: {
+              kind: "responsive-typography",
+              category: item.category,
+              tagName: item.tagName,
+              fontSizePx: actual,
+              minimumFontSizePx: minimum,
+              deficitPx: deficit,
+              lineHeightPx: item.lineHeightPx ?? null,
+              fontWeight: item.fontWeight ?? null,
+              viewport: context.viewport ?? null,
+              text: item.text ?? ""
+            },
+            recommendation: "Increase the computed font size at this viewport. Keep body copy at least 14px, controls at least 13px, supporting labels at least 12px, and headings at the semantic scale measured by this rule. Re-check wrapping and overflow after the change."
+          };
+        });
+    }
+  },
+  {
+    id: "ui-ux.layout-pair-balance",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const viewportWidth = Number(context.viewport?.width ?? 0);
+      return (context.layoutIntegrity?.layoutPairs ?? [])
+        .flatMap((pair, index) => {
+          const expected = viewportWidth > 650
+            ? pair.expectedDesktopDirection
+            : pair.expectedMobileDirection;
+          const issues = [];
+          if (!pair.mediaVisible || !pair.copyVisible || pair.actualDirection !== expected) {
+            issues.push({
+              reason: "direction",
+              message: "Expected " + expected + " composition but measured " + pair.actualDirection + "."
+            });
+          }
+          const ratio = Number(pair.mediaCopyWidthRatio);
+          if (expected === "columns" && Number.isFinite(ratio) && (ratio < 0.55 || ratio > 1.85)) {
+            issues.push({
+              reason: "column-balance",
+              message: "Media/copy column width ratio is " + ratio + "; expected a balanced range from 0.55 to 1.85."
+            });
+          }
+          if (expected === "stack" && Number.isFinite(ratio) && (ratio < 0.78 || ratio > 1.22)) {
+            issues.push({
+              reason: "stack-width",
+              message: "Stacked media and copy widths differ by more than 22% (ratio " + ratio + ")."
+            });
+          }
+          const topDelta = Number(pair.topDeltaPx);
+          const alignmentLimit = Math.max(24, Number(pair.rootHeightPx || 0) * 0.08);
+          if (expected === "columns" && Number.isFinite(topDelta) && topDelta > alignmentLimit) {
+            issues.push({
+              reason: "vertical-alignment",
+              message: "The media and copy columns start " + topDelta + "px apart vertically."
+            });
+          }
+          return issues.map((issue, issueIndex) => ({
+            id: "UIUX-015-" + (index + 1) + "-" + (issueIndex + 1),
+            title: "Primary visual composition is not balanced",
+            description: pair.selector + ": " + issue.message,
+            severity: issue.reason === "direction" ? "high" : "medium",
+            location: pair.selector,
+            evidence: {
+              kind: "responsive-layout-pair",
+              reason: issue.reason,
+              expectedDirection: expected,
+              actualDirection: pair.actualDirection,
+              viewportWidth,
+              mediaSelector: pair.mediaSelector,
+              copySelector: pair.copySelector,
+              rootWidthPx: pair.rootWidthPx,
+              rootHeightPx: pair.rootHeightPx,
+              mediaWidthPx: pair.mediaWidthPx,
+              copyWidthPx: pair.copyWidthPx,
+              mediaCopyWidthRatio: pair.mediaCopyWidthRatio,
+              topDeltaPx: pair.topDeltaPx,
+              alignmentLimitPx: alignmentLimit
+            },
+            recommendation: "Correct the responsive grid/flex arrangement, media-to-copy proportion and shared alignment. Preserve the intended desktop columns and mobile stack; do not accept overflow or overlapping content as a responsive layout."
+          }));
+        });
+    }
+  },
+  {
+    id: "ui-ux.carousel-single-active-slide",
+    specialist: "ui-ux",
+    evaluate(context) {
+      return (context.layoutIntegrity?.carouselMetrics ?? [])
+        .filter((carousel) => carousel.slidesDeclared > 0 &&
+          (carousel.activeCount !== carousel.expectedActiveCount ||
+           carousel.hiddenButVisibleCount > 0 ||
+           carousel.visibleButNotCurrentCount > 0))
+        .map((carousel, index) => ({
+          id: "UIUX-016-" + (index + 1),
+          title: "Carousel displays more than its declared active slide",
+          description: carousel.selector + " declares " + carousel.expectedActiveCount +
+            " active slide(s), but " + carousel.activeCount + " are visible in layout; " +
+            carousel.hiddenButVisibleCount + " inactive slide(s) remain visible.",
+          severity: "high",
+          location: carousel.selector,
+          evidence: {
+            kind: "single-active-carousel",
+            slidesDeclared: carousel.slidesDeclared,
+            expectedActiveCount: carousel.expectedActiveCount,
+            activeCount: carousel.activeCount,
+            hiddenButVisibleCount: carousel.hiddenButVisibleCount,
+            visibleButNotCurrentCount: carousel.visibleButNotCurrentCount,
+            states: carousel.states
+          },
+          recommendation: "Ensure inactive slides are removed from layout and hit testing. The [hidden] attribute must win over component display rules; synchronize hidden, inert and aria-hidden state with the active slide."
+        }));
+    }
   }
 
 ];
