@@ -392,7 +392,6 @@ export function printHelp() {
     "",
     "Usage:",
     "  npm run qa:local:quick",
-    "  npm run qa:local:quick",
     "  npm run qa:local",
     "  npm run qa:local:full",
     "  node scripts/local-certification.mjs --profile=quick|core|full [--report-dir=PATH] [--timeout-ms=MS]",
