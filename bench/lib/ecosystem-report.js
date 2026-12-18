@@ -1,5 +1,3 @@
-const MiB = 1024 * 1024;
-
 function readNumber(source, keys) {
   for (const key of keys) {
     const value = source?.[key];
@@ -46,10 +44,10 @@ function normalizeCase(engineId, source) {
   const memoryFields = {
     rssBefore: [source.rssBeforeMiB, memoryBefore?.rssMiB],
     rssAfter: [source.rssAfterMiB, memoryAfter?.rssMiB],
-    rssPeak: [source.rssPeakMiB, source.rssPeakMiB],
-    rssPeakDelta: [source.rssPeakDeltaMiB, source.rssPeakDeltaMiB],
-    rssDelta: [source.rssDeltaMiB, source.rssDeltaMiB],
-    heapUsedDelta: [source.heapUsedDeltaMiB, source.heapUsedDeltaMiB],
+    rssPeak: [source.rssPeakMiB],
+    rssPeakDelta: [source.rssPeakDeltaMiB],
+    rssDelta: [source.rssDeltaMiB],
+    heapUsedDelta: [source.heapUsedDeltaMiB],
     heapUsedBefore: [memoryBefore?.heapUsedMiB],
     heapUsedAfter: [memoryAfter?.heapUsedMiB],
     externalBefore: [memoryBefore?.externalMiB],
@@ -91,7 +89,7 @@ function normalizeCase(engineId, source) {
   return {
     engine: engineId,
     scenario: String(source.name ?? "unnamed"),
-    status: source.status ?? (source.verdict ? "measured" : "measured"),
+    status: source.status ?? "measured",
     measurements,
     measurementCoverage: measured,
     workload,
@@ -164,7 +162,7 @@ export function createEcosystemReport({
   const engines = sources.map(normalizeSource);
   const scenarioCount = engines.reduce((sum, engine) => sum + engine.cases.length, 0);
   return {
-    schema: "jb.performance.ecosystem",
+    schema: "jb.performance.ecosystem/v1",
     schemaVersion: 1,
     generatedAt,
     git: {
