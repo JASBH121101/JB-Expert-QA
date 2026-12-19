@@ -136,6 +136,13 @@ test("metrics explicitly report parse failures and exclude unsupported JSX and T
   const summary = evaluateSummary(context);
   assert.equal(summary.length, 1);
   assert.equal(summary[0].evidence.summary.supportedExtensions.join(","), ".js,.mjs,.cjs");
+
+  const scopedOnly = evaluateCoverage({
+    projectFiles: [file("src/only-python.py", "def greet(): return 'hi'", ".py")]
+  });
+  assert.equal(scopedOnly.length, 1);
+  assert.equal(scopedOnly[0].classification, "observation");
+  assert.equal(scopedOnly[0].metadata.confidence, "scope-limitation");
 });
 
 test("all code-metrics rules are registered in the project audit rule set", () => {
@@ -166,16 +173,17 @@ test("project audit publishes AST metrics, duplicate counts and partial language
     ].join("\n");
     await writeFile(join(root, "src", "first.js"), "export function first(input) {\n" + sharedBody + "\n}\n");
     await writeFile(join(root, "src", "second.js"), "export function second(input) {\n" + sharedBody + "\n}\n");
-    await writeFile(join(root, "src", "typed.ts"), "export interface Typed { value: string }\n");
+    await writeFile(join(root, "src", "typed.ts"), "interface Typed { value: string }\n");
 
     const report = await auditProject(root);
-    assert.equal(report.analysisScope.codeMetrics.status, "partial");
+    assert.equal(report.analysisScope.codeMetrics.status, "scoped");
     assert.equal(report.analysisScope.codeMetrics.parser, "Acorn");
     assert.equal(report.analysisScope.codeMetrics.filesAnalyzed, 2);
     assert.equal(report.analysisScope.codeMetrics.functionsAnalyzed, 2);
     assert.equal(report.analysisScope.codeMetrics.duplicateGroups, 1);
     assert.equal(report.analysisScope.codeMetrics.unsupportedSourceFiles, 1);
-    assert.equal(report.analysisScope.assessmentStatus, "partial");
+    assert.equal(report.analysisScope.codeMetrics.scopeLimited, true);
+    assert.equal(report.analysisScope.assessmentStatus, "scanned");
     assert.ok(report.diagnostics.some((item) =>
       item.ruleId === "code-quality.duplicate-function-bodies"
     ));
