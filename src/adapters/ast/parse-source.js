@@ -43,12 +43,13 @@ function babelPlugins(extension, filePath) {
   const plugins = ["estree"];
   if (isTypeScript) {
     plugins.push(["typescript", {
-      ...(isTsx ? { isTSX: true } : {}),
       ...(typeof filePath === "string" && /\.d\.(?:ts|mts|cts)$/i.test(filePath)
         ? { dts: true }
         : {})
     }]);
   }
+  // Babel 8 removed the TypeScript plugin's isTSX option. JSX parsing is
+  // enabled by the dedicated JSX parser plugin alongside TypeScript.
   if (extension === ".jsx" || isTsx) plugins.push("jsx");
   return plugins;
 }
