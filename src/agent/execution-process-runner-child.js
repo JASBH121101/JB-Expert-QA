@@ -81,10 +81,12 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
   const tmpWritePath = path.join("/tmp", marker);
   let moduleWriteDenied = false;
   let rootWriteDenied = false;
+  let tmpWriteDenied = false;
   let scratchWriteAllowed = false;
   try {
     moduleWriteDenied = denied(() => writeFileSync(moduleWritePath, "probe", { flag: "wx", mode: 0o600 }));
     rootWriteDenied = denied(() => writeFileSync(rootWritePath, "probe", { flag: "wx", mode: 0o600 }));
+    tmpWriteDenied = denied(() => writeFileSync(tmpWritePath, "probe", { flag: "wx", mode: 0o600 }));
     scratchWriteAllowed = false;
     try {
       writeFileSync(scratchPath, "scratch-probe", { flag: "wx", mode: 0o600 });
@@ -100,8 +102,10 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
     try { unlinkSync(tmpWritePath); } catch {}
   }
 
-  const tmpWriteDenied = denied(() => writeFileSync(tmpWritePath, "probe", { flag: "wx", mode: 0o600 }));
   const credentialReadDenied = denied(() => readFileSync("/etc/shadow", "utf8"));
+  const sensitiveEnvironmentAbsent = [
+    "GITHUB_TOKEN", "GH_TOKEN", "AWS_SECRET_ACCESS_KEY", "NPM_TOKEN", "OPENAI_API_KEY"
+  ].every((name) => process.env[name] === undefined);
   let hostProcessHidden = false;
   try {
     process.kill(expectation.hostPid, 0);
@@ -117,7 +121,7 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
     gidMap.length === 3 && gidMap[0] === 0 && gidMap[1] === expectation.hostGid && gidMap[2] === 1;
   const filesystemIsolation =
     moduleWriteDenied && rootWriteDenied && tmpWriteDenied &&
-    scratchWriteAllowed && credentialReadDenied;
+    scratchWriteAllowed && credentialReadDenied && sensitiveEnvironmentAbsent;
   const networkIsolation =
     readlinkSync("/proc/self/ns/net") !== expectation.hostNetworkNamespace &&
     !routes.some((line) => line.trim().split(/\s+/u)[1] === "00000000");
