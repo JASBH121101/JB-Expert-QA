@@ -181,6 +181,30 @@ function readResourceController(value) {
   });
 }
 
+function readOsSecurityBoundary(value) {
+  if (value === undefined) return null;
+  return Object.freeze({
+    createExecution: readTrustedMethod(value, "createExecutionBoundary", "osSecurityBoundary"),
+    recordAttestation: readTrustedMethod(value, "recordExecutionBoundaryAttestation", "osSecurityBoundary"),
+    recordFailure: readTrustedMethod(value, "recordExecutionBoundaryFailure", "osSecurityBoundary"),
+    getStatus: readTrustedMethod(value, "getStatus", "osSecurityBoundary")
+  });
+}
+
+function validBoundaryAttestation(value) {
+  const keys = new Set([
+    "schemaVersion", "platform", "identityIsolation",
+    "filesystemIsolation", "networkIsolation", "processIsolation"
+  ]);
+  return messageShape(value, keys) &&
+    value.schemaVersion === 1 &&
+    value.platform === "linux" &&
+    value.identityIsolation === true &&
+    value.filesystemIsolation === true &&
+    value.networkIsolation === true &&
+    value.processIsolation === true;
+}
+
 function readResourceScope(value) {
   return Object.freeze({
     attachProcess: readTrustedMethod(value, "attachProcess", "resourceScope"),
@@ -244,7 +268,7 @@ export function createLocalProcessEngineRunner(options = {}) {
   const config = readRecord(options, "options", new Set([
     "engineId", "moduleRoot", "modulePath", "exportName", "cwd",
     "timeoutMs", "killGraceMs", "maxInputBytes", "maxOutputBytes",
-    "resourceController", "requireResourceContainment"
+    "resourceController", "requireResourceContainment", "osSecurityBoundary"
   ]));
 
   if (typeof config.engineId !== "string" || !ENGINE_ID_PATTERN.test(config.engineId)) {
@@ -275,8 +299,12 @@ export function createLocalProcessEngineRunner(options = {}) {
     throw new LocalProcessEngineRunnerError("INVALID_RESOURCE_REQUIREMENT", "requireResourceContainment must be boolean");
   }
   const resourceController = readResourceController(config.resourceController);
+  const osSecurityBoundary = readOsSecurityBoundary(config.osSecurityBoundary);
   if (requireResourceContainment && resourceController === null) {
     throw new LocalProcessEngineRunnerError("RESOURCE_CONTAINMENT_REQUIRED", "resource containment was required but no trusted OS resource controller was supplied");
+  }
+  if (osSecurityBoundary && resourceController === null) {
+    throw new LocalProcessEngineRunnerError("OS_SECURITY_BOUNDARY_REQUIRES_RESOURCE_CONTAINMENT", "OS security isolation requires a native resource controller");
   }
   const paths = resolveTrustedPaths(config);
   const env = childEnvironment();
@@ -307,6 +335,13 @@ export function createLocalProcessEngineRunner(options = {}) {
       maxInputBytes,
       maxOutputBytes,
       activeResourceScopes,
+      osSecurityBoundary: osSecurityBoundary ? osSecurityBoundary.getStatus().securityBoundary : Object.freeze({
+        status: "not-configured",
+        identityIsolation: false,
+        filesystemIsolation: false,
+        networkIsolation: false,
+        processIsolation: false
+      }),
       resourceContainment: Object.freeze({
         required: requireResourceContainment,
         configured: resourceController !== null,
@@ -348,6 +383,35 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
 
     const requestId = randomUUID();
+    let boundaryExecution = null;
+    if (osSecurityBoundary) {
+      try {
+        boundaryExecution = osSecurityBoundary.createExecution({
+          moduleRoot: paths.moduleRoot,
+          modulePath: paths.modulePath,
+          cwd: paths.cwd,
+          bootstrapPath: CHILD_BOOTSTRAP,
+          nodeExecutable: process.execPath
+        });
+        if (!boundaryExecution || typeof boundaryExecution.execPath !== "string" ||
+            !Array.isArray(boundaryExecution.execArgv) ||
+            typeof boundaryExecution.cleanup !== "function" ||
+            typeof boundaryExecution.moduleRoot !== "string" ||
+            typeof boundaryExecution.modulePath !== "string" ||
+            !boundaryExecution.expectation || typeof boundaryExecution.expectation !== "object") {
+          throw new LocalProcessEngineRunnerError(
+            "OS_SECURITY_BOUNDARY_LAUNCH_SPEC_INVALID",
+            "OS security-boundary launcher returned an invalid execution specification"
+          );
+        }
+      } catch {
+        osSecurityBoundary.recordFailure();
+        return Promise.reject(new LocalProcessEngineRunnerError(
+          "OS_SECURITY_BOUNDARY_LAUNCH_FAILED",
+          "native OS security-boundary execution could not be prepared"
+        ));
+      }
+    }
     let resourceScope = null;
     if (resourceController) {
       try {
@@ -370,6 +434,7 @@ export function createLocalProcessEngineRunner(options = {}) {
         });
         activeResourceScopes += 1;
       } catch (error) {
+        try { boundaryExecution?.cleanup(); } catch {}
         return Promise.reject(error instanceof LocalProcessEngineRunnerError
           ? error
           : new LocalProcessEngineRunnerError("RESOURCE_SCOPE_CREATE_FAILED", "OS resource scope could not be created"));
@@ -398,6 +463,8 @@ export function createLocalProcessEngineRunner(options = {}) {
       requestId,
       child: null,
       resourceScope,
+      boundaryExecution,
+      boundaryAttested: false,
       completion,
       terminate: null
     };
@@ -422,6 +489,20 @@ export function createLocalProcessEngineRunner(options = {}) {
           finalError = new LocalProcessEngineRunnerError(
             "RESOURCE_CLEANUP_FAILED",
             "OS resource scope could not be fully cleaned up; execution is not reported as successful"
+          );
+        }
+      }
+      if (boundaryExecution) {
+        if (!execution.boundaryAttested) {
+          try { osSecurityBoundary.recordFailure(); } catch {}
+        }
+        try {
+          boundaryExecution.cleanup();
+        } catch {
+          if (!finalError) failedProcesses += 1;
+          finalError = new LocalProcessEngineRunnerError(
+            "OS_SECURITY_BOUNDARY_CLEANUP_FAILED",
+            "OS security-boundary scratch resources could not be fully cleaned up"
           );
         }
       }
@@ -508,11 +589,17 @@ export function createLocalProcessEngineRunner(options = {}) {
     timeoutHandle = setTimeout(() => terminate("EXECUTION_TIMEOUT"), timeoutMs);
 
     try {
-      child = fork(CHILD_BOOTSTRAP, [], {
+      const childEnv = boundaryExecution
+        ? { ...env, ...boundaryExecution.environment }
+        : env;
+      child = fork(
+        boundaryExecution ? "/runtime/worker.js" : CHILD_BOOTSTRAP,
+        [],
+        {
         cwd: paths.cwd,
-        env,
-        execPath: process.execPath,
-        execArgv: [],
+        env: childEnv,
+        execPath: boundaryExecution ? boundaryExecution.execPath : process.execPath,
+        execArgv: boundaryExecution ? [...boundaryExecution.execArgv] : [],
         stdio: ["ignore", "pipe", "pipe", "ipc"],
         serialization: "json",
         windowsHide: true,
@@ -543,8 +630,9 @@ export function createLocalProcessEngineRunner(options = {}) {
             type: "initialize",
             requestId,
             engineId: config.engineId,
-            moduleRoot: paths.moduleRoot,
-            modulePath: paths.modulePath,
+            moduleRoot: boundaryExecution ? boundaryExecution.moduleRoot : paths.moduleRoot,
+            modulePath: boundaryExecution ? boundaryExecution.modulePath : paths.modulePath,
+            ...(boundaryExecution ? { securityBoundary: boundaryExecution.expectation } : {}),
             exportName,
             maxInputBytes,
             maxOutputBytes
@@ -578,7 +666,9 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     child.on("message", (message) => {
       const exactSchema = message?.type === "ready"
-        ? new Set(["protocol", "type", "requestId", "engineId"])
+        ? new Set(boundaryExecution
+          ? ["protocol", "type", "requestId", "engineId", "securityBoundary"]
+          : ["protocol", "type", "requestId", "engineId"])
         : message?.type === "result"
           ? new Set(["protocol", "type", "requestId", "output"])
           : message?.type === "failure"
@@ -595,6 +685,21 @@ export function createLocalProcessEngineRunner(options = {}) {
           failureCode = "PROCESS_PROTOCOL_INVALID";
           terminate("PROCESS_PROTOCOL_INVALID");
           return;
+        }
+        if (boundaryExecution) {
+          let attested = false;
+          try {
+            attested = validBoundaryAttestation(message.securityBoundary) &&
+              osSecurityBoundary.recordAttestation(message.securityBoundary) === true;
+          } catch {
+            attested = false;
+          }
+          if (!attested) {
+            failureCode = "OS_SECURITY_BOUNDARY_ATTESTATION_FAILED";
+            terminate("OS_SECURITY_BOUNDARY_ATTESTATION_FAILED");
+            return;
+          }
+          execution.boundaryAttested = true;
         }
         phase = "running";
         try {
