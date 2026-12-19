@@ -154,7 +154,7 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
 async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
   const expectedKeys = new Set([
     "schemaVersion", "platform", "hostPid", "workspaceRoot",
-    "originalModuleRoot", "originalModulePath", "scratchRoot",
+    "originalModuleRoot", "originalModulePath", "profileRoot", "scratchRoot",
     "appContainerProfile", "networkProbePort"
   ]);
   if (!validRecord(expectation, expectedKeys) ||
@@ -164,8 +164,12 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
       expectation.workspaceRoot !== moduleRoot ||
       typeof expectation.originalModuleRoot !== "string" ||
       typeof expectation.originalModulePath !== "string" ||
+      typeof expectation.profileRoot !== "string" || !path.isAbsolute(expectation.profileRoot) ||
       typeof expectation.scratchRoot !== "string" ||
       typeof expectation.appContainerProfile !== "string" ||
+      process.env.LOCALAPPDATA !== expectation.profileRoot ||
+      !within(expectation.profileRoot, expectation.workspaceRoot) ||
+      !within(expectation.profileRoot, expectation.scratchRoot) ||
       !/^JBQA-[0-9a-f]{32}$/u.test(expectation.appContainerProfile) ||
       !(expectation.networkProbePort === null ||
         (Number.isInteger(expectation.networkProbePort) &&
