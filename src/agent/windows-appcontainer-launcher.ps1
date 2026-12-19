@@ -60,9 +60,9 @@ namespace JBQAAppContainer {
       CREATE_UNICODE_ENVIRONMENT = 0x400, CREATE_NO_WINDOW = 0x08000000,
       STARTF_USESTDHANDLES = 0x100, TOKEN_QUERY = 8;
     const int TokenIsAppContainer = 29, TokenCapabilities = 30, TokenAppContainerSid = 31;
-    [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int CreateAppContainerProfile(string n,string d,string desc,IntPtr c,uint count,out IntPtr sid);
-    [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int DeriveAppContainerSidFromAppContainerName(string n,out IntPtr sid);
-    [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int DeleteAppContainerProfile(string n);
+    [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int CreateAppContainerProfile(string n,string d,string desc,IntPtr c,uint count,out IntPtr sid);
+    [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int DeriveAppContainerSidFromAppContainerName(string n,out IntPtr sid);
+    [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int DeleteAppContainerProfile(string n);
     [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr GetStdHandle(int n);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool InitializeProcThreadAttributeList(IntPtr p,int c,int f,ref IntPtr s);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool UpdateProcThreadAttribute(IntPtr p,uint f,IntPtr a,IntPtr v,UIntPtr s,IntPtr old,IntPtr ret);
