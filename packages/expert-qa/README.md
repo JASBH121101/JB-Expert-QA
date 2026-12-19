@@ -49,6 +49,24 @@ npx jb-qa-url http://localhost:5173 --matrix
 
 The browser auditor can capture screenshots, inspect accessibility findings with axe-core, explore a bounded set of safe interactive states, and compare PNG screenshots. It blocks service workers and applies URL safety checks. For local development targets, explicitly configure the local/private-network allowance in the API or approved CLI configuration; do not disable URL safety checks for untrusted targets.
 
+## Audit every project change
+
+After installing the package as a development dependency, add a project-owned GitHub Actions workflow:
+
+```bash
+npm install --save-dev @jb/expert-qa
+npx jb-qa init
+npx jb-qa ci
+```
+
+The `ci` command creates `.github/workflows/jb-expert-qa.yml` and does not overwrite an existing workflow. Commit that file. From then on, each push and pull request runs the static project audit, static security audit, and the project's `npm test` script when one exists. The database audit runs only when SQL, Prisma, migration or database evidence is present. Reports are uploaded as a short-lived GitHub Actions artifact.
+
+To replace the generated workflow after reviewing your existing file, run `npx jb-qa ci --replace`. The workflow uses read-only repository permissions and does not enable AI features or send source code to an AI provider.
+
+For an additional browser/visual check, set the repository Actions variable `JB_QA_TARGET_URL` to an authorized preview or staging URL. The workflow then installs Chromium and runs the responsive/browser matrix against that URL. Do not point it at a site you do not own or have permission to test.
+
+This is continuous **project QA**, not automatic proof that a project is defect-free. Static findings are heuristic; tests cover only the scenarios the project actually defines; browser exploration is bounded. A green run means the configured checks passed for that commit and recorded scope. It is not a third-party security certification or a production-readiness guarantee. The generated workflow currently targets npm-based projects and Node.js 22 or the version selected by the repository's `JB_QA_NODE_VERSION` variable.
+
 ## Additional commands
 
 | Command | Purpose |
