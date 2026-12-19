@@ -34,30 +34,24 @@ All listed workflows ran on the exact source commit above:
 
 The integrated certification matrix includes engine-specific suites across Ubuntu/Windows and Node.js 22/24, plus the Security Guard PHP and Python adapters and live Linux/Windows service-manager labs. The internationalization matrix executes localization and currency tests across the same OS/runtime combinations.
 
-## Direct assessment
+## Direct assessment at initial baseline (before Language QA hierarchy recertification)
 
-The append-only ledger now contains one new assessment per in-scope node for this snapshot:
-
-- **9 engine-level ownStatus PASS**, each supported by successful exact-SHA workflow job evidence.
-- **117 lower-level PENDING**, because individual branch, subbranch, module and component evidence has not yet been mapped and independently verified for this commit.
-- **1 ecosystem-root PENDING**, because the root is gated by its critical descendants.
+The first append-only mapping pass on this snapshot recorded:
+- **9 engine-level ownStatus PASS**, each backed by successful exact-SHA workflow job evidence.
+- **118 other in-scope nodes PENDING**: the ecosystem root and 117 branch, subbranch, module and component nodes.
 - **0 FAIL**.
 
-A direct engine PASS does not bypass the hierarchy. The effective SCCM report is therefore expected to show:
+At that initial point, the effective hierarchical report was 1 PASS (API Testing Engine, which has no registered descendants), 126 PENDING and 0 FAIL; 18 nodes were OUT_OF_SCOPE. The Language QA recertification below supersedes that initial result for its branch and descendants.
 
-- **1 effective PASS**: JB API Testing Engine, which currently has no child hierarchy registered.
-- **126 effective PENDING**: the ecosystem root, the other eight engines and all lower-level nodes whose critical descendants remain pending.
-- **18 OUT_OF_SCOPE**, excluded from the denominator.
+No node was promoted solely from broad engine-level evidence. Historical PASS records remain immutable and do not substitute for exact-SHA evidence on this snapshot.
 
-No lower-level node is promoted based only on a broad engine workflow. Historical PASS records remain immutable and do not substitute for exact-SHA evidence on this snapshot.
+## Remaining certification work after Language QA closeout
 
-## Remaining certification work
-
-1. Map each in-scope branch and subbranch to its owning test suite and successful exact-SHA jobs.
-2. Map modules and components to dedicated tests or add missing tests where no independent coverage exists.
+1. Map the remaining 102 in-scope descendant nodes to their owning test suites and successful exact-SHA jobs; the Language QA branch and its descendants are closed at this snapshot.
+2. Map remaining modules and components to dedicated tests, adding missing tests where no independent coverage exists.
 3. Include security, regression, compatibility and edge-case evidence for each relevant component.
 4. Append new PASS/FAIL/PENDING assessments without rewriting previous records.
-5. Decompose API Testing Engine only when supported by actual source and tests.
+5. Decompose API Testing Engine only where supported by actual source and tests.
 6. Keep Resilience A2/A3 OUT_OF_SCOPE until the capabilities and required controls are implemented and independently available.
 
 CI green remains evidence for the scopes actually executed; it is not a substitute for hierarchical certification.
