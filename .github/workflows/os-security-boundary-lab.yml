@@ -211,6 +211,7 @@ jobs:
       - name: Run Windows resource containment regressions and fail-closed policy check
         env:
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-appcontainer-node-${{ matrix.node-version }}.json
+          JBQA_OS_BOUNDARY_DIAGNOSTICS: "1"
         run: >-
           node --test
           tests/os-security-boundary-lab.test.js
