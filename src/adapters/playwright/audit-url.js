@@ -503,6 +503,7 @@ export async function auditUrl(url, {
           oversizedControls: context.visualDesignMetrics.oversizedControls?.length ?? 0,
           sizeOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.sizeOutliers?.length ?? 0), 0),
           alignmentOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.alignmentOutliers?.length ?? 0), 0),
+          columnAlignmentOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.columnAlignmentOutliers?.length ?? 0), 0),
           scanLimits: context.visualDesignMetrics.scanLimits
         } : null,
         localizationAudit: context.localizationAudit,
