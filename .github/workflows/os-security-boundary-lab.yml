@@ -111,28 +111,50 @@ jobs:
           fi
           test -w "$DELEGATED/cgroup.procs"
           test -w "$DELEGATED/cgroup.subtree_control"
+          # The unprivileged runner must live below the delegated root.
+          # This keeps later process migration between sibling execution scopes
+          # inside the delegated subtree and avoids EACCES at cgroup.procs.
+          RUNNER_CGROUP="$DELEGATED/runner"
+          mkdir "$RUNNER_CGROUP"
+          test -w "$RUNNER_CGROUP/cgroup.procs"
           echo "JBQA_CGROUP_V2_TEST_ROOT=$DELEGATED" >> "$GITHUB_ENV"
+          echo "JBQA_CGROUP_V2_RUNNER_CGROUP=$RUNNER_CGROUP" >> "$GITHUB_ENV"
       - name: Run native OS boundary and real contained-adapter integration
         env:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
           JBQA_OS_BOUNDARY_RUNNER_INTEGRATION: "1"
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
           JBQA_OS_SECURITY_BOUNDARY_ADAPTER_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-adapter-linux-node-${{ matrix.node-version }}.json
-        run: >-
-          node --test
-          tests/os-security-boundary-lab.test.js
-          tests/linux-cgroup-v2-resource-controller.test.js
-          tests/execution-process-runner.test.js
-          tests/containment-policy.test.js
-          tests/containment-capability-detection.test.js
-          tests/containment-controller-dispatch.test.js
-          tests/contained-process-runner-containment.integration.test.js
-          tests/execution-process-runner-child-security-boundary.test.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Move this shell (which is replaced by Node below) into a manager
+          # child cgroup. The privileged helper performs only this one move;
+          # the test process and its adapters remain unprivileged.
+          sudo -- sh -c 'printf "%s\\n" "$1" > "$2/cgroup.procs"' sh "$" "$JBQA_CGROUP_V2_RUNNER_CGROUP"
+          CURRENT_CGROUP="$(awk -F: '$1 == "0" { print $3 }' /proc/self/cgroup)"
+          EXPECTED_CGROUP="${JBQA_CGROUP_V2_RUNNER_CGROUP#/sys/fs/cgroup}"
+          if [ "$CURRENT_CGROUP" != "$EXPECTED_CGROUP" ]; then
+            echo "The native lab runner is outside its delegated manager cgroup" >&2
+            exit 1
+          fi
+          exec node --test \
+            tests/os-security-boundary-lab.test.js \
+            tests/linux-cgroup-v2-resource-controller.test.js \
+            tests/execution-process-runner.test.js \
+            tests/containment-policy.test.js \
+            tests/containment-capability-detection.test.js \
+            tests/containment-controller-dispatch.test.js \
+            tests/contained-process-runner-containment.integration.test.js \
+            tests/execution-process-runner-child-security-boundary.test.js
       - name: Remove ephemeral delegated cgroup subtree
         if: always()
         shell: bash
         run: |
           set -euo pipefail
+          if [ -n "${JBQA_CGROUP_V2_RUNNER_CGROUP:-}" ] && [ -d "$JBQA_CGROUP_V2_RUNNER_CGROUP" ]; then
+            sudo rmdir "$JBQA_CGROUP_V2_RUNNER_CGROUP"
+          fi
           if [ -n "${JBQA_CGROUP_V2_TEST_ROOT:-}" ] && [ -d "$JBQA_CGROUP_V2_TEST_ROOT" ]; then
             sudo rmdir "$JBQA_CGROUP_V2_TEST_ROOT"
           fi
