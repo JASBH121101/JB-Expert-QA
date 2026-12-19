@@ -302,7 +302,11 @@ test("advisory metric findings do not change the score or quality-gate result", 
     includedSpecialists: ["code-quality"]
   };
   const baseline = calculateScore([], options);
-  const withAdvisoryMetrics = calculateScore(findings, options);
+  const reportDiagnostics = findings.map((item) => ({
+    ...item,
+    specialist: "code-quality"
+  }));
+  const withAdvisoryMetrics = calculateScore(reportDiagnostics, options);
   assert.equal(findings.length, 1);
   assert.equal(withAdvisoryMetrics.score, baseline.score);
   assert.equal(withAdvisoryMetrics.passed, baseline.passed);
