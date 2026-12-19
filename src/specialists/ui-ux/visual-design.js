@@ -183,8 +183,13 @@ export const visualDesignRules = [
         id: "UIUX-025",
         title: "Visual design scan reached its collection limit",
         description: "The audit measured " + Number(metrics.componentsMeasured || 0) +
-          " components from " + Number(metrics.candidatesFound || 0) +
-          " candidates before reaching a configured collection limit. Unmeasured controls may remain.",
+          " visual components from " + Number(metrics.candidatesFound || 0) +
+          " candidates before reaching a configured collection limit." +
+          (metrics.filterToolbarScan?.status === "truncated"
+            ? " Filter-toolbar coverage is also partial (" +
+              Number(metrics.filterToolbarScan.toolbarsMeasured || 0) + " toolbars and " +
+              Number(metrics.filterToolbarScan.controlsMeasured || 0) + " controls measured)."
+            : "") + " Unmeasured controls may remain.",
         severity: "low",
         classification: "inconclusive",
         location: null,
@@ -193,6 +198,7 @@ export const visualDesignRules = [
           candidatesFound: metrics.candidatesFound,
           componentsMeasured: metrics.componentsMeasured,
           groupsMeasured: metrics.groupsMeasured,
+          filterToolbarScan: metrics.filterToolbarScan ?? null,
           scanLimits: metrics.scanLimits
         },
         recommendation: "Reduce the number of controls in the audited document or increase the bounded scan limits deliberately, then repeat the audit. Do not treat this partial measurement as a complete visual-design pass."
@@ -210,8 +216,10 @@ export const visualDesignRules = [
           id: "UIUX-028-" + (toolbarIndex + 1) + "-" + (itemIndex + 1),
           title: "Comparable filters have inconsistent dimensions",
           description: item.selector + " measures " + item.widthPx + "×" + item.heightPx +
-            "px, compared with a same-purpose " + item.semanticType + " peer median of " +
-            item.medianWidthPx + "×" + item.medianHeightPx + "px in " + toolbar.selector + ".",
+            "px, compared with same-purpose " + item.semanticType + " peers in " +
+            toolbar.selector + " (same-row width median " +
+            (item.medianWidthPx === null ? "not available" : item.medianWidthPx + "px") +
+            ", peer height median " + item.medianHeightPx + "px).",
           severity: Math.max(Number(item.widthRatio) || 1, Number(item.heightRatio) || 1,
             1 / Math.max(Number(item.widthRatio) || 1, 0.01),
             1 / Math.max(Number(item.heightRatio) || 1, 0.01)) >= 2.2 ? "high" : "medium",
@@ -230,9 +238,11 @@ export const visualDesignRules = [
             heightRatio: item.heightRatio,
             reason: item.reason,
             peerCount: item.peerCount,
+            sameRowPeerCount: item.sameRowPeerCount ?? 0,
+            rowIndex: item.rowIndex ?? null,
             viewport: metrics.viewport ?? context.viewport ?? null
           },
-          recommendation: "Review width, height, min/max constraints, padding and flex/grid sizing against filters with the same purpose in this toolbar. Different control types such as search, date and select filters are intentionally compared separately; keep any deliberate exception documented."
+          recommendation: "Review height against same-purpose peers and width only against same-purpose controls on the same visual row. Different control types such as search, date and select filters are intentionally compared separately; responsive wrapping is not itself an error."
         })),
         ...(toolbar.alignmentAnomalies ?? []).map((item, itemIndex) => ({
           id: "UIUX-029-" + (toolbarIndex + 1) + "-" + (itemIndex + 1),
@@ -250,6 +260,7 @@ export const visualDesignRules = [
             deltaPx: item.deltaPx,
             tolerancePx: item.tolerancePx,
             peerCount: item.peerCount,
+            rowIndex: item.rowIndex ?? null,
             viewport: metrics.viewport ?? context.viewport ?? null
           },
           recommendation: "Align the controls on a shared visual axis. Inspect wrapper height, align-items, margins, line-height and intrinsic input styles at this viewport."
