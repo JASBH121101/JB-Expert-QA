@@ -72,7 +72,7 @@ namespace JBQAAppContainer {
     [DllImport("advapi32.dll", SetLastError=true)] static extern bool GetTokenInformation(IntPtr t,int cls,IntPtr b,int len,out int returned);
     [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool ConvertSidToStringSid(IntPtr sid,out IntPtr text);
     [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr LocalFree(IntPtr p);
-    [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr FreeSid(IntPtr p);
+    [DllImport("advapi32.dll", ExactSpelling=true, SetLastError=true)] static extern IntPtr FreeSid(IntPtr p);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool IsProcessInJob(IntPtr p,IntPtr j,out bool result);
     [DllImport("kernel32.dll", SetLastError=true)] static extern uint ResumeThread(IntPtr t);
     [DllImport("kernel32.dll", SetLastError=true)] static extern uint WaitForSingleObject(IntPtr h,uint ms);
