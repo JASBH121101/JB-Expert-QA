@@ -132,7 +132,7 @@ The newly assessed nodes are:
 
 Threat Lab's **Disposable isolated test environment** component remains PENDING: its own README explicitly states that the lab is not an operating-system sandbox and that adapter code is trusted code. Safe/offline scenario metadata and inert fixtures do not prove OS-level isolation, so this component and its parent module/subbranch/branch are not promoted.
 
-The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core and Currency QA hierarchies; the Malware Engine engine root (its analysis and safety branches and descendants are now independently assessed); and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
+The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core and Currency QA hierarchies;  and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
 
 ### Evidence links
 
@@ -163,4 +163,4 @@ Malware Engine evidence is the complete package suite on the exact tested source
 
 The mapped suite covers archive parsing and traversal limits, threat classification and benign false-positive controls, inert calibration fixtures, parser/resource budgets, malformed inputs and temporary-file cleanup on success and early rejection. This is static and fixture-based analysis, not dynamic malware execution or an operating-system sandbox.
 
-After this follow-up, the snapshot has **112 direct PASS, 15 direct PENDING and 0 FAIL**. The effective hierarchy is **105 PASS, 22 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE. The Malware Engine root remains PENDING until it receives a separate engine-level assessment; Threat Lab's isolation component and ancestors remain effectively PENDING.
+After this follow-up, the snapshot has **112 direct PASS, 15 direct PENDING and 0 FAIL**. The effective hierarchy is **106 PASS, 21 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE. The Malware Engine root evaluates PASS because its direct engine assessment and both fully assessed branches are present; Threat Lab's isolation component and ancestors remain effectively PENDING.
