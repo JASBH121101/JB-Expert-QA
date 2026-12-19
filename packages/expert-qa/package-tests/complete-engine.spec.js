@@ -517,5 +517,5 @@ test("standalone package distribution includes the per-change CI bootstrap templ
   const template = await readFile(new URL("../templates/ci/jb-expert-qa.yml", import.meta.url), "utf8");
   assert.match(template, /pull_request:/);
   assert.match(template, /push:/);
-  assert.match(template, /JASBH121101\\/JB-Expert-QA\\/\.github\\/workflows\\/consumer-project-audit\.yml@main/);
+  assert.ok(template.includes("JASBH121101/JB-Expert-QA/.github/workflows/consumer-project-audit.yml@main"));
 });
