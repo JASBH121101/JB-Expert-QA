@@ -7,6 +7,7 @@ import {
   writeFileSync
 } from "node:fs";
 import path from "node:path";
+import { createConnection } from "node:net";
 import { pathToFileURL } from "node:url";
 
 const PROTOCOL = "jb-expert-qa.local-process/v1";
@@ -20,6 +21,9 @@ let runner = null;
 let controller = null;
 let maxInputBytes = 32768;
 let maxOutputBytes = 32768;
+const stdioControl = process.env.JBQA_APP_CONTAINER_STDIO === "1";
+const controlStdoutWrite = process.stdout.write.bind(process.stdout);
+const MAX_CONTROL_LINE_BYTES = 1024 * 1024;
 
 function validRecord(value, allowedKeys) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
@@ -147,6 +151,114 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
   });
 }
 
+async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
+  const expectedKeys = new Set([
+    "schemaVersion", "platform", "hostPid", "workspaceRoot",
+    "originalModuleRoot", "originalModulePath", "scratchRoot",
+    "appContainerProfile", "networkProbePort"
+  ]);
+  if (!validRecord(expectation, expectedKeys) ||
+      Reflect.ownKeys(expectation).length !== expectedKeys.size ||
+      expectation.schemaVersion !== 1 || expectation.platform !== "win32" ||
+      !Number.isSafeInteger(expectation.hostPid) || expectation.hostPid < 1 ||
+      expectation.workspaceRoot !== moduleRoot ||
+      typeof expectation.originalModuleRoot !== "string" ||
+      typeof expectation.originalModulePath !== "string" ||
+      typeof expectation.scratchRoot !== "string" ||
+      typeof expectation.appContainerProfile !== "string" ||
+      !/^JBQA-[0-9a-f]{32}$/u.test(expectation.appContainerProfile) ||
+      !(expectation.networkProbePort === null ||
+        (Number.isInteger(expectation.networkProbePort) &&
+         expectation.networkProbePort >= 1 && expectation.networkProbePort <= 65535))) {
+    throw codedError("APPCONTAINER_EXPECTATION_INVALID");
+  }
+
+  const sid = process.env.JBQA_APP_CONTAINER_SID;
+  if (process.env.JBQA_APP_CONTAINER_TOKEN_VERIFIED !== "1" ||
+      process.env.JBQA_APP_CONTAINER_CAPABILITY_COUNT !== "0" ||
+      typeof sid !== "string" || !/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) ||
+      process.env.JBQA_APP_CONTAINER_WORKSPACE_ROOT !== expectation.workspaceRoot ||
+      process.env.JBQA_APP_CONTAINER_SCRATCH_ROOT !== expectation.scratchRoot ||
+      process.env.JBQA_APP_CONTAINER_ORIGINAL_ROOT !== expectation.originalModuleRoot ||
+      process.env.JBQA_APP_CONTAINER_ORIGINAL_MODULE !== expectation.originalModulePath ||
+      process.env.JBQA_APP_CONTAINER_HOST_PID !== String(expectation.hostPid)) {
+    throw codedError("APPCONTAINER_TOKEN_ATTESTATION_FAILED");
+  }
+
+  const probeId = process.pid + "-" + Date.now();
+  const workspaceProbe = path.join(moduleRoot, ".jbqa-appcontainer-write-" + probeId);
+  const scratchProbe = path.join(expectation.scratchRoot, ".jbqa-appcontainer-scratch-" + probeId);
+  const originalModuleReadable = !denied(() => readFileSync(expectation.originalModulePath));
+  let workspaceWriteDenied = false;
+  let scratchWriteAllowed = false;
+  try {
+    workspaceWriteDenied = denied(() => writeFileSync(workspaceProbe, "must-not-write", { flag: "wx" }));
+    if (!workspaceWriteDenied) {
+      try { unlinkSync(workspaceProbe); } catch {}
+    }
+    try {
+      writeFileSync(scratchProbe, "scratch-ok", { flag: "wx" });
+      scratchWriteAllowed = readFileSync(scratchProbe, "utf8") === "scratch-ok";
+    } finally {
+      try { unlinkSync(scratchProbe); } catch {}
+    }
+  } finally {
+    try { unlinkSync(workspaceProbe); } catch {}
+  }
+
+  let hostProcessHidden = false;
+  try {
+    process.kill(expectation.hostPid, 0);
+  } catch (error) {
+    hostProcessHidden = ["EPERM", "EACCES", "ESRCH"].includes(error?.code);
+  }
+
+  const networkProbePort = expectation.networkProbePort ??
+    Number(process.env.JBQA_APP_CONTAINER_NETWORK_PROBE_PORT ?? "0");
+  let hostLoopbackDenied = false;
+  if (Number.isInteger(networkProbePort) && networkProbePort > 0) {
+    hostLoopbackDenied = await new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        socket.destroy();
+        resolve(value);
+      };
+      const socket = createConnection({ host: "127.0.0.1", port: networkProbePort });
+      const timer = setTimeout(() => finish(false), 2000);
+      socket.once("connect", () => finish(false));
+      socket.once("error", (error) => finish(["EPERM", "EACCES"].includes(error?.code)));
+    });
+  } else {
+    throw codedError("APPCONTAINER_NETWORK_PROBE_UNAVAILABLE");
+  }
+
+  const sensitiveEnvironmentAbsent = [
+    "GITHUB_TOKEN", "GH_TOKEN", "AWS_SECRET_ACCESS_KEY", "NPM_TOKEN",
+    "OPENAI_API_KEY", "JBQA_BOUNDARY_TEST_SECRET"
+  ].every((name) => process.env[name] === undefined);
+  const identityIsolation = process.env.JBQA_APP_CONTAINER_TOKEN_VERIFIED === "1" &&
+    process.env.JBQA_APP_CONTAINER_CAPABILITY_COUNT === "0" &&
+    sid.startsWith("S-1-15-2-");
+  const filesystemIsolation = originalModuleReadable === false &&
+    workspaceWriteDenied && scratchWriteAllowed && sensitiveEnvironmentAbsent;
+  const networkIsolation = hostLoopbackDenied;
+  const processIsolation = hostProcessHidden;
+  if (!identityIsolation || !filesystemIsolation || !networkIsolation || !processIsolation) {
+    throw codedError("APPCONTAINER_BOUNDARY_VERIFICATION_FAILED");
+  }
+  return Object.freeze({
+    schemaVersion: 1,
+    platform: "win32",
+    identityIsolation,
+    filesystemIsolation,
+    networkIsolation,
+    processIsolation
+  });
+}
+
 function cloneJson(value, maxBytes) {
   const seen = new Set();
   let nodes = 0;
@@ -200,6 +312,14 @@ function cloneJson(value, maxBytes) {
 }
 
 function sendAndExit(message, exitCode = 0) {
+  if (stdioControl) {
+    try {
+      controlStdoutWrite(JSON.stringify(message) + "\\n", () => process.exit(exitCode));
+    } catch {
+      process.exit(1);
+    }
+    return;
+  }
   if (!process.connected) {
     process.exit(exitCode);
     return;
@@ -242,9 +362,16 @@ async function initialize(message) {
   }
 
   try {
-    const securityBoundary = message.securityBoundary === undefined
-      ? null
-      : verifyLinuxSecurityBoundary(message.securityBoundary, message.moduleRoot);
+    let securityBoundary = null;
+    if (message.securityBoundary !== undefined) {
+      if (message.securityBoundary?.platform === "linux") {
+        securityBoundary = verifyLinuxSecurityBoundary(message.securityBoundary, message.moduleRoot);
+      } else if (message.securityBoundary?.platform === "win32") {
+        securityBoundary = await verifyWindowsAppContainerBoundary(message.securityBoundary, message.moduleRoot);
+      } else {
+        throw codedError("OS_SECURITY_BOUNDARY_PLATFORM_UNSUPPORTED");
+      }
+    }
     const rootInfo = lstatSync(message.moduleRoot);
     const fileInfo = lstatSync(message.modulePath);
     if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory() ||
@@ -255,6 +382,10 @@ async function initialize(message) {
     const modulePath = realpathSync(message.modulePath);
     if (!within(root, modulePath) || !/\.(?:mjs|cjs|js)$/u.test(modulePath)) {
       throw new Error("MODULE_OUTSIDE_ROOT");
+    }
+    if (stdioControl) {
+      // Keep the line-delimited control channel private from adapter logging.
+      process.stdout.write = (...args) => process.stderr.write(...args);
     }
     const imported = await import(pathToFileURL(modulePath).href);
     const candidate = imported[message.exportName];
@@ -284,6 +415,16 @@ async function initialize(message) {
 }
 
 function send(message) {
+  if (stdioControl) {
+    try {
+      controlStdoutWrite(JSON.stringify(message) + "\\n", (error) => {
+        if (error) process.exit(1);
+      });
+    } catch {
+      process.exit(1);
+    }
+    return;
+  }
   if (!process.connected) return;
   try {
     process.send(message, (error) => {
@@ -327,7 +468,7 @@ async function execute(message) {
   }
 }
 
-process.on("message", (message) => {
+function handleInboundMessage(message) {
   if (initialization === "waiting") {
     initialization = "loading";
     void initialize(message);
@@ -340,9 +481,44 @@ process.on("message", (message) => {
       controller?.abort();
     }
   }
-});
+}
 
-process.on("disconnect", () => {
-  controller?.abort();
-  process.exit(1);
-});
+if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
+  void import("./windows-appcontainer-process-broker.js")
+    .then(({ startWindowsAppContainerProcessBroker }) => startWindowsAppContainerProcessBroker())
+    .catch(() => process.exit(1));
+} else if (stdioControl) {
+  let inputBuffer = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk) => {
+    inputBuffer += chunk;
+    if (Buffer.byteLength(inputBuffer, "utf8") > MAX_CONTROL_LINE_BYTES) {
+      sendAndExit({ protocol: PROTOCOL, type: "failure", requestId: requestId ?? "", code: "APPCONTAINER_CONTROL_INPUT_LIMIT" }, 1);
+      return;
+    }
+    while (true) {
+      const newline = inputBuffer.indexOf("\\n");
+      if (newline < 0) break;
+      const line = inputBuffer.slice(0, newline).trim();
+      inputBuffer = inputBuffer.slice(newline + 1);
+      if (!line) continue;
+      let message;
+      try { message = JSON.parse(line); }
+      catch {
+        sendAndExit({ protocol: PROTOCOL, type: "failure", requestId: requestId ?? "", code: "APPCONTAINER_CONTROL_INPUT_INVALID" }, 1);
+        return;
+      }
+      handleInboundMessage(message);
+    }
+  });
+  process.stdin.on("end", () => {
+    controller?.abort();
+    process.exit(1);
+  });
+} else {
+  process.on("message", handleInboundMessage);
+  process.on("disconnect", () => {
+    controller?.abort();
+    process.exit(1);
+  });
+}
