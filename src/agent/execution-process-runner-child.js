@@ -486,7 +486,12 @@ function handleInboundMessage(message) {
 if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
   void import("./windows-appcontainer-process-broker.mjs")
     .then(({ startWindowsAppContainerProcessBroker }) => startWindowsAppContainerProcessBroker())
-    .catch(() => process.exit(1));
+    .catch((error) => {
+      const code = typeof error?.code === "string" &&
+        /^[A-Z0-9_]{1,64}$/u.test(error.code) ? error.code : "MODULE_LOAD_FAILED";
+      process.stderr.write("[jbqa-appcontainer-broker] " + code + "\n");
+      process.exit(1);
+    });
 } else if (stdioControl) {
   let inputBuffer = "";
   process.stdin.setEncoding("utf8");
