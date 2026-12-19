@@ -118,12 +118,18 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
         [data-qa-layout-side="media"] { min-height: 220px; background: #171416; }
         [data-qa-layout-side="copy"] { min-height: 220px; padding: 12px; }
         #tiny-commercial-copy { font-size: 11px; }
+        #scaled-copy-parent { transform: scale(0.75); transform-origin: top left; }
+        #scaled-copy { font-size: 16px; }
       </style>
     </head><body><main>
       <section id="bad-carousel" data-qa-carousel="fixture">
         <article data-qa-slide data-qa-layout-pair="media-copy" data-qa-layout-desktop="columns" data-qa-layout-mobile="stack">
           <div data-qa-layout-side="media"><span>Fragrance photo</span></div>
-          <div data-qa-layout-side="copy"><h2>Fragrance name</h2><p id="tiny-commercial-copy">Commercial description that is too small for comfortable reading.</p></div>
+          <div data-qa-layout-side="copy">
+            <h2>Fragrance name</h2>
+            <p id="tiny-commercial-copy">Commercial description that is too small for comfortable reading.</p>
+            <div id="scaled-copy-parent"><p id="scaled-copy">Text reduced by ancestor transform scaling.</p></div>
+          </div>
         </article>
         <article data-qa-slide data-qa-layout-pair="media-copy" data-qa-layout-desktop="columns" data-qa-layout-mobile="stack" hidden>
           <div data-qa-layout-side="media"><span>Second fragrance photo</span></div>
@@ -162,6 +168,13 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
     });
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.minimum-readable-typography" &&
       item.location === "#tiny-commercial-copy"));
+    const scaledTypography = report.diagnostics.find((item) =>
+      item.ruleId === "ui-ux.minimum-readable-typography" &&
+      item.location === "#scaled-copy");
+    assert.ok(scaledTypography, "text reduced by an ancestor transform must be detected");
+    assert.equal(scaledTypography.evidence.fontSizePx, 16);
+    assert.equal(scaledTypography.evidence.effectiveFontSizePx, 12);
+    assert.equal(scaledTypography.evidence.visualScale, 0.75);
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.layout-pair-balance" &&
       item.evidence?.reason === "column-balance"));
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.carousel-single-active-slide" &&

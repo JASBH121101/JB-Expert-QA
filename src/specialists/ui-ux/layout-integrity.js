@@ -181,11 +181,12 @@ export const layoutIntegrityRules = [
     specialist: "ui-ux",
     evaluate(context) {
       return (context.layoutIntegrity?.typographyMetrics ?? [])
-        .filter((item) => Number(item.fontSizePx) > 0 &&
+        .filter((item) => Number(item.effectiveFontSizePx ?? item.fontSizePx) > 0 &&
           Number(item.minimumFontSizePx) > 0 &&
-          Number(item.fontSizePx) < Number(item.minimumFontSizePx))
+          Number(item.effectiveFontSizePx ?? item.fontSizePx) < Number(item.minimumFontSizePx))
         .map((item, index) => {
-          const actual = Number(item.fontSizePx);
+          const actual = Number(item.effectiveFontSizePx ?? item.fontSizePx);
+          const declared = Number(item.fontSizePx);
           const minimum = Number(item.minimumFontSizePx);
           const deficit = Number((minimum - actual).toFixed(2));
           const severe = actual <= 11 || (item.category === "heading" && actual < minimum * 0.75);
@@ -201,7 +202,10 @@ export const layoutIntegrityRules = [
               kind: "responsive-typography",
               category: item.category,
               tagName: item.tagName,
-              fontSizePx: actual,
+              fontSizePx: declared,
+              effectiveFontSizePx: actual,
+              visualScale: item.visualScale ?? null,
+              viewportWidthPx: item.viewportWidthPx ?? context.viewport?.width ?? null,
               minimumFontSizePx: minimum,
               deficitPx: deficit,
               lineHeightPx: item.lineHeightPx ?? null,
@@ -209,7 +213,7 @@ export const layoutIntegrityRules = [
               viewport: context.viewport ?? null,
               text: item.text ?? ""
             },
-            recommendation: "Increase the computed font size at this viewport. Keep body copy at least 14px, controls at least 13px, supporting labels at least 12px, and headings at the semantic scale measured by this rule. Re-check wrapping and overflow after the change."
+            recommendation: "Increase the effective rendered font size at this viewport or remove unintended CSS zoom/transform scaling. Responsive guidance is 14px body/13px controls on narrow phones, 15px/14px on tablets, and 16px/14px on wider desktop viewports; compact secondary labels use a lower advisory threshold. Re-check wrapping and overflow after the change."
           };
         });
     }

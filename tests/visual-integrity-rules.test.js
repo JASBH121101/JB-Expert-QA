@@ -638,3 +638,53 @@ test("does not infer a horizontal page overflow from missing overflow evidence",
     viewport: { width: 390, height: 844 }, layoutIntegrity: {}
   }), []);
 });
+
+
+test("uses effective rendered font size and viewport-specific readability thresholds", () => {
+  const scaled = evaluate("ui-ux.minimum-readable-typography", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: { typographyMetrics: [{
+      selector: ".scaled-copy", tagName: "p", category: "body",
+      fontSizePx: 16, visualScale: 0.75, effectiveFontSizePx: 12,
+      minimumFontSizePx: 14, viewportWidthPx: 390, text: "Readable body copy"
+    }] }
+  });
+  assert.equal(scaled.length, 1);
+  assert.equal(scaled[0].evidence.fontSizePx, 16);
+  assert.equal(scaled[0].evidence.effectiveFontSizePx, 12);
+  assert.equal(scaled[0].evidence.visualScale, 0.75);
+  assert.equal(scaled[0].evidence.minimumFontSizePx, 14);
+
+  const tablet = evaluate("ui-ux.minimum-readable-typography", {
+    viewport: { width: 768, height: 1024 },
+    layoutIntegrity: { typographyMetrics: [{
+      selector: ".tablet-copy", tagName: "p", category: "body",
+      fontSizePx: 14, effectiveFontSizePx: 14, minimumFontSizePx: 15,
+      viewportWidthPx: 768, text: "Tablet body copy"
+    }] }
+  });
+  assert.equal(tablet.length, 1);
+  assert.equal(tablet[0].evidence.minimumFontSizePx, 15);
+
+  const desktop = evaluate("ui-ux.minimum-readable-typography", {
+    viewport: { width: 1440, height: 900 },
+    layoutIntegrity: { typographyMetrics: [{
+      selector: ".desktop-copy", tagName: "p", category: "body",
+      fontSizePx: 15, effectiveFontSizePx: 15, minimumFontSizePx: 16,
+      viewportWidthPx: 1440, text: "Desktop body copy"
+    }] }
+  });
+  assert.equal(desktop.length, 1);
+  assert.equal(desktop[0].evidence.minimumFontSizePx, 16);
+});
+
+test("does not flag text meeting its effective size or compact secondary metadata", () => {
+  const findings = evaluate("ui-ux.minimum-readable-typography", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: { typographyMetrics: [
+      { selector: ".body", category: "body", fontSizePx: 14, effectiveFontSizePx: 14, minimumFontSizePx: 14, text: "Body copy" },
+      { selector: ".metadata", category: "secondary", fontSizePx: 12, effectiveFontSizePx: 12, minimumFontSizePx: 12, text: "SKU 1234" }
+    ] }
+  });
+  assert.equal(findings.length, 0);
+});
