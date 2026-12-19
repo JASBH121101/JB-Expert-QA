@@ -80,3 +80,24 @@ The inventory now registers separate critical components for regional-style and 
 - [Text encoding integrity](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/44677978181)
 
 The current report evaluates 126 in-scope nodes: 126 PASS, 0 PENDING, 0 FAIL; 18 nodes remain OUT_OF_SCOPE. The 18 excluded Resilience A2/A3 nodes remain unimplemented and uncertified.
+
+
+## Exact-main closeout — 25e70b589909999401160b6d85354a44d8374dba (2026-12-19 UTC)
+
+The post-merge source snapshot is pinned as `jb-expert-qa-main-25e70b5`; the inventory is now v1.2.10. Fourteen append-only assessments were added against this exact SHA. The batch refreshes the ecosystem root, JB Expert QA root, Visual QA branch/subbranch/module and its layout/typography-integrity component, plus the Threat Lab engine and its six-tier safety/coverage/evidence hierarchy. The Threat Lab disposable-isolation component is deliberately re-assessed as **PENDING**, not PASS.
+
+### Exact-SHA evidence
+
+- [JB Engines Certification — 30/30 jobs](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566).
+- [Core validation — Node.js 22/24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065546).
+- [Security QA — Node.js 22/24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065568).
+- [Expert QA regression / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831395) and [Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831736). Both jobs installed Chromium and passed the full deterministic regression suite. The browser integration assertion confirms that transform-scaled text contributes to the effective below-minimum typography counter.
+- Threat Lab six-tier matrix: [Windows / Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799), [Windows / Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896), [Ubuntu / Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934), and [Ubuntu / Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712).
+
+The unified Threat Lab report for this SHA records 36 passed scenario-target checks, zero failures, all six difficulty tiers covered, and 40 structural target-scope skips. It records zero sample executions, zero network requests and no production targets tested. These results certify only the registered safe local scenarios; they do not certify a malware sandbox or production target.
+
+### Final SCCM state
+
+The exact-SHA update leaves the effective hierarchy at **121 PASS, 6 PENDING, 0 FAIL**, with **18 OUT_OF_SCOPE** nodes excluded (127 in-scope nodes). The six pending statuses are the Threat Lab isolation component and the ancestors it blocks: its module, six-tier subbranch, simulation branch, Threat Lab engine and ecosystem root. There is no fabricated PASS and no gate bypass.
+
+The remaining blocker is technical, not a missing CI run: the Threat Lab README states that its metadata safety gate and process/resource containment do not establish OS identity, filesystem or network-permission isolation. Full ecosystem certification remains PENDING until an actual OS sandbox is implemented and independently tested.
