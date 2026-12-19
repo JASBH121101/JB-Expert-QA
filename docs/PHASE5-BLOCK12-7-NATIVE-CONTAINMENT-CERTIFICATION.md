@@ -55,9 +55,10 @@ The Linux job must report `linux-cgroup-v2` with `enforced: true`; the Windows j
 The Linux cgroup v2 and Windows Job Object adapters in this block enforce resource
 limits and process lifecycle. They do **not** establish a separate OS identity,
 filesystem allowlist, or network-deny boundary. The dispatcher now reports this
-explicitly as `securityBoundary.status = "resource-only"` with identity,
-filesystem and network isolation set to false, independent of
-`resourceLimitsEnforced`.
+explicitly as `securityBoundary.status = "resource-limits-only"` when a native
+resource controller is active, or `"uncontained"` when fallback is active.
+Identity, filesystem and network isolation remain false in both states and are
+reported independently of `resourceLimitsEnforced`.
 
 A policy may set `requireOsSecurityBoundary: true` together with
 `required: true`. Until native namespace/mount/user isolation on Linux and

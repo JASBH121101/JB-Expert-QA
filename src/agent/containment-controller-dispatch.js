@@ -254,7 +254,7 @@ export function createContainmentControllerDispatcher(options = {}) {
       enforced: nativeController !== null,
       resourceLimitsEnforced: nativeController !== null,
       securityBoundary: Object.freeze({
-        status: "resource-only",
+        status: nativeController ? "resource-limits-only" : "uncontained",
         identityIsolation: false,
         filesystemIsolation: false,
         networkIsolation: false
