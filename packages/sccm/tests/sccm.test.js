@@ -170,6 +170,13 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
     "jb.localization-engine.runtime.fallback",
     "jb.localization-engine.runtime.plurals",
     "jb.localization-engine.runtime.dates-numbers",
+    "jb.currency-engine.money",
+    "jb.currency-engine.money.precision",
+    "jb.currency-engine.money.module",
+    "jb.currency-engine.money.iso4217",
+    "jb.currency-engine.money.minor-units",
+    "jb.currency-engine.money.fx",
+    "jb.currency-engine.money.formatting",
     "jb.expert-qa.language",
     "jb.expert-qa.language.translation-integrity",
     "jb.expert-qa.language.module",
@@ -204,8 +211,8 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 31);
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 96);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 38);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 89);
   assert.equal([...latest.values()].filter((entry) => entry.status === "FAIL").length, 0);
 });
 
@@ -235,6 +242,24 @@ test("Localization Engine hierarchy has exact-SHA evidence at branch, subbranch,
   const subbranch = evaluateSccmNode(inventory, history, "jb.localization-engine.runtime.intl");
   const module = evaluateSccmNode(inventory, history, "jb.localization-engine.runtime.module");
   const engine = evaluateSccmNode(inventory, history, "jb.localization-engine");
+  for (const node of [branch, subbranch, module, engine]) {
+    assert.equal(node.ownStatus, "PASS", node.id);
+    assert.equal(node.status, "PASS", node.id);
+  }
+  assert.equal(module.children.length, 4);
+  assert.ok(module.children.every((component) =>
+    component.ownStatus === "PASS" &&
+    component.status === "PASS" &&
+    component.evidenceCount === 4 &&
+    component.commitSha === "77c30cbd6fe69dd5081d644934c3e222fb8b146c"
+  ));
+});
+
+test("Currency Engine hierarchy has exact-SHA evidence at branch, subbranch, module and component levels", () => {
+  const branch = evaluateSccmNode(inventory, history, "jb.currency-engine.money");
+  const subbranch = evaluateSccmNode(inventory, history, "jb.currency-engine.money.precision");
+  const module = evaluateSccmNode(inventory, history, "jb.currency-engine.money.module");
+  const engine = evaluateSccmNode(inventory, history, "jb.currency-engine");
   for (const node of [branch, subbranch, module, engine]) {
     assert.equal(node.ownStatus, "PASS", node.id);
     assert.equal(node.status, "PASS", node.id);
@@ -544,8 +569,8 @@ test("SCCM report applies exact-SHA Language QA evidence without bypassing other
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 24);
-  assert.equal(report.progress.pending, 103);
+  assert.equal(report.progress.passed, 32);
+  assert.equal(report.progress.pending, 95);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
@@ -622,7 +647,7 @@ test("historical module PASS evidence is preserved while A2/A3 remain excluded",
   assert.equal(report.status, "PENDING");
   assert.equal(report.historyEntries, history.length);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.pending, 103);
+  assert.equal(report.progress.pending, 95);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
