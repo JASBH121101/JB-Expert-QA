@@ -588,13 +588,13 @@ export function createLocalProcessEngineRunner(options = {}) {
           process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1" &&
           (exitInfo.code !== 0 || exitInfo.signal !== null) && boundaryStderrTail) {
         const safeDiagnostic = boundaryStderrTail
-          .replace(/\\\\(?:[^\\s:"]+)/gu, "<path>")
-          .replace(/[\\r\\n]+/gu, " ")
-          .replace(/(?:[A-Za-z]:)?<path>[^ ]*/gu, "<path>")
+          .replace(/[A-Za-z]:\\[^\s:"]+/gu, "<path>")
+          .replace(/\/[^\s:"]+/gu, "<path>")
+          .replace(/[\r\n]+/gu, " ")
           .slice(-768);
         process.stderr.write(
           "[jbqa-appcontainer-launch] " + safeDiagnostic +
-          " [exit=" + String(exitInfo.code) + ", signal=" + String(exitInfo.signal) + "]\\n"
+          " [exit=" + String(exitInfo.code) + ", signal=" + String(exitInfo.signal) + "]\n"
         );
       }
       if (boundaryExecution && terminationReason === "CGROUP_ATTACH_VERIFY_FAILED") {
