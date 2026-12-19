@@ -92,8 +92,8 @@ test("end-to-end project audit produces consistent JSON, Markdown and HTML witho
     assert.ok(report.diagnostics.every(item => !JSON.stringify(item).includes(TOKEN)));
     assert.equal(JSON.stringify(report).includes(ENV_SECRET), false);
     assert.equal(JSON.stringify(report).includes("PRIVATE_KEY_MATERIAL_MUST_NOT_BE_READ"), false);
-    assert.deepEqual(report.projectScan.environmentFiles, 1);
-    assert.deepEqual(report.projectScan.sensitiveFiles, 1);
+    assert.equal(report.projectScan.environmentFiles, 1);
+    assert.equal(report.projectScan.sensitiveFiles, 1);
     assert.equal(report.analysisScope.changeImpact.status, "not-requested");
 
     const markdownRun = runCli([
