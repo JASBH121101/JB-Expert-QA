@@ -16,7 +16,7 @@ This snapshot supersedes the 2026-12-18 baseline for current-main direct engine 
 - 145 registered hierarchy nodes.
 - 127 in-scope nodes, including all nine registered engines.
 - 18 explicitly out-of-scope Resilience A2/A3 nodes.
-- Nine engine-level nodes; 118 in-scope descendants across branch, subbranch, module and component levels.
+- Nine engine-level nodes and 117 in-scope descendants across branch, subbranch, module and component levels.
 
 The approved Resilience A2/A3 exclusions remain scope decisions, not test results or certification claims.
 
@@ -39,7 +39,8 @@ The integrated certification matrix includes engine-specific suites across Ubunt
 The append-only ledger now contains one new assessment per in-scope node for this snapshot:
 
 - **9 engine-level ownStatus PASS**, each supported by successful exact-SHA workflow job evidence.
-- **118 lower-level PENDING**, because individual branch, subbranch, module and component evidence has not yet been mapped and independently verified for this commit.
+- **117 lower-level PENDING**, because individual branch, subbranch, module and component evidence has not yet been mapped and independently verified for this commit.
+- **1 ecosystem-root PENDING**, because the root is gated by its critical descendants.
 - **0 FAIL**.
 
 A direct engine PASS does not bypass the hierarchy. The effective SCCM report is therefore expected to show:
