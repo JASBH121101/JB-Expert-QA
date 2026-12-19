@@ -13,7 +13,7 @@ import {
 const inventory = JSON.parse(await readFile(new URL("../manifests/inventory.v1.json", import.meta.url), "utf8"));
 const history = JSON.parse(await readFile(new URL("../manifests/assessments.v1.json", import.meta.url), "utf8"));
 const currentSnapshotSourceId = "jb-expert-qa-main-77c30cb";
-const historicalSnapshotSourceIds = new Set(["jb-expert-qa-main-77352d6", currentSnapshotSourceId]);
+const historicalSnapshotSourceIds = new Set(["jb-expert-qa-main-77352d6", currentSnapshotSourceId, "jb-expert-qa-main-25e70b5"]);
 const historicalHistory = history.filter((entry) => !historicalSnapshotSourceIds.has(entry.sourceId));
 const historicalInventory = { ...inventory, nodes: inventory.nodes.filter((node) => node.id !== "jb.api-testing-engine") };
 const sourceSha = inventory.sources[0].commitSha;
@@ -940,6 +940,21 @@ test("Regression and Core QA hierarchies pass within their declared parser and f
   assert.equal(coreModule.status, "PASS");
   assert.equal(coreSubbranch.status, "PASS");
   assert.equal(core.status, "PASS");
+});
+
+test("post-merge recertification uses the exact 25e70b5 source and keeps Threat Lab isolation pending", () => {
+  const sourceId = "jb-expert-qa-main-25e70b5";
+  const source = inventory.sources.find((item) => item.id === sourceId);
+  assert.ok(source);
+  assert.equal(source.commitSha, "25e70b589909999401160b6d85354a44d8374dba");
+  const recertified = history.filter((entry) => entry.sourceId === sourceId);
+  assert.equal(recertified.length, 14);
+  assert.ok(recertified.every((entry) => entry.commitSha === source.commitSha));
+  const latest = new Map(recertified.map((entry) => [entry.nodeId, entry]));
+  assert.equal(latest.get("jb.expert-qa.visual.layout-overflow")?.status, "PASS");
+  assert.equal(latest.get("jb.threat-lab.simulation.coverage")?.status, "PASS");
+  assert.equal(latest.get("jb.threat-lab.simulation.isolation")?.status, "PENDING");
+  assert.ok(latest.get("jb.threat-lab.simulation.isolation").findings.length > 0);
 });
 
 test("history validation fails closed on malformed entries rather than throwing", () => {
