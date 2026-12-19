@@ -399,8 +399,7 @@ export function createLocalProcessEngineRunner(options = {}) {
             typeof boundaryExecution.moduleRoot !== "string" ||
             typeof boundaryExecution.modulePath !== "string" ||
             !boundaryExecution.expectation || typeof boundaryExecution.expectation !== "object" ||
-            (boundaryExecution.userNamespaceGate !== undefined &&
-              typeof boundaryExecution.userNamespaceGate !== "boolean")) {
+) {
           throw new LocalProcessEngineRunnerError(
             "OS_SECURITY_BOUNDARY_LAUNCH_SPEC_INVALID",
             "OS security-boundary launcher returned an invalid execution specification"
@@ -757,11 +756,9 @@ export function createLocalProcessEngineRunner(options = {}) {
       Promise.resolve()
         .then(() => resourceScope.attachProcess(child.pid))
         .then(() => {
-          // Release Bubblewrap only after the host has attached its PID.
           sendInitialize();
         })
         .catch((error) => {
-          closeUserNamespaceGate();
           // Preserve only a bounded, machine-readable native error code. The
           // generic runner error remains sanitized, while CI evidence can
           // distinguish cgroup attachment from a launcher/namespace failure.
