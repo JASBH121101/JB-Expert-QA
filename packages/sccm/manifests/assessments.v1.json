@@ -13011,5 +13011,1005 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.analysis",
+    "nodeId": "jb.malware-engine.analysis",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine analysis branch: archive parsing, threat classification/heuristics and fixture-based calibration suites. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine analysis branch: archive parsing, threat classification/heuristics and fixture-based calibration suites. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine analysis branch: archive parsing, threat classification/heuristics and fixture-based calibration suites. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine analysis branch: archive parsing, threat classification/heuristics and fixture-based calibration suites. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.analysis.static-inspection",
+    "nodeId": "jb.malware-engine.analysis.static-inspection",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static inspection subbranch: complete Malware Engine test suite across Windows/Ubuntu and Node.js 22/24. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static inspection subbranch: complete Malware Engine test suite across Windows/Ubuntu and Node.js 22/24. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static inspection subbranch: complete Malware Engine test suite across Windows/Ubuntu and Node.js 22/24. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static inspection subbranch: complete Malware Engine test suite across Windows/Ubuntu and Node.js 22/24. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.analysis.module",
+    "nodeId": "jb.malware-engine.analysis.module",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Analysis module: archive, pattern and calibration components backed by four full package-check matrix jobs. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Analysis module: archive, pattern and calibration components backed by four full package-check matrix jobs. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Analysis module: archive, pattern and calibration components backed by four full package-check matrix jobs. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Analysis module: archive, pattern and calibration components backed by four full package-check matrix jobs. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.analysis.archive",
+    "nodeId": "jb.malware-engine.analysis.archive",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/archive-analyzer.test.js: ZIP integrity/CRC, nested archives, traversal paths, duplicate entries, recursion and expansion budgets. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/archive-analyzer.test.js: ZIP integrity/CRC, nested archives, traversal paths, duplicate entries, recursion and expansion budgets. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/archive-analyzer.test.js: ZIP integrity/CRC, nested archives, traversal paths, duplicate entries, recursion and expansion budgets. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/archive-analyzer.test.js: ZIP integrity/CRC, nested archives, traversal paths, duplicate entries, recursion and expansion budgets. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.analysis.patterns",
+    "nodeId": "jb.malware-engine.analysis.patterns",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/threat-classifier.test.js and threat-heuristics.test.js: multi-signal classification, persistence/evasion indicators, benign false-positive controls and interpreter-context handling. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/threat-classifier.test.js and threat-heuristics.test.js: multi-signal classification, persistence/evasion indicators, benign false-positive controls and interpreter-context handling. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/threat-classifier.test.js and threat-heuristics.test.js: multi-signal classification, persistence/evasion indicators, benign false-positive controls and interpreter-context handling. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/threat-classifier.test.js and threat-heuristics.test.js: multi-signal classification, persistence/evasion indicators, benign false-positive controls and interpreter-context handling. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.analysis.calibration",
+    "nodeId": "jb.malware-engine.analysis.calibration",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/calibration-corpus.test.js, calibration-runner.test.js and calibration.test.js: deterministic inert fixtures, bounded calibration, JSON/accessor safety and declared fixture-only scope. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/calibration-corpus.test.js, calibration-runner.test.js and calibration.test.js: deterministic inert fixtures, bounded calibration, JSON/accessor safety and declared fixture-only scope. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/calibration-corpus.test.js, calibration-runner.test.js and calibration.test.js: deterministic inert fixtures, bounded calibration, JSON/accessor safety and declared fixture-only scope. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/tests/calibration-corpus.test.js, calibration-runner.test.js and calibration.test.js: deterministic inert fixtures, bounded calibration, JSON/accessor safety and declared fixture-only scope. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.safety",
+    "nodeId": "jb.malware-engine.safety",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine safety branch: bounded analysis, resource budgets and safe parsing across the full package suite. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine safety branch: bounded analysis, resource budgets and safe parsing across the full package suite. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine safety branch: bounded analysis, resource budgets and safe parsing across the full package suite. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine safety branch: bounded analysis, resource budgets and safe parsing across the full package suite. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.safety.resource-bounds",
+    "nodeId": "jb.malware-engine.safety.resource-bounds",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resource-bounds subbranch: full package suite including scan-size, directory-entry, recursion, parser and cancellation limits. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resource-bounds subbranch: full package suite including scan-size, directory-entry, recursion, parser and cancellation limits. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resource-bounds subbranch: full package suite including scan-size, directory-entry, recursion, parser and cancellation limits. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resource-bounds subbranch: full package suite including scan-size, directory-entry, recursion, parser and cancellation limits. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.safety.module",
+    "nodeId": "jb.malware-engine.safety.module",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Safety module: full package tests for limits and parser/object safety; the separately registered temporary-file lifecycle component remains PENDING. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Safety module: full package tests for limits and parser/object safety; the separately registered temporary-file lifecycle component remains PENDING. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Safety module: full package tests for limits and parser/object safety; the separately registered temporary-file lifecycle component remains PENDING. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Safety module: full package tests for limits and parser/object safety; the separately registered temporary-file lifecycle component remains PENDING. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.safety.size-limits",
+    "nodeId": "jb.malware-engine.safety.size-limits",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "engine.test.js, archive-analyzer.test.js, parser-fuzz.test.js and PDF/PE/RTF/ISO analyzer tests: bounded scan sizes, expansion ratios, parser windows, recursion and malformed-input limits. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "engine.test.js, archive-analyzer.test.js, parser-fuzz.test.js and PDF/PE/RTF/ISO analyzer tests: bounded scan sizes, expansion ratios, parser windows, recursion and malformed-input limits. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "engine.test.js, archive-analyzer.test.js, parser-fuzz.test.js and PDF/PE/RTF/ISO analyzer tests: bounded scan sizes, expansion ratios, parser windows, recursion and malformed-input limits. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "engine.test.js, archive-analyzer.test.js, parser-fuzz.test.js and PDF/PE/RTF/ISO analyzer tests: bounded scan sizes, expansion ratios, parser windows, recursion and malformed-input limits. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.safety.object-safety",
+    "nodeId": "jb.malware-engine.safety.object-safety",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "parser-fuzz.test.js and format analyzer tests: deterministic malformed PE/ZIP/OLE/PDF/RTF/LNK/ISO data, no uncaught parser errors and no caller-buffer mutation. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "parser-fuzz.test.js and format analyzer tests: deterministic malformed PE/ZIP/OLE/PDF/RTF/LNK/ISO data, no uncaught parser errors and no caller-buffer mutation. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "parser-fuzz.test.js and format analyzer tests: deterministic malformed PE/ZIP/OLE/PDF/RTF/LNK/ISO data, no uncaught parser errors and no caller-buffer mutation. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "parser-fuzz.test.js and format analyzer tests: deterministic malformed PE/ZIP/OLE/PDF/RTF/LNK/ISO data, no uncaught parser errors and no caller-buffer mutation. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation",
+    "nodeId": "jb.threat-lab.simulation",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab simulation branch: safe local/offline test matrices, six ordered difficulty tiers and unified multi-engine certification reports. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab simulation branch: safe local/offline test matrices, six ordered difficulty tiers and unified multi-engine certification reports. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab simulation branch: safe local/offline test matrices, six ordered difficulty tiers and unified multi-engine certification reports. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab simulation branch: safe local/offline test matrices, six ordered difficulty tiers and unified multi-engine certification reports. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.six-tier",
+    "nodeId": "jb.threat-lab.simulation.six-tier",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Six-tier simulation subbranch: full Threat Lab test suite plus unified certification report generation across Windows/Ubuntu and Node.js 22/24. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Six-tier simulation subbranch: full Threat Lab test suite plus unified certification report generation across Windows/Ubuntu and Node.js 22/24. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Six-tier simulation subbranch: full Threat Lab test suite plus unified certification report generation across Windows/Ubuntu and Node.js 22/24. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Six-tier simulation subbranch: full Threat Lab test suite plus unified certification report generation across Windows/Ubuntu and Node.js 22/24. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.module",
+    "nodeId": "jb.threat-lab.simulation.module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab module: isolation, safe policy, coverage and persisted evidence test suites across the four OS/runtime jobs. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab module: isolation, safe policy, coverage and persisted evidence test suites across the four OS/runtime jobs. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab module: isolation, safe policy, coverage and persisted evidence test suites across the four OS/runtime jobs. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab module: isolation, safe policy, coverage and persisted evidence test suites across the four OS/runtime jobs. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.isolation",
+    "nodeId": "jb.threat-lab.simulation.isolation",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.safety-policy",
+    "nodeId": "jb.threat-lab.simulation.safety-policy",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "lab.test.js and difficulty.test.js: reject network/destructive/sample execution scenarios, validate bounded metadata and reject unsafe or unknown difficulty inputs. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "lab.test.js and difficulty.test.js: reject network/destructive/sample execution scenarios, validate bounded metadata and reject unsafe or unknown difficulty inputs. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "lab.test.js and difficulty.test.js: reject network/destructive/sample execution scenarios, validate bounded metadata and reject unsafe or unknown difficulty inputs. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "lab.test.js and difficulty.test.js: reject network/destructive/sample execution scenarios, validate bounded metadata and reject unsafe or unknown difficulty inputs. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.coverage",
+    "nodeId": "jb.threat-lab.simulation.coverage",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "difficulty.test.js and certification-report.test.js: six-tier completeness, skipped/failed adapter handling, required engine coverage and prevention of false readiness. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "difficulty.test.js and certification-report.test.js: six-tier completeness, skipped/failed adapter handling, required engine coverage and prevention of false readiness. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "difficulty.test.js and certification-report.test.js: six-tier completeness, skipped/failed adapter handling, required engine coverage and prevention of false readiness. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "difficulty.test.js and certification-report.test.js: six-tier completeness, skipped/failed adapter handling, required engine coverage and prevention of false readiness. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.evidence",
+    "nodeId": "jb.threat-lab.simulation.evidence",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "certification-report.test.js and report-persistence.test.js: schema/version validation, unique source reports, atomic bounded persistence and path-traversal rejection. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "certification-report.test.js and report-persistence.test.js: schema/version validation, unique source reports, atomic bounded persistence and path-traversal rejection. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "certification-report.test.js and report-persistence.test.js: schema/version validation, unique source reports, atomic bounded persistence and path-traversal rejection. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "certification-report.test.js and report-persistence.test.js: schema/version validation, unique source reports, atomic bounded persistence and path-traversal rejection. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.advisor-engine-77c30cb.jb.advisor-engine.recommendation",
+    "nodeId": "jb.advisor-engine.recommendation",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: product identity, fragrance matching/ranking, explainable customer output and domain adapter suites. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: product identity, fragrance matching/ranking, explainable customer output and domain adapter suites. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: product identity, fragrance matching/ranking, explainable customer output and domain adapter suites. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: product identity, fragrance matching/ranking, explainable customer output and domain adapter suites. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.advisor-engine-77c30cb.jb.advisor-engine.recommendation.fragrance",
+    "nodeId": "jb.advisor-engine.recommendation.fragrance",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: full advisor tests for evidence-aware matching, product identity and domain-specific normalization. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: full advisor tests for evidence-aware matching, product identity and domain-specific normalization. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: full advisor tests for evidence-aware matching, product identity and domain-specific normalization. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: full advisor tests for evidence-aware matching, product identity and domain-specific normalization. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.advisor-engine-77c30cb.jb.advisor-engine.recommendation.module",
+    "nodeId": "jb.advisor-engine.recommendation.module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor recommendation module: complete package syntax, domain, evidence, knowledge and recommendation test suite across the four OS/runtime jobs. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor recommendation module: complete package syntax, domain, evidence, knowledge and recommendation test suite across the four OS/runtime jobs. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor recommendation module: complete package syntax, domain, evidence, knowledge and recommendation test suite across the four OS/runtime jobs. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor recommendation module: complete package syntax, domain, evidence, knowledge and recommendation test suite across the four OS/runtime jobs. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.advisor-engine-77c30cb.jb.advisor-engine.recommendation.identity",
+    "nodeId": "jb.advisor-engine.recommendation.identity",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/advisor-engine/tests/product-identity.test.js: validated identifiers, variant identity, fragrance size/concentration variants, barcode checks and contradiction review. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/advisor-engine/tests/product-identity.test.js: validated identifiers, variant identity, fragrance size/concentration variants, barcode checks and contradiction review. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/advisor-engine/tests/product-identity.test.js: validated identifiers, variant identity, fragrance size/concentration variants, barcode checks and contradiction review. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/advisor-engine/tests/product-identity.test.js: validated identifiers, variant identity, fragrance size/concentration variants, barcode checks and contradiction review. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.advisor-engine-77c30cb.jb.advisor-engine.recommendation.ranking",
+    "nodeId": "jb.advisor-engine.recommendation.ranking",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "recommendation.test.js and fragrance-matching.test.js: weighted preference matching, coverage thresholds, evidence-aware ranking, ties and hard exclusions. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "recommendation.test.js and fragrance-matching.test.js: weighted preference matching, coverage thresholds, evidence-aware ranking, ties and hard exclusions. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "recommendation.test.js and fragrance-matching.test.js: weighted preference matching, coverage thresholds, evidence-aware ranking, ties and hard exclusions. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "recommendation.test.js and fragrance-matching.test.js: weighted preference matching, coverage thresholds, evidence-aware ranking, ties and hard exclusions. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.advisor-engine-77c30cb.jb.advisor-engine.recommendation.explanation",
+    "nodeId": "jb.advisor-engine.recommendation.explanation",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "fragrance-customer-explanation.test.js and evidence.test.js: only evidence-approved performance ranges, abstention when unsupported and immutable sourced evidence. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "fragrance-customer-explanation.test.js and evidence.test.js: only evidence-approved performance ranges, abstention when unsupported and immutable sourced evidence. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "fragrance-customer-explanation.test.js and evidence.test.js: only evidence-approved performance ranges, abstention when unsupported and immutable sourced evidence. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "fragrance-customer-explanation.test.js and evidence.test.js: only evidence-approved performance ranges, abstention when unsupported and immutable sourced evidence. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.advisor-engine-77c30cb.jb.advisor-engine.recommendation.domain-adapter",
+    "nodeId": "jb.advisor-engine.recommendation.domain-adapter",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:58:30.695Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "domain-adapters.test.js, fragrance-domain.test.js and advisor-core.test.js: fragrance/technology normalization, product/concentration separation and cross-domain isolation. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "domain-adapters.test.js, fragrance-domain.test.js and advisor-core.test.js: fragrance/technology normalization, product/concentration separation and cross-domain isolation. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "domain-adapters.test.js, fragrance-domain.test.js and advisor-core.test.js: fragrance/technology normalization, product/concentration separation and cross-domain isolation. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "domain-adapters.test.js, fragrance-domain.test.js and advisor-core.test.js: fragrance/technology normalization, product/concentration separation and cross-domain isolation. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
