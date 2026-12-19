@@ -14,7 +14,7 @@ JSX, TypeScript, framework component files (`.jsx`, `.ts`, `.tsx`, `.mts`, `.cts
 | --- | --- | --- |
 | `code-quality.cyclomatic-complexity` | Greater than 10 | Decision-path count, branch count, cognitive complexity and function location |
 | `code-quality.function-maintainability` | More than 80 lines, 5 parameters, nesting depth 4 or cognitive complexity 18 | Function size, parameters, nesting, cognitive complexity and heuristic score |
-| `code-quality.duplicate-function-bodies` | At least 48 executable tokens and 6 body lines | Exact normalized token fingerprint and source locations |
+| `code-quality.duplicate-function-bodies` | At least 48 executable tokens and 6 body lines containing tokens (blank/comment-only lines do not count) | Exact normalized token fingerprint and source locations |
 
 Cyclomatic complexity counts conditional branches, loops, catch clauses, switch alternatives, conditional expressions and logical decision operators. Switch cases are counted as decision alternatives, excluding the default case.
 
