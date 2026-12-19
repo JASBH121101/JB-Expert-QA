@@ -13573,46 +13573,6 @@
     "sourceId": "jb-expert-qa-main-77c30cb"
   },
   {
-    "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.isolation",
-    "nodeId": "jb.threat-lab.simulation.isolation",
-    "version": "0.1.0",
-    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
-    "status": "PASS",
-    "assessedAt": "2026-12-19T00:58:30.695Z",
-    "evidence": [
-      {
-        "kind": "workflow-run",
-        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
-        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
-        "outcome": "success",
-        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Windows / Node.js 22 full-suite workflow job on exact source commit."
-      },
-      {
-        "kind": "workflow-run",
-        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
-        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
-        "outcome": "success",
-        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Windows / Node.js 24 full-suite workflow job on exact source commit."
-      },
-      {
-        "kind": "workflow-run",
-        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
-        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
-        "outcome": "success",
-        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Ubuntu / Node.js 22 full-suite workflow job on exact source commit."
-      },
-      {
-        "kind": "workflow-run",
-        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
-        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
-        "outcome": "success",
-        "summary": "packages/threat-lab/tests/lab.test.js: independent target isolation, target-scoped scenarios, offline-safe constraints and inert fixture handling. Successful Ubuntu / Node.js 24 full-suite workflow job on exact source commit."
-      }
-    ],
-    "findings": [],
-    "sourceId": "jb-expert-qa-main-77c30cb"
-  },
-  {
     "assessmentId": "asmt.threat-lab-77c30cb.jb.threat-lab.simulation.safety-policy",
     "nodeId": "jb.threat-lab.simulation.safety-policy",
     "version": "0.1.0",
