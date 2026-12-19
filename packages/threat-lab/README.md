@@ -141,6 +141,16 @@ Targeted Site Engine scenarios use in-memory SQLite. The dedicated workflow also
 Readiness applies only to the registered scenarios at the exact pinned revision. The Catalog remains a frontend prototype; the Site Engine pin is an open draft change, not a merged release. This integration does not merge Nexora source, publish, deploy or certify production operation.
 
 
+## Native OS security-boundary laboratory
+
+The existing containment labs are extended by `tests/os-security-boundary-lab.test.js` and `.github/workflows/os-security-boundary-lab.yml`.
+
+- Linux executes native Bubblewrap checks for user/mount/PID/network namespaces, unprivileged UID/GID mapping, read-only fixture access, isolated scratch writes, host filesystem and PID denial, no default route, host-loopback denial and environment clearing.
+- Windows reruns Job Object resource/process-tree regressions and verifies that `requireOsSecurityBoundary: true` remains fail-closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. **AppContainer identity/filesystem/network evidence is still PENDING**; Job Objects are not treated as an OS security sandbox.
+- Evidence is recorded per exact commit, platform and Node runtime. Linux host-boundary PASS does not certify production adapter execution: `adapterExecutionIntegration` remains PENDING on both platforms until the real contained-process runner is integrated and verified.
+
+See `docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md`. This work does not close issue #359 or change the SCCM certification gate.
+
 ## Certification readiness status
 
 The unified report exposes `assessment.status`:
