@@ -223,9 +223,9 @@ test("CLI failures are explicit and a subsequent valid audit recovers cleanly", 
       name: "clean-js-project", version: "1.0.0", scripts: { test: "node --test" }
     }));
     await writeFile(join(cleanProject, "package-lock.json"), "{}");
-    await writeFile(join(cleanProject, "src", "index.js"), "export const healthy = true;\\n");
+    await writeFile(join(cleanProject, "src", "index.js"), "export const healthy = true;\n");
     await writeFile(join(cleanProject, "tests", "index.test.js"),
-      'import { healthy } from "../src/index.js";\\nvoid healthy;\\n');
+      'import { healthy } from "../src/index.js";\nvoid healthy;\n');
 
     const recovered = runCli([cleanProject, "--format=json"]);
     assert.equal(recovered.status, 0, recovered.stderr || recovered.stdout);
