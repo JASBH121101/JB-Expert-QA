@@ -51,7 +51,7 @@ test("AST complexity counts conditional, loop, switch and logical decision paths
   assert.equal(findings.length, 1);
   assert.equal(findings[0].evidence.functionName, "routeDecision");
   assert.ok(findings[0].evidence.cyclomaticComplexity > 4);
-  assert.equal(findings[0].metadata.detector, "acorn-ast-cyclomatic-complexity");
+  assert.equal(findings[0].metadata.detector, "estree-ast-cyclomatic-complexity");
   assert.equal(findings[0].classification, "observation");
   assert.equal(findings[0].severity, "info");
 });
@@ -117,7 +117,7 @@ test("duplicate function bodies ignore formatting and comments but preserve exac
   assert.equal(findings[0].metadata.automaticRefactoringAllowed, false);
 });
 
-test("metrics explicitly report parse failures and exclude unsupported JSX and TypeScript syntax", () => {
+test("metrics parse JavaScript, TypeScript and React TSX while reporting actual parse omissions", () => {
   const context = {
     projectFiles: [
       file("src/valid.js", "export function valid() { return 1; }"),
@@ -130,13 +130,14 @@ test("metrics explicitly report parse failures and exclude unsupported JSX and T
   const coverage = evaluateCoverage(context);
   assert.equal(coverage.length, 1);
   assert.equal(coverage[0].metadata.confidence, "coverage-warning");
-  assert.equal(coverage[0].evidence.summary.filesAnalyzed, 1);
+  assert.equal(coverage[0].evidence.summary.filesAnalyzed, 3);
   assert.equal(coverage[0].evidence.summary.parseSkippedFiles, 1);
-  assert.equal(coverage[0].evidence.summary.unsupportedSourceFiles, 2);
-  assert.equal(coverage[0].evidence.summary.functionsAnalyzed, 1);
+  assert.equal(coverage[0].evidence.summary.unsupportedSourceFiles, 0);
+  assert.equal(coverage[0].evidence.summary.functionsAnalyzed, 2);
   const summary = evaluateSummary(context);
   assert.equal(summary.length, 1);
-  assert.equal(summary[0].evidence.summary.supportedExtensions.join(","), ".js,.mjs,.cjs");
+  assert.equal(summary[0].evidence.summary.parser, "Acorn + Babel (ESTree)");
+  assert.equal(summary[0].evidence.summary.supportedExtensions.join(","), ".js,.mjs,.cjs,.jsx,.ts,.tsx,.mts,.cts");
 
   const scopedOnly = evaluateCoverage({
     projectFiles: [file("src/only-python.py", "def greet(): return 'hi'", ".py")]
@@ -177,14 +178,15 @@ test("project audit publishes AST metrics, duplicate counts and partial language
     await writeFile(join(root, "src", "typed.ts"), "interface Typed { value: string }\n");
 
     const report = await auditProject(root);
-    assert.equal(report.analysisScope.codeMetrics.status, "scoped");
-    assert.equal(report.analysisScope.codeMetrics.parser, "Acorn");
-    assert.equal(report.analysisScope.codeMetrics.filesAnalyzed, 2);
+    assert.equal(report.analysisScope.codeMetrics.status, "heuristic-complete");
+    assert.equal(report.analysisScope.codeMetrics.parser, "Acorn + Babel (ESTree)");
+    assert.equal(report.analysisScope.codeMetrics.filesAnalyzed, 3);
     assert.equal(report.analysisScope.codeMetrics.functionsAnalyzed, 2);
     assert.equal(report.analysisScope.codeMetrics.duplicateGroups, 1);
-    assert.equal(report.analysisScope.codeMetrics.unsupportedSourceFiles, 1);
-    assert.equal(report.analysisScope.codeMetrics.scopeLimited, true);
-    assert.equal(report.analysisScope.assessmentStatus, "scanned");
+    assert.equal(report.analysisScope.codeMetrics.unsupportedSourceFiles, 0);
+    assert.equal(report.analysisScope.codeMetrics.scopeLimited, false);
+    assert.equal(report.analysisScope.assessmentStatus, "partial",
+      "typed files are covered by the module graph but local binding heuristics remain JavaScript-only");
     assert.ok(report.diagnostics.some((item) =>
       item.ruleId === "code-quality.duplicate-function-bodies"
     ));
@@ -334,4 +336,53 @@ test("comment-only lines do not satisfy the duplicate executable-line minimum", 
   });
   assert.deepEqual(findings, [],
     "token-identical bodies with fewer than six executable-token lines must not qualify by comment padding");
+});\ntest("TypeScript and React TSX functions receive AST complexity and maintainability metrics", () => {
+  const ts = [
+    "export function calculate(value: number): number {",
+    "  if (value > 10) return value * 2;",
+    "  return value + 1;",
+    "}"
+  ].join("\\n");
+  const tsx = [
+    "type Props = { enabled: boolean; label: string };",
+    "export function StatusCard(props: Props) {",
+    "  if (props.enabled) {",
+    "    return <section aria-label={props.label}>{props.label}</section>;",
+    "  }",
+    "  return <section>Disabled</section>;",
+    "}"
+  ].join("\\n");
+  const findings = evaluateComplexity({
+    projectFiles: [
+      file("src/math.ts", ts, ".ts"),
+      file("src/StatusCard.tsx", tsx, ".tsx")
+    ],
+    thresholds: { maxCyclomaticComplexity: 1 }
+  });
+  assert.equal(findings.length, 2);
+  assert.deepEqual(findings.map(item => item.evidence.functionName).sort(), ["StatusCard", "calculate"]);
+  assert.ok(findings.every(item => item.metadata.detector === "estree-ast-cyclomatic-complexity"));
 });
+
+test("token-identical TypeScript function bodies can be grouped for duplicate review", () => {
+  const makeTyped = (name) => [
+    "export function " + name + "(input: number): string {",
+    "  const next = input + 1;",
+    "  const doubled = next * 2;",
+    "  const adjusted = doubled - 3;",
+    "  const clamped = Math.max(0, adjusted);",
+    "  const text = String(clamped);",
+    "  const result = text.trim();",
+    "  return result;",
+    "}"
+  ].join("\\n");
+  const findings = evaluateDuplicates({
+    projectFiles: [
+      file("src/one.ts", makeTyped("one"), ".ts"),
+      file("src/two.ts", makeTyped("two"), ".ts")
+    ]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.occurrenceCount, 2);
+  assert.equal(findings[0].metadata.detector, "exact-estree-token-fingerprint");
+});\n
