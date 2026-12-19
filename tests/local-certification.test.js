@@ -16,6 +16,10 @@ import {
   validateProfileScriptReferences
 } from "../scripts/local-certification.mjs";
 
+const FIXTURE_SCRIPTS = Object.fromEntries(
+  Object.values(LOCAL_CERTIFICATION_PROFILES).flat().map((task) => [task.npmScript, "node -e \"process.exit(0)\""])
+);
+
 function fakeSpawn({ code = 0, stdout = "ok\n", stderr = "", delayMs = 0, error = null } = {}) {
   return () => {
     const child = new EventEmitter();
@@ -208,6 +212,33 @@ test("local certification report keeps selected profile scope and preserves fail
     assert.equal(report.coverageLimitations.length >= 3, true);
   } finally {
     console.log = originalLog;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("local certification preflights npm scripts before starting any task", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-local-preflight-"));
+  try {
+    await writeFile(join(root, "package.json"), JSON.stringify({
+      name: "jb-expert-qa",
+      version: "0.8.0",
+      scripts: {}
+    }));
+    let calls = 0;
+    await assert.rejects(
+      runLocalCertification({
+        profile: "core",
+        cwd: root,
+        writeReports: false,
+        runTask: async () => {
+          calls += 1;
+          return { status: "PASS", exitCode: 0, durationMs: 1 };
+        }
+      }),
+      /Local certification preflight failed:/
+    );
+    assert.equal(calls, 0, "no check may run when the selected profile is incomplete");
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
