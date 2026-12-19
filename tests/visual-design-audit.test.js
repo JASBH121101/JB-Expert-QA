@@ -96,6 +96,31 @@ test("large controls are advisory findings, not automatic design failures", () =
   assert.match(findings[0].recommendation, /intentional large touch targets/);
 });
 
+
+test("stacked form columns report horizontal alignment offsets", () => {
+  const findings = evaluate("ui-ux.component-column-alignment", {
+    status: "measured",
+    viewport: { width: 390, height: 844 },
+    groups: [{
+      selector: "#stacked-form",
+      category: "field",
+      groupKind: "explicit-design-group",
+      columnAlignmentOutliers: [{
+        selector: "#stack-c",
+        leftPx: 34,
+        peerLeftPx: 20,
+        deltaPx: 14,
+        tolerancePx: 10,
+        peerCount: 2
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-026-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.deltaPx, 14);
+});
+
 test("truncated measurements are explicitly inconclusive", () => {
   const findings = evaluate("ui-ux.visual-design-scan-completeness", {
     status: "truncated",
@@ -114,6 +139,7 @@ test("the new design rules are registered in the UI UX specialist", async () => 
   for (const id of [
     "ui-ux.component-size-consistency",
     "ui-ux.component-row-alignment",
+    "ui-ux.component-column-alignment",
     "ui-ux.oversized-control",
     "ui-ux.visual-design-scan-completeness"
   ]) assert.equal(registered.has(id), true, id + " must be registered");
@@ -145,6 +171,10 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
         #filter-c { height: 92px; }
         #action-c { margin-top: 14px; }
         #oversized { height: 150px; width: 260px; margin-top: 80px; }
+        #stacked-form { margin-top: 80px; }
+        #stacked-form input { display: block; height: 40px; width: 200px; margin-top: 12px; }
+        #stack-c { margin-left: 14px; }
+        #active-dialog { position: fixed; inset: 10px; background: white; padding: 20px; }
       </style>
       <form id="filter-group" data-qa-design-group="filters">
         <input id="filter-a" aria-label="Filter A">
@@ -156,7 +186,16 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
         <button id="action-b">Two</button>
         <button id="action-c">Three</button>
       </div>
+      <form id="stacked-form" data-qa-design-group="stacked-fields">
+        <input id="stack-a" aria-label="Stack A">
+        <input id="stack-b" aria-label="Stack B">
+        <input id="stack-c" aria-label="Stack C">
+      </form>
       <section><button id="oversized">Oversized action</button></section>
+      <div aria-hidden="true"><button id="hidden-behind">Hidden background control</button></div>
+      <div role="dialog" aria-modal="true" id="active-dialog">
+        <button id="dialog-action">Dialog action</button>
+      </div>
     `);
     const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
     const metrics = await collectVisualDesignMetrics(page);
@@ -167,6 +206,11 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     assert.ok(actionGroup, "action group should be collected");
     assert.ok(actionGroup.alignmentOutliers.some((item) => item.selector === "#action-c"));
     assert.ok(metrics.oversizedControls.some((item) => item.selector === "#oversized"));
+    const stackedGroup = metrics.groups.find((group) => group.selector === "#stacked-form");
+    assert.ok(stackedGroup?.columnAlignmentOutliers.some((item) => item.selector === "#stack-c"));
+    assert.ok(!metrics.groups.some((group) => group.components?.some((item) => item.selector === "#hidden-behind")));
+    assert.ok(metrics.groups.some((group) => group.components?.some((item) => item.selector === "#dialog-action")));
+    assert.ok(!metrics.groups.some((group) => group.components?.some((item) => item.selector === "#action-a")));
     assert.equal(metrics.status, "measured");
   } finally {
     await browser.close();
