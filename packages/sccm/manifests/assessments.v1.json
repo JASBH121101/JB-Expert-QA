@@ -11861,5 +11861,285 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.localization-engine-77c30cb.jb.localization-engine.runtime",
+    "nodeId": "jb.localization-engine.runtime",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:43:49.271Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime branch: canonical locale behavior, deterministic fallback, plural handling and date/number/RTL formatting. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime branch: canonical locale behavior, deterministic fallback, plural handling and date/number/RTL formatting. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime branch: canonical locale behavior, deterministic fallback, plural handling and date/number/RTL formatting. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime branch: canonical locale behavior, deterministic fallback, plural handling and date/number/RTL formatting. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.localization-engine-77c30cb.jb.localization-engine.runtime.intl",
+    "nodeId": "jb.localization-engine.runtime.intl",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:43:49.271Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine Intl subbranch: complete locale runtime matrix and catalog audit coverage. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine Intl subbranch: complete locale runtime matrix and catalog audit coverage. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine Intl subbranch: complete locale runtime matrix and catalog audit coverage. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine Intl subbranch: complete locale runtime matrix and catalog audit coverage. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.localization-engine-77c30cb.jb.localization-engine.runtime.module",
+    "nodeId": "jb.localization-engine.runtime.module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:43:49.271Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime module: full dedicated test file across Ubuntu/Windows and Node.js 22/24. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime module: full dedicated test file across Ubuntu/Windows and Node.js 22/24. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime module: full dedicated test file across Ubuntu/Windows and Node.js 22/24. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Localization Engine runtime module: full dedicated test file across Ubuntu/Windows and Node.js 22/24. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.localization-engine-77c30cb.jb.localization-engine.runtime.canonicalization",
+    "nodeId": "jb.localization-engine.runtime.canonicalization",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:43:49.271Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: BCP 47 canonicalization, supported locales and deterministic locale resolution. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: BCP 47 canonicalization, supported locales and deterministic locale resolution. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: BCP 47 canonicalization, supported locales and deterministic locale resolution. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: BCP 47 canonicalization, supported locales and deterministic locale resolution. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.localization-engine-77c30cb.jb.localization-engine.runtime.fallback",
+    "nodeId": "jb.localization-engine.runtime.fallback",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:43:49.271Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: configured default fallback, unsupported locales, catalog lookup and fallback-order determinism. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: configured default fallback, unsupported locales, catalog lookup and fallback-order determinism. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: configured default fallback, unsupported locales, catalog lookup and fallback-order determinism. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: configured default fallback, unsupported locales, catalog lookup and fallback-order determinism. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.localization-engine-77c30cb.jb.localization-engine.runtime.plurals",
+    "nodeId": "jb.localization-engine.runtime.plurals",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:43:49.271Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: ICU plural categories, locale-specific plural forms, missing CLDR categories and placeholder audit. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: ICU plural categories, locale-specific plural forms, missing CLDR categories and placeholder audit. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: ICU plural categories, locale-specific plural forms, missing CLDR categories and placeholder audit. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: ICU plural categories, locale-specific plural forms, missing CLDR categories and placeholder audit. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.localization-engine-77c30cb.jb.localization-engine.runtime.dates-numbers",
+    "nodeId": "jb.localization-engine.runtime.dates-numbers",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:43:49.271Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: RTL metadata and locale-sensitive number/date formatting. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: RTL metadata and locale-sensitive number/date formatting. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: RTL metadata and locale-sensitive number/date formatting. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/localization-engine/tests/localization-engine.test.js: RTL metadata and locale-sensitive number/date formatting. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
