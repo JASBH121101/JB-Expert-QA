@@ -131,7 +131,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     item.metadata?.confidence === "coverage-warning"
   );
   const codeMetricsStatus = codeMetricsCoverageWarnings.length || !scanComplete
-    ? "partial" : "heuristic-complete";
+    ? "partial" : codeMetricsSummary.unsupportedSourceFiles > 0 ? "scoped" : "heuristic-complete";
 
   return Object.freeze({
     ...report,
@@ -197,6 +197,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
         functionsAnalyzed: codeMetricsSummary.functionsAnalyzed,
         parseSkippedFiles: codeMetricsSummary.parseSkippedFiles,
         unsupportedSourceFiles: codeMetricsSummary.unsupportedSourceFiles,
+        scopeLimited: codeMetricsSummary.unsupportedSourceFiles > 0,
         duplicateGroups: codeMetricsSummary.duplicateGroups,
         truncated: codeMetricsSummary.truncated,
         complexityFindings: report.diagnostics.filter((item) =>
