@@ -90,6 +90,105 @@ export const LOCAL_CERTIFICATION_PROFILES = Object.freeze({
   ].map((task) => Object.freeze({ ...task })))
 });
 
+const EXPECTED_PROFILE_NAMES = Object.freeze(["quick", "core", "full"]);
+const CERTIFICATION_TASK_FIELDS = new Set(["id", "title", "npmScript", "timeoutMs"]);
+const NPM_SCRIPT_NAME = /^[a-z][a-z0-9:-]{0,127}$/u;
+const TASK_ID = /^[a-z][a-z0-9-]{1,63}$/u;
+
+function isPlainRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+export function validateCertificationProfiles(profiles = LOCAL_CERTIFICATION_PROFILES) {
+  const errors = [];
+  if (!isPlainRecord(profiles)) {
+    return Object.freeze({ valid: false, errors: Object.freeze(["profiles must be a plain object"]) });
+  }
+
+  const names = Object.keys(profiles);
+  if (names.length !== EXPECTED_PROFILE_NAMES.length ||
+      EXPECTED_PROFILE_NAMES.some((name) => !Object.hasOwn(profiles, name))) {
+    errors.push("profiles must define exactly quick, core and full");
+  }
+
+  for (const name of EXPECTED_PROFILE_NAMES) {
+    const tasks = profiles[name];
+    if (!Array.isArray(tasks) || tasks.length === 0) {
+      errors.push(name + " profile must contain at least one task");
+      continue;
+    }
+    const taskIds = new Set();
+    const npmScripts = new Set();
+    for (const [index, task] of tasks.entries()) {
+      const location = name + "[" + index + "]";
+      if (!isPlainRecord(task)) {
+        errors.push(location + " must be a plain task object");
+        continue;
+      }
+      const keys = Object.keys(task);
+      if (keys.some((key) => !CERTIFICATION_TASK_FIELDS.has(key)) ||
+          [...CERTIFICATION_TASK_FIELDS].some((key) => !Object.hasOwn(task, key))) {
+        errors.push(location + " must contain exactly id, title, npmScript and timeoutMs");
+      }
+      if (typeof task.id !== "string" || !TASK_ID.test(task.id)) {
+        errors.push(location + ".id is invalid");
+      } else if (taskIds.has(task.id)) {
+        errors.push(location + ".id is duplicated: " + task.id);
+      } else {
+        taskIds.add(task.id);
+      }
+      if (typeof task.title !== "string" || !task.title.trim() || task.title.length > 160) {
+        errors.push(location + ".title must be a non-empty string up to 160 characters");
+      }
+      if (typeof task.npmScript !== "string" || !NPM_SCRIPT_NAME.test(task.npmScript)) {
+        errors.push(location + ".npmScript is invalid");
+      } else if (npmScripts.has(task.npmScript)) {
+        errors.push(location + ".npmScript is duplicated: " + task.npmScript);
+      } else {
+        npmScripts.add(task.npmScript);
+      }
+      if (!Number.isSafeInteger(task.timeoutMs) || task.timeoutMs < 1000 || task.timeoutMs > 60 * 60 * 1000) {
+        errors.push(location + ".timeoutMs must be an integer between 1000 and 3600000");
+      }
+    }
+  }
+
+  if (Array.isArray(profiles.core) && Array.isArray(profiles.full)) {
+    const fullById = new Map(profiles.full
+      .filter((task) => isPlainRecord(task) && typeof task.id === "string")
+      .map((task) => [task.id, task]));
+    for (const task of profiles.core) {
+      if (!isPlainRecord(task) || typeof task.id !== "string") continue;
+      const fullTask = fullById.get(task.id);
+      if (!fullTask || fullTask.npmScript !== task.npmScript) {
+        errors.push("full profile must include the core task unchanged: " + task.id);
+      }
+    }
+  }
+
+  return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors) });
+}
+
+export function validateProfileScriptReferences(tasks, scripts) {
+  const errors = [];
+  if (!Array.isArray(tasks)) {
+    return Object.freeze({ valid: false, errors: Object.freeze(["tasks must be an array"]) });
+  }
+  if (!isPlainRecord(scripts)) {
+    return Object.freeze({ valid: false, errors: Object.freeze(["package.json scripts must be a plain object"]) });
+  }
+  for (const [index, task] of tasks.entries()) {
+    const name = task?.npmScript;
+    if (typeof name !== "string" || !Object.hasOwn(scripts, name) ||
+        typeof scripts[name] !== "string" || !scripts[name].trim()) {
+      errors.push("task[" + index + "] references a missing npm script: " + String(name));
+    }
+  }
+  return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors) });
+}
+
 export function parseRunnerArgs(args = []) {
   const options = new Map();
   for (const token of args) {
@@ -323,9 +422,18 @@ export async function runLocalCertification({
   const nodeMajor = Number(process.versions.node.split(".")[0]);
   if (nodeMajor < 22) throw new Error("JB Expert QA local certification requires Node.js 22 or newer");
 
+  const profileValidation = validateCertificationProfiles();
+  if (!profileValidation.valid) {
+    throw new Error("Invalid local certification profile contract: " + profileValidation.errors.join("; "));
+  }
+  const tasks = LOCAL_CERTIFICATION_PROFILES[profile];
+  const scriptValidation = validateProfileScriptReferences(tasks, packageJson.scripts);
+  if (!scriptValidation.valid) {
+    throw new Error("Local certification preflight failed: " + scriptValidation.errors.join("; "));
+  }
+
   const startedAt = new Date();
   const started = Date.now();
-  const tasks = LOCAL_CERTIFICATION_PROFILES[profile];
   const checks = [];
 
   for (const task of tasks) {
