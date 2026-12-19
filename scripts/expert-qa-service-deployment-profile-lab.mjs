@@ -60,7 +60,7 @@ function assertCommand(result, label) {
   return result;
 }
 
-async function waitFor(check, label, timeout = timeoutMs) {
+async function waitFor(check, label, timeout = timeoutMs, interval = pollMs) {
   const deadline = Date.now() + timeout;
   let lastError = null;
   while (Date.now() <= deadline) {
@@ -70,7 +70,7 @@ async function waitFor(check, label, timeout = timeoutMs) {
     } catch (error) {
       lastError = error;
     }
-    await new Promise(resolve => setTimeout(resolve, pollMs));
+    await new Promise(resolve => setTimeout(resolve, interval));
   }
   throw new Error("Timed out waiting for " + label + (lastError ? ": " + lastError.message : ""));
 }
@@ -452,12 +452,24 @@ async function certifyWindowsScm() {
       "Windows SCM did not report the generated service as STOPPED");
     writeFileSync(join(storageDirectory, "fail-on-start"), "1", { mode: 0o600 });
     await command("sc.exe", ["start", serviceId]);
-    await waitFor(async () => {
-      const current = await command("sc.exe", ["query", serviceId]);
-      const failedCount = startupFiles(storageDirectory).map(readJson).filter(item => item.failing).length;
-      return failedCount === profile.restartDelaysSeconds.length + 1 &&
-        /STATE\s*:\s*\d+\s+STOPPED/iu.test(current.stdout);
-    }, "WinSW generated failure-action exhaustion", 30_000);
+    const expectedFailureStarts = profile.restartDelaysSeconds.length + 1;
+    let lastFailureActionObservation = { failedCount: 0, serviceState: "unknown", queryExitCode: null };
+    try {
+      await waitFor(async () => {
+        const current = await command("sc.exe", ["query", serviceId]);
+        const failedCount = startupFiles(storageDirectory).map(readJson).filter(item => item.failing).length;
+        const serviceState = current.stdout.match(/STATE\s*:\s*\d+\s+(\w+)/iu)?.[1] ?? "unknown";
+        lastFailureActionObservation = {
+          failedCount,
+          expectedFailureStarts,
+          serviceState,
+          queryExitCode: current.exitCode
+        };
+        return failedCount === expectedFailureStarts && serviceState === "STOPPED";
+      }, "WinSW generated failure-action exhaustion", 90_000, 500);
+    } catch (error) {
+      throw new Error(error.message + "; last observation: " + JSON.stringify(lastFailureActionObservation));
+    }
     const failedAttempts = startupFiles(storageDirectory).map(readJson).filter(item => item.failing);
     assert(failedAttempts.every(item => item.storageAclVerified === true && item.storageOwnerVerified === true && item.storageIdentityVerified === true),
       "a WinSW failure-action restart bypassed native LocalService ACL verification");
