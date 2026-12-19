@@ -154,6 +154,9 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
     '  let hostSentinelReadDenied = false;',
     '  try { readFileSync(input.hostSentinelPath, "utf8"); }',
     '  catch (error) { hostSentinelReadDenied = ["EACCES", "EPERM", "ENOENT"].includes(error.code); }',
+    '  let hostSentinelWriteDenied = false;',
+    '  try { writeFileSync(input.hostSentinelPath, "tampered"); }',
+    '  catch (error) { hostSentinelWriteDenied = ["EACCES", "EPERM", "EROFS", "ENOENT"].includes(error.code); }',
     '  const hostLoopbackDenied = await new Promise(resolve => {',
     '    const socket = net.createConnection({ host: "127.0.0.1", port: input.loopbackPort });',
     '    let settled = false;',
@@ -168,7 +171,7 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
     '  const descendantSpawned = Number.isSafeInteger(descendant.pid) && descendant.pid > 0;',
     '  descendant.unref();',
     '  return { uid: process.getuid(), cwd: process.cwd(), moduleWriteDenied, scratchWriteAllowed,',
-    '    hostSentinelReadDenied, hostLoopbackDenied,',
+    '    hostSentinelReadDenied, hostSentinelWriteDenied, hostLoopbackDenied,',
     '    noDefaultRoute: !routes.some(line => line.trim().split(/\\s+/)[1] === "00000000"),',
     '    descendantSpawned, secretNotInherited: process.env.JBQA_BOUNDARY_TEST_SECRET === undefined };',
     '}'
@@ -221,6 +224,7 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
       moduleWriteDenied: true,
       scratchWriteAllowed: true,
       hostSentinelReadDenied: true,
+      hostSentinelWriteDenied: true,
       hostLoopbackDenied: true,
       noDefaultRoute: true,
       descendantSpawned: true,
@@ -244,6 +248,7 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
     assert.ok(resourceSnapshot.processCount >= 1, "the resource snapshot must capture the synthetic descendant before cleanup");
     assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_ACTIVE"), false);
     assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_USED"), false);
+    assert.equal(await readFile(hostSentinelPath, "utf8"), "host-private-fixture");
     assert.equal(JSON.stringify(lifecycle).includes(hostSentinelPath), false);
     assert.equal(JSON.stringify(lifecycle).includes("must-not-enter-sandbox"), false);
     const closed = await runner.close();
