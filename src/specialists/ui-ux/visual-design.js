@@ -129,6 +129,51 @@ export const visualDesignRules = [
     }
   },
   {
+    id: "ui-ux.overlay-geometry",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.visualDesignMetrics;
+      if (!metrics || !Array.isArray(metrics.overlayMetrics)) return [];
+      return metrics.overlayMetrics.flatMap((overlay, index) => {
+        const menuLike = overlay.menuLike === true;
+        const clipped = menuLike && Array.isArray(overlay.outsideViewportEdges) &&
+          overlay.outsideViewportEdges.length > 0;
+        if (!clipped && !(menuLike && overlay.oversized === true)) return [];
+        const edges = (overlay.outsideViewportEdges ?? []).join(", ");
+        return [{
+          id: "UIUX-027-" + (index + 1),
+          title: clipped ? "Open menu extends beyond the visible viewport" : "Open menu occupies an unusually large viewport area",
+          description: clipped
+            ? overlay.selector + " extends beyond the viewport on the " + edges + " edge(s)."
+            : overlay.selector + " occupies " + Math.round(Number(overlay.areaRatio || 0) * 100) +
+              "% of the viewport (" + overlay.widthPx + "×" + overlay.heightPx + "px).",
+          severity: clipped ? "high" : "medium",
+          classification: clipped ? "failure" : "warning",
+          location: overlay.selector,
+          evidence: {
+            kind: "menu-overlay-geometry",
+            role: overlay.role,
+            widthPx: overlay.widthPx,
+            heightPx: overlay.heightPx,
+            viewportWidthPx: overlay.viewportWidthPx,
+            viewportHeightPx: overlay.viewportHeightPx,
+            widthRatio: overlay.widthRatio,
+            heightRatio: overlay.heightRatio,
+            areaRatio: overlay.areaRatio,
+            outsideViewportEdges: overlay.outsideViewportEdges,
+            scrollWidthPx: overlay.scrollWidthPx,
+            clientWidthPx: overlay.clientWidthPx,
+            scrollHeightPx: overlay.scrollHeightPx,
+            clientHeightPx: overlay.clientHeightPx
+          },
+          recommendation: clipped
+            ? "Reposition the menu relative to its trigger, constrain its maximum height to the available viewport space, and provide internal scrolling where needed. Verify keyboard focus and pointer access to every menu item."
+            : "Review whether the menu needs to occupy this much of the viewport. Consider a bounded max-width/max-height, internal scrolling and a layout that keeps the triggering context visible. Large menus may be intentional, so confirm the interaction before changing it."
+        }];
+      });
+    }
+  },
+  {
     id: "ui-ux.visual-design-scan-completeness",
     specialist: "ui-ux",
     evaluate(context) {
