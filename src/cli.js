@@ -86,6 +86,7 @@ if (!url) {
     const auditOptions = {
       allowPrivateNetworks, interactionExploration, maxInteractionActions,
       runAxe: profile?.runAxe,
+      networkIdleTimeoutMs: profile?.networkIdleTimeoutMs,
       themeAttribute, themeStorageKey, targetLanguage, preserveTerms
     };
     let report = matrix
