@@ -78,12 +78,14 @@ test("end-to-end project audit produces consistent JSON, Markdown and HTML witho
     const jsonRun = runCli([
       project, "--format=json", "--output=" + jsonPath
     ]);
-    assert.equal(jsonRun.status, 0, jsonRun.stderr || jsonRun.stdout);
+    assert.equal(jsonRun.status, 1, jsonRun.stderr || jsonRun.stdout);
     const report = JSON.parse(await readFile(jsonPath, "utf8"));
 
     assert.equal(report.engine, "JB Expert QA — Project Auditor");
     assert.equal(report.target.project, "consumer-fixture");
     assert.equal(report.analysisScope.complete, true);
+    assert.equal(report.analysisScope.assessmentStatus, "partial");
+    assert.equal(report.scoring.passed, true, "score pass must not override partial source coverage");
     assert.ok(report.analysisScope.languageCoverage.staticModuleGraph.supportedExtensions.includes(".tsx"));
     assert.equal(report.analysisScope.languageCoverage.staticModuleGraph.unsupportedModuleFiles, 0);
     assert.ok(report.analysisScope.codeMetrics.filesAnalyzed >= 3);
@@ -99,17 +101,17 @@ test("end-to-end project audit produces consistent JSON, Markdown and HTML witho
     const markdownRun = runCli([
       project, "--format=markdown", "--output=" + markdownPath
     ]);
-    assert.equal(markdownRun.status, 0, markdownRun.stderr || markdownRun.stdout);
+    assert.equal(markdownRun.status, 1, markdownRun.stderr || markdownRun.stdout);
     const markdown = await readFile(markdownPath, "utf8");
     assert.match(markdown, /JB Expert QA report/);
     assert.match(markdown, /Analysis coverage/);
-    assert.match(markdown, /consumer-fixture/);
+    assert.ok(markdown.includes("consumer\\-fixture"));
     assert.match(markdown, /Acorn/);
 
     const htmlRun = runCli([
       project, "--format=html", "--output=" + htmlPath
     ]);
-    assert.equal(htmlRun.status, 0, htmlRun.stderr || htmlRun.stdout);
+    assert.equal(htmlRun.status, 1, htmlRun.stderr || htmlRun.stdout);
     const html = await readFile(htmlPath, "utf8");
     assert.match(html, /JB Expert QA report/);
     assert.match(html, /Analysis coverage/);
@@ -140,9 +142,11 @@ test("end-to-end changed-file audit recommends connected tests and keeps executi
       "--changed-file=src/types.ts",
       "--format=json"
     ]);
-    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.equal(result.status, 1, result.stderr || result.stdout);
     const report = JSON.parse(result.stdout);
     const impact = report.analysisScope.changeImpact;
+    assert.equal(report.analysisScope.assessmentStatus, "partial");
+    assert.equal(report.scoring.passed, true);
     assert.equal(impact.status, "complete");
     assert.deepEqual(impact.matchedChangedFiles, ["src/types.ts"]);
     assert.ok(impact.impactedModules.includes("src/Widget.tsx"));
@@ -212,11 +216,18 @@ test("CLI failures are explicit and a subsequent valid audit recovers cleanly", 
     assert.equal(outputFailure.status, 1);
     assert.match(outputFailure.stderr, /EISDIR|illegal operation|is a directory/i);
 
-    const recovered = runCli([project, "--format=json"]);
+    const cleanProject = join(root, "clean-js-project");
+    await mkdir(join(cleanProject, "src"), { recursive: true });
+    await writeFile(join(cleanProject, "package.json"), JSON.stringify({ name: "clean-js-project", version: "1.0.0" }));
+    await writeFile(join(cleanProject, "package-lock.json"), "{}");
+    await writeFile(join(cleanProject, "src", "index.js"), "export const healthy = true;\\n");
+
+    const recovered = runCli([cleanProject, "--format=json"]);
     assert.equal(recovered.status, 0, recovered.stderr || recovered.stdout);
     const report = JSON.parse(recovered.stdout);
-    assert.equal(report.target.project, "consumer-fixture");
+    assert.equal(report.target.project, "clean-js-project");
     assert.equal(report.analysisScope.complete, true);
+    assert.equal(report.analysisScope.assessmentStatus, "scanned");
     assert.equal(report.scoring.passed, true);
   } finally {
     await rm(root, { recursive: true, force: true });
