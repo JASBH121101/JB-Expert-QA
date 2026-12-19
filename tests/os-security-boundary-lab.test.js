@@ -53,12 +53,12 @@ async function runLinuxBoundaryProbe() {
       "--die-with-parent", "--new-session",
       "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-uts", "--unshare-ipc",
       "--uid", "0", "--gid", "0", "--cap-drop", "ALL",
-      "--ro-bind", "/usr", "/usr"
+      "--dir", "/usr", "--ro-bind", "/usr", "/usr"
     ];
     for (const root of ["/lib", "/lib64"]) {
       try {
         const real = realpathSync(root);
-        args.push("--ro-bind", real, root);
+        args.push("--dir", root, "--ro-bind", real, root);
       } catch {}
     }
     args.push(
