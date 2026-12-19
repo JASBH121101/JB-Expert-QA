@@ -63,9 +63,49 @@ export async function collectVisualDesignMetrics(page) {
       const rightZ = Number.parseInt(getComputedStyle(right).zIndex, 10);
       return (Number.isFinite(rightZ) ? rightZ : 0) - (Number.isFinite(leftZ) ? leftZ : 0);
     })[0] ?? null;
+    const overlaySelector = "dialog,[role='dialog'],[role='menu'],[role='listbox'],[data-qa-design-overlay]";
+    for (const element of [...document.querySelectorAll(overlaySelector)].slice(0, 80)) {
+      if (element.closest("[aria-hidden='true'],[inert]") || !visible(element)) continue;
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const role = element.getAttribute("role") || (element.tagName.toLowerCase() === "dialog" ? "dialog" : "custom");
+      const edges = [];
+      if (rect.left < -2) edges.push("left");
+      if (rect.top < -2) edges.push("top");
+      if (rect.right > window.innerWidth + 2) edges.push("right");
+      if (rect.bottom > window.innerHeight + 2) edges.push("bottom");
+      const widthRatio = rect.width / Math.max(1, window.innerWidth);
+      const heightRatio = rect.height / Math.max(1, window.innerHeight);
+      const menuLike = role === "menu" || role === "listbox" ||
+        element.getAttribute("data-qa-design-overlay") === "menu";
+      overlayMetrics.push({
+        selector: selectorFor(element),
+        role,
+        menuLike,
+        widthPx: round(rect.width),
+        heightPx: round(rect.height),
+        viewportWidthPx: window.innerWidth,
+        viewportHeightPx: window.innerHeight,
+        widthRatio: round(widthRatio),
+        heightRatio: round(heightRatio),
+        areaRatio: round((rect.width * rect.height) / Math.max(1, window.innerWidth * window.innerHeight)),
+        outsideViewportEdges: edges,
+        scrollWidthPx: element.scrollWidth,
+        clientWidthPx: element.clientWidth,
+        scrollHeightPx: element.scrollHeight,
+        clientHeightPx: element.clientHeight,
+        overflowX: style.overflowX,
+        overflowY: style.overflowY,
+        oversized: menuLike && (
+          (window.innerWidth >= 768 && widthRatio >= 0.78) ||
+          (rect.height >= 420 && heightRatio >= 0.65)
+        )
+      });
+    }
     const candidates = allCandidates.slice(0, limits.maxCandidates);
     const groupsByRoot = new Map();
     const oversizedControls = [];
+    const overlayMetrics = [];
     let componentsMeasured = 0;
     let ignoredComponents = 0;
     let componentLimitReached = false;
@@ -269,6 +309,7 @@ export async function collectVisualDesignMetrics(page) {
       ignoredComponents,
       groupsMeasured: groups.length,
       oversizedControls: oversizedControls.slice(0, 80),
+      overlayMetrics: overlayMetrics.slice(0, 80),
       groups: groups.slice(0, limits.maxGroups),
       scanLimits: limits
     };
