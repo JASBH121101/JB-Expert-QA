@@ -666,9 +666,10 @@ export function createLocalProcessEngineRunner(options = {}) {
           // Preserve only a bounded, machine-readable native error code. The
           // generic runner error remains sanitized, while CI evidence can
           // distinguish cgroup attachment from a launcher/namespace failure.
-          const nativeCode = typeof error?.code === "string" &&
-            /^[A-Z][A-Z0-9_]{0,79}$/u.test(error.code)
-            ? error.code
+          const candidateCode = error?.nativeCode ?? error?.code;
+          const nativeCode = typeof candidateCode === "string" &&
+            /^[A-Z][A-Z0-9_]{0,79}$/u.test(candidateCode)
+            ? candidateCode
             : "RESOURCE_ATTACH_FAILED";
           failureCode = nativeCode;
           terminationReason = nativeCode;
