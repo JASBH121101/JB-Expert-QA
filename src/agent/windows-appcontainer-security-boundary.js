@@ -116,7 +116,7 @@ function deleteProfile(profileName) {
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
   if (!systemRoot) throw new WindowsAppContainerSecurityBoundaryError("SYSTEM_ROOT_UNAVAILABLE", "Windows system root is unavailable");
   const powershell = path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  const encoded = Buffer.from("$ErrorActionPreference = 'Stop'\n$source = 'using System; using System.Runtime.InteropServices; public static class JBQAProfileCleanup { [DllImport(\"userenv.dll\", CharSet=CharSet.Unicode)] public static extern int DeleteAppContainerProfile(string name); }'\nAdd-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop\n$hr = [JBQAProfileCleanup]::DeleteAppContainerProfile($env:JBQA_PROFILE_NAME)\nif ($hr -lt 0 -and $hr -ne [int]0x80070002) { exit 1 }\n", "utf16le").toString("base64");
+  const encoded = Buffer.from("$ErrorActionPreference = 'Stop'\n$source = 'using System; using System.Runtime.InteropServices; public static class JBQAProfileCleanup { [DllImport(\"userenv.dll\", CharSet=CharSet.Unicode)] public static extern int DeleteAppContainerProfile(string name); }'\nAdd-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop\n$hr = [JBQAProfileCleanup]::DeleteAppContainerProfile($env:JBQA_PROFILE_NAME)\nif ($hr -lt 0 -and $hr -ne [int]0x80070002 -and $hr -ne [int]0x80070490) { exit 1 }\n", "utf16le").toString("base64");
   try {
     execFileSync(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], {
       windowsHide: true,
