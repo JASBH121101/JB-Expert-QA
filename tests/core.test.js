@@ -199,11 +199,26 @@ test("rule timeouts bound stalled asynchronous specialists and fail the audit cl
   }).audit();
 
   assert.equal(report.summary.rulesWithErrors, 1);
+  assert.equal(report.summary.rulesTimedOut, 1);
   assert.equal(report.execution[0].status, "error");
+  assert.equal(report.execution[0].failureKind, "timeout");
   assert.match(report.execution[0].error, /timed out after 10 ms/);
   assert.equal(receivedSignal.aborted, true);
   assert.equal(report.scoring.blockedByExecutionErrors, true);
   assert.equal(report.scoring.passed, false);
+});
+
+test("ordinary rule exceptions are classified separately from timeouts", async () => {
+  const registry = new RuleRegistry();
+  registry.register({
+    id: "test.throwing",
+    specialist: "ui-ux",
+    evaluate() { throw new Error("fixture failure"); }
+  });
+  const report = await new ExpertQAEngine({ registry, config }).audit();
+  assert.equal(report.execution[0].status, "error");
+  assert.equal(report.execution[0].failureKind, "rule-error");
+  assert.equal(report.summary.rulesTimedOut, 0);
 });
 
 test("rule execution errors redact credentials and bound report text", async () => {

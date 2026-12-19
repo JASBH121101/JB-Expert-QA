@@ -126,3 +126,13 @@ The engine is deny-by-default: an empty registry and empty rule set authorize no
 ## Security assessment scope
 
 The certification security report uses production-source scope. It evaluates deployable source files and excludes test directories, fixture/testing directories, and the repository's own security-rule definition files, which contain intentionally unsafe examples and detection patterns. These excluded files remain covered by the full regression suite; they are not treated as application runtime code. Any finding that remains in production-source scope continues to block the assessment.
+
+
+### Rule execution failure telemetry
+
+Each rule execution retains the fail-closed `status: error` contract while
+classifying the cause as `failureKind: timeout` or `failureKind: rule-error`.
+The audit summary exposes `rulesTimedOut` separately from `rulesWithErrors`.
+Timeouts still abort the rule's AbortSignal and block the overall audit; this
+classification improves triage and does not imply that non-cooperative rule code
+has been forcibly terminated.
