@@ -1043,13 +1043,19 @@ test("Project Audit hierarchy has six-level exact-SHA PASS evidence and does not
       item.reference.startsWith("https://github.com/JASBH121101/JB-Expert-QA/actions/runs/")
     ), node.id);
     assert.deepEqual(entry.findings, [], node.id);
-    const effective = evaluateSccmNode(inventory, history, node.id);
-    assert.equal(effective.ownStatus, "PASS", node.id);
-    assert.equal(effective.status, "PASS", node.id);
   }
 
-  const branch = evaluateSccmNode(inventory, history, "jb.expert-qa.project-audit");
+  // Evaluate the registered Expert QA engine once. The returned recursive tree
+  // proves all 22 Project Audit nodes have PASS own/effective status without
+  // revalidating the full append-only history once for each descendant.
+  const expertQa = evaluateSccmNode(inventory, history, "jb.expert-qa");
+  assert.equal(expertQa.ownStatus, "PASS");
+  assert.equal(expertQa.status, "PASS");
+  const branch = expertQa.children.find((node) => node.id === "jb.expert-qa.project-audit");
+  assert.ok(branch);
   assert.equal(branch.level, "branch");
+  assert.equal(branch.ownStatus, "PASS");
+  assert.equal(branch.status, "PASS");
   assert.equal(branch.children.length, 3);
   assert.ok(branch.children.every((subbranch) =>
     subbranch.level === "subbranch" &&
@@ -1071,10 +1077,8 @@ test("Project Audit hierarchy has six-level exact-SHA PASS evidence and does not
     }
   }
 
-  assert.equal(evaluateSccmNode(inventory, history, "jb.expert-qa").status, "PASS");
-  const report = buildSccmReport(inventory, history);
-  assert.equal(report.status, "PENDING",
+  const ecosystemRoot = evaluateSccmNode(inventory, history, "jb.ecosystem");
+  assert.equal(ecosystemRoot.status, "PENDING",
     "the ecosystem must remain pending while the unrelated Threat Lab isolation component is unresolved");
-  assert.equal(report.progress.failed, 0);
-  assert.ok(report.progress.pending > 0);
+  assert.equal(ecosystemRoot.criticalFailure, false);
 });
