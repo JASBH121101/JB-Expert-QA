@@ -41,18 +41,6 @@ export async function collectErpAdminMetrics(page) {
       const wrappingLabel = element.closest("label");
       return Boolean(wrappingLabel && text(wrappingLabel));
     };
-    const fieldLabel = (element) => {
-      const direct = element.getAttribute("aria-label")?.trim();
-      if (direct) return direct;
-      const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\\s+/).filter(Boolean);
-      const labelledBy = ids.map((id) => text(document.getElementById(id))).filter(Boolean);
-      if (labelledBy.length) return labelledBy.join(" ");
-      if (element.labels) {
-        const label = [...element.labels].map(text).find(Boolean);
-        if (label) return label;
-      }
-      return text(element.closest("label"));
-    };
     const actionName = (element) =>
       element.getAttribute("aria-label")?.trim() ||
       element.getAttribute("title")?.trim() ||
@@ -98,7 +86,7 @@ export async function collectErpAdminMetrics(page) {
       });
     }
 
-    const kpiSelector = "[data-kpi],[data-stat],[data-qa-kpi],[class*='kpi'],[class*='metric'],[class*='stat-card']";
+    const kpiSelector = "[data-kpi],[data-stat],[data-qa-kpi],[class*='kpi-card'],[class*='metric-card'],[class*='stat-card'],[class*='dashboard-stat']";
     const kpiNodes = [...document.querySelectorAll(kpiSelector)];
     const kpiCards = kpiNodes.slice(0, limits.maxKpiCards).filter(visible)
       .filter((element) => !element.querySelector(kpiSelector))
