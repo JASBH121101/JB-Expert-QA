@@ -171,4 +171,20 @@ test("strict OS security boundary policy remains fail-closed", () => {
     }),
     (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
   );
+  if (process.platform === "win32") {
+    writeReport({
+      schema: "jb.expert-qa.os-security-boundary-lab/v1",
+      commit: process.env.GITHUB_SHA ?? null,
+      runtime: process.version,
+      platform: process.platform,
+      architecture: process.arch,
+      hostBoundaryProbe: "pending",
+      adapterExecutionIntegration: "pending",
+      strictPolicyFailClosed: "pass",
+      scope: {
+        appContainerBoundaryVerified: false,
+        reason: "Windows AppContainer launch and filesystem/network negative probes are not yet integrated."
+      }
+    });
+  }
 });
