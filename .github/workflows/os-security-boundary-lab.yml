@@ -70,7 +70,7 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
           bwrap --version
-          bwrap --unshare-user --unshare-pid --unshare-net --uid 0 --gid 0 --ro-bind /usr /usr -- /usr/bin/true
+          bwrap --unshare-user --unshare-pid --unshare-net --uid 0 --gid 0 --dir /usr --ro-bind /usr /usr -- /usr/bin/true
       - name: Run native OS boundary and existing Linux containment regressions
         env:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
