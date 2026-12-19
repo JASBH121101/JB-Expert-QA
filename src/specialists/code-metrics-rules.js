@@ -3,7 +3,8 @@ import { parse, tokenizer } from "acorn";
 
 const JAVASCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
 const OTHER_SOURCE_EXTENSIONS = new Set([
-  ".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"
+  ".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte",
+  ".py", ".rb", ".php", ".java", ".kt", ".go", ".rs", ".cs"
 ]);
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|package-tests?|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
