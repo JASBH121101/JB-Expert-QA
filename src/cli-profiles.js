@@ -8,7 +8,7 @@ export const QUICK_VIEWPORTS = Object.freeze([
 ]);
 
 const PROFILES = Object.freeze({
-  fast: Object.freeze({ name: "fast", viewportMode: "fast", themes: Object.freeze(["light"]), interactionExploration: false, runAxe: false, viewports: FAST_VIEWPORTS }),
+  fast: Object.freeze({ name: "fast", viewportMode: "fast", themes: Object.freeze(["light"]), interactionExploration: false, runAxe: false, networkIdleTimeoutMs: 1200, viewports: FAST_VIEWPORTS }),
   quick: Object.freeze({ name: "quick", viewportMode: "quick", themes: Object.freeze(["light"]), interactionExploration: false, viewports: QUICK_VIEWPORTS }),
   standard: Object.freeze({ name: "standard", viewportMode: "default", themes: Object.freeze(["light"]), interactionExploration: false, viewports: null }),
   full: Object.freeze({ name: "full", viewportMode: "full", themes: Object.freeze(["light", "dark"]), interactionExploration: true, viewports: null })
