@@ -125,9 +125,7 @@ function deleteProfile(profileName) {
       env: { SystemRoot: systemRoot, WINDIR: systemRoot, JBQA_PROFILE_NAME: profileName }
     });
   } catch (error) {
-    if (error?.status === 1 || error?.code !== "ENOENT") {
-      throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_CLEANUP_FAILED", "the per-execution AppContainer profile could not be removed", error);
-    }
+    throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_CLEANUP_FAILED", "the per-execution AppContainer profile could not be removed", error);
   }
 }
 
@@ -162,10 +160,12 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
       throw new WindowsAppContainerSecurityBoundaryError("UNTRUSTED_EXECUTION_PATH", "execution paths are not a trusted module workspace");
     }
 
-    const scratchRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-appcontainer-"));
-    const workspaceRoot = path.join(scratchRoot, "workspace");
-    const nodeRoot = path.join(scratchRoot, "runtime");
-    const bootstrapRoot = path.join(scratchRoot, "bootstrap");
+    const executionRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-appcontainer-"));
+    const workspaceRoot = path.join(executionRoot, "workspace");
+    const nodeRoot = path.join(executionRoot, "runtime");
+    const bootstrapRoot = path.join(executionRoot, "bootstrap");
+    const scratchRoot = path.join(executionRoot, "scratch");
+    mkdirSync(scratchRoot);
     try {
       const snapshot = copyReadOnlyWorkspace(originalRoot, workspaceRoot);
       const runtime = copyNodeRuntime(path.dirname(nodeExecutableSource), nodeRoot, nodeExecutableSource);
@@ -180,7 +180,7 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
       const nodeExecutable = runtime.executable;
       const config = {
         profileName, nodeExecutable, workerScript, workspaceRoot, workspaceCwd,
-        scratchRoot, nodeRoot, bootstrapRoot, originalModuleRoot: originalRoot,
+        executionRoot, scratchRoot, nodeRoot, bootstrapRoot, originalModuleRoot: originalRoot,
         originalModulePath: originalModule, hostPid: process.pid,
         networkProbePort: networkProbePort ?? 0,
         snapshotFiles: snapshot.files, snapshotBytes: snapshot.bytes,
@@ -221,11 +221,11 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
           cleaned = true;
           try {
             deleteProfile(profileName);
-            const info = lstatSync(scratchRoot);
+            const info = lstatSync(executionRoot);
             if (info.isSymbolicLink() || !info.isDirectory()) {
-              throw new WindowsAppContainerSecurityBoundaryError("SCRATCH_CLEANUP_UNSAFE", "AppContainer scratch path changed type");
+              throw new WindowsAppContainerSecurityBoundaryError("SCRATCH_CLEANUP_UNSAFE", "AppContainer execution root changed type");
             }
-            rmSync(scratchRoot, { recursive: true, force: false });
+            rmSync(executionRoot, { recursive: true, force: false });
           } catch (error) {
             throw error instanceof WindowsAppContainerSecurityBoundaryError
               ? error
@@ -236,7 +236,7 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
         }
       });
     } catch (error) {
-      try { rmSync(scratchRoot, { recursive: true, force: true }); } catch {}
+      try { rmSync(executionRoot, { recursive: true, force: true }); } catch {}
       throw error;
     }
   }
