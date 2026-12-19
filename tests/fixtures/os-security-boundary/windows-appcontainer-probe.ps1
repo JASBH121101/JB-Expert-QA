@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 $childWorker = @'
+param([string]$ResultPath,[string]$SentinelPath,[string]$DeniedWritePath,[string]$ScratchPath,[int]$LoopbackPort)
 $ErrorActionPreference = 'Stop'
 $tokenSource = @'
 using System;
@@ -39,18 +40,18 @@ Add-Type -TypeDefinition $tokenSource -Language CSharp
 $identitySid = [JBQAAppContainerToken]::ReadSid()
 $fixtureContent = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'fixture-marker.txt'))
 $hostReadDenied = $false
-try { [void][IO.File]::ReadAllText($env:JBQA_SENTINEL) } catch { $hostReadDenied = $true }
+try { [void][IO.File]::ReadAllText($SentinelPath) } catch { $hostReadDenied = $true }
 $hostWriteDenied = $false
-try { [IO.File]::WriteAllText($env:JBQA_DENIED_WRITE, 'must-not-write') } catch { $hostWriteDenied = $true }
+try { [IO.File]::WriteAllText($DeniedWritePath, 'must-not-write') } catch { $hostWriteDenied = $true }
 $fixtureWriteDenied = $false
 try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'must-not-write.txt'), 'must-not-write') } catch { $fixtureWriteDenied = $true }
-$scratchFile = Join-Path $env:JBQA_SCRATCH 'scratch-probe.txt'
+$scratchFile = Join-Path $ScratchPath 'scratch-probe.txt'
 [IO.File]::WriteAllText($scratchFile, 'scratch-write-allowed')
 $scratchWriteAllowed = [IO.File]::ReadAllText($scratchFile) -eq 'scratch-write-allowed'
 $networkDenied = $true
 $client = New-Object System.Net.Sockets.TcpClient
 try {
-  $task = $client.ConnectAsync('127.0.0.1', [int]$env:JBQA_LOOPBACK_PORT)
+  $task = $client.ConnectAsync('127.0.0.1', [int]$LoopbackPort)
   if ($task.Wait(1200) -and $client.Connected) { $networkDenied = $false }
 } catch { $networkDenied = $true } finally { $client.Close() }
 $environmentSecretNotInherited = [Environment]::GetEnvironmentVariable('JBQA_HOST_SECRET') -eq $null
@@ -65,7 +66,7 @@ $report = [ordered]@{
   hostLoopbackDenied = $networkDenied
   hostEnvironmentSecretNotInherited = $environmentSecretNotInherited
 }
-[IO.File]::WriteAllText($env:JBQA_RESULT, ($report | ConvertTo-Json -Compress))
+[IO.File]::WriteAllText($ResultPath, ($report | ConvertTo-Json -Compress))
 if (-not ($report.identityIsolated -and $report.fixtureReadAllowed -and $report.fixtureWriteDenied -and $report.hostSentinelReadDenied -and $report.hostWriteDenied -and $report.scratchWriteAllowed -and $report.hostLoopbackDenied -and $report.hostEnvironmentSecretNotInherited)) { exit 77 }
 exit 0
 '@
