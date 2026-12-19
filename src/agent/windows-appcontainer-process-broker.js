@@ -66,7 +66,11 @@ export function startWindowsAppContainerProcessBroker() {
       return;
     }
     try {
-      launcher = spawn(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", launcherScript], {
+      launcher = spawn(powershell, [
+        "-NoLogo", "-NoProfile", "-NonInteractive",
+        "-ExecutionPolicy", "Bypass",
+        "-File", launcherScript
+      ], {
         windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env
       });
     } catch (error) {
