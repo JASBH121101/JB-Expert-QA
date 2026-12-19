@@ -131,7 +131,7 @@ jobs:
           # Move this shell (which is replaced by Node below) into a manager
           # child cgroup. The privileged helper performs only this one move;
           # the test process and its adapters remain unprivileged.
-          sudo -- sh -c 'printf "%s\\n" "$1" > "$2/cgroup.procs"' sh "$" "$JBQA_CGROUP_V2_RUNNER_CGROUP"
+          sudo -- sh -c 'printf "%s" "$1" > "$2/cgroup.procs"' sh "$BASHPID" "$JBQA_CGROUP_V2_RUNNER_CGROUP"
           CURRENT_CGROUP="$(awk -F: '$1 == "0" { print $3 }' /proc/self/cgroup)"
           EXPECTED_CGROUP="${JBQA_CGROUP_V2_RUNNER_CGROUP#/sys/fs/cgroup}"
           if [ "$CURRENT_CGROUP" != "$EXPECTED_CGROUP" ]; then
