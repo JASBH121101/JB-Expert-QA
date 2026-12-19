@@ -457,6 +457,7 @@ export function createLocalProcessEngineRunner(options = {}) {
     let finishing = false;
     let phase = "starting";
     let logBytes = 0;
+    let boundaryStderrTail = "";
     let timeoutHandle = null;
     let killHandle = null;
 
@@ -618,12 +619,15 @@ export function createLocalProcessEngineRunner(options = {}) {
       return completion;
     }
 
-    function countLogs(chunk) {
+    function countLogs(chunk, stream = "stdout") {
       logBytes += Buffer.byteLength(chunk);
+      if (boundaryExecution && stream === "stderr") {
+        boundaryStderrTail = (boundaryStderrTail + Buffer.from(chunk).toString("utf8")).slice(-2048);
+      }
       if (logBytes > MAX_LOG_BYTES) terminate("PROCESS_OUTPUT_LIMIT");
     }
-    child.stdout?.on("data", countLogs);
-    child.stderr?.on("data", countLogs);
+    child.stdout?.on("data", (chunk) => countLogs(chunk));
+    child.stderr?.on("data", (chunk) => countLogs(chunk, "stderr"));
 
     child.on("spawn", () => {
       if (terminationReason || finished) return;
@@ -667,10 +671,34 @@ export function createLocalProcessEngineRunner(options = {}) {
           // generic runner error remains sanitized, while CI evidence can
           // distinguish cgroup attachment from a launcher/namespace failure.
           const candidateCode = error?.nativeCode ?? error?.code;
-          const nativeCode = typeof candidateCode === "string" &&
+          let nativeCode = typeof candidateCode === "string" &&
             /^[A-Z][A-Z0-9_]{0,79}$/u.test(candidateCode)
             ? candidateCode
             : "RESOURCE_ATTACH_FAILED";
+          const launcherExited = child.exitCode !== null || child.signalCode !== null;
+          if (boundaryExecution && launcherExited && nativeCode === "CGROUP_ATTACH_VERIFY_FAILED") {
+            const diagnostic = boundaryStderrTail.toLowerCase();
+            if (/permission denied|operation not permitted/u.test(diagnostic)) {
+              nativeCode = "BUBBLEWRAP_PERMISSION_DENIED";
+            } else if (/no such file|not found/u.test(diagnostic)) {
+              nativeCode = "BUBBLEWRAP_RUNTIME_PATH_UNAVAILABLE";
+            } else if (/invalid argument|unknown option/u.test(diagnostic)) {
+              nativeCode = "BUBBLEWRAP_ARGUMENT_REJECTED";
+            } else if (/namespace|unshare/u.test(diagnostic)) {
+              nativeCode = "BUBBLEWRAP_NAMESPACE_SETUP_FAILED";
+            } else if (/mount|bind/u.test(diagnostic)) {
+              nativeCode = "BUBBLEWRAP_MOUNT_SETUP_FAILED";
+            } else {
+              nativeCode = "BUBBLEWRAP_EXITED_BEFORE_CGROUP_ATTACH";
+            }
+            if (process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1" && boundaryStderrTail) {
+              const safeDiagnostic = boundaryStderrTail
+                .replace(/\/(?:[^\s:"]+)/gu, "<path>")
+                .replace(/[\r\n]+/gu, " ")
+                .slice(0, 512);
+              process.stderr.write("[jbqa-os-boundary] " + safeDiagnostic + "\\n");
+            }
+          }
           failureCode = nativeCode;
           terminationReason = nativeCode;
           try { child.kill("SIGKILL"); } catch {}
