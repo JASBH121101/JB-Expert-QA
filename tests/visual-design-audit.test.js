@@ -220,7 +220,8 @@ test("the new design rules are registered in the UI UX specialist", async () => 
     "ui-ux.component-column-alignment",
     "ui-ux.oversized-control",
     "ui-ux.overlay-geometry",
-    "ui-ux.visual-design-scan-completeness"
+    "ui-ux.visual-design-scan-completeness",
+    "ui-ux.filter-toolbar-layout"
   ]) assert.equal(registered.has(id), true, id + " must be registered");
 });
 
@@ -394,7 +395,7 @@ test("Playwright collector inspects two-control filter toolbars without conflati
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await page.setContent(String.raw\`
+    await page.setContent(String.raw`
       <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 12px; }
@@ -421,7 +422,7 @@ test("Playwright collector inspects two-control filter toolbars without conflati
         <select aria-label="First clipped filter"><option>One</option></select>
         <select aria-label="Second clipped filter"><option>Two</option></select>
       </div>
-    \`);
+    `);
     const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
     const metrics = await collectVisualDesignMetrics(page);
     const twoFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.filters");
@@ -439,4 +440,20 @@ test("Playwright collector inspects two-control filter toolbars without conflati
   } finally {
     await browser.close();
   }
+});
+
+
+test("responsive filter toolbar wrapping is measured without being treated as a defect", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 390, height: 844 },
+    filterToolbars: [{
+      selector: ".responsive-filters",
+      rowCount: 2,
+      appearsSingleRow: false,
+      clipped: false,
+      sizeAnomalies: [],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.deepEqual(findings, []);
 });
