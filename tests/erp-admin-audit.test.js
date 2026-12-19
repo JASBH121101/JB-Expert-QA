@@ -369,3 +369,71 @@ test("Playwright collector measures form overlap, KPI card sizing and table clip
     await browser.close();
   }
 });
+
+
+test("equivalent form fields with materially different dimensions produce a warning", () => {
+  const findings = evaluate("ui-ux.erp-form-field-size-consistency", {
+    viewport: { width: 1440, height: 900 },
+    forms: [{
+      selector: "#product-form",
+      fieldSizeAnomalies: [{
+        selector: "#sku",
+        semanticType: "text",
+        widthPx: 300,
+        heightPx: 64,
+        medianWidthPx: 140,
+        medianHeightPx: 40,
+        widthRatio: 2.14,
+        heightRatio: 1.6,
+        reason: "combined-size-outlier",
+        peerCount: 2,
+        sameRowPeerCount: 2
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIERP-012-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.semanticType, "text");
+});
+
+test("different form field types and textarea dimensions are not treated as comparable peers", () => {
+  const findings = evaluate("ui-ux.erp-form-field-size-consistency", {
+    viewport: { width: 1440, height: 900 },
+    forms: [{
+      selector: "#mixed-form",
+      fieldSizeAnomalies: []
+    }]
+  });
+  assert.deepEqual(findings, []);
+});
+
+test("Playwright collector detects inconsistent sizing among equivalent fields in a form", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    await page.setContent(String.raw\`
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 20px; }
+        #form-fields { display: grid; grid-template-columns: 140px 140px 300px; gap: 12px; width: 620px; }
+        #sku { height: 64px; }
+        #name, #code { height: 40px; }
+        textarea { width: 600px; height: 120px; }
+      </style>
+      <form id="form-fields">
+        <input id="name" type="text" aria-label="Name">
+        <input id="code" type="text" aria-label="Code">
+        <input id="sku" type="text" aria-label="SKU">
+        <textarea id="description" aria-label="Description"></textarea>
+      </form>
+    \`);
+    const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
+    const metrics = await collectErpAdminMetrics(page);
+    assert.ok(metrics.forms[0].fieldSizeAnomalies.some((item) => item.selector === "#sku"));
+    const findings = erpAdminRules.flatMap((rule) => rule.evaluate({ erpAdminMetrics: metrics }));
+    assert.ok(findings.some((finding) => finding.id.startsWith("UIERP-012-")));
+  } finally {
+    await browser.close();
+  }
+});
