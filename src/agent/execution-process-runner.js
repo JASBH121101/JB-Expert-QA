@@ -662,9 +662,16 @@ export function createLocalProcessEngineRunner(options = {}) {
       Promise.resolve()
         .then(() => resourceScope.attachProcess(child.pid))
         .then(() => sendInitialize())
-        .catch(() => {
-          failureCode = "RESOURCE_ATTACH_FAILED";
-          terminationReason = "RESOURCE_ATTACH_FAILED";
+        .catch((error) => {
+          // Preserve only a bounded, machine-readable native error code. The
+          // generic runner error remains sanitized, while CI evidence can
+          // distinguish cgroup attachment from a launcher/namespace failure.
+          const nativeCode = typeof error?.code === "string" &&
+            /^[A-Z][A-Z0-9_]{0,79}$/u.test(error.code)
+            ? error.code
+            : "RESOURCE_ATTACH_FAILED";
+          failureCode = nativeCode;
+          terminationReason = nativeCode;
           try { child.kill("SIGKILL"); } catch {}
         });
     });
