@@ -167,7 +167,8 @@ test("Linux native namespace, filesystem and network boundary", async (t) => {
 test("strict OS security boundary policy remains fail-closed", () => {
   assert.throws(
     () => createContainmentControllerDispatcher({
-      policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true }
+      policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true },
+      capabilityProbeOptions: { platform: "win32" }
     }),
     (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
   );
