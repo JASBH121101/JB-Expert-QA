@@ -44,7 +44,7 @@ jobs:
         run: npx --no-install jb-qa audit . --format markdown --output artifacts/jb-expert-qa/project-audit.md
 
       - name: Run static security audit
-        run: npx --no-install jb-qa-security . --production-only --format markdown --output artifacts/jb-expert-qa/security-audit.md
+        run: npx --no-install jb-qa-security . --production-only --format=markdown --output=artifacts/jb-expert-qa/security-audit.md
 
       - name: Run database audit when database evidence exists
         shell: bash
