@@ -1,4 +1,4 @@
-import { snapshotPlainRecord } from "./safe-record.js";
+import { snapshotImmutableRecord, snapshotImmutableValue, snapshotPlainRecord } from "./safe-record.js";
 import { assertSeverity } from "./severities.js";
 import { assertFindingClassification } from "./classifications.js";
 
@@ -23,11 +23,11 @@ export function createDiagnostic(input) {
     description: safeInput.description,
     severity: safeInput.severity,
     classification,
-    evidence: safeInput.evidence ?? null,
+    evidence: safeInput.evidence == null ? null : snapshotImmutableValue(safeInput.evidence, "diagnostic.evidence"),
     recommendation: safeInput.recommendation ?? null,
     location: safeInput.location ?? null,
     ruleId: safeInput.ruleId ?? null,
     status: safeInput.status ?? "open",
-    metadata: Object.freeze(snapshotPlainRecord(safeInput.metadata ?? {}, "diagnostic.metadata"))
+    metadata: snapshotImmutableRecord(safeInput.metadata ?? {}, "diagnostic.metadata")
   });
 }
