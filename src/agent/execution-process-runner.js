@@ -450,6 +450,7 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     let child;
     let exitInfo = null;
+    let processClosed = false;
     let resultValue;
     let failureCode = null;
     let terminationReason = null;
@@ -583,10 +584,10 @@ export function createLocalProcessEngineRunner(options = {}) {
     execution.terminate = terminate;
 
     function maybeFinishAfterExit() {
-      if (!exitInfo || finished || finishing) return;
+      if (!processClosed || !exitInfo || finished || finishing) return;
       if (boundaryExecution && process.platform === "win32" &&
           process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1" &&
-          (exitInfo.code !== 0 || exitInfo.signal !== null) && boundaryStderrTail) {
+          (exitInfo.code !== 0 || exitInfo.signal !== null)) {
         const safeDiagnostic = boundaryStderrTail
           .replace(/[A-Za-z]:\\[^\s:"]+/gu, "<path>")
           .replace(/\/[^\s:"]+/gu, "<path>")
@@ -846,13 +847,16 @@ export function createLocalProcessEngineRunner(options = {}) {
     child.on("error", () => {
       failureCode = "PROCESS_SPAWN_FAILED";
     });
-    const onProcessExit = (code, signalName) => {
+    child.on("exit", (code, signalName) => {
       if (exitInfo === null) exitInfo = { code, signal: signalName };
+    });
+    // "close" fires only after stdout/stderr have been fully drained.
+    // Finalize boundary errors here so diagnostics are not lost on "exit".
+    child.on("close", (code, signalName) => {
+      if (exitInfo === null) exitInfo = { code, signal: signalName };
+      processClosed = true;
       maybeFinishAfterExit();
-    };
-    child.on("exit", onProcessExit);
-    // A spawn error is not guaranteed to emit "exit"; "close" is the fallback.
-    child.on("close", onProcessExit);
+    });
 
     return completion;
   }
