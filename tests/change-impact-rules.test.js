@@ -92,6 +92,23 @@ test("marks dynamic imports, unsupported modules, parse failures and unresolved 
   assert.equal(summary.execution, "recommendation-only");
 });
 
+
+test("uses known JavaScript importers of unsupported changed modules but marks selection partial", () => {
+  const result = evaluate({
+    changedFiles: ["src/component.tsx"],
+    projectFiles: [
+      file("src/component.tsx", "export default function Component() {}", ".tsx"),
+      file("src/adapter.js", 'import Component from "./component.tsx"; export default Component;'),
+      file("tests/component.test.js", 'import Adapter from "../src/adapter.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.ok(summary.impactedModules.includes("src/adapter.js"));
+  assert.deepEqual(summary.recommendedTests, ["tests/component.test.js"]);
+  assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === "src/component.tsx"));
+});
+
 test("does not analyze when no changed paths are supplied", () => {
   assert.deepEqual(evaluate({ projectFiles: [file("src/index.js", "export const ok = true;")] }), []);
 });
