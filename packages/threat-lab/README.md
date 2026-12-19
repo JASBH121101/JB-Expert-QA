@@ -147,7 +147,8 @@ The existing containment labs are extended by `tests/os-security-boundary-lab.te
 
 - Linux executes native Bubblewrap checks for user/mount/PID/network namespaces, unprivileged UID/GID mapping, read-only fixture access, isolated scratch writes, host filesystem and PID denial, no default route, host-loopback denial and environment clearing.
 - Windows reruns Job Object resource/process-tree regressions and verifies that `requireOsSecurityBoundary: true` remains fail-closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. **AppContainer identity/filesystem/network evidence is still PENDING**; Job Objects are not treated as an OS security sandbox.
-- Evidence is recorded per exact commit, platform and Node runtime. Linux host-boundary PASS does not certify production adapter execution: `adapterExecutionIntegration` remains PENDING on both platforms until the real contained-process runner is integrated and verified.
+- Linux strict execution is wired through the real contained-process runner: Bubblewrap creates per-run user/mount/PID/network namespaces; the worker verifies the boundary before importing the adapter; cgroup v2 remains responsible for CPU/memory/PID limits and descendant cleanup. The native adapter test verifies host filesystem and loopback denial, readonly workspace, writable scratch, secret removal, descendant termination and journal redaction.
+- Linux emits a separate exact-SHA adapter evidence artifact for Node 22 and 24. It must pass before Linux integration is considered certified. Windows AppContainer identity/filesystem/network isolation and real adapter launch are still PENDING; Job Objects are not treated as an OS security sandbox.
 
 See `docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md`. This work does not close issue #359 or change the SCCM certification gate.
 
