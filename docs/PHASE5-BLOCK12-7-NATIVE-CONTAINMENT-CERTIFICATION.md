@@ -19,7 +19,7 @@ Certify the complete Block 12 containment path on real supported operating syste
 
 ## Host requirements
 
-**Linux:** The existing lab prepares an ephemeral delegated cgroup v2 subtree and sets `JBQA_CGROUP_V2_TEST_ROOT`. The integration test uses that path and leaves host delegation setup to the workflow.
+**Linux:** The native workflow prepares an ephemeral delegated cgroup v2 subtree and sets `JBQA_CGROUP_V2_TEST_ROOT`. The test runner itself must execute inside a manager child cgroup under that delegated root, while each execution gets a sibling scope. This preserves cgroup v2 delegation rules for unprivileged migration between descendants; starting the manager outside the delegated subtree causes `EACCES` when attaching a child. The workflow uses a privileged one-time move for the runner shell only; Node, Bubblewrap and adapter code remain non-root.
 
 **Windows:** The existing Windows Server 2022 lab uses the inbox Windows PowerShell and native Job Object adapter. The integration test does not require a cgroup path.
 
