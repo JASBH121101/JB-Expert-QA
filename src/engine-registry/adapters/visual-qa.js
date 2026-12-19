@@ -275,6 +275,19 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let interactionStates = 0;
   let interactionOverlaps = 0;
   let inferredLayoutsMeasured = 0;
+  let filterToolbarsMeasured = 0;
+  let filterToolbarSizeAnomalies = 0;
+  let filterToolbarAlignmentAnomalies = 0;
+  let clippedFilterToolbars = 0;
+  let erpFormsMeasured = 0;
+  let erpFieldsMeasured = 0;
+  let erpFormOverlapPairs = 0;
+  let erpFormFieldSizeAnomalies = 0;
+  let erpKpiCardsMeasured = 0;
+  let erpKpiGroupsMeasured = 0;
+  let erpKpiCardSizeAnomalies = 0;
+  let erpTablesMeasured = 0;
+  let erpClippedTables = 0;
   let axeViolations = 0;
   let visualReadinessComplete = true;
   let visualImagesMeasured = 0;
@@ -296,6 +309,21 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
+    const designAudit = item.evidence?.visualDesignAudit;
+    filterToolbarsMeasured += finiteInteger(designAudit?.filterToolbarsMeasured, 100);
+    filterToolbarSizeAnomalies += finiteInteger(designAudit?.filterToolbarSizeAnomalies, 1000);
+    filterToolbarAlignmentAnomalies += finiteInteger(designAudit?.filterToolbarAlignmentAnomalies, 1000);
+    clippedFilterToolbars += finiteInteger(designAudit?.clippedFilterToolbars, 100);
+    const erpAudit = item.evidence?.erpAdminAudit;
+    erpFormsMeasured += finiteInteger(erpAudit?.formsMeasured, 80);
+    erpFieldsMeasured += finiteInteger(erpAudit?.fieldsMeasured, 800);
+    erpFormOverlapPairs += finiteInteger(erpAudit?.formOverlapPairs, 1600);
+    erpFormFieldSizeAnomalies += finiteInteger(erpAudit?.formFieldSizeAnomalies, 1600);
+    erpKpiCardsMeasured += finiteInteger(erpAudit?.kpiCardsMeasured, 120);
+    erpKpiGroupsMeasured += finiteInteger(erpAudit?.kpiGroupsMeasured, 120);
+    erpKpiCardSizeAnomalies += finiteInteger(erpAudit?.kpiCardSizeAnomalies, 1200);
+    erpTablesMeasured += finiteInteger(erpAudit?.tablesMeasured, 60);
+    erpClippedTables += finiteInteger(erpAudit?.clippedTables, 60);
     const viewportOverflow = item.evidence?.viewportOverflow;
     if (viewportOverflow?.hasHorizontalOverflow === true) {
       horizontalOverflowViewports += 1;
@@ -364,6 +392,24 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
       inferredLayoutsMeasured: finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200),
+      filterToolbarAudit: Object.freeze({
+        toolbarsMeasured: finiteInteger(designAudit?.filterToolbarsMeasured, 100),
+        sizeAnomalies: finiteInteger(designAudit?.filterToolbarSizeAnomalies, 1000),
+        alignmentAnomalies: finiteInteger(designAudit?.filterToolbarAlignmentAnomalies, 1000),
+        clippedToolbars: finiteInteger(designAudit?.clippedFilterToolbars, 100)
+      }),
+      erpAdminAudit: erpAudit ? Object.freeze({
+        status: ["measured", "truncated"].includes(erpAudit.status) ? erpAudit.status : "unknown",
+        formsMeasured: finiteInteger(erpAudit.formsMeasured, 80),
+        fieldsMeasured: finiteInteger(erpAudit.fieldsMeasured, 800),
+        formOverlapPairs: finiteInteger(erpAudit.formOverlapPairs, 1600),
+        formFieldSizeAnomalies: finiteInteger(erpAudit.formFieldSizeAnomalies, 1600),
+        kpiCardsMeasured: finiteInteger(erpAudit.kpiCardsMeasured, 120),
+        kpiGroupsMeasured: finiteInteger(erpAudit.kpiGroupsMeasured, 120),
+        kpiCardSizeAnomalies: finiteInteger(erpAudit.kpiCardSizeAnomalies, 1200),
+        tablesMeasured: finiteInteger(erpAudit.tablesMeasured, 60),
+        clippedTables: finiteInteger(erpAudit.clippedTables, 60)
+      }) : null,
       horizontalOverflow: viewportOverflow ? Object.freeze({
         detected: viewportOverflow.hasHorizontalOverflow === true,
         excessPx: finiteInteger(viewportOverflow.horizontalOverflowPx, 100000),
@@ -439,6 +485,19 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       interactionStates,
       interactionOverlaps,
       inferredLayoutsMeasured,
+      filterToolbarsMeasured,
+      filterToolbarSizeAnomalies,
+      filterToolbarAlignmentAnomalies,
+      clippedFilterToolbars,
+      erpFormsMeasured,
+      erpFieldsMeasured,
+      erpFormOverlapPairs,
+      erpFormFieldSizeAnomalies,
+      erpKpiCardsMeasured,
+      erpKpiGroupsMeasured,
+      erpKpiCardSizeAnomalies,
+      erpTablesMeasured,
+      erpClippedTables,
       horizontalOverflowViewports,
       maxHorizontalOverflowPx,
       visualReadinessComplete,
