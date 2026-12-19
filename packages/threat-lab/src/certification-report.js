@@ -143,6 +143,13 @@ export function createUnifiedThreatLabCertificationReport({
     totals.fail === 0 &&
     totals.nonScopeSkips === 0 &&
     assessment.ready === true;
+  const certificationStatus = totals.fail > 0
+    ? "fail"
+    : missingTargets.length > 0 || totals.nonScopeSkips > 0
+      ? "blocked"
+      : ready
+        ? "pass"
+        : "pending";
 
   const targetSummary = assessment.targets.map((target) => ({
     target: target.target,
@@ -176,6 +183,7 @@ export function createUnifiedThreatLabCertificationReport({
     assessment: Object.freeze({
       requestedDifficulty: assessment.requestedDifficulty,
       requiredLevels: assessment.requiredLevels,
+      status: certificationStatus,
       ready,
       coveredLevels: assessment.coveredLevels,
       missingLevels: assessment.missingLevels,

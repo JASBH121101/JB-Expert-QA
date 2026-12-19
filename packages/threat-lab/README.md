@@ -139,3 +139,17 @@ The official runner is `tests/nexora-profiles.integration.test.js`, invoked by `
 Targeted Site Engine scenarios use in-memory SQLite. The dedicated workflow also runs the full Laravel Feature and Unit suite against ephemeral PostgreSQL 16. Domain/TLS tests use deterministic fakes. Child processes receive an allow-listed test environment without CI credentials. Separate JSON reports are uploaded for each product.
 
 Readiness applies only to the registered scenarios at the exact pinned revision. The Catalog remains a frontend prototype; the Site Engine pin is an open draft change, not a merged release. This integration does not merge Nexora source, publish, deploy or certify production operation.
+
+
+## Certification readiness status
+
+The unified report exposes `assessment.status`:
+- `pass`: all required targets and requested difficulty levels have passing results.
+- `fail`: at least one executed scenario failed.
+- `blocked`: a required target is absent or a non-structural scenario was skipped.
+- `pending`: there is no executed failure or blocking skip, but requested coverage is incomplete.
+
+The existing `assessment.ready` boolean remains for compatibility. Structural
+`target_scope` skips remain visible and do not block readiness. These states
+describe only the registered Threat Lab report scope; they do not certify
+unregistered branches, modules, components or integrations.

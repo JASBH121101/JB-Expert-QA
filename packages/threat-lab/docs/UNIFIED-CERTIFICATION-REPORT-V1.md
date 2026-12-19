@@ -52,3 +52,17 @@ NEXORA Configurable Catalog and NEXORA Site Engine are separately scoped targets
 The Engine Certification workflow builds the unified report in each OS/Node matrix lane and uploads it alongside the original source reports. The output includes commit SHA, Node runtime, platform, architecture, source report summaries, aggregate counts, missing targets, target-level coverage and original scenario results.
 
 The report certifies only the safe scenarios that actually executed in those local integration suites. It does not prove absence of malware, vulnerabilities or defects, does not sandbox untrusted adapter code, and is not production or third-party certification. NEXORA prototype and Laravel profiles remain separate targets; a pass in one does not certify the other.
+
+
+## Certification readiness status
+
+The unified report exposes `assessment.status`:
+- `pass`: all required targets and requested difficulty levels have passing results.
+- `fail`: at least one executed scenario failed.
+- `blocked`: a required target is absent or a non-structural scenario was skipped.
+- `pending`: there is no executed failure or blocking skip, but requested coverage is incomplete.
+
+The existing `assessment.ready` boolean remains for compatibility. Structural
+`target_scope` skips remain visible and do not block readiness. These states
+describe only the registered Threat Lab report scope; they do not certify
+unregistered branches, modules, components or integrations.
