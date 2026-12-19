@@ -99,3 +99,19 @@ test("Babel token collection reports its bound as truncated instead of silently 
   assert.equal(parsed.tokens.truncated, true);
   assert.equal(parsed.tokens.tokens.length, 3);
 });
+test("falls back to Babel for React JSX stored in a .js file", () => {
+  const parsed = parseSourceFile(file(
+    "src/LegacyWidget.js",
+    ".js",
+    [
+      'import React from "react";',
+      "export default function LegacyWidget(props) {",
+      "  return <article aria-label={props.title}>{props.title}</article>;",
+      "}"
+    ].join("\n"),
+  ), { includeTokens: true });
+
+  assert.equal(parsed.parser, "Babel (JSX fallback)");
+  assert.ok(parsed.ast.body.some(node => node.type === "FunctionDeclaration"));
+  assert.ok(parsed.tokens.tokens.some(token => token.label === "jsxTagStart"));
+});
