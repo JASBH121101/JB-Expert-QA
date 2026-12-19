@@ -19,7 +19,7 @@ Improvement opportunities use severity `info` and classification `observation`; 
 
 ## Run profiles
 
-Fast smoke/design check (one desktop viewport, light theme, no axe scan or interaction exploration):
+Fast smoke/design check (one desktop viewport, light theme, no axe scan or interaction exploration, and a capped 1.2-second network-idle readiness wait):
 
 ```bash
 npm run audit -- https://your-authorized-preview.example --profile=fast
