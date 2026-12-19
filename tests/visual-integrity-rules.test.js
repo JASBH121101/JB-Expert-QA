@@ -461,3 +461,93 @@ test("measured contrast violations remain failures and theme drift remains a war
   assert.equal(contrast[0].classification, "failure");
   assert.equal(drift[0].classification, "warning");
 });
+
+
+test("inferred media/copy layouts warn on narrow mobile copy without requiring data-qa annotations", () => {
+  const findings = evaluate("ui-ux.inferred-media-copy-integrity", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: {
+      inferredLayoutPairs: [{
+        selector: "main section.feature",
+        mediaSelector: ".feature-media",
+        copySelector: ".feature-copy",
+        inferenceMode: "semantic-sibling-geometry",
+        confidence: 0.78,
+        actualDirection: "columns",
+        narrowCopyLikely: true,
+        copyTextLength: 120,
+        rootWidthPx: 390,
+        rootHeightPx: 220,
+        mediaWidthPx: 270,
+        copyWidthPx: 120,
+        mediaCopyWidthRatio: 2.25,
+        overlapRatio: 0,
+        mediaPosition: "static",
+        copyPosition: "static"
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-017-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "low");
+  assert.equal(findings[0].evidence.inferenceMode, "semantic-sibling-geometry");
+  assert.match(findings[0].recommendation, /stacked layout/i);
+});
+
+test("inferred layout audit does not warn on a full-width stack or an intentional absolute overlay", () => {
+  const stacked = evaluate("ui-ux.inferred-media-copy-integrity", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: {
+      inferredLayoutPairs: [{
+        selector: "main section.feature",
+        actualDirection: "stack",
+        narrowCopyLikely: false,
+        overlapRatio: 0,
+        mediaPosition: "static",
+        copyPosition: "static"
+      }]
+    }
+  });
+  const overlay = evaluate("ui-ux.inferred-media-copy-integrity", {
+    viewport: { width: 1366, height: 900 },
+    layoutIntegrity: {
+      inferredLayoutPairs: [{
+        selector: "main section.hero",
+        actualDirection: "overlap",
+        overlapRatio: 0.4,
+        narrowCopyLikely: false,
+        mediaPosition: "static",
+        copyPosition: "absolute"
+      }]
+    }
+  });
+  assert.equal(stacked.length, 0);
+  assert.equal(overlay.length, 0);
+});
+
+test("inferred geometric overlap remains a warning rather than a confirmed failure", () => {
+  const findings = evaluate("ui-ux.inferred-media-copy-integrity", {
+    viewport: { width: 1280, height: 800 },
+    layoutIntegrity: {
+      inferredLayoutPairs: [{
+        selector: "#feature",
+        inferenceMode: "semantic-sibling-geometry",
+        confidence: 0.78,
+        actualDirection: "overlap",
+        overlapRatio: 0.2,
+        narrowCopyLikely: false,
+        mediaPosition: "static",
+        copyPosition: "static",
+        rootWidthPx: 1000,
+        rootHeightPx: 300,
+        mediaWidthPx: 600,
+        copyWidthPx: 500
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "medium");
+  assert.equal(findings[0].evidence.reason, "media-copy-overlap");
+});
