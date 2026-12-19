@@ -219,5 +219,5 @@ test("Playwright collector measures a form, KPI cards, and a dense data table", 
 
 test("ERP/admin collector rejects an invalid page", async () => {
   const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
-  await assert.rejects(collectErpAdminMetrics(null), /require a Playwright page/);
+  assert.throws(() => collectErpAdminMetrics(null), /requires a Playwright page/);
 });
