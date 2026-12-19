@@ -417,7 +417,7 @@ async function initialize(message) {
 function send(message) {
   if (stdioControl) {
     try {
-      controlStdoutWrite(JSON.stringify(message) + "\\n", (error) => {
+      controlStdoutWrite(JSON.stringify(message) + "\n", (error) => {
         if (error) process.exit(1);
       });
     } catch {
