@@ -494,7 +494,7 @@ test("end-to-end project audit returns a safe report and exports Markdown/HTML",
     assert.ok(report.diagnostics.some((item) => item.id === "CODE-DEAD-FUNCTION-CLASS-ANALYSIS-SKIPPED"));
     assert.ok(report.analysisScope.sourceFiles >= 2);
     assert.ok(report.analysisScope.scannedExtensions.includes(".js"));
-    assert.deepEqual(report.analysisScope.languageCoverage.javascriptModuleGraph.supportedExtensions, [".js", ".mjs", ".cjs"]);
+    assert.deepEqual(report.analysisScope.languageCoverage.javascriptModuleGraph.supportedExtensions, [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"]);
     assert.ok(formatReport(report, "markdown").includes("Analysis coverage"));
     assert.ok(formatReport(report, "html").includes("Analysis coverage"));
     assert.equal(report.analysisScope.dependencyAdvisoryLookup, false);
