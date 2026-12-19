@@ -109,8 +109,8 @@ test("project CLI reports recommended tests for repeated changed-file inputs", a
     await mkdir(join(project, "tests"), { recursive: true });
     await writeFile(join(project, "package.json"), JSON.stringify({ name: "cli-impact-fixture" }));
     await writeFile(join(project, "package-lock.json"), "{}");
-    await writeFile(join(project, "src", "store.js"), "export const store = true;\\n");
-    await writeFile(join(project, "src", "app.js"), 'import { store } from "./store.js"; export const app = store;\\n');
+    await writeFile(join(project, "src", "store.js"), "export const store = true;\n");
+    await writeFile(join(project, "src", "app.js"), 'import { store } from "./store.js"; export const app = store;\n');
     await writeFile(join(project, "tests", "app.test.js"), 'import { app } from "../src/app.js";\\n');
 
     const result = spawnSync(process.execPath, [
