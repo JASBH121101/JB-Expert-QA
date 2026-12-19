@@ -412,7 +412,7 @@ test("Playwright collector detects inconsistent sizing among equivalent fields i
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
-    await page.setContent(String.raw\`
+    await page.setContent(String.raw`
       <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 20px; }
@@ -427,7 +427,7 @@ test("Playwright collector detects inconsistent sizing among equivalent fields i
         <input id="sku" type="text" aria-label="SKU">
         <textarea id="description" aria-label="Description"></textarea>
       </form>
-    \`);
+    `);
     const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
     const metrics = await collectErpAdminMetrics(page);
     assert.ok(metrics.forms[0].fieldSizeAnomalies.some((item) => item.selector === "#sku"));
