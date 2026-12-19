@@ -283,7 +283,22 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
     "jb.resilience-engine.policy.action-eligibility",
     "jb.threat-lab.simulation.safety-policy",
     "jb.threat-lab.simulation.coverage",
-    "jb.threat-lab.simulation.evidence"
+    "jb.threat-lab.simulation.evidence",
+    "jb.malware-engine.analysis",
+    "jb.malware-engine.analysis.static-inspection",
+    "jb.malware-engine.analysis.module",
+    "jb.malware-engine.analysis.archive",
+    "jb.malware-engine.analysis.patterns",
+    "jb.malware-engine.analysis.calibration",
+    "jb.malware-engine.safety",
+    "jb.malware-engine.safety.resource-bounds",
+    "jb.malware-engine.safety.module",
+    "jb.malware-engine.safety.size-limits",
+    "jb.malware-engine.safety.object-safety",
+    "jb.malware-engine.safety.temp-files",
+    "jb.threat-lab.simulation",
+    "jb.threat-lab.simulation.six-tier",
+    "jb.threat-lab.simulation.module"
   ]);
   assert.equal(latest.size, inScope.length);
   assert.equal(source.commitSha, "77c30cbd6fe69dd5081d644934c3e222fb8b146c");
@@ -392,7 +407,8 @@ test("targeted current-snapshot hierarchies have exact-SHA component evidence an
     "jb.expert-qa.regression",
     "jb.resilience-engine.policy",
     "jb.malware-engine.analysis",
-    "jb.malware-engine.safety"
+    "jb.malware-engine.safety",
+    "jb.malware-engine"
   ]) {
     const result = evaluateSccmNode(inventory, history, id);
     assert.equal(result.ownStatus, "PASS", id);
@@ -416,7 +432,7 @@ test("targeted current-snapshot hierarchies have exact-SHA component evidence an
     assert.equal(result.ownStatus, "PASS", id);
     assert.equal(result.status, "PENDING", id);
   }
-  assert.equal(evaluateSccmNode(inventory, history, "jb.malware-engine").status, "PENDING");
+  assert.equal(evaluateSccmNode(inventory, history, "jb.malware-engine").status, "PASS");
   assert.equal(evaluateSccmNode(inventory, history, "jb.threat-lab.simulation").status, "PENDING");
   assert.equal(evaluateSccmNode(inventory, history, "jb.ecosystem").status, "PENDING");
 });
@@ -807,8 +823,8 @@ test("SCCM report applies exact-SHA hierarchy evidence without bypassing depende
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 105);
-  assert.equal(report.progress.pending, 22);
+  assert.equal(report.progress.passed, 106);
+  assert.equal(report.progress.pending, 21);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
@@ -885,7 +901,7 @@ test("historical module PASS evidence is preserved while A2/A3 remain excluded",
   assert.equal(report.status, "PENDING");
   assert.equal(report.historyEntries, history.length);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.pending, 34);
+  assert.equal(report.progress.pending, 21);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
