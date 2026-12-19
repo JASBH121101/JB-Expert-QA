@@ -340,13 +340,17 @@ export function evaluateSccmNode(inventory, history, nodeId) {
     const scopedDependencies = dependencies.filter((dependency) => dependency.inScope);
     const criticalChildFailure = scopedChildren.some((child) => child.criticalFailure);
     const criticalChildPending = scopedChildren.some((child) => child.criticalPending);
+    const descendantFailure = scopedChildren.some((child) => child.status === "FAIL");
+    const descendantPending = scopedChildren.some((child) => child.status !== "PASS");
     const dependencyFailure = scopedDependencies.some((dependency) => dependency.status === "FAIL");
     const dependencyPending = scopedDependencies.some((dependency) => dependency.status !== "PASS");
+    // Criticality describes risk priority, not whether an in-scope node must pass.
+    // Every in-scope child is part of the hierarchy's certification contract.
     const status = !inScope
       ? "OUT_OF_SCOPE"
-      : ownStatus === "FAIL" || criticalChildFailure || dependencyFailure
+      : ownStatus === "FAIL" || descendantFailure || dependencyFailure
         ? "FAIL"
-        : ownStatus !== "PASS" || criticalChildPending || dependencyPending
+        : ownStatus !== "PASS" || descendantPending || dependencyPending
           ? "PENDING"
           : "PASS";
 
@@ -362,7 +366,7 @@ export function evaluateSccmNode(inventory, history, nodeId) {
       commitSha: assessment?.commitSha ?? inventory.sources.find((source) => source.id === node.sourceId).commitSha,
       lastAssessmentId: assessment?.assessmentId ?? null,
       evidenceCount: assessment?.evidence.length ?? 0,
-      blockingChildren: scopedChildren.filter((child) => child.critical && child.status !== "PASS").map((child) => ({ id: child.id, status: child.status })),
+      blockingChildren: scopedChildren.filter((child) => child.status !== "PASS").map((child) => ({ id: child.id, status: child.status })),
       blockingDependencies: scopedDependencies.filter((dependency) => dependency.status !== "PASS").map((dependency) => ({ id: dependency.id, status: dependency.status })),
       warnings: scopedChildren.filter((child) => !child.critical && child.status !== "PASS").map((child) => ({ id: child.id, status: child.status })),
       children,
