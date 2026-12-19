@@ -1,10 +1,8 @@
 import path from "node:path";
-import { parse } from "acorn";
+import { parseSourceFile, SUPPORTED_MODULE_EXTENSIONS } from "../adapters/ast/parse-source.js";
 
-const MODULE_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
-const UNSUPPORTED_MODULE_EXTENSIONS = new Set([
-  ".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"
-]);
+const MODULE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
+const UNSUPPORTED_MODULE_EXTENSIONS = new Set([".vue", ".svelte"]);
 const MODULE_LIKE_EXTENSIONS = new Set([...MODULE_EXTENSIONS, ...UNSUPPORTED_MODULE_EXTENSIONS]);
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 
@@ -45,14 +43,22 @@ function walk(node, visit) {
 }
 
 function literalSource(node) {
-  return node?.type === "Literal" && typeof node.value === "string" ? node.value : null;
+  return ["Literal", "StringLiteral"].includes(node?.type) && typeof node.value === "string"
+    ? node.value : null;
 }
 
 function moduleCandidates(importerPath, specifier) {
   const joined = path.posix.normalize(path.posix.join(path.posix.dirname(importerPath), specifier));
   if (!isInsideProject(joined)) return [];
   const candidates = [joined];
-  if (!path.posix.extname(joined)) {
+  const requestedExtension = path.posix.extname(joined).toLowerCase();
+  if (requestedExtension) {
+    const stem = joined.slice(0, -requestedExtension.length);
+    const typedReplacements = requestedExtension === ".js" ? [".ts", ".tsx", ".jsx"]
+      : requestedExtension === ".mjs" ? [".mts"]
+        : requestedExtension === ".cjs" ? [".cts"] : [];
+    for (const extension of typedReplacements) candidates.push(stem + extension);
+  } else {
     for (const extension of MODULE_EXTENSIONS) candidates.push(joined + extension);
     for (const extension of UNSUPPORTED_MODULE_EXTENSIONS) candidates.push(joined + extension);
     for (const extension of MODULE_EXTENSIONS) candidates.push(path.posix.join(joined, "index" + extension));
@@ -62,11 +68,7 @@ function moduleCandidates(importerPath, specifier) {
 }
 
 function analyzeModuleImports(file) {
-  const ast = parse(file.content, {
-    ecmaVersion: "latest",
-    sourceType: "module",
-    allowHashBang: true
-  });
+  const ast = parseSourceFile(file).ast;
   const references = [];
   let dynamicBoundaries = 0;
 
@@ -198,10 +200,10 @@ function buildImpact(context, changedFiles) {
   if ((scanSummary.oversizedFiles ?? 0) > 0) coverageGaps.push("One or more oversized files were not read.");
   if ((scanSummary.unreadableFiles ?? 0) > 0) coverageGaps.push("One or more files could not be read.");
   if ((scanSummary.skippedSymlinks ?? 0) > 0) coverageGaps.push("Symbolic links were skipped and may hide dependent modules.");
-  if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript modules could not be parsed.");
+  if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript, TypeScript or JSX modules could not be parsed.");
   if (dynamicImportBoundaries > 0) coverageGaps.push("Non-literal import() or require() calls create unresolved runtime boundaries.");
   if (unsupportedSourceFiles.length || unsupportedImportEdges.length) {
-    coverageGaps.push("Some imported targets use syntax or extensions outside the supported JavaScript module profile.");
+    coverageGaps.push("Some imported targets use Vue or Svelte component syntax outside the supported module profile.");
   }
   if (unresolvedRelativeImports.length) coverageGaps.push("Some relative module specifiers could not be resolved within the scan.");
   if (outsideProjectReferences.length) coverageGaps.push("Some relative imports resolve outside the scanned project root.");
