@@ -324,7 +324,8 @@ test("reports missing relative imports but resolves extensionless, TypeScript, J
   assert.equal(unresolved[0].evidence.specifier, "./missing.js");
   assert.equal(unresolved[0].severity, "medium");
   assert.equal(unresolved[0].metadata.confidence, "review-required");
-  assert.ok(findings.some((item) => item.id === "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES"));
+  assert.equal(findings.some((item) => item.id === "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES"), false,
+    "TypeScript imports are parsed by the Babel adapter");
 });
 
 test("does not call paths outside the scan root unresolved and reports parse or dynamic coverage gaps", () => {
@@ -342,10 +343,10 @@ test("does not call paths outside the scan root unresolved and reports parse or 
   assert.equal(partial.some((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-")), false);
 });
 
-test("marks TypeScript and framework import syntax as uncovered by the JavaScript-only graph", () => {
+test("marks Vue component imports as outside the module parser while TSX remains supported", () => {
   const files = [
-    { path: "src/component.tsx", extension: ".tsx", content: 'import View from "./view"; export default View;' },
-    file("src/main.js", 'import "./component.tsx";')
+    { path: "src/component.vue", extension: ".vue", content: '<script>export default { name: "View" };</script>' },
+    file("src/main.js", 'import "./component.vue";')
   ];
   const importFindings = evaluateImports({ projectFiles: files });
   assert.ok(importFindings.some((item) => item.id === "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES"));
