@@ -124,7 +124,7 @@ function measureFunction(node, source, parent, grandparent) {
 
     let childDepth = depth;
     if (NESTING_TYPES.has(current.type)) {
-      cyclomaticComplexity += 1;
+      if (current.type !== "SwitchStatement") cyclomaticComplexity += 1;
       cognitiveComplexity += 1 + depth;
       branchCount += 1;
       childDepth = depth + 1;
@@ -134,13 +134,9 @@ function measureFunction(node, source, parent, grandparent) {
       cyclomaticComplexity += 1;
       cognitiveComplexity += 1;
       branchCount += 1;
-    } else if (current.type === "SwitchCase" && parentNode?.type === "SwitchStatement") {
-      const index = parentNode.cases.indexOf(current);
-      if (index > 0) {
-        cyclomaticComplexity += 1;
-        cognitiveComplexity += 1;
-        branchCount += 1;
-      }
+    } else if (current.type === "SwitchCase" && current.test !== null) {
+      cyclomaticComplexity += 1;
+      branchCount += 1;
     }
 
     for (const [key, value] of Object.entries(current)) {
