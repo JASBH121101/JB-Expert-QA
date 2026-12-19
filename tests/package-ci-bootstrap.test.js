@@ -24,7 +24,7 @@ test("CI workflow installer creates a push and pull-request audit without overwr
     assert.match(reusableWorkflow, /workflow_call:/);
     assert.ok(reusableWorkflow.includes("security-cli.js"));
     assert.ok(reusableWorkflow.includes("database-cli.js"));
-    assert.ok(reusableWorkflow.includes("permissions:\\n  contents: read"));
+    assert.ok(reusableWorkflow.includes("permissions:\n  contents: read"));
     assert.ok(reusableWorkflow.includes("persist-credentials: false"));
 
     const original = "name: User-owned workflow\n";
