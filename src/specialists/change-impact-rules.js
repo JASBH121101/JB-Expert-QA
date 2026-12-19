@@ -77,6 +77,10 @@ function analyzeModuleImports(file) {
         node.type === "ExportAllDeclaration") {
       const source = literalSource(node.source);
       if (source !== null) references.push(source);
+    } else if (node.type === "TSImportEqualsDeclaration") {
+      const source = literalSource(node.moduleReference?.expression);
+      if (source === null) dynamicBoundaries += 1;
+      else references.push(source);
     } else if (node.type === "ImportExpression") {
       const source = literalSource(node.source);
       if (source === null) dynamicBoundaries += 1;
