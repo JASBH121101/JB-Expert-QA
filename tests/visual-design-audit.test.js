@@ -201,6 +201,7 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     assert.ok(filterGroup.sizeOutliers.some((item) => item.selector === "#filter-c"));
     assert.ok(actionGroup, "action group should be collected");
     assert.ok(actionGroup.alignmentOutliers.some((item) => item.selector === "#action-c"));
+    assert.equal(actionGroup.alignmentOutliers.length, 1, "only the misaligned action should be reported");
     assert.ok(metrics.oversizedControls.some((item) => item.selector === "#oversized"));
     const stackedGroup = metrics.groups.find((group) => group.selector === "#stacked-form");
     assert.ok(stackedGroup?.columnAlignmentOutliers.some((item) => item.selector === "#stack-c"));
