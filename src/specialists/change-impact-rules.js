@@ -99,6 +99,7 @@ function buildImpact(context, changedFiles) {
   const unresolvedRelativeImports = [];
   const unsupportedImportEdges = [];
   const outsideProjectReferences = [];
+  const nonRelativeAliasReferences = [];
   let dynamicImportBoundaries = 0;
 
   for (const file of moduleFiles) {
@@ -112,7 +113,12 @@ function buildImpact(context, changedFiles) {
     dynamicImportBoundaries += analysis.dynamicBoundaries;
 
     for (const specifier of analysis.references) {
-      if (!specifier.startsWith(".")) continue;
+      if (!specifier.startsWith(".")) {
+        if (/^(?:@\/|~\/|#|src\/)/.test(specifier)) {
+          nonRelativeAliasReferences.push({ importer: file.path, specifier });
+        }
+        continue;
+      }
       const joinedTarget = path.posix.normalize(path.posix.join(path.posix.dirname(file.path), specifier));
       if (!isInsideProject(joinedTarget)) {
         outsideProjectReferences.push({ importer: file.path, specifier });
@@ -177,6 +183,9 @@ function buildImpact(context, changedFiles) {
     }
   }
 
+  const nonModuleChangedFiles = matchedChangedFiles.filter((filePath) =>
+    !MODULE_EXTENSIONS.has(byPath.get(filePath).extension)
+  );
   const impactedModules = [...distances.keys()].sort();
   const directDependents = impactedModules.filter((filePath) => distances.get(filePath) === 1);
   const transitiveDependents = impactedModules.filter((filePath) => distances.get(filePath) > 1);
@@ -198,6 +207,8 @@ function buildImpact(context, changedFiles) {
   if (outsideProjectReferences.length) coverageGaps.push("Some relative imports resolve outside the scanned project root.");
   if (unresolvedChangedFiles.length) coverageGaps.push("One or more changed paths are not present in the current scan.");
   if (unsupportedTestFiles.length) coverageGaps.push("Some test files use syntax outside the supported JavaScript module profile.");
+  if (nonModuleChangedFiles.length) coverageGaps.push("Some changed files are not supported JavaScript modules, so asset/configuration/data dependencies are not selected.");
+  if (nonRelativeAliasReferences.length) coverageGaps.push("Some common source aliases or package-import specifiers could not be resolved as relative module paths.");
 
   return {
     status: coverageGaps.length ? "partial" : "complete",
@@ -205,6 +216,7 @@ function buildImpact(context, changedFiles) {
     changedFiles,
     matchedChangedFiles: matchedChangedFiles.sort(),
     unresolvedChangedFiles: unresolvedChangedFiles.sort(),
+    nonModuleChangedFiles: nonModuleChangedFiles.sort(),
     impactedModuleCount: impactedModules.length,
     directDependentCount: directDependents.length,
     transitiveDependentCount: transitiveDependents.length,
@@ -221,6 +233,7 @@ function buildImpact(context, changedFiles) {
     unsupportedImportEdges: unsupportedImportEdges.slice(0, 100),
     unresolvedRelativeImports: unresolvedRelativeImports.slice(0, 100),
     outsideProjectReferences: outsideProjectReferences.slice(0, 100),
+    nonRelativeAliasReferences: nonRelativeAliasReferences.slice(0, 100),
     coverageGaps,
     execution: "recommendation-only"
   };
