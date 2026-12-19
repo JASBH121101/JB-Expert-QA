@@ -180,7 +180,7 @@ test("OS security boundary accepts only explicit host-controlled runtime paths",
     "/home/runner/.cache/approved-browser"
   ]);
 
-  for (const runtimePath of ["relative/path", "/", "/etc", "/proc/self", "/var/run", "/opt/../etc", "//server/share"]) {
+  for (const runtimePath of ["relative/path", "/", "/etc", "/proc/self", "/var/run", "/opt", "/home", "/root", "/opt/../etc", "//server/share"]) {
     assert.throws(
       () => createContainmentPolicy({
         required: true,
