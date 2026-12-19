@@ -5,6 +5,13 @@ import { ENGINE_VERSION } from "./version.js";
 import { calculateScore } from "./scoring.js";
 import { redactSensitiveText } from "./redaction.js";
 
+class RuleTimeoutError extends Error {
+  constructor(timeoutMs) {
+    super("Rule evaluation timed out after " + timeoutMs + " ms");
+    this.name = "RuleTimeoutError";
+  }
+}
+
 export class ExpertQAEngine {
   constructor(options = {}) {
     const safeOptions = snapshotPlainRecord(options, "engine options");
@@ -41,7 +48,7 @@ export class ExpertQAEngine {
         const timeout = new Promise((_, reject) => {
           timeoutHandle = setTimeout(() => {
             controller.abort();
-            reject(new Error("Rule evaluation timed out after " + timeoutMs + " ms"));
+            reject(new RuleTimeoutError(timeoutMs));
           }, timeoutMs);
         });
         let result;
@@ -82,12 +89,15 @@ export class ExpertQAEngine {
           ruleId: rule.id,
           specialist: rule.specialist,
           status: "error",
+          failureKind: error instanceof RuleTimeoutError ? "timeout" : "rule-error",
           durationMs: Date.now() - startedAt,
           error: redactSensitiveText(error instanceof Error ? error.message : String(error))
         });
       }
     }
 
+    const rulesWithErrors = execution.filter((item) => item.status === "error").length;
+    const rulesTimedOut = execution.filter((item) => item.failureKind === "timeout").length;
     const includedSpecialists = [...new Set(rules.map((rule) => rule.specialist))];
     const scoring = calculateScore(diagnostics, {
       weights: this.config.weights,
@@ -95,7 +105,7 @@ export class ExpertQAEngine {
       minimumScore: this.config.thresholds.minimumScore,
       failOnCritical: this.config.thresholds.failOnCritical,
       includedSpecialists,
-      executionErrors: execution.filter((item) => item.status === "error").length
+      executionErrors: rulesWithErrors
     });
 
     return Object.freeze({
@@ -105,7 +115,8 @@ export class ExpertQAEngine {
       profile: this.config.profile,
       summary: Object.freeze({
         rulesExecuted: execution.length,
-        rulesWithErrors: execution.filter((item) => item.status === "error").length,
+        rulesWithErrors,
+        rulesTimedOut,
         findings: diagnostics.length,
         classificationCounts: scoring.classificationCounts,
         specialists: Object.freeze(includedSpecialists)
