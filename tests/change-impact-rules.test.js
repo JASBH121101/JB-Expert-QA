@@ -124,6 +124,39 @@ test("marks relative imports outside the project root as incomplete coverage", (
   assert.ok(summary.recommendedTests.includes("tests/app.test.js"));
 });
 
+
+test("marks changed assets/configuration files as partial while retaining known importers", () => {
+  const result = evaluate({
+    changedFiles: ["src/theme.css"],
+    projectFiles: [
+      file("src/theme.css", ".panel { color: red; }", ".css"),
+      file("src/app.js", 'import "./theme.css"; export const app = true;'),
+      file("tests/app.test.js", 'import "../src/app.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.deepEqual(summary.nonModuleChangedFiles, ["src/theme.css"]);
+  assert.ok(summary.impactedModules.includes("src/app.js"));
+  assert.deepEqual(summary.recommendedTests, ["tests/app.test.js"]);
+  assert.ok(summary.coverageGaps.some((gap) => gap.includes("not supported JavaScript modules")));
+});
+
+test("reports common source alias imports as unresolved graph boundaries", () => {
+  const result = evaluate({
+    changedFiles: ["src/shared.js"],
+    projectFiles: [
+      file("src/shared.js", "export const shared = true;"),
+      file("src/app.js", 'import { shared } from "@/shared.js";'),
+      file("tests/app.test.js", 'import "../src/app.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.ok(summary.nonRelativeAliasReferences.some((reference) => reference.specifier === "@/shared.js"));
+  assert.ok(summary.coverageGaps.some((gap) => gap.includes("aliases")));
+});
+
 test("does not analyze when no changed paths are supplied", () => {
   assert.deepEqual(evaluate({ projectFiles: [file("src/index.js", "export const ok = true;")] }), []);
 });
@@ -132,7 +165,7 @@ test("normalizes safe relative paths and rejects traversal or absolute paths", (
   assert.equal(normalizeChangedPath("./src\\app.js"), "src/app.js");
   assert.throws(() => normalizeChangedPath("../../outside.js"), /inside the project root/);
   assert.throws(() => normalizeChangedPath("/tmp/outside.js"), /inside the project root/);
-  assert.throws(() => normalizeChangedPath("C:\\\\outside.js"), /inside the project root/);
+  assert.throws(() => normalizeChangedPath("C:/outside.js"), /inside the project root/);
   assert.throws(() => normalizeChangedPath(" "), /non-empty relative path/);
 });
 
