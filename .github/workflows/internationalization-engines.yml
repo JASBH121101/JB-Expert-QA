@@ -18,6 +18,8 @@ on:
       - "package.json"
       - ".github/workflows/internationalization-engines.yml"
 
+  workflow_dispatch:
+
 permissions:
   contents: read
 
