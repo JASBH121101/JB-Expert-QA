@@ -150,6 +150,55 @@ test("stacked form columns report horizontal alignment offsets", () => {
   assert.equal(findings[0].evidence.deltaPx, 14);
 });
 
+test("oversized menus are advisory while menus outside the viewport are failures", () => {
+  const rule = visualDesignRules.find((item) => item.id === "ui-ux.overlay-geometry");
+  assert.ok(rule);
+  const oversized = rule.evaluate({
+    viewport: { width: 390, height: 844 },
+    visualDesignMetrics: {
+      overlayMetrics: [{
+        selector: "#large-menu",
+        role: "menu",
+        menuLike: true,
+        widthPx: 180,
+        heightPx: 650,
+        viewportWidthPx: 390,
+        viewportHeightPx: 844,
+        widthRatio: 0.46,
+        heightRatio: 0.77,
+        areaRatio: 0.35,
+        outsideViewportEdges: [],
+        oversized: true
+      }]
+    }
+  });
+  assert.equal(oversized.length, 1);
+  assert.equal(oversized[0].classification, "warning");
+
+  const clipped = rule.evaluate({
+    viewport: { width: 390, height: 844 },
+    visualDesignMetrics: {
+      overlayMetrics: [{
+        selector: "#clipped-menu",
+        role: "menu",
+        menuLike: true,
+        widthPx: 180,
+        heightPx: 650,
+        viewportWidthPx: 390,
+        viewportHeightPx: 844,
+        widthRatio: 0.46,
+        heightRatio: 0.77,
+        areaRatio: 0.35,
+        outsideViewportEdges: ["bottom"],
+        oversized: false
+      }]
+    }
+  });
+  assert.equal(clipped.length, 1);
+  assert.equal(clipped[0].classification, "failure");
+  assert.equal(clipped[0].evidence.outsideViewportEdges[0], "bottom");
+});
+
 test("truncated measurements are explicitly inconclusive", () => {
   const findings = evaluate("ui-ux.visual-design-scan-completeness", {
     status: "truncated",
@@ -170,6 +219,7 @@ test("the new design rules are registered in the UI UX specialist", async () => 
     "ui-ux.component-row-alignment",
     "ui-ux.component-column-alignment",
     "ui-ux.oversized-control",
+    "ui-ux.overlay-geometry",
     "ui-ux.visual-design-scan-completeness"
   ]) assert.equal(registered.has(id), true, id + " must be registered");
 });
@@ -248,6 +298,30 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     assert.equal(modalMetrics.componentsMeasured, 1);
     assert.ok(modalMetrics.groups.some((group) => group.selector === "#active-dialog"));
 
+    await page.setContent(`
+      <div role="menu" id="large-menu"
+        style="position:fixed;top:10px;left:10px;width:180px;height:650px;overflow:auto">
+        <button role="menuitem" id="menu-action" style="height:40px">Menu action</button>
+      </div>
+    `);
+    const menuMetrics = await collectVisualDesignMetrics(page);
+    const menu = menuMetrics.overlayMetrics.find((item) => item.selector === "#large-menu");
+    assert.ok(menu?.oversized, "large menu should be measured as oversized");
+    const menuFinding = visualDesignRules.find((item) => item.id === "ui-ux.overlay-geometry")
+      .evaluate({ viewport: menuMetrics.viewport, visualDesignMetrics: menuMetrics });
+    assert.equal(menuFinding.length, 1);
+    assert.equal(menuFinding[0].classification, "warning");
+
+    await page.setContent(`
+      <div role="menu" id="clipped-menu"
+        style="position:fixed;top:300px;left:10px;width:180px;height:650px;overflow:auto">
+        <button role="menuitem" id="clipped-menu-action">Clipped menu action</button>
+      </div>
+    `);
+    const clippedMenuMetrics = await collectVisualDesignMetrics(page);
+    assert.ok(clippedMenuMetrics.overlayMetrics.some((item) =>
+      item.selector === "#clipped-menu" && item.outsideViewportEdges.includes("bottom")
+    ));
   } finally {
     await browser.close();
   }
