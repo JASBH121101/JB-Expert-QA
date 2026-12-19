@@ -100,12 +100,6 @@ namespace JBQAAppContainer {
       foreach(char c in v) { if(c=='\\'){slashes++;continue;} if(c=='"'){b.Append('\\',slashes*2+1);b.Append('"');slashes=0;continue;} b.Append('\\',slashes);slashes=0;b.Append(c); }
       b.Append('\\',slashes*2); b.Append('"'); return b.ToString();
     }
-    public static string CreateProfile(string name) {
-      IntPtr sid=IntPtr.Zero; int hr=CreateAppContainerProfile(name,name,name,IntPtr.Zero,0,out sid);
-      if(hr==unchecked((int)0x800700B7)) hr=DeriveAppContainerSidFromAppContainerName(name,out sid);
-      if(hr<0 || sid==IntPtr.Zero) throw new InvalidOperationException("CREATE_APPCONTAINER_PROFILE_FAILED");
-      try { return SidText(sid); } finally { FreeSid(sid); }
-    }
     public static string GetProfileFolder(string name) {
       IntPtr sid=IntPtr.Zero, folder=IntPtr.Zero;
       int hr=DeriveAppContainerSidFromAppContainerName(name,out sid);
