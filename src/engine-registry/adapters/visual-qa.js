@@ -27,7 +27,9 @@ const CAPABILITIES = Object.freeze([
   "bounded-visual-findings",
   "read-only-baseline-comparison",
   "interactive-state-exploration",
-  "axe-accessibility-scan"
+  "axe-accessibility-scan",
+  "visual-asset-readiness-audit",
+  "image-resource-integrity-audit"
 ]);
 
 export const VISUAL_QA_ADAPTER_ID = ADAPTER_ID;
@@ -40,6 +42,8 @@ export const VISUAL_QA_LIMITS = Object.freeze({
   maxFindings: MAX_FINDINGS,
   maxTimeoutMs: MAX_TIMEOUT_MS,
   maxViewportPixels: 33_554_432,
+  maxVisualImages: 120,
+  visualReadinessTimeoutMs: 1800,
   baselineWrites: false,
   interactionExploration: true,
   axeScanning: true,
@@ -272,6 +276,11 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let interactionOverlaps = 0;
   let inferredLayoutsMeasured = 0;
   let axeViolations = 0;
+  let visualReadinessComplete = true;
+  let visualImagesMeasured = 0;
+  let brokenImages = 0;
+  let pendingImages = 0;
+  let viewportsWithVisualReadiness = 0;
 
   const viewports = report.viewports.map((item) => {
     if (!item || typeof item.name !== "string" || !themes.includes(item.theme) ||
@@ -309,6 +318,14 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     }
     if (axeRequested && item.evidence?.axeScanCompleted !== true) axeScanComplete = false;
     axeViolations += finiteInteger(item.evidence?.axeViolations, 10000);
+    const visualReadiness = item.evidence?.visualReadiness;
+    if (!visualReadiness || visualReadiness.status !== "ready") visualReadinessComplete = false;
+    if (visualReadiness) {
+      viewportsWithVisualReadiness += 1;
+      visualImagesMeasured += finiteInteger(visualReadiness.measuredImages, VISUAL_QA_LIMITS.maxVisualImages);
+      brokenImages += finiteInteger(visualReadiness.brokenImages, VISUAL_QA_LIMITS.maxVisualImages);
+      pendingImages += finiteInteger(visualReadiness.pendingImages, VISUAL_QA_LIMITS.maxVisualImages);
+    }
 
     for (const finding of item.findings) {
       if (SEVERITIES.includes(finding?.severity)) severityCounts[finding.severity] += 1;
@@ -339,6 +356,14 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
       inferredLayoutsMeasured: finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200),
+      visualReadiness: visualReadiness ? Object.freeze({
+        status: visualReadiness.status === "ready" ? "ready" : "incomplete",
+        fontsReady: visualReadiness.fontsReady === true,
+        measuredImages: finiteInteger(visualReadiness.measuredImages, VISUAL_QA_LIMITS.maxVisualImages),
+        brokenImages: finiteInteger(visualReadiness.brokenImages, VISUAL_QA_LIMITS.maxVisualImages),
+        pendingImages: finiteInteger(visualReadiness.pendingImages, VISUAL_QA_LIMITS.maxVisualImages),
+        timedOut: visualReadiness.timedOut === true
+      }) : null,
       screenshotCaptured: typeof item.screenshotPath === "string" && item.screenshotPath.length > 0,
       visualComparison: comparison,
       interaction: Object.freeze({
@@ -361,10 +386,11 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   const baselineComparisonComplete = !baselineEnabled ||
     report.viewports.every((item) => item.visualComparison?.status === "compared");
   const complete = executionComplete && matrixComplete && baselineComparisonComplete &&
-    interactionCoverageComplete && axeScanComplete;
+    interactionCoverageComplete && axeScanComplete && visualReadinessComplete;
   const hasInconclusiveFindings = classificationCounts.inconclusive > 0;
+  const hasConfirmedFailures = classificationCounts.failure > 0;
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
-    visualFailures === 0 && baselineMissing === 0 && !hasInconclusiveFindings;
+    visualFailures === 0 && baselineMissing === 0 && !hasInconclusiveFindings && !hasConfirmedFailures;
 
   return Object.freeze({
     adapter: ADAPTER_ID,
@@ -400,6 +426,12 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       interactionStates,
       interactionOverlaps,
       inferredLayoutsMeasured,
+      visualReadinessComplete,
+      viewportsWithVisualReadiness,
+      visualImagesMeasured,
+      brokenImages,
+      pendingImages,
+      hasConfirmedFailures,
       axeScanComplete,
       axeViolations,
       bySeverity: Object.freeze({ ...severityCounts }),
@@ -414,6 +446,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       "Pixel comparison is performed only when a baseline directory is supplied. Missing or unreadable baseline evidence is not treated as a pass.",
       "Baseline directories are read-only through this adapter; baseline creation and updates are intentionally disabled.",
       "AI screenshot review is not invoked. Findings come from deterministic browser, interaction and specialist rules.",
+      "Visible image and font readiness is checked with a bounded wait. Broken image resources are defects; unresolved visible assets make the assessment inconclusive.",
       "The browser URL safety guard blocks private and reserved destinations; cross-origin public resources may load as part of the page.",
       "Each browser navigation is capped by the requested timeout; the canonical viewport loop does not expose mid-run AbortSignal cancellation."
     ])

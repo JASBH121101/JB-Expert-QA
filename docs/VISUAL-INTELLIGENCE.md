@@ -16,6 +16,8 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 - Adjacent form/catalogue control groups use a dedicated 96px default spacing threshold, including nested wrappers using block flow; general page-level empty-space detection retains its 160px threshold.
 - Browser audit evidence reports how many vertical gaps and adjacent control gaps were measured, with bounded selector/height samples so a missing finding can be distinguished from missing measurement.
 - Screenshot evidence and visual regression comparisons when a baseline is supplied.
+- A bounded visual-readiness wait for visible in-viewport images and web fonts before layout measurement and screenshot capture. Broken visible image resources are reported as failures; stretched intrinsic aspect ratios are advisory warnings; unresolved assets make the result inconclusive.
+- Image readiness evidence contains selectors and dimensions only, not source URLs. Offscreen lazy-loaded images are excluded from the in-viewport asset gate, and inspection is capped at 120 images per viewport with an 1.8-second readiness budget.
 
 - Semantic responsive typography thresholds are measured in the rendered browser for headings, body copy, controls and supporting labels; below-threshold visible copy produces explicit findings.
 - Marked media/copy layout pairs are measured for desktop column order, mobile stack order, width ratio and alignment; a layout with missing, overlapping or badly unbalanced sides is not certified.

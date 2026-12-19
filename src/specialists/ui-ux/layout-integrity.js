@@ -406,5 +406,72 @@ export const layoutIntegrityRules = [
         });
     }
   }
+,
+  {
+    id: "ui-ux.media-resource-integrity",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const readiness = context.visualReadiness;
+      if (!readiness || !Array.isArray(readiness.images)) return [];
+      const findings = [];
+      readiness.images.forEach((image, index) => {
+        const selector = image.selector || "Visible image " + (index + 1);
+        if (image.status === "broken" && image.sourcePresent === true) {
+          const area = Number(image.renderedWidth || 0) * Number(image.renderedHeight || 0);
+          findings.push({
+            id: "UIUX-018-" + (index + 1),
+            title: "Visible image resource failed to load",
+            description: selector + " has a source but the browser reports no decoded image dimensions.",
+            severity: area >= 4096 ? "high" : "medium",
+            classification: "failure",
+            location: selector,
+            evidence: {
+              kind: "broken-visible-image",
+              naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
+              renderedWidth: image.renderedWidth, renderedHeight: image.renderedHeight,
+              loading: image.loading
+            },
+            recommendation: "Verify the image path, response status, MIME type, access permissions and build output. Confirm that the visible image loads at this viewport."
+          });
+        }
+        if (image.status === "loaded" && image.distorted === true) {
+          findings.push({
+            id: "UIUX-019-" + (index + 1),
+            title: "Visible image may be stretched",
+            description: selector + " is rendered at an aspect ratio " + image.aspectRatioScale +
+              " times different from its intrinsic ratio while object-fit is fill.",
+            severity: "medium", classification: "warning", location: selector,
+            evidence: {
+              kind: "image-aspect-ratio-distortion",
+              naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
+              renderedWidth: image.renderedWidth, renderedHeight: image.renderedHeight,
+              aspectRatioScale: image.aspectRatioScale, objectFit: image.objectFit
+            },
+            recommendation: "Check the intended image treatment. Prefer an explicit aspect-ratio container with object-fit: cover or contain when cropping or letterboxing is intended; retain stretching only when it is deliberate."
+          });
+        }
+      });
+      if (readiness.status !== "ready" || readiness.fontsReady !== true ||
+          Number(readiness.pendingImages || 0) > 0 || readiness.truncated === true) {
+        findings.push({
+          id: "UIUX-020",
+          title: "Visual asset readiness is incomplete",
+          description: "The browser could not confirm that all measured visible images and web fonts settled before layout inspection.",
+          severity: "medium", classification: "inconclusive", location: null,
+          evidence: {
+            kind: "visual-readiness-incomplete",
+            timedOut: readiness.timedOut === true,
+            fontsReady: readiness.fontsReady === true,
+            visibleImages: Number(readiness.visibleImages || 0),
+            measuredImages: Number(readiness.measuredImages || 0),
+            pendingImages: Number(readiness.pendingImages || 0),
+            truncated: readiness.truncated === true
+          },
+          recommendation: "Check slow or blocked image/font resources and repeat the audit after the page reaches a stable visual state. An incomplete asset wait is not evidence that the page passed."
+        });
+      }
+      return findings;
+    }
+  }
 
 ];

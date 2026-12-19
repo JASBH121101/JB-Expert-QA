@@ -376,3 +376,63 @@ test("does not infer a cramped mobile column when an unannotated feature is prop
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("waits for visible image readiness and diagnoses broken or stretched image assets", { timeout: 30000 }, async () => {
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='50' viewBox='0 0 100 50'><rect width='100' height='50' fill='#456'/></svg>";
+  const server = createServer((request, response) => {
+    if (request.url === "/valid.svg") {
+      response.writeHead(200, { "content-type": "image/svg+xml" });
+      response.end(svg);
+      return;
+    }
+    if (request.url === "/broken.svg") {
+      response.writeHead(404, { "content-type": "text/plain" });
+      response.end("not found");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Image readiness</title>
+      <style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+        img { display: block; margin: 8px 0; }
+        #stretched { width: 240px; height: 240px; object-fit: fill; }
+        #offscreen-lazy { position: absolute; top: 1800px; width: 120px; height: 60px; }
+      </style>
+    </head><body><main>
+      <img id="valid-image" src="/valid.svg" width="200" height="100" alt="Valid asset">
+      <img id="broken-image" src="/broken.svg" width="240" height="240" alt="Broken asset">
+      <img id="stretched" src="/valid.svg" alt="Stretched asset">
+      <img id="offscreen-lazy" loading="lazy" src="/missing-lazy.svg" alt="Offscreen lazy asset">
+    </main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config, viewport: { width: 390, height: 844 }, timeout: 10000,
+      runAxe: false, interactionExploration: false,
+      allowPrivateNetworks: true, specialist: "ui-ux", targetLanguage: "en"
+    });
+    const readiness = report.evidence.visualReadiness;
+    assert.equal(readiness.status, "ready");
+    assert.equal(readiness.fontsReady, true);
+    assert.ok(readiness.loadedImages >= 2);
+    assert.equal(readiness.brokenImages, 1);
+    assert.equal(readiness.pendingImages, 0);
+    assert.equal(readiness.images.some((image) => image.selector === "#offscreen-lazy"), false);
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "ui-ux.media-resource-integrity" &&
+      item.evidence?.kind === "broken-visible-image" &&
+      item.location === "#broken-image" && item.classification === "failure"));
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "ui-ux.media-resource-integrity" &&
+      item.evidence?.kind === "image-aspect-ratio-distortion" &&
+      item.location === "#stretched" && item.classification === "warning"));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

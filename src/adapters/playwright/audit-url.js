@@ -20,6 +20,7 @@ import {
 import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
+import { collectVisualReadiness } from "./visual-readiness.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 import { analyzeContrastSamples, summarizeContrastResults } from "../visual/contrast.js";
 import { exploreInteractionStates } from "./interactions.js";
@@ -300,13 +301,16 @@ export async function auditUrl(url, {
       preserveTerms === undefined;
 
     let context;
+    let visualReadiness = null;
     if (performanceOnly) {
       context = await collectPerformanceContext(page, {
         thresholds: config.thresholds ?? {}
       });
     } else {
       await applyThemeOverride(page, { theme: colorScheme, attribute: themeAttribute });
+      visualReadiness = await collectVisualReadiness(page);
       context = await collectPageContext(page, { thresholds: config.thresholds ?? {} });
+      context.visualReadiness = visualReadiness;
       const themeContext = await collectThemeContext(page);
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
@@ -479,6 +483,7 @@ export async function auditUrl(url, {
         axeScanCompleted,
         themeAudit: context.themeAudit,
         themeTransitionAudit: context.themeTransitionAudit,
+        visualReadiness,
         layoutIntegrity: context.layoutIntegrity?.summary ?? null,
         containerMetrics: context.layoutIntegrity?.containerMetrics ?? [],
         typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
