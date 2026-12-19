@@ -61,3 +61,18 @@ No lower-level node is promoted based only on a broad engine workflow. Historica
 6. Keep Resilience A2/A3 OUT_OF_SCOPE until the capabilities and required controls are implemented and independently available.
 
 CI green remains evidence for the scopes actually executed; it is not a substitute for hierarchical certification.
+
+
+## Language QA hierarchy recertification — 2026-12-19
+
+The following 15 hierarchy nodes have new direct PASS assessments on the same exact source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: Language QA branch, Translation integrity subbranch, Language QA module, and all 12 registered Language QA components (locale normalization, catalog parser, placeholder parity, glossary, translation memory, CLDR catalog audit, semantic integrity, filesystem adapter, review state, linguistic signals, regional-style signals and register signals).
+
+Evidence is based on four successful Language QA regression jobs from the exact snapshot:
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758)
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190)
+
+Each job passed source syntax checks, the complete Language QA regression suite (`npm run test:language-qa`) and the deterministic Language QA performance baseline. The suite explicitly runs seven test files covering locale and catalog behavior, ICU placeholders, glossary matching, translation-memory snapshots and suggestions, linguistic/regional/register signals, and semantic corruption signals.
+
+The new ledger records retain one evidence set per assessed node; no historic assessment was rewritten. On this snapshot the direct assessment counts are 24 PASS, 103 PENDING and 0 FAIL. The effective hierarchical report is 16 PASS, 111 PENDING and 0 FAIL (18 OUT_OF_SCOPE). JB Expert QA remains effectively PENDING because its other critical branches have not yet been independently recertified.
