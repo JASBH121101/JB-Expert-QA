@@ -115,7 +115,7 @@ With both Security Guard branches now closed, the latest direct per-node totals 
 
 ## Threat Lab hierarchy recertification — 2026-12-19
 
-All seven registered descendants of Threat Lab now have direct PASS assessments on source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: simulation branch, six-tier subbranch, module and four components for isolation, safety policy, coverage and evidence.
+Six registered descendants of Threat Lab now have direct PASS assessments on source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: simulation branch, six-tier subbranch, module and three components for safety policy, coverage and evidence. The disposable isolation component remains PENDING because the lab does not provide an operating-system sandbox.
 
 Evidence is from the complete safe-local Threat Lab matrix and unified certification report generation on Windows/Ubuntu × Node.js 22/24:
 - [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952)
@@ -166,4 +166,4 @@ The final Malware Engine safety component `jb.malware-engine.safety.temp-files` 
 
 The existing four-platform/runtime full-suite evidence is referenced on the new exact-SHA assessment. This closes Malware Engine's final critical child gate, so its analysis and safety branches and the engine itself now evaluate PASS.
 
-Current exact-snapshot totals are 77 direct PASS, 50 direct PENDING and 0 FAIL; effective hierarchy totals are 75 PASS, 52 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE excluded. Remaining PENDING nodes are in JB Expert QA and Resilience Engine's in-scope A1 branch.
+Current exact-snapshot totals are 76 direct PASS, 51 direct PENDING and 0 FAIL; effective hierarchy totals are 74 PASS, 53 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE excluded. Remaining PENDING nodes include the Threat Lab disposable-isolation component and its ancestors, JB Expert QA and Resilience Engine's in-scope A1 branch.
