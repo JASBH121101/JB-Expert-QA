@@ -111,3 +111,37 @@ These jobs execute the dedicated authentication, distributed rate-limit, CSRF/or
 PHP and Python tests include shared contract/conformance vectors and adapter upload inspection. All evidence references are successful and bound to exact source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`.
 
 With both Security Guard branches now closed, the latest direct per-node totals are 51 PASS, 76 PENDING and 0 FAIL; the effective hierarchy is 46 PASS, 81 PENDING and 0 FAIL (18 OUT_OF_SCOPE). The ecosystem remains PENDING because other critical engines and branches have not yet been independently recertified.
+
+
+## Targeted hierarchy recertification batch — 2026-12-19
+
+This batch appends 46 direct PASS assessments to the same immutable source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`; it does not rewrite previous records or change engine source code.
+
+The newly assessed nodes are:
+
+- **Advisor Engine (7):** recommendation branch, fragrance subbranch, module, product identity, ranking/relevance, evidence-backed explanation and domain-adapter contract. Evidence is the complete package check on Ubuntu/Windows and Node.js 22/24; the suite includes product-identity, recommendation benchmark, evidence and domain-adapter tests.
+- **Expert QA Visual (7):** branch, browser-analysis subbranch, module and screenshot-diff, layout-overflow, responsive-matrix and browser-state components. Evidence combines the full deterministic regression suite with the independently installed Playwright/browser package matrix on Ubuntu/Windows and Node.js 22/24.
+- **Expert QA Security (6):** branch, static-analysis subbranch, module, rule-integrity, dependency-audit and finding-evidence components. Evidence combines the exact-SHA Security QA workflow (dependency audit and deterministic profile tests) with Expert QA regression tests for static findings, redaction, scan completeness and reporting.
+- **Expert QA Database (6):** branch, integration subbranch, module, PostgreSQL integration, migration consistency and transaction/rollback components. Evidence combines the real PostgreSQL driver/CLI smoke tests on Node.js 22/24 with database specialist and read-only transaction/rollback tests in the full regression suite. No live Neon or production database is claimed.
+- **Expert QA Package (6):** branch, distribution subbranch, module, clean consumer installation, public exports and package-boundary components. Evidence combines clean packing/install tests for all seven packages on Node.js 22/24 with cross-platform independently installed Expert QA package tests.
+- **Expert QA Regression (6):** branch, matrix subbranch, module, Node.js 22/24, operating-system compatibility and fixture-integrity components. Evidence combines exact-SHA full deterministic Node.js 22/24 regression with independent package/browser runs across Ubuntu and Windows.
+- **Resilience Engine A1 policy (5):** recovery-policy branch, A1-gates subbranch, A1 module, owner-approval and action-eligibility components. Evidence is the Resilience Engine package suite across Ubuntu/Windows and Node.js 22/24, including signed policy, allowlist, owner activation, short-lived one-time approval and fail-closed eligibility tests. This does not certify the orchestration branch or A2/A3 capabilities.
+- **Threat Lab (3 components only):** non-destructive safety policy, six-tier scenario coverage/reproducibility and evidence-report integrity. Evidence is the exact-SHA six-tier Threat Lab suite on Ubuntu/Windows and Node.js 22/24.
+
+### Scope deliberately left pending
+
+Threat Lab's **Disposable isolated test environment** component remains PENDING: its own README explicitly states that the lab is not an operating-system sandbox and that adapter code is trusted code. Safe/offline scenario metadata and inert fixtures do not prove OS-level isolation, so this component and its parent module/subbranch/branch are not promoted.
+
+The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core and Currency QA hierarchies; both Malware Engine analysis and safe-processing hierarchies; and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
+
+### Evidence links
+
+- Advisor Engine: [Windows/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877), [Ubuntu/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938), [Ubuntu/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967), [Windows/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050).
+- Visual and regression package matrix: [Windows/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163691), [Windows/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163722), [Ubuntu/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163842), [Ubuntu/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163903); full deterministic regression: [Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931), [Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702).
+- Security QA: [Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326782/job/155555163405), [Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326782/job/155555163665).
+- Database: [PostgreSQL/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326744/job/155555164234), [PostgreSQL/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326744/job/155555163779).
+- Package distribution: [Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163693), [Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164102).
+- Resilience Engine A1: [Windows/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164071), [Ubuntu/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164141), [Windows/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164160), [Ubuntu/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164259).
+- Threat Lab: [Windows/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883), [Windows/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952), [Ubuntu/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033), [Ubuntu/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034).
+
+All evidence references above are successful and bound to the exact tested SHA. The effective SCCM report after this batch is **93 PASS, 34 PENDING, 0 FAIL**, with **18 OUT_OF_SCOPE** excluded from the denominator. The ecosystem remains PENDING.
