@@ -1,0 +1,188 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { auditProject } from "../src/adapters/filesystem/audit-project.js";
+import { codeMetricsRules } from "../src/specialists/code-metrics-rules.js";
+import { projectRules } from "../src/specialists/project-rules.js";
+
+function file(path, content, extension = ".js") {
+  return { path, extension, content, lineCount: content.split(/\r\n|\n|\r/).length };
+}
+
+function rule(id) {
+  const selected = codeMetricsRules.find((item) => item.id === id);
+  assert.ok(selected, "rule " + id + " must exist");
+  return selected.evaluate;
+}
+
+const evaluateComplexity = rule("code-quality.cyclomatic-complexity");
+const evaluateMaintainability = rule("code-quality.function-maintainability");
+const evaluateDuplicates = rule("code-quality.duplicate-function-bodies");
+const evaluateCoverage = rule("code-quality.code-metrics-coverage");
+const evaluateSummary = rule("code-quality.code-metrics-summary");
+
+test("AST complexity counts conditional, loop, switch and logical decision paths", () => {
+  const source = [
+    "export function routeDecision(input, state) {",
+    "  let output = 0;",
+    "  if (input > 0) {",
+    "    if (input > 10) output += 2;",
+    "    else if (input > 5) output += 1;",
+    "  }",
+    "  for (let index = 0; index < input; index += 1) {",
+    "    if (index % 2 === 0) output += 1;",
+    "  }",
+    "  switch (state) {",
+    "    case 'ready': output += 3; break;",
+    "    case 'waiting': output += 2; break;",
+    "    default: output -= 1;",
+    "  }",
+    "  return output > 0 && input < 100 ? output : 0;",
+    "}"
+  ].join("\n");
+  const context = {
+    projectFiles: [file("src/decision.js", source)],
+    thresholds: { maxCyclomaticComplexity: 4 }
+  };
+  const findings = evaluateComplexity(context);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.functionName, "routeDecision");
+  assert.ok(findings[0].evidence.cyclomaticComplexity > 10);
+  assert.equal(findings[0].metadata.detector, "acorn-ast-cyclomatic-complexity");
+  assert.equal(findings[0].classification, "observation");
+  assert.equal(findings[0].severity, "info");
+});
+
+test("maintainability metrics report long functions and excessive parameter lists as review-only", () => {
+  const body = Array.from({ length: 84 }, (_, index) =>
+    "  const value" + index + " = " + index + ";"
+  ).join("\n");
+  const source = "function hardToMaintain(a, b, c, d, e, f) {\n" +
+    body + "\n  return value83;\n}";
+  const findings = evaluateMaintainability({
+    projectFiles: [file("src/large-function.js", source)]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.functionName, "hardToMaintain");
+  assert.ok(findings[0].evidence.lineCount > 80);
+  assert.equal(findings[0].evidence.parameterCount, 6);
+  assert.ok(findings[0].evidence.maintainabilityScore < 100);
+  assert.ok(findings[0].evidence.signals.includes("function-lines"));
+  assert.ok(findings[0].evidence.signals.includes("parameter-count"));
+  assert.equal(findings[0].metadata.scoreKind, "heuristic-not-standardized-maintainability-index");
+  assert.equal(findings[0].metadata.confidence, "review-only");
+});
+
+test("duplicate function bodies ignore formatting and comments but preserve exact identifiers", () => {
+  const first = [
+    "function first(input) {",
+    "  const stepOne = input + 1;",
+    "  const stepTwo = stepOne * 2;",
+    "  const stepThree = stepTwo + stepOne;",
+    "  const stepFour = stepThree - 3;",
+    "  const stepFive = Math.max(0, stepFour);",
+    "  const stepSix = String(stepFive);",
+    "  const stepSeven = stepSix.trim();",
+    "  return stepSeven;",
+    "}"
+  ].join("\n");
+  const second = [
+    "function second(input){",
+    "/* same executable body, different whitespace and comments */",
+    "const stepOne=input+1;",
+    "const stepTwo=stepOne*2;",
+    "const stepThree=stepTwo+stepOne;",
+    "const stepFour=stepThree-3;",
+    "const stepFive=Math.max(0,stepFour);",
+    "const stepSix=String(stepFive);",
+    "const stepSeven=stepSix.trim();",
+    "return stepSeven;",
+    "}"
+  ].join("\n");
+  const renamed = second.replaceAll("stepOne", "renamedOne");
+  const findings = evaluateDuplicates({
+    projectFiles: [
+      file("src/first.js", first),
+      file("src/second.js", second),
+      file("src/renamed.js", renamed)
+    ]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.occurrenceCount, 2);
+  assert.equal(findings[0].evidence.occurrences.length, 2);
+  assert.equal(findings[0].metadata.confidence, "review-only");
+  assert.equal(findings[0].metadata.automaticRefactoringAllowed, false);
+});
+
+test("metrics explicitly report parse failures and exclude unsupported JSX and TypeScript syntax", () => {
+  const context = {
+    projectFiles: [
+      file("src/valid.js", "export function valid() { return 1; }"),
+      file("src/broken.js", "export function broken( {"),
+      file("src/widget.tsx", "export const Widget = () => <div />;", ".tsx"),
+      file("src/model.ts", "export interface Model { id: string }", ".ts"),
+      file("tests/fixture.js", "function fixture() { if (true) return 1; return 0; }")
+    ]
+  };
+  const coverage = evaluateCoverage(context);
+  assert.equal(coverage.length, 1);
+  assert.equal(coverage[0].metadata.confidence, "coverage-warning");
+  assert.equal(coverage[0].evidence.summary.filesAnalyzed, 1);
+  assert.equal(coverage[0].evidence.summary.parseSkippedFiles, 1);
+  assert.equal(coverage[0].evidence.summary.unsupportedSourceFiles, 2);
+  assert.equal(coverage[0].evidence.summary.functionsAnalyzed, 1);
+  const summary = evaluateSummary(context);
+  assert.equal(summary.length, 1);
+  assert.equal(summary[0].evidence.summary.supportedExtensions.join(","), ".js,.mjs,.cjs");
+});
+
+test("all code-metrics rules are registered in the project audit rule set", () => {
+  const registered = new Set(projectRules.map((item) => item.id));
+  for (const id of [
+    "code-quality.cyclomatic-complexity",
+    "code-quality.function-maintainability",
+    "code-quality.duplicate-function-bodies",
+    "code-quality.code-metrics-coverage",
+    "code-quality.code-metrics-summary"
+  ]) assert.equal(registered.has(id), true, id + " must be registered");
+});
+
+test("project audit publishes AST metrics, duplicate counts and partial language coverage", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-code-metrics-"));
+  try {
+    await mkdir(join(root, "src"));
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "code-metrics-fixture" }));
+    const sharedBody = [
+      "  const one = input + 1;",
+      "  const two = one * 2;",
+      "  const three = two + one;",
+      "  const four = three - 3;",
+      "  const five = Math.max(0, four);",
+      "  const six = String(five);",
+      "  const seven = six.trim();",
+      "  return seven;"
+    ].join("\n");
+    await writeFile(join(root, "src", "first.js"), "export function first(input) {\n" + sharedBody + "\n}\n");
+    await writeFile(join(root, "src", "second.js"), "export function second(input) {\n" + sharedBody + "\n}\n");
+    await writeFile(join(root, "src", "typed.ts"), "export interface Typed { value: string }\n");
+
+    const report = await auditProject(root);
+    assert.equal(report.analysisScope.codeMetrics.status, "partial");
+    assert.equal(report.analysisScope.codeMetrics.parser, "Acorn");
+    assert.equal(report.analysisScope.codeMetrics.filesAnalyzed, 2);
+    assert.equal(report.analysisScope.codeMetrics.functionsAnalyzed, 2);
+    assert.equal(report.analysisScope.codeMetrics.duplicateGroups, 1);
+    assert.equal(report.analysisScope.codeMetrics.unsupportedSourceFiles, 1);
+    assert.equal(report.analysisScope.assessmentStatus, "partial");
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "code-quality.duplicate-function-bodies"
+    ));
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "code-quality.code-metrics-coverage"
+    ));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
