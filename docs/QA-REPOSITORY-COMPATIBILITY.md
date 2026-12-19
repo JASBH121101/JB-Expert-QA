@@ -57,3 +57,15 @@ The Phase 5 regression suite includes:
 - End-to-end report assertions for supported extensions and partial local-symbol coverage.
 
 Fixture pass results are not a statistical precision/recall measurement and do not replace tests against a representative, human-reviewed real-repository corpus.
+## Phase 5 verification record
+
+- Implementation revision verified by CI: `7fffd37f3a91e0385356ccf87d760872fbdc6e06`.
+- Block 7 false-positive and full-project auditor gate: passed.
+- Core validation: Node.js 22 and 24 both passed. Each runtime reported 2,311 tests, 2,296 passed, 0 failed and 15 skipped.
+- NPM package distribution validation: both Node.js 22 and 24 jobs passed; all seven engine packages were packed, installed and smoke-tested.
+- JB Engines Certification: all 30 individual jobs completed successfully.
+- Security QA, Security Guard, Language QA, internationalization, PostgreSQL integration, JBAE Worker bundle, engine integration contracts, SCCM evidence gates and ecosystem benchmark: passed.
+
+This phase validates parser behavior and bounded static-analysis paths with deterministic source fixtures, plus the full auditor against the JB Expert QA repository itself. It does **not** claim a live audit of an external customer repository, a Next.js/Vue/Svelte production build, React runtime semantics, or a human-labeled statistical precision/recall study. Those require separately selected repositories, their native build/test commands, and reviewed expected findings.
+
+The document-only commit that records this verification does not alter the tested implementation revision above.
