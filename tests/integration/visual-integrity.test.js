@@ -436,3 +436,77 @@ test("waits for visible image readiness and diagnoses broken or stretched image 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("detects a genuine mobile document overflow and identifies the wide element", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Overflow fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        main { width: 100%; }
+        #wide-panel { width: 560px; height: 180px; background: #345; }
+      </style>
+    </head><body><main><section id="wide-panel"><p>Wide content</p></section></main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config, viewport: { width: 390, height: 844 }, timeout: 10000,
+      runAxe: false, interactionExploration: false,
+      allowPrivateNetworks: true, specialist: "ui-ux", targetLanguage: "en"
+    });
+    const overflow = report.evidence.viewportOverflow;
+    assert.equal(overflow.hasHorizontalOverflow, true);
+    assert.equal(overflow.horizontalOverflowPx, 170);
+    assert.ok(overflow.offenders.some((item) => item.selector === "#wide-panel"));
+    const finding = report.diagnostics.find((item) =>
+      item.ruleId === "ui-ux.viewport-horizontal-overflow");
+    assert.ok(finding);
+    assert.equal(finding.classification, "warning");
+    assert.equal(finding.evidence.horizontalOverflowPx, 170);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("keeps intentional horizontal carousels from being reported as page overflow", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Contained scroller fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        main { width: 100%; }
+        #rail { width: 100%; overflow-x: auto; white-space: nowrap; }
+        #track { display: inline-flex; width: 920px; height: 150px; }
+        .card { flex: 0 0 230px; height: 150px; background: #345; }
+      </style>
+    </head><body><main><section id="rail" data-qa-carousel><div id="track">
+      <div class="card">One</div><div class="card">Two</div><div class="card">Three</div><div class="card">Four</div>
+    </div></section></main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config, viewport: { width: 390, height: 844 }, timeout: 10000,
+      runAxe: false, interactionExploration: false,
+      allowPrivateNetworks: true, specialist: "ui-ux", targetLanguage: "en"
+    });
+    const overflow = report.evidence.viewportOverflow;
+    assert.equal(overflow.hasHorizontalOverflow, false);
+    assert.equal(report.diagnostics.some((item) =>
+      item.ruleId === "ui-ux.viewport-horizontal-overflow"), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

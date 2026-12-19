@@ -52,6 +52,8 @@ function reportFor(options, overrides = {}) {
       },
       axeScanCompleted: options.runAxe === true,
       axeViolations: 0,
+      layoutIntegrity: { inferredLayoutPairsMeasured: 0 },
+      viewportOverflow: { hasHorizontalOverflow: false, horizontalOverflowPx: 0, offenderCount: 0 },
       visualReadiness: {
         status: "ready", timedOut: false, fontsReady: true,
         visibleImages: 0, measuredImages: 0, loadedImages: 0,
@@ -766,6 +768,39 @@ test("Visual QA never passes a complete viewport matrix containing confirmed fai
     assert.equal(result.passed, false);
     assert.equal(result.summary.hasConfirmedFailures, true);
     assert.equal(result.summary.brokenImages, 1);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+
+test("Visual QA exposes page-level overflow metrics in the per-viewport and aggregate summary", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-viewport-overflow-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const report = reportFor(options);
+        report.viewports[0].evidence.viewportOverflow = {
+          hasHorizontalOverflow: true,
+          horizontalOverflowPx: 120,
+          offenderCount: 2
+        };
+        report.viewports[0].findings.push({
+          id: "UIUX-021", ruleId: "ui-ux.viewport-horizontal-overflow", specialist: "ui-ux",
+          severity: "high", classification: "warning",
+          title: "Page has horizontal overflow at this viewport",
+          description: "The document exceeds the viewport width."
+        });
+        return report;
+      }
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.summary.horizontalOverflowViewports, 1);
+    assert.equal(result.summary.maxHorizontalOverflowPx, 120);
+    assert.equal(result.viewports[0].horizontalOverflow.detected, true);
+    assert.equal(result.viewports[0].horizontalOverflow.excessPx, 120);
+    assert.equal(result.passed, true);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }

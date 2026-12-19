@@ -281,6 +281,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let brokenImages = 0;
   let pendingImages = 0;
   let viewportsWithVisualReadiness = 0;
+  let horizontalOverflowViewports = 0;
+  let maxHorizontalOverflowPx = 0;
 
   const viewports = report.viewports.map((item) => {
     if (!item || typeof item.name !== "string" || !themes.includes(item.theme) ||
@@ -294,6 +296,12 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
+    const viewportOverflow = item.evidence?.viewportOverflow;
+    if (viewportOverflow?.hasHorizontalOverflow === true) {
+      horizontalOverflowViewports += 1;
+      maxHorizontalOverflowPx = Math.max(maxHorizontalOverflowPx,
+        finiteInteger(viewportOverflow.horizontalOverflowPx, 100000));
+    }
 
     if (typeof item.screenshotPath === "string" && item.screenshotPath) screenshotsCaptured += 1;
     const comparison = safeVisualComparison(item.visualComparison);
@@ -356,6 +364,11 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
       inferredLayoutsMeasured: finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200),
+      horizontalOverflow: viewportOverflow ? Object.freeze({
+        detected: viewportOverflow.hasHorizontalOverflow === true,
+        excessPx: finiteInteger(viewportOverflow.horizontalOverflowPx, 100000),
+        offenderCount: finiteInteger(viewportOverflow.offenderCount, 12)
+      }) : null,
       visualReadiness: visualReadiness ? Object.freeze({
         status: visualReadiness.status === "ready" ? "ready" : "incomplete",
         fontsReady: visualReadiness.fontsReady === true,
@@ -426,6 +439,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       interactionStates,
       interactionOverlaps,
       inferredLayoutsMeasured,
+      horizontalOverflowViewports,
+      maxHorizontalOverflowPx,
       visualReadinessComplete,
       viewportsWithVisualReadiness,
       visualImagesMeasured,

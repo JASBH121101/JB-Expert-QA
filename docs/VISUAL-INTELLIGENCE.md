@@ -6,7 +6,7 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 
 - Interactive overlap and hit-test obstruction checks using DOM geometry, elementsFromPoint, and stacking information.
 - Text clipping inside controls and clipping by ancestor containers.
-- Viewport overflow and fixed-width elements on small screens.
+- Page-level horizontal overflow and fixed-width elements on small screens, with bounded offender selectors and explicit exclusion of content inside intentional horizontal scrollers such as carousels.
 - Container width measurements and a conservative warning for unusually constrained primary desktop content.
 - Light/dark theme contrast, theme token inspection, and optional theme round-trip stability checks.
 - Visible UI localization checks for high-confidence opposite-language phrases, including text, aria-label, aria-description, title, placeholder, image alt, data-tooltip, and submit/button input values.
@@ -18,6 +18,7 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 - Screenshot evidence and visual regression comparisons when a baseline is supplied.
 - A bounded visual-readiness wait for visible in-viewport images and web fonts before layout measurement and screenshot capture. Broken visible image resources are reported as failures; stretched intrinsic aspect ratios are advisory warnings; unresolved assets make the result inconclusive.
 - Image readiness evidence contains selectors and dimensions only, not source URLs. Offscreen lazy-loaded images are excluded from the in-viewport asset gate, and inspection is capped at 120 images per viewport with an 1.8-second readiness budget.
+- Document-level horizontal overflow is measured against the active viewport. The audit reports the excess width and a bounded list of likely source elements; elements inside explicit horizontal scroll regions and `[data-qa-overflow-ignore]` regions are excluded. Findings remain warnings because intentional edge-to-edge layouts and decorative positioning require contextual review.
 
 - Semantic responsive typography thresholds are measured in the rendered browser for headings, body copy, controls and supporting labels; below-threshold visible copy produces explicit findings.
 - Marked media/copy layout pairs are measured for desktop column order, mobile stack order, width ratio and alignment; a layout with missing, overlapping or badly unbalanced sides is not certified.

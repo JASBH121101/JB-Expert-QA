@@ -408,6 +408,39 @@ export const layoutIntegrityRules = [
   }
 ,
   {
+    id: "ui-ux.viewport-horizontal-overflow",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const overflow = context.layoutIntegrity?.viewportOverflow;
+      if (!overflow || overflow.hasHorizontalOverflow !== true) return [];
+      const excess = Number(overflow.horizontalOverflowPx || 0);
+      const offenders = Array.isArray(overflow.offenders) ? overflow.offenders.slice(0, 8) : [];
+      const locations = offenders.map((item) => item.selector).filter(Boolean);
+      return [{
+        id: "UIUX-021",
+        title: "Page has horizontal overflow at this viewport",
+        description: "The document is " + excess + "px wider than the viewport (" +
+          Number(overflow.documentScrollWidthPx || 0) + "px document width vs " +
+          Number(overflow.viewportWidthPx || context.viewport?.width || 0) +
+          "px viewport width). This can force unintended horizontal page scrolling.",
+        severity: excess >= 32 ? "high" : "medium",
+        classification: "warning",
+        location: locations.length ? locations.join(", ") : "document",
+        evidence: {
+          kind: "document-horizontal-overflow",
+          viewportWidthPx: Number(overflow.viewportWidthPx || 0),
+          documentScrollWidthPx: Number(overflow.documentScrollWidthPx || 0),
+          bodyScrollWidthPx: Number(overflow.bodyScrollWidthPx || 0),
+          horizontalOverflowPx: excess,
+          offenders,
+          offenderCount: Number(overflow.offenderCount || offenders.length),
+          scanTruncated: overflow.scanTruncated === true
+        },
+        recommendation: "Inspect the listed elements at this viewport. Check fixed widths, min-width, flex/grid children without min-width: 0, oversized images, transforms and positioned elements. Keep intentional horizontal carousels or chip rails inside a bounded overflow-x: auto container; do not hide page overflow as a substitute for fixing the source."
+      }];
+    }
+  },
+  {
     id: "ui-ux.media-resource-integrity",
     specialist: "ui-ux",
     evaluate(context) {
