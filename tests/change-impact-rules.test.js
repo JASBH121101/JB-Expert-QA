@@ -257,3 +257,25 @@ test("traverses TypeScript import-equals CommonJS edges", () => {
   assert.deepEqual(summary.recommendedTests, ["tests/legacy.test.ts"]);
   assert.equal(summary.dynamicImportBoundaries, 0);
 });
+test("parses React JSX kept in a JavaScript file and includes its dependent test", () => {
+  const result = evaluate({
+    changedFiles: ["src/Widget.tsx"],
+    projectFiles: [
+      file("src/types.ts", "export type Props = { title: string };", ".ts"),
+      file("src/Widget.tsx", [
+        'import type { Props } from "./types.js";',
+        "export function Widget(props: Props) { return <h1>{props.title}</h1>; }"
+      ].join("\n"), ".tsx"),
+      file("src/LegacyPage.js", [
+        'import { Widget } from "./Widget.js";',
+        "export function LegacyPage() { return <Widget title='Legacy' />; }"
+      ].join("\n")),
+      file("tests/legacy-page.test.js", 'import { LegacyPage } from "../src/LegacyPage.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  assert.ok(summary.impactedModules.includes("src/LegacyPage.js"));
+  assert.deepEqual(summary.recommendedTests, ["tests/legacy-page.test.js"]);
+  assert.equal(summary.parseSkippedFiles.length, 0);
+});
