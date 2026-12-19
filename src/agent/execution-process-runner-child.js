@@ -270,12 +270,12 @@ async function initialize(message) {
       ...(securityBoundary ? { securityBoundary } : {})
     });
     process.once("message", execute);
-  } catch {
+  } catch (error) {
     sendAndExit({
       protocol: PROTOCOL,
       type: "failure",
       requestId: message.requestId,
-      code: "WORKER_BOOTSTRAP_FAILED"
+      code: safeCode(error?.code, "WORKER_BOOTSTRAP_FAILED")
     }, 1);
   }
 }
