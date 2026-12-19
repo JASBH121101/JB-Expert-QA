@@ -35,7 +35,7 @@ The Windows Server 2022 lab:
 6. The Node fixture runs as LocalService, loads the native Windows storage inspector and ACL report validator from the isolated app directory, and queries its live process token plus the protected state-directory DACL. It must validate the expected service SID, owner, explicit ACE allowlist and child file/directory inheritance before writing its startup record. The lab fails if any native verification flag is false.
 7. Stops and restarts the service through `sc.exe`, verifies Ctrl+C graceful shutdown markers, a new Node PID and a new SCM service-process PID.
 8. Stops the service gracefully again.
-9. Makes the fixture exit non-zero and verifies the generated WinSW failure sequence (one-second retry, two-second retry, then `none`) results in exactly three failing starts and a stopped service.
+9. Makes the fixture exit non-zero and verifies the generated WinSW failure sequence (one-second retry, two-second retry, then `none`) results in exactly three failing starts and a stopped service. The hosted Windows lab allows up to 90 seconds for this native SCM sequence and polls every 500 ms; a timeout reports the last observed failing-start count, service state and `sc.exe` exit code.
 10. Uninstalls the service and removes the disposable files/directories.
 
 The pinned WinSW asset is:
