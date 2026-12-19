@@ -4,6 +4,18 @@ import { dirname, resolve } from "node:path";
 import { auditProject } from "./adapters/filesystem/audit-project.js";
 import { formatReport } from "./reporters/index.js";
 
+function auditPassed(report) {
+  const scope = report?.analysisScope;
+  const coverageIncomplete = Boolean(scope && (
+    scope.complete === false ||
+    ["partial", "insufficient-source"].includes(scope.assessmentStatus) ||
+    scope.deadCodeAnalysis?.status === "partial" ||
+    scope.codeMetrics?.status === "partial" ||
+    scope.changeImpact?.status === "partial"
+  ));
+  return report?.scoring?.passed === true && !coverageIncomplete;
+}
+
 const [projectPath = ".", ...args] = process.argv.slice(2);
 try {
   const options = new Map();
@@ -66,7 +78,7 @@ try {
   } else {
     console.log(rendered);
   }
-  if (!report.scoring.passed) process.exitCode = 1;
+  if (!auditPassed(report)) process.exitCode = 1;
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
