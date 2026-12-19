@@ -126,6 +126,10 @@ function buildImpact(context, changedFiles) {
           importer: file.path,
           target: resolvedPath
         });
+        // The importer is still a known dependent even when the target parser is unsupported.
+        const importers = reverseDependencies.get(resolvedPath) ?? new Set();
+        importers.add(file.path);
+        reverseDependencies.set(resolvedPath, importers);
         continue;
       }
       const importers = reverseDependencies.get(resolvedPath) ?? new Set();
