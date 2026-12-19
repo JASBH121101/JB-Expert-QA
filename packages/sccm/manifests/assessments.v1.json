@@ -17105,5 +17105,556 @@
       "The exact-SHA six-tier matrix passes, but it executes zero samples and makes no production-target claim; it does not prove operating-system isolation. The registered Threat Lab disposable-isolation component remains PENDING until a real OS sandbox boundary is implemented and independently tested."
     ],
     "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit..20261219",
+    "nodeId": "jb.expert-qa.project-audit",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Project Audit end-to-end integration suite and complete repository audit passed on the exact source snapshot."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on the exact source snapshot."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555943",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "All seven independently installable JB engine packages passed distribution validation on Node.js 22 and 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548556001",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "JB engine integration contracts and package-isolation matrix passed on Ubuntu and Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555892",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "JB Engines Certification completed 30 of 30 jobs successfully on the exact source snapshot."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.compatibility.20261219",
+    "nodeId": "jb.expert-qa.project-audit.compatibility",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed the focused Acorn/Babel source parser and end-to-end repository audit tests on the exact source snapshot."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed static relative import, re-export, TypeScript extension mapping and Vue/Svelte boundary tests."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed static relative import, re-export, TypeScript extension mapping and Vue/Svelte boundary tests."
+      },
+      null
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.integration.20261219",
+    "nodeId": "jb.expert-qa.project-audit.integration",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed JSON, Markdown and HTML report generation and consumer-project immutability assertions."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555892",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "JB Engines certification passed all 30 matrix jobs, including report and package integration."
+      },
+      null,
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed explicit invalid-input, unsupported-format, invalid-config and output-failure handling with sensitive error redaction."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed explicit invalid-input, unsupported-format, invalid-config and output-failure handling with sensitive error redaction."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed recovery after invalid CLI input and rule execution error; subsequent valid audit execution succeeds."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed recovery after invalid CLI input and rule execution error; subsequent valid audit execution succeeds."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.safety.20261219",
+    "nodeId": "jb.expert-qa.project-audit.safety",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.compatibility-ast-analysis.20261219",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.ast-analysis",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed the focused Acorn/Babel source parser and end-to-end repository audit tests on the exact source snapshot."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.compatibility-dependency-graph.20261219",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.dependency-graph",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed static relative import, re-export, TypeScript extension mapping and Vue/Svelte boundary tests."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed static relative import, re-export, TypeScript extension mapping and Vue/Svelte boundary tests."
+      },
+      null
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.integration-cli-reporting.20261219",
+    "nodeId": "jb.expert-qa.project-audit.integration.cli-reporting",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed JSON, Markdown and HTML report generation and consumer-project immutability assertions."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555892",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "JB Engines certification passed all 30 matrix jobs, including report and package integration."
+      },
+      null
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.integration-error-recovery.20261219",
+    "nodeId": "jb.expert-qa.project-audit.integration.error-recovery",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed explicit invalid-input, unsupported-format, invalid-config and output-failure handling with sensitive error redaction."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed explicit invalid-input, unsupported-format, invalid-config and output-failure handling with sensitive error redaction."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed recovery after invalid CLI input and rule execution error; subsequent valid audit execution succeeds."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed recovery after invalid CLI input and rule execution error; subsequent valid audit execution succeeds."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.safety-read-only-scan.20261219",
+    "nodeId": "jb.expert-qa.project-audit.safety.read-only-scan",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      null,
+      null
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.safety-coverage-gate.20261219",
+    "nodeId": "jb.expert-qa.project-audit.safety.coverage-gate",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      null,
+      null
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.compatibility-ast-analysis-parser.20261219",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.ast-analysis.parser",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed the focused Acorn/Babel source parser and end-to-end repository audit tests on the exact source snapshot."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.compatibility-ast-analysis-fixtures.20261219",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.ast-analysis.fixtures",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Core validation passed JS, JSX, TypeScript, TSX, import-equals and repository compatibility regression fixtures on Node.js 22 and 24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.compatibility-dependency-graph-resolution.20261219",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.dependency-graph.resolution",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed static relative import, re-export, TypeScript extension mapping and Vue/Svelte boundary tests."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed static relative import, re-export, TypeScript extension mapping and Vue/Svelte boundary tests."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.compatibility-dependency-graph-test-impact.20261219",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.dependency-graph.test-impact",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.integration-cli-reporting-formats.20261219",
+    "nodeId": "jb.expert-qa.project-audit.integration.cli-reporting.formats",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed JSON, Markdown and HTML report generation and consumer-project immutability assertions."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555892",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "JB Engines certification passed all 30 matrix jobs, including report and package integration."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.integration-cli-reporting-exit-policy.20261219",
+    "nodeId": "jb.expert-qa.project-audit.integration.cli-reporting.exit-policy",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.integration-error-recovery-errors.20261219",
+    "nodeId": "jb.expert-qa.project-audit.integration.error-recovery.errors",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed explicit invalid-input, unsupported-format, invalid-config and output-failure handling with sensitive error redaction."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed explicit invalid-input, unsupported-format, invalid-config and output-failure handling with sensitive error redaction."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.integration-error-recovery-recovery.20261219",
+    "nodeId": "jb.expert-qa.project-audit.integration.error-recovery.recovery",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555906",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed recovery after invalid CLI input and rule execution error; subsequent valid audit execution succeeds."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933",
+        "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+        "outcome": "success",
+        "summary": "Block 7 passed recovery after invalid CLI input and rule execution error; subsequent valid audit execution succeeds."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.safety-read-only-scan-sensitive-files.20261219",
+    "nodeId": "jb.expert-qa.project-audit.safety.read-only-scan.sensitive-files",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.safety-read-only-scan-no-mutation.20261219",
+    "nodeId": "jb.expert-qa.project-audit.safety.read-only-scan.no-mutation",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.safety-coverage-gate-scan-limits.20261219",
+    "nodeId": "jb.expert-qa.project-audit.safety.coverage-gate.scan-limits",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.project-audit.safety-coverage-gate-partial-coverage.20261219",
+    "nodeId": "jb.expert-qa.project-audit.safety.coverage-gate.partial-coverage",
+    "version": "0.8.0",
+    "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T22:38:00Z",
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-phase6"
   }
 ]
