@@ -93,6 +93,7 @@ export function createContainmentPolicy(options = {}) {
     "allowUncontainedFallback",
     "requireOsSecurityBoundary",
     "osSecurityBoundaryVersion",
+    "osSecurityBoundaryRuntimePaths",
     "memoryLimit",
     "cpuLimit",
     "processLimit"
@@ -108,6 +109,7 @@ export function createContainmentPolicy(options = {}) {
   const allowUncontainedFallback = config.allowUncontainedFallback ?? false;
   const requireOsSecurityBoundary = config.requireOsSecurityBoundary ?? false;
   const osSecurityBoundaryVersion = config.osSecurityBoundaryVersion ?? OS_SECURITY_BOUNDARY_SCHEMA_VERSION;
+  const runtimePathsInput = config.osSecurityBoundaryRuntimePaths ?? [];
   const memoryBytes = normalizeMemoryLimit(config.memoryLimit ?? DEFAULT_MEMORY_BYTES);
   const cpuPercent = config.cpuLimit ?? 50;
   const processCount = config.processLimit ?? 32;
@@ -125,6 +127,38 @@ export function createContainmentPolicy(options = {}) {
     throw new ContainmentPolicyError(
       "OS_SECURITY_BOUNDARY_REQUIRES_REQUIRED_POLICY",
       "an OS security boundary can only be required when resource containment is also required"
+    );
+  }
+  if (!Array.isArray(runtimePathsInput) || runtimePathsInput.length > 32) {
+    throw new ContainmentPolicyError(
+      "INVALID_OS_SECURITY_BOUNDARY_RUNTIME_PATHS",
+      "osSecurityBoundaryRuntimePaths must be an array of at most 32 absolute paths"
+    );
+  }
+  const runtimeReadOnlyPaths = [];
+  for (let index = 0; index < runtimePathsInput.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(runtimePathsInput, String(index));
+    const candidate = descriptor?.value;
+    const normalized = typeof candidate === "string" ? candidate.replaceAll("\\", "/") : "";
+    const segments = normalized.split("/").filter(Boolean);
+    const reservedRoot = segments[0]?.toLowerCase();
+    if (!descriptor || !Object.hasOwn(descriptor, "value") || descriptor.enumerable !== true ||
+        typeof candidate !== "string" || candidate.length > 1024 ||
+        !(candidate.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(candidate)) ||
+        normalized.includes("\0") || normalized.includes("\n") || normalized.includes("\r") ||
+        segments.includes("..") || segments.length === 0 ||
+        ["etc", "proc", "sys", "dev", "run"].includes(reservedRoot)) {
+      throw new ContainmentPolicyError(
+        "INVALID_OS_SECURITY_BOUNDARY_RUNTIME_PATHS",
+        "runtime allowlist entries must be explicit absolute paths outside reserved system interfaces"
+      );
+    }
+    if (!runtimeReadOnlyPaths.includes(candidate)) runtimeReadOnlyPaths.push(candidate);
+  }
+  if (!requireOsSecurityBoundary && runtimeReadOnlyPaths.length > 0) {
+    throw new ContainmentPolicyError(
+      "OS_SECURITY_BOUNDARY_PATHS_REQUIRE_STRICT_POLICY",
+      "runtime allowlist paths can only be supplied when OS security isolation is required"
     );
   }
   if (requireOsSecurityBoundary &&
@@ -160,7 +194,8 @@ export function createContainmentPolicy(options = {}) {
         identity: "unprivileged-user-namespace",
         filesystem: "read-only-runtime-and-module-root-with-private-scratch",
         network: "default-deny",
-        process: "isolated-pid-namespace"
+        process: "isolated-pid-namespace",
+        runtimeReadOnlyPaths: Object.freeze(runtimeReadOnlyPaths)
       })
     } : {}),
     limits: Object.freeze({
