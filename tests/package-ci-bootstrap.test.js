@@ -17,7 +17,7 @@ test("CI workflow installer creates a push and pull-request audit without overwr
     const content = await readFile(installedPath, "utf8");
     assert.match(content, /pull_request:/);
     assert.match(content, /push:/);
-    assert.match(content, /JASBH121101\\/JB-Expert-QA\\/\.github\\/workflows\\/consumer-project-audit\.yml@main/);
+    assert.ok(content.includes("JASBH121101/JB-Expert-QA/.github/workflows/consumer-project-audit.yml@main"));
     assert.match(content, /JB_QA_NODE_VERSION/);
 
     const reusableWorkflow = await readFile(resolve(packageRoot, "../../.github/workflows/consumer-project-audit.yml"), "utf8");
