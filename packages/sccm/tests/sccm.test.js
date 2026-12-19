@@ -175,7 +175,7 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 567, "append-only history must retain the current snapshot and all targeted hierarchy recertifications");
+  assert.ok(history.length >= 568, "append-only history must retain the current snapshot and all targeted hierarchy recertifications");
   assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
@@ -196,6 +196,7 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
     "jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine",
     "jb.threat-lab", "jb.advisor-engine", "jb.localization-engine", "jb.currency-engine",
     "jb.api-testing-engine",
+    "jb.ecosystem",
     "jb.localization-engine.runtime",
     "jb.localization-engine.runtime.intl",
     "jb.localization-engine.runtime.module",
@@ -331,8 +332,8 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 125);
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 2);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 126);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 1);
   assert.equal([...latest.values()].filter((entry) => entry.status === "FAIL").length, 0);
 });
 
@@ -412,7 +413,8 @@ test("targeted current-snapshot hierarchies have exact-SHA component evidence an
   "jb.expert-qa.core.module",
   "jb.expert-qa.core.parser",
   "jb.expert-qa.core.rules",
-  "jb.expert-qa.core.findings"
+  "jb.expert-qa.core.findings",
+  "jb.ecosystem"
 ];
   for (const id of certifiedIds) {
     const entry = [...history].reverse().find(item => item.sourceId === currentSnapshotSourceId && item.nodeId === id);
@@ -500,7 +502,9 @@ test("targeted current-snapshot hierarchies have exact-SHA component evidence an
   }
   assert.equal(evaluateSccmNode(inventory, history, "jb.malware-engine").status, "PASS");
   assert.equal(evaluateSccmNode(inventory, history, "jb.threat-lab.simulation").status, "PENDING");
-  assert.equal(evaluateSccmNode(inventory, history, "jb.ecosystem").status, "PENDING");
+  const ecosystemRoot = evaluateSccmNode(inventory, history, "jb.ecosystem");
+  assert.equal(ecosystemRoot.ownStatus, "PASS");
+  assert.equal(ecosystemRoot.status, "PENDING");
 });
 
 test("Language QA hierarchy has exact-SHA evidence for branch, subbranch, module and all components", () => {
