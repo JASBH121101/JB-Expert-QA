@@ -254,3 +254,118 @@ test("ERP/admin collector rejects an invalid page", async () => {
   const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
   await assert.rejects(collectErpAdminMetrics(null), /requires a Playwright page/);
 });
+
+
+test("overlapping form controls are classified as a concrete layout failure", () => {
+  const findings = evaluate("ui-ux.erp-form-field-overlap", {
+    viewport: { width: 390, height: 844 },
+    forms: [{
+      selector: "#bad-form",
+      fieldGeometryCount: 2,
+      overlapPairs: [{
+        firstSelector: "#field-a",
+        secondSelector: "#field-b",
+        overlapWidthPx: 70,
+        overlapHeightPx: 30,
+        overlapRatio: 0.24
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIERP-009-1");
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].evidence.overlapPairs[0].secondSelector, "#field-b");
+});
+
+test("uneven dashboard KPI card dimensions produce a measured warning", () => {
+  const findings = evaluate("ui-ux.erp-dashboard-card-sizing", {
+    viewport: { width: 1440, height: 900 },
+    kpiCardGroups: [{
+      selector: ".dashboard-grid",
+      cardCount: 2,
+      sizeAnomalies: [{
+        selector: "#kpi-tall",
+        widthPx: 190,
+        heightPx: 132,
+        medianWidthPx: 190,
+        medianHeightPx: 80,
+        widthRatio: 1,
+        heightRatio: 1.65,
+        reason: "height-outlier",
+        peerCount: 1
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIERP-010-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.heightRatio, 1.65);
+});
+
+test("tables clipped by hidden overflow are classified as failures", () => {
+  const findings = evaluate("ui-ux.erp-table-horizontal-clipping", {
+    viewport: { width: 390, height: 844 },
+    tables: [{
+      selector: "#orders",
+      containerSelector: ".table-container",
+      containerWidthPx: 300,
+      containerScrollWidthPx: 540,
+      containerClientWidthPx: 300,
+      containerOverflowX: "hidden",
+      containerClippedHorizontally: true
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIERP-011-1");
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].evidence.containerScrollWidthPx, 540);
+});
+
+test("Playwright collector measures form overlap, KPI card sizing and table clipping", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    await page.setContent(String.raw`
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 20px; }
+        #overlap-form { position: relative; width: 420px; height: 130px; }
+        #field-a { position: absolute; left: 20px; top: 20px; width: 200px; height: 42px; }
+        #field-b { position: absolute; left: 150px; top: 30px; width: 200px; height: 42px; }
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 420px; }
+        .kpi-card { min-width: 0; height: 80px; padding: 10px; }
+        #kpi-tall { height: 132px; }
+        .table-container { width: 300px; overflow: hidden; margin-top: 20px; }
+        #wide-orders { width: 540px; table-layout: fixed; }
+      </style>
+      <form id="overlap-form">
+        <input id="field-a" aria-label="Field A">
+        <input id="field-b" aria-label="Field B">
+      </form>
+      <section class="dashboard-grid">
+        <article class="kpi-card" id="kpi-normal"><h3>Orders</h3><strong>50</strong></article>
+        <article class="kpi-card" id="kpi-tall"><h3>Revenue</h3><strong>900</strong></article>
+      </section>
+      <div class="table-container">
+        <table id="wide-orders"><thead><tr><th>Order</th><th>Customer</th></tr></thead>
+          <tbody><tr><td>1001</td><td>Example</td></tr></tbody></table>
+      </div>
+    `);
+    const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
+    const metrics = await collectErpAdminMetrics(page);
+    assert.ok(metrics.forms[0].overlapPairs.some((pair) =>
+      pair.firstSelector === "#field-a" && pair.secondSelector === "#field-b"
+    ));
+    assert.ok(metrics.kpiCardGroups.some((group) =>
+      group.selector === "section.dashboard-grid" &&
+      group.sizeAnomalies.some((item) => item.selector === "#kpi-tall")
+    ));
+    assert.ok(metrics.tables[0].containerClippedHorizontally);
+    const findings = erpAdminRules.flatMap((rule) => rule.evaluate({ erpAdminMetrics: metrics }));
+    assert.ok(findings.some((finding) => finding.id.startsWith("UIERP-009-")));
+    assert.ok(findings.some((finding) => finding.id.startsWith("UIERP-010-")));
+    assert.ok(findings.some((finding) => finding.id.startsWith("UIERP-011-")));
+  } finally {
+    await browser.close();
+  }
+});
