@@ -74,6 +74,58 @@ export async function collectErpAdminMetrics(page) {
       actionsMeasured += actions.length;
       if (actionNodes.length > actions.length) truncated = true;
       const unlabeledActionNodes = actions.filter((action) => !actionName(action));
+
+      const actionGeometry = actions.map((action) => {
+        const rect = action.getBoundingClientRect();
+        return {
+          selector: selectorFor(action),
+          widthPx: Math.round(rect.width),
+          heightPx: Math.round(rect.height),
+          leftPx: Math.round(rect.left),
+          topPx: Math.round(rect.top),
+          rightPx: Math.round(rect.right),
+          centerYPx: Math.round(rect.top + rect.height / 2)
+        };
+      });
+      const actionLayoutAnomalies = [];
+      for (const action of actionGeometry) {
+        const peers = actionGeometry.filter((peer) => peer !== action);
+        if (!peers.length) continue;
+        const peerHeights = peers.map((peer) => peer.heightPx).sort((a,b) => a-b);
+        const medianHeightPx = peerHeights.length % 2
+          ? peerHeights[Math.floor(peerHeights.length / 2)]
+          : (peerHeights[peerHeights.length / 2 - 1] + peerHeights[peerHeights.length / 2]) / 2;
+        const heightRatio = medianHeightPx > 0 ? action.heightPx / medianHeightPx : 1;
+        const heightOutlier = Math.abs(action.heightPx - medianHeightPx) >= 12 &&
+          (heightRatio >= 1.45 || heightRatio <= 0.69);
+        const sameRowPeers = peers.filter((peer) =>
+          Math.abs(peer.topPx - action.topPx) <= Math.max(8, Math.max(peer.heightPx, action.heightPx) * 0.25)
+        );
+        let alignmentDeltaPx = 0;
+        let peerCenterYPx = action.centerYPx;
+        if (sameRowPeers.length) {
+          const centers = sameRowPeers.map((peer) => peer.centerYPx).sort((a,b) => a-b);
+          peerCenterYPx = centers.length % 2
+            ? centers[Math.floor(centers.length / 2)]
+            : (centers[centers.length / 2 - 1] + centers[centers.length / 2]) / 2;
+          alignmentDeltaPx = Math.abs(action.centerYPx - peerCenterYPx);
+        }
+        if (heightOutlier || (sameRowPeers.length > 0 && alignmentDeltaPx > 8)) {
+          actionLayoutAnomalies.push({
+            selector: action.selector,
+            widthPx: action.widthPx,
+            heightPx: action.heightPx,
+            medianHeightPx: Number(medianHeightPx.toFixed(2)),
+            heightRatio: Number(heightRatio.toFixed(2)),
+            heightOutlier,
+            alignmentDeltaPx: Number(alignmentDeltaPx.toFixed(2)),
+            peerCenterYPx: Number(peerCenterYPx.toFixed(2)),
+            sameRowPeerCount: sameRowPeers.length,
+            peerCount: peers.length
+          });
+        }
+      }
+
       const unlabeledActions = unlabeledActionNodes.slice(0, 12).map((action) => selectorFor(action));
 
       const geometryNodes = fields.filter((field) =>
@@ -189,6 +241,8 @@ export async function collectErpAdminMetrics(page) {
         actionCount: actions.length,
         unlabeledActionCount: unlabeledActionNodes.length,
         unlabeledActions,
+        actionGeometry,
+        actionLayoutAnomalies,
         fieldGeometryCount: fieldGeometry.length,
         fieldGeometry,
         fieldSizeAnomalies,
