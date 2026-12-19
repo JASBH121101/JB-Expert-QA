@@ -319,4 +319,44 @@ export const erpAdminRules = [
         }));
     }
   },
+
+  {
+    id: "ui-ux.erp-form-field-size-consistency",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.erpAdminMetrics;
+      if (!metrics || !Array.isArray(metrics.forms)) return [];
+      return metrics.forms.flatMap((form, formIndex) =>
+        (form.fieldSizeAnomalies ?? []).map((item, itemIndex) => ({
+          id: "UIERP-012-" + (formIndex + 1) + "-" + (itemIndex + 1),
+          title: "Equivalent form fields have inconsistent dimensions",
+          description: item.selector + " measures " + item.widthPx + "×" + item.heightPx +
+            "px, compared with same-purpose fields in " + form.selector +
+            " (median height " + item.medianHeightPx + "px" +
+            (item.medianWidthPx === null ? "" : ", same-row median width " + item.medianWidthPx + "px") + ").",
+          severity: Math.max(item.heightRatio || 1,
+            item.widthRatio === null ? 1 : Math.max(item.widthRatio, 1 / Math.max(item.widthRatio, 0.01))) >= 2
+            ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "erp-form-field-size-outlier",
+            formSelector: form.selector,
+            semanticType: item.semanticType,
+            measuredWidthPx: item.widthPx,
+            measuredHeightPx: item.heightPx,
+            medianWidthPx: item.medianWidthPx,
+            medianHeightPx: item.medianHeightPx,
+            widthRatio: item.widthRatio,
+            heightRatio: item.heightRatio,
+            reason: item.reason,
+            peerCount: item.peerCount,
+            sameRowPeerCount: item.sameRowPeerCount,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Compare only fields with the same purpose and native type. Review control height, padding, line-height and, for fields on the same row, the grid column and width constraints. Preserve intentional full-width or emphasized fields when the layout makes their role clear."
+        }))
+      );
+    }
+  },
 ]; 
