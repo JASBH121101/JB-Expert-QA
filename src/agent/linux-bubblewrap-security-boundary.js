@@ -214,6 +214,11 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
         "--die-with-parent",
         "--new-session",
         "--unshare-user",
+        // Hold namespace initialization until the host runner has moved this
+        // process into its per-execution cgroup. Bubblewrap requires --info-fd
+        // when --userns-block-fd is used.
+        "--userns-block-fd", "4",
+        "--info-fd", "5",
         "--unshare-pid",
         "--unshare-net",
         "--unshare-uts",
@@ -268,6 +273,7 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
       let cleaned = false;
       return Object.freeze({
         execPath: executable,
+        userNamespaceGate: true,
         execArgv: Object.freeze([
           ...args.slice(0, -2),
           "--",
