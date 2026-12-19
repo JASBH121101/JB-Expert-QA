@@ -28,7 +28,12 @@ The CLI now uses both the scoring result and the coverage state. It does not tre
 - [NPM package distribution](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555943) — both Node.js 22/24 jobs passed; all seven engine packages were packed, installed and smoke-tested.
 - [JB Engines integration certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548556001) — 4/4 jobs passed across Ubuntu/Windows and Node.js 22/24.
 - [JB Engines Certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555892) — 30/30 jobs passed.
-- [SCCM validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555935) — Node.js 22/24 passed against the source-snapshot registry before this Phase 7 branch was added.
+- [Final SCCM validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617204) — Node.js 22/24 both passed after the 22-node Project Audit hierarchy and append-only assessments were added. The two generated reports show the same effective totals.
+- [Final Core validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617235) — Node.js 22 and 24 both passed. Each runtime completed 2,317 tests: 2,302 passed, 15 skipped, 0 failed.
+- [Final Block 7 auditor gate](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617293) — success after the final SCCM test optimization.
+- [Final JB Engines integration contracts](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617317) — 4/4 jobs passed.
+- [Final NPM package distribution](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617220) — Node.js 22/24 both passed.
+- [Final JB Engines Certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617213) — all 30 individual jobs completed successfully.
 
 Security QA, Security Guard multi-runtime, Language QA, internationalization, PostgreSQL integration, the JBAE Worker dry-run and ecosystem performance benchmark also passed on the same implementation SHA.
 
@@ -60,3 +65,17 @@ Typed-source local-symbol analysis remains explicitly partial; Vue/Svelte compon
 ## Repository status
 
 The work remains on branch `feat/erp-admin-quality-audit`, PR #378 is open and unmerged, and `main` was not modified by this work.
+
+## Final hierarchical result — SCCM 1.2.11
+
+The generated Node.js 22 and Node.js 24 SCCM report artifacts agree:
+
+- In-scope denominator: **149**.
+- Effective PASS: **143**.
+- Effective PENDING: **6**.
+- Effective FAIL: **0**.
+- OUT_OF_SCOPE: **18** (excluded from the denominator).
+
+All 22 Project Audit nodes have direct and effective PASS status across its branch, three subbranches, six modules and twelve components. The JB Expert QA engine evaluates PASS. The ecosystem root remains PENDING because the existing Threat Lab isolation component is still PENDING and blocks its ancestors. This outstanding boundary is intentional and was not waived by Project Audit certification.
+
+The final branch revision is `67abc380715c36d0daf6936eaa6dd60e27ed0bf4`. The Project Audit source evidence remains pinned to implementation SHA `7978abc6d1e95bc36ed81d106d0d15dda1704536`; the later revision adds SCCM registry/test changes and does not rewrite that immutable source snapshot.
