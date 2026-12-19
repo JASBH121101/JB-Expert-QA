@@ -1,5 +1,12 @@
-import { lstatSync, realpathSync } from "node:fs";
+import {
+  lstatSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+  writeFileSync
+} from "node:fs";
 import path from "node:path";
+import { readlinkSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const PROTOCOL = "jb-expert-qa.local-process/v1";
@@ -32,6 +39,104 @@ function codedError(code) {
   const error = new Error(code);
   error.code = code;
   return error;
+}
+
+function denied(operation) {
+  try {
+    operation();
+    return false;
+  } catch (error) {
+    return ["EACCES", "EPERM", "EROFS", "ENOENT", "ESRCH"].includes(error?.code);
+  }
+}
+
+function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
+  const expectedKeys = new Set([
+    "schemaVersion", "platform",
+    "hostUserNamespace", "hostMountNamespace", "hostPidNamespace",
+    "hostNetworkNamespace", "hostUid", "hostGid", "hostPid",
+    "moduleRoot", "scratchRoot"
+  ]);
+  if (!validRecord(expectation, expectedKeys) ||
+      Reflect.ownKeys(expectation).length !== expectedKeys.size ||
+      expectation.schemaVersion !== 1 || expectation.platform !== "linux" ||
+      typeof expectation.hostUserNamespace !== "string" ||
+      typeof expectation.hostMountNamespace !== "string" ||
+      typeof expectation.hostPidNamespace !== "string" ||
+      typeof expectation.hostNetworkNamespace !== "string" ||
+      !Number.isSafeInteger(expectation.hostUid) || expectation.hostUid < 0 ||
+      !Number.isSafeInteger(expectation.hostGid) || expectation.hostGid < 0 ||
+      !Number.isSafeInteger(expectation.hostPid) || expectation.hostPid < 1 ||
+      expectation.moduleRoot !== moduleRoot || expectation.scratchRoot !== "/scratch") {
+    throw codedError("OS_SECURITY_BOUNDARY_EXPECTATION_INVALID");
+  }
+
+  const uidMap = readFileSync("/proc/self/uid_map", "utf8").trim().split(/\s+/u).map(Number);
+  const gidMap = readFileSync("/proc/self/gid_map", "utf8").trim().split(/\s+/u).map(Number);
+  const routes = readFileSync("/proc/net/route", "utf8").trim().split("\n").slice(1);
+  const marker = ".jbqa-boundary-probe-" + process.pid + "-" + Date.now();
+  const moduleWritePath = path.join(moduleRoot, marker);
+  const scratchPath = path.join("/scratch", marker);
+  const rootWritePath = path.join("/", marker);
+  const tmpWritePath = path.join("/tmp", marker);
+  let moduleWriteDenied = false;
+  let rootWriteDenied = false;
+  let scratchWriteAllowed = false;
+  try {
+    moduleWriteDenied = denied(() => writeFileSync(moduleWritePath, "probe", { flag: "wx", mode: 0o600 }));
+    rootWriteDenied = denied(() => writeFileSync(rootWritePath, "probe", { flag: "wx", mode: 0o600 }));
+    scratchWriteAllowed = false;
+    try {
+      writeFileSync(scratchPath, "scratch-probe", { flag: "wx", mode: 0o600 });
+      scratchWriteAllowed = readFileSync(scratchPath, "utf8") === "scratch-probe";
+    } finally {
+      try { unlinkSync(scratchPath); } catch {}
+    }
+  } finally {
+    // If a supposedly read-only mount unexpectedly accepted a write, remove
+    // the unique marker immediately so the failed probe leaves no residue.
+    try { unlinkSync(moduleWritePath); } catch {}
+    try { unlinkSync(rootWritePath); } catch {}
+    try { unlinkSync(tmpWritePath); } catch {}
+  }
+
+  const tmpWriteDenied = denied(() => writeFileSync(tmpWritePath, "probe", { flag: "wx", mode: 0o600 }));
+  const credentialReadDenied = denied(() => readFileSync("/etc/shadow", "utf8"));
+  let hostProcessHidden = false;
+  try {
+    process.kill(expectation.hostPid, 0);
+  } catch (error) {
+    hostProcessHidden = error?.code === "ESRCH" || error?.code === "EPERM";
+  }
+
+  const identityIsolation =
+    process.platform === "linux" &&
+    readlinkSync("/proc/self/ns/user") !== expectation.hostUserNamespace &&
+    process.getuid() === 0 &&
+    uidMap.length === 3 && uidMap[0] === 0 && uidMap[1] === expectation.hostUid && uidMap[2] === 1 &&
+    gidMap.length === 3 && gidMap[0] === 0 && gidMap[1] === expectation.hostGid && gidMap[2] === 1;
+  const filesystemIsolation =
+    moduleWriteDenied && rootWriteDenied && tmpWriteDenied &&
+    scratchWriteAllowed && credentialReadDenied;
+  const networkIsolation =
+    readlinkSync("/proc/self/ns/net") !== expectation.hostNetworkNamespace &&
+    !routes.some((line) => line.trim().split(/\s+/u)[1] === "00000000");
+  const processIsolation =
+    readlinkSync("/proc/self/ns/pid") !== expectation.hostPidNamespace &&
+    hostProcessHidden &&
+    readlinkSync("/proc/self/ns/mnt") !== expectation.hostMountNamespace;
+
+  if (!identityIsolation || !filesystemIsolation || !networkIsolation || !processIsolation) {
+    throw codedError("OS_SECURITY_BOUNDARY_VERIFICATION_FAILED");
+  }
+  return Object.freeze({
+    schemaVersion: 1,
+    platform: "linux",
+    identityIsolation,
+    filesystemIsolation,
+    networkIsolation,
+    processIsolation
+  });
 }
 
 function cloneJson(value, maxBytes) {
@@ -110,7 +215,8 @@ function safeCode(value) {
 async function initialize(message) {
   const allowed = new Set([
     "protocol", "type", "requestId", "engineId", "moduleRoot",
-    "modulePath", "exportName", "maxInputBytes", "maxOutputBytes"
+    "modulePath", "exportName", "maxInputBytes", "maxOutputBytes",
+    "securityBoundary"
   ]);
   if (!validRecord(message, allowed) || message.protocol !== PROTOCOL ||
       message.type !== "initialize" || typeof message.requestId !== "string" ||
@@ -128,6 +234,9 @@ async function initialize(message) {
   }
 
   try {
+    const securityBoundary = message.securityBoundary === undefined
+      ? null
+      : verifyLinuxSecurityBoundary(message.securityBoundary, message.moduleRoot);
     const rootInfo = lstatSync(message.moduleRoot);
     const fileInfo = lstatSync(message.modulePath);
     if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory() ||
@@ -152,7 +261,8 @@ async function initialize(message) {
       protocol: PROTOCOL,
       type: "ready",
       requestId,
-      engineId
+      engineId,
+      ...(securityBoundary ? { securityBoundary } : {})
     });
     process.once("message", execute);
   } catch {
