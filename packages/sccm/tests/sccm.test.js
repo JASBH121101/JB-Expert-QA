@@ -153,7 +153,7 @@ test("the append-only evidence ledger contains valid per-source exact-SHA assess
   }));
 });
 
-test("current-main engine assessments use successful exact-SHA evidence; all other nodes remain PENDING", () => {
+test("current snapshot assessments use exact-SHA evidence and keep unassessed nodes PENDING", () => {
   const current = history.filter((entry) => entry.sourceId === currentSnapshotSourceId);
   const latest = new Map();
   for (const entry of current) latest.set(entry.nodeId, entry);
@@ -607,7 +607,7 @@ test("required dependencies block certification until the dependency is PASS", (
   assert.deepEqual(module.blockingDependencies, [{ id: "fixture.dependency-component", status: "PENDING" }]);
 });
 
-test("SCCM report applies exact-SHA Language QA evidence without bypassing other gates", () => {
+test("SCCM report applies exact-SHA hierarchy evidence without bypassing dependencies", () => {
   const report = buildSccmReport(inventory, history);
   assert.equal(report.schema, "jb.sccm.report/v1");
   assert.equal(report.status, "PENDING");
