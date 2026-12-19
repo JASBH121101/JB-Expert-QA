@@ -93,6 +93,10 @@ test("repository exposes local commands without GitHub or Cloudflare API wiring"
   assert.equal(packageJson.scripts["qa:local:quick"], "node scripts/local-certification.mjs --profile=quick");
   assert.equal(packageJson.scripts["qa:local"], "node scripts/local-certification.mjs --profile=core");
   assert.equal(packageJson.scripts["qa:local:full"], "node scripts/local-certification.mjs --profile=full");
+  assert.equal(validateProfileScriptReferences(
+    Object.values(LOCAL_CERTIFICATION_PROFILES).flat(),
+    packageJson.scripts
+  ).valid, true, "every declared profile task must resolve to a repository npm script");
   assert.doesNotMatch(runnerSource, /api\.github\.com|actions\/checkout|actions\/setup-node|cloudflare\.com\/client/u);
 });
 
