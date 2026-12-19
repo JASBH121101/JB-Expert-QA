@@ -86,6 +86,15 @@ jobs:
           --format=markdown
           --output=artifacts/jb-expert-qa/website-audit.md
 
+      - name: Run optional passive runtime security audit
+        if: vars.JB_QA_TARGET_URL != ''
+        env:
+          JB_QA_TARGET_URL: ${{ vars.JB_QA_TARGET_URL }}
+        run: >-
+          npx --no-install jb-qa-security-url "${JB_QA_TARGET_URL}"
+          --format=markdown
+          --output=artifacts/jb-expert-qa/runtime-security-audit.md
+
       - name: Upload QA reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
