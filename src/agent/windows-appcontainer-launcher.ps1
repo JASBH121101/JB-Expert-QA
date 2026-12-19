@@ -3,7 +3,10 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] SCRIPT_START")
 try {
-  $configJson = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:JBQA_APPCONTAINER_CONFIG_B64))
+  $configBytes = [Convert]::FromBase64String($env:JBQA_APPCONTAINER_CONFIG_B64)
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] CONFIG_DECODED bytes=" + $configBytes.Length)
+  $configJson = [System.Text.Encoding]::UTF8.GetString($configBytes)
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] CONFIG_UTF8_READY")
   $cfg = $configJson | ConvertFrom-Json
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] CONFIG_PARSED")
 } catch {
