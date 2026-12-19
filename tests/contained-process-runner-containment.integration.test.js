@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createServer } from "node:net";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -125,16 +126,22 @@ test("native containment dispatcher integrates with the contained runner and lif
 });
 
 
-test("Linux strict OS boundary launches adapter only after namespace and filesystem attestation", {
+test("Linux strict OS boundary launches adapter only after namespace, filesystem and network attestation", {
   skip: process.platform !== "linux" ||
     !linuxCgroupRoot ||
     process.env.JBQA_OS_BOUNDARY_RUNNER_INTEGRATION !== "1"
 }, async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-linux-os-boundary-runner-"));
+  const outsideRoot = await mkdtemp(join(tmpdir(), "jbqa-linux-os-boundary-host-private-"));
   const modulePath = join(root, "runner.mjs");
+  const hostSentinelPath = join(outsideRoot, "host-only-sentinel.txt");
+  await writeFile(hostSentinelPath, "host-private-fixture", "utf8");
+
   const source = [
     'import { readFileSync, writeFileSync, unlinkSync } from "node:fs";',
-    'export async function run() {',
+    'import { spawn } from "node:child_process";',
+    'import net from "node:net";',
+    'export async function run(input) {',
     '  const marker = "/workspace/.jbqa-adapter-write-" + process.pid;',
     '  let moduleWriteDenied = false;',
     '  try { writeFileSync(marker, "no", { flag: "wx" }); }',
@@ -144,15 +151,40 @@ test("Linux strict OS boundary launches adapter only after namespace and filesys
     '  writeFileSync(scratchFile, "ok", { flag: "wx" });',
     '  const scratchWriteAllowed = readFileSync(scratchFile, "utf8") === "ok";',
     '  unlinkSync(scratchFile);',
+    '  let hostSentinelReadDenied = false;',
+    '  try { readFileSync(input.hostSentinelPath, "utf8"); }',
+    '  catch (error) { hostSentinelReadDenied = ["EACCES", "EPERM", "ENOENT"].includes(error.code); }',
+    '  const hostLoopbackDenied = await new Promise(resolve => {',
+    '    const socket = net.createConnection({ host: "127.0.0.1", port: input.loopbackPort });',
+    '    let settled = false;',
+    '    const done = value => { if (settled) return; settled = true; socket.destroy(); resolve(value); };',
+    '    socket.once("connect", () => done(false));',
+    '    socket.once("error", () => done(true));',
+    '    socket.setTimeout(1500, () => done(true));',
+    '  });',
     '  const routes = readFileSync("/proc/net/route", "utf8").trim().split("\\n").slice(1);',
+    '  const descendant = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });',
+    '  await new Promise((resolve, reject) => { descendant.once("spawn", resolve); descendant.once("error", reject); });',
+    '  const descendantSpawned = Number.isSafeInteger(descendant.pid) && descendant.pid > 0;',
+    '  descendant.unref();',
     '  return { uid: process.getuid(), cwd: process.cwd(), moduleWriteDenied, scratchWriteAllowed,',
-    '    noDefaultRoute: !routes.some(line => line.trim().split(/\\s+/)[1] === "00000000") };',
+    '    hostSentinelReadDenied, hostLoopbackDenied,',
+    '    noDefaultRoute: !routes.some(line => line.trim().split(/\\s+/)[1] === "00000000"),',
+    '    descendantSpawned, secretNotInherited: process.env.JBQA_BOUNDARY_TEST_SECRET === undefined };',
     '}'
   ].join("\n");
   await writeFile(modulePath, source, "utf8");
 
+  const server = createServer((socket) => socket.end("host-loopback-fixture"));
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const loopbackPort = server.address().port;
+
   const previousSecret = process.env.JBQA_BOUNDARY_TEST_SECRET;
   process.env.JBQA_BOUNDARY_TEST_SECRET = "must-not-enter-sandbox";
+  const journal = createExecutionEventJournal({ maxEvents: 100 });
   let runner;
   try {
     runner = createContainedLocalProcessEngineRunner({
@@ -174,16 +206,25 @@ test("Linux strict OS boundary launches adapter only after namespace and filesys
           cpuLimit: 50,
           processLimit: 16
         }
-      }
+      },
+      eventJournal: journal
     });
 
-    const result = await runner.run({ probe: "strict-os-boundary" });
+    const result = await runner.run({
+      probe: "strict-os-boundary",
+      hostSentinelPath,
+      loopbackPort
+    });
     assert.deepEqual(result, {
       uid: 0,
       cwd: "/workspace",
       moduleWriteDenied: true,
       scratchWriteAllowed: true,
-      noDefaultRoute: true
+      hostSentinelReadDenied: true,
+      hostLoopbackDenied: true,
+      noDefaultRoute: true,
+      descendantSpawned: true,
+      secretNotInherited: true
     });
     const status = runner.getStatus().containmentDispatcher;
     assert.equal(status.securityBoundary.status, "verified-for-last-execution");
@@ -192,10 +233,24 @@ test("Linux strict OS boundary launches adapter only after namespace and filesys
     assert.equal(status.securityBoundary.networkIsolation, true);
     assert.equal(status.securityBoundary.processIsolation, true);
     assert.equal(status.securityBoundary.attestedExecutions, 1);
+    assert.equal(status.activeScopes, 0);
+
+    const lifecycle = journal.getEventsForEngine("jb.test.linux-os-boundary");
+    const resourceSnapshot = lifecycle.find((event) =>
+      event.eventType === "CONTAINMENT_RESOURCE_SNAPSHOT"
+    );
+    assert.ok(resourceSnapshot);
+    assert.ok(resourceSnapshot.processCount >= 1, "the resource snapshot must capture the synthetic descendant before cleanup");
+    assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_ACTIVE"), false);
+    assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_USED"), false);
+    assert.equal(JSON.stringify(lifecycle).includes(hostSentinelPath), false);
+    assert.equal(JSON.stringify(lifecycle).includes("must-not-enter-sandbox"), false);
   } finally {
-    await runner.close().catch(() => undefined);
+    await runner?.close().catch(() => undefined);
     if (previousSecret === undefined) delete process.env.JBQA_BOUNDARY_TEST_SECRET;
     else process.env.JBQA_BOUNDARY_TEST_SECRET = previousSecret;
+    await new Promise((resolve) => server.close(resolve));
     await rm(root, { recursive: true, force: true });
+    await rm(outsideRoot, { recursive: true, force: true });
   }
 });
