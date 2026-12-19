@@ -502,7 +502,7 @@ test("keeps intentional horizontal carousels from being reported as page overflo
       runAxe: false, interactionExploration: false,
       allowPrivateNetworks: true, specialist: "ui-ux", targetLanguage: "en"
     });
-    const overflow = report.evidence.layoutIntegrity.viewportOverflow;
+    const overflow = report.evidence.viewportOverflow;
     assert.equal(overflow.hasHorizontalOverflow, false);
     assert.equal(report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.viewport-horizontal-overflow"), false);
