@@ -42,11 +42,12 @@ The first command validates the registry and gate behavior. The second prints a 
 
 ## Current baseline
 
-The versioned inventory contains 144 registered nodes across eight engines. The approved certification scope explicitly excludes the Resilience A2 read-only reconciliation, A2 containment and A3 failover subtrees: 18 nodes in total. These nodes carry `inScope: false`, are reported as `OUT_OF_SCOPE`, and do not contribute to the in-scope denominator or block JB Resilience. This is a project scope decision, not a certification claim and not a request to implement those capabilities.
+The versioned inventory contains 145 registered nodes across nine engines. The approved certification scope explicitly excludes 18 Resilience A2/A3 nodes, which remain OUT_OF_SCOPE and do not contribute to the in-scope denominator.
 
-The 188-entry assessment ledger remains append-only. No historical PASS or PENDING evidence is deleted or rewritten; the evaluator simply separates those historical entries from the active scope. Resilience A1 policy/authorization remains in scope. The remaining 126 in-scope nodes are evaluated normally against their latest exact-SHA evidence. The SCCM workflow report is the authoritative result for any candidate commit; this document does not substitute prose for CI evidence.
+The append-only assessment ledger now contains 451 entries. On exact main snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`, all nine engines have direct PASS evidence and the 117 in-scope branch, subbranch, module and component nodes plus the ecosystem root remain PENDING until their individual evidence is mapped. The effective report is 1 PASS (API Testing Engine, which has no registered descendants), 126 PENDING and 0 FAIL; 18 nodes remain OUT_OF_SCOPE. This is intentionally not a claim that the entire ecosystem is certified.
 
 All engine certifications remain bounded by their documented test matrices and adapters. A PASS for a test scope is not a guarantee of penetration-test coverage, external provider availability, live exchange-rate feeds, production deployment or operational performance outside the tested environment.
+
 SCCM does not deploy software, access production services, perform recovery actions, call external translation services or require paid providers.
 
 Security QA was re-certified after PR #184 on merged main commit `0c3bef31e9f31d5fb859a23b96ed609940dd1234`. The updated `jb-expert-qa-main-0c3bef31` source snapshot and append-only assessments cover the Security QA branch, static-analysis subbranch, module and rule-integrity component. Exact-main evidence: Security QA 2/2 jobs, Core validation 2/2 jobs and integrated JB Engines Certification 30/30 jobs passed.
