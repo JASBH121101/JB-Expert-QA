@@ -75,7 +75,7 @@ Do not use the ignore attribute to hide a whole page section or silence unrelate
 
 Comparisons are made among at least three comparable controls inside one group. Width and height outliers are compared against the group's median dimensions, not a universal fixed-size design template. Horizontal alignment checks compare fields in a repeated vertical column; row alignment is evaluated only when the group geometry appears to form one row. An open modal/dialog scopes control measurement to the active foreground overlay so dimmed background controls are not treated as the active form.
 
-Menus and listboxes use their semantic roles (`role="menu"` and `role="listbox"`), native `<dialog>`, or the explicit `data-qa-design-overlay` annotation. Oversized menu detection is advisory. Full-screen dialogs are not automatically classified as oversized menus.
+Menus and listboxes use their semantic roles (`role="menu"` and `role="listbox"`), native `<dialog>`, or the explicit `data-qa-design-overlay="menu"` annotation. Oversized menu detection is advisory. Full-screen dialogs are not automatically classified as oversized menus.
 
 ## Bounded collection
 
