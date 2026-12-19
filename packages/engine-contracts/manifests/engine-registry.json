@@ -5,7 +5,7 @@
     {
       "schema": "jb.engine.manifest/v1",
       "engineId": "jb.expert-qa",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "contractsProvided": [],
       "contractsConsumed": [],
       "dependencies": [],
