@@ -76,6 +76,7 @@ function tokenizeSource(source, maximum) {
   const input = tokenizer(source, {
     ecmaVersion: "latest",
     sourceType: "module",
+    locations: true,
     allowHashBang: true
   });
   const tokens = [];
@@ -88,6 +89,7 @@ function tokenizeSource(source, maximum) {
       value: tokenValue(token),
       start: token.start,
       end: token.end
+      line: token.loc?.start?.line ?? 1,
     });
   }
   return { tokens, truncated: false };
@@ -194,7 +196,11 @@ function duplicateFingerprint(tokens, bodyStart, bodyEnd, minimumTokens, minimum
   for (let index = low; index < tokens.length && tokens[index].end <= bodyEnd; index += 1) {
     normalizedTokens.push(tokens[index].label + ":" + tokens[index].value);
   }
-  const bodyLines = source.slice(bodyStart, bodyEnd).split(/\r\n|\n|\r/).length;
+  const executableLines = new Set();
+  for (let index = low; index < tokens.length && tokens[index].end <= bodyEnd; index += 1) {
+    executableLines.add(tokens[index].line ?? 1);
+  }
+  const bodyLines = executableLines.size;
   if (normalizedTokens.length < minimumTokens || bodyLines < minimumLines) return null;
   const normalized = normalizedTokens.join("|");
   return {
