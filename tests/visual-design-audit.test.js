@@ -36,7 +36,7 @@ test("same-group component size outliers produce measured, actionable warnings",
   assert.equal(findings[0].id, "UIUX-022-1-1");
   assert.equal(findings[0].classification, "warning");
   assert.equal(findings[0].severity, "high");
-  assert.match(findings[0].description, /92×/);
+  assert.match(findings[0].description, /160×92px/);
   assert.match(findings[0].recommendation, /padding/);
 });
 
@@ -132,7 +132,7 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await page.setContent(\`
+    await page.setContent(`
       <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 20px; font: 16px sans-serif; }
@@ -157,7 +157,7 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
         <button id="action-c">Three</button>
       </div>
       <section><button id="oversized">Oversized action</button></section>
-    \`);
+    `);
     const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
     const metrics = await collectVisualDesignMetrics(page);
     const filterGroup = metrics.groups.find((group) => group.selector === "#filter-group");
