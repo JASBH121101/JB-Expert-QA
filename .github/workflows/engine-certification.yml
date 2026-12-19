@@ -136,8 +136,8 @@ jobs:
           node --check src/language-cli.js
           node --check src/adapters/filesystem/audit-project.js
           node --check src/index.js
-      - name: Run Language QA regression tests
-        run: node --test tests/language-qa-engine.test.js
+      - name: Run complete Language QA regression suite
+        run: npm run test:language-qa
       - name: Run deterministic Language QA performance baseline
         env:
           JB_LANGUAGE_QA_BENCH_ITERATIONS: 100
