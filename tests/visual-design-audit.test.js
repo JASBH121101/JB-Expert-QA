@@ -283,7 +283,7 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     assert.equal(actionGroup.alignmentOutliers.length, 1, "only the misaligned action should be reported");
     assert.ok(metrics.oversizedControls.some((item) => item.selector === "#oversized"));
     const stackedGroup = metrics.groups.find((group) => group.selector === "#stacked-form");
-    assert.ok(stackedGroup?.columnAlignmentOutliers.some((item) => item.selector === "#stack-c"));
+    assert.ok(stackedGroup?.columnAlignmentOutliers.some((item) => item.selector === "#stack-c"), JSON.stringify({ stackedGroup, allGroups: metrics.groups }, null, 2));
     assert.equal(metrics.componentsMeasured, metrics.candidatesFound - 1);
     assert.equal(metrics.status, "measured");
 
