@@ -518,4 +518,5 @@ test("standalone package distribution includes the per-change CI bootstrap templ
   assert.match(template, /pull_request:/);
   assert.match(template, /push:/);
   assert.match(template, /jb-qa-security/);
+  assert.match(template, /jb-qa-security-url/);
 });
