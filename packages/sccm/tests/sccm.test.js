@@ -12,7 +12,7 @@ import {
 
 const inventory = JSON.parse(await readFile(new URL("../manifests/inventory.v1.json", import.meta.url), "utf8"));
 const history = JSON.parse(await readFile(new URL("../manifests/assessments.v1.json", import.meta.url), "utf8"));
-const currentSnapshotSourceId = "jb-expert-qa-main-77352d6";
+const currentSnapshotSourceId = "jb-expert-qa-main-77c30cb";
 const historicalHistory = history.filter((entry) => entry.sourceId !== currentSnapshotSourceId);
 const historicalInventory = { ...inventory, nodes: inventory.nodes.filter((node) => node.id !== "jb.api-testing-engine") };
 const sourceSha = inventory.sources[0].commitSha;
@@ -141,7 +141,7 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 324, "append-only history must retain historical, baseline and engine recertification assessments");
+  assert.ok(history.length >= 451, "append-only history must retain all historical assessments and the current 127-node snapshot");
   assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
@@ -158,9 +158,9 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
   for (const entry of current) latest.set(entry.nodeId, entry);
   const inScope = inventory.nodes.filter((node) => node.inScope !== false);
   const source = inventory.sources.find((item) => item.id === currentSnapshotSourceId);
-  const passedEngines = ["jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine", "jb.threat-lab", "jb.advisor-engine", "jb.api-testing-engine"];
+  const passedEngines = ["jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine", "jb.threat-lab", "jb.advisor-engine", "jb.localization-engine", "jb.currency-engine", "jb.api-testing-engine"];
   assert.equal(latest.size, inScope.length);
-  assert.equal(source.commitSha, "77352d6fb1758678cb87aa5005ce4d3823cf35aa");
+  assert.equal(source.commitSha, "77c30cbd6fe69dd5081d644934c3e222fb8b146c");
   for (const node of inScope) {
     const entry = latest.get(node.id);
     assert.equal(entry.commitSha, source.commitSha, node.id);
@@ -175,8 +175,11 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
       assert.ok(entry.findings.length > 0);
     }
   }
-  assert.equal(latest.get("jb.localization-engine").status, "PENDING");
-  assert.equal(latest.get("jb.currency-engine").status, "PENDING");
+  assert.equal(latest.get("jb.localization-engine").status, "PASS");
+  assert.equal(latest.get("jb.currency-engine").status, "PASS");
+  assert.equal(current.filter((entry) => entry.status === "PASS").length, 9);
+  assert.equal(current.filter((entry) => entry.status === "PENDING").length, 118);
+  assert.equal(current.filter((entry) => entry.status === "FAIL").length, 0);
 });
 
 test("PASS requires success evidence bound to the exact source commit", () => {
