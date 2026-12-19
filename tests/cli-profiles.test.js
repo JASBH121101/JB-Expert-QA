@@ -8,6 +8,7 @@ test("fast profile checks one desktop viewport without axe or interaction explor
   assert.deepEqual(profile.themes, ["light"]);
   assert.equal(profile.interactionExploration, false);
   assert.equal(profile.runAxe, false);
+  assert.equal(profile.networkIdleTimeoutMs, 1200);
   assert.deepEqual(profile.viewports, FAST_VIEWPORTS);
   assert.equal(FAST_VIEWPORTS.length, 1);
 });
