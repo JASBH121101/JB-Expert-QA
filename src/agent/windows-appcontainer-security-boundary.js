@@ -167,14 +167,14 @@ public static class JBQAProfileBootstrap {
       if(hr<0 || folder==IntPtr.Zero) throw new InvalidOperationException("APPCONTAINER_PROFILE_FOLDER_UNAVAILABLE");
       try {
         string folderText=Marshal.PtrToStringUni(folder);
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(sidText+"\\n"+folderText));
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(sidText+"\n"+folderText));
       } finally { CoTaskMemFree(folder); }
     } finally { FreeSid(sid); }
   }
 }`;
-  const script = "$ErrorActionPreference = 'Stop'\\n$source = @'\\n" + source +
-    "\\n'@\\nAdd-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop\\n" +
-    "[JBQAProfileBootstrap]::CreateAndResolve($env:JBQA_PROFILE_NAME)\\n";
+  const script = "$ErrorActionPreference = 'Stop'\n$source = @'\n" + source +
+    "\n'@\nAdd-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop\n" +
+    "[JBQAProfileBootstrap]::CreateAndResolve($env:JBQA_PROFILE_NAME)\n";
   const encoded = Buffer.from(script, "utf16le").toString("base64");
   try {
     const output = execFileSync(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], {
@@ -192,11 +192,11 @@ public static class JBQAProfileBootstrap {
       }
     }).trim();
     const decoded = Buffer.from(output, "base64").toString("utf8");
-    const separator = decoded.indexOf("\\n");
+    const separator = decoded.indexOf("\n");
     if (separator < 1) throw new Error("profile bootstrap returned an invalid record");
     const sid = decoded.slice(0, separator);
     const profileRoot = decoded.slice(separator + 2);
-    if (!/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) || !path.isAbsolute(profileRoot) || profileRoot.includes("\\0")) {
+    if (!/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) || !path.isAbsolute(profileRoot) || profileRoot.includes("\0")) {
       throw new Error("profile bootstrap returned an invalid identity or folder path");
     }
     const info = lstatSync(profileRoot);
