@@ -91,6 +91,10 @@ export function snapshotImmutableValue(value, label = "value", options = {}) {
   let visitedNodes = 0;
 
   function visit(current, path, depth) {
+    visitedNodes += 1;
+    if (visitedNodes > maxNodes) {
+      throw new TypeError(label + " exceeds the immutable snapshot node limit");
+    }
     const kind = typeof current;
     if (current === null || kind === "string" || kind === "number" ||
         kind === "boolean" || kind === "undefined") return current;
@@ -104,11 +108,6 @@ export function snapshotImmutableValue(value, label = "value", options = {}) {
       throw new TypeError(path + " contains a circular reference");
     }
     if (copies.has(current)) return copies.get(current);
-
-    visitedNodes += 1;
-    if (visitedNodes > maxNodes) {
-      throw new TypeError(label + " exceeds the immutable snapshot node limit");
-    }
 
     if (Array.isArray(current)) {
       const lengthDescriptor = Object.getOwnPropertyDescriptor(current, "length");
