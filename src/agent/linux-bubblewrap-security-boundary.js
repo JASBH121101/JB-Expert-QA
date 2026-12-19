@@ -1,0 +1,307 @@
+import {
+  accessSync,
+  constants,
+  lstatSync,
+  mkdtempSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  statSync
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+export class LinuxBubblewrapSecurityBoundaryError extends Error {
+  constructor(code, message, cause) {
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = "LinuxBubblewrapSecurityBoundaryError";
+    this.code = code;
+  }
+}
+
+function resolveExecutable(value) {
+  if (typeof value !== "string" || !path.isAbsolute(value)) {
+    throw new LinuxBubblewrapSecurityBoundaryError(
+      "BUBBLEWRAP_EXECUTABLE_INVALID",
+      "Bubblewrap executable must be an absolute host-controlled path"
+    );
+  }
+  try {
+    const info = lstatSync(value);
+    if (info.isSymbolicLink() || !info.isFile()) {
+      throw new LinuxBubblewrapSecurityBoundaryError(
+        "BUBBLEWRAP_EXECUTABLE_UNSAFE",
+        "Bubblewrap executable must be a regular non-symlink file"
+      );
+    }
+    const executable = realpathSync(value);
+    accessSync(executable, constants.X_OK);
+    const version = spawnSync(executable, ["--version"], {
+      encoding: "utf8",
+      timeout: 5000,
+      windowsHide: true,
+      env: { PATH: "/usr/bin:/bin" }
+    });
+    if (version.error || version.status !== 0 || !/^bubblewrap\\s+\\d+/iu.test(String(version.stdout).trim())) {
+      throw new LinuxBubblewrapSecurityBoundaryError(
+        "BUBBLEWRAP_EXECUTABLE_UNVERIFIED",
+        "Bubblewrap did not pass its bounded version probe"
+      );
+    }
+    return executable;
+  } catch (error) {
+    if (error instanceof LinuxBubblewrapSecurityBoundaryError) throw error;
+    throw new LinuxBubblewrapSecurityBoundaryError(
+      "BUBBLEWRAP_EXECUTABLE_UNAVAILABLE",
+      "Bubblewrap executable could not be safely resolved",
+      error
+    );
+  }
+}
+
+function requireAbsolute(value, label) {
+  if (typeof value !== "string" || !path.isAbsolute(value)) {
+    throw new LinuxBubblewrapSecurityBoundaryError("INVALID_EXECUTION_PATH", label + " must be absolute");
+  }
+  return value;
+}
+
+function namespaceId(name) {
+  return readlinkSync("/proc/self/ns/" + name);
+}
+
+function mountReadOnly(args, source, destination) {
+  try {
+    const resolved = realpathSync(source);
+    const info = statSync(resolved);
+    if (!info.isDirectory() && !info.isFile()) return;
+    const destinationParent = path.posix.dirname(destination);
+    if (destinationParent !== "/" && destinationParent !== ".") {
+      const parts = destinationParent.split("/").filter(Boolean);
+      let current = "";
+      for (const part of parts) {
+        current += "/" + part;
+        args.push("--dir", current);
+      }
+    }
+    args.push("--ro-bind", resolved, destination);
+  } catch {
+    // Optional runtime support paths are skipped only when absent on the host.
+  }
+}
+
+function mapWorkspacePath(root, value) {
+  const relative = path.relative(root, value);
+  if (relative === "" || relative === ".") return "/workspace";
+  if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+    throw new LinuxBubblewrapSecurityBoundaryError(
+      "EXECUTION_PATH_OUTSIDE_MODULE_ROOT",
+      "execution paths must remain inside the trusted module root"
+    );
+  }
+  return path.posix.join("/workspace", relative.split(path.sep).join("/"));
+}
+
+/**
+ * Creates a per-execution Bubblewrap launch specification. The caller remains
+ * responsible for attaching the returned host PID to its resource controller
+ * before sending the worker initialization message.
+ */
+export function createLinuxBubblewrapSecurityBoundary(options = {}) {
+  if (process.platform !== "linux") {
+    throw new LinuxBubblewrapSecurityBoundaryError(
+      "UNSUPPORTED_PLATFORM",
+      "Bubblewrap security isolation is available only on Linux"
+    );
+  }
+  const executable = resolveExecutable(options.executablePath ?? "/usr/bin/bwrap");
+  let closed = false;
+  let activeExecutions = 0;
+  let attestedExecutions = 0;
+  let failedExecutions = 0;
+  let lastExecutionStatus = "not-run";
+
+  function createExecution(input) {
+    if (closed) {
+      throw new LinuxBubblewrapSecurityBoundaryError("BOUNDARY_CLOSED", "security boundary is closed");
+    }
+    const moduleRoot = requireAbsolute(input?.moduleRoot, "moduleRoot");
+    const modulePath = requireAbsolute(input?.modulePath, "modulePath");
+    const cwd = requireAbsolute(input?.cwd, "cwd");
+    const bootstrapPath = requireAbsolute(input?.bootstrapPath, "bootstrapPath");
+    const nodeExecutable = requireAbsolute(input?.nodeExecutable, "nodeExecutable");
+    const root = realpathSync(moduleRoot);
+    const module = realpathSync(modulePath);
+    const workingDirectory = realpathSync(cwd);
+    const bootstrap = realpathSync(bootstrapPath);
+    const node = realpathSync(nodeExecutable);
+    const mappedModulePath = mapWorkspacePath(root, module);
+    const mappedWorkingDirectory = mapWorkspacePath(root, workingDirectory);
+
+    const scratchRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-os-boundary-"));
+    try {
+      const scratchInfo = lstatSync(scratchRoot);
+      if (scratchInfo.isSymbolicLink() || !scratchInfo.isDirectory()) {
+        throw new LinuxBubblewrapSecurityBoundaryError(
+          "SCRATCH_DIRECTORY_UNSAFE",
+          "disposable scratch directory is not a regular directory"
+        );
+      }
+
+      const expected = Object.freeze({
+        schemaVersion: 1,
+        platform: "linux",
+        hostUserNamespace: namespaceId("user"),
+        hostMountNamespace: namespaceId("mnt"),
+        hostPidNamespace: namespaceId("pid"),
+        hostNetworkNamespace: namespaceId("net"),
+        hostUid: process.getuid(),
+        hostGid: process.getgid(),
+        hostPid: process.pid,
+        moduleRoot: "/workspace",
+        scratchRoot: "/scratch"
+      });
+
+      const args = [
+        "--die-with-parent",
+        "--new-session",
+        "--unshare-user",
+        "--unshare-pid",
+        "--unshare-net",
+        "--unshare-uts",
+        "--unshare-ipc",
+        "--uid", "0",
+        "--gid", "0",
+        "--cap-drop", "ALL",
+        "--ro-bind", "/usr", "/usr"
+      ];
+
+      mountReadOnly(args, "/lib", "/lib");
+      mountReadOnly(args, "/lib64", "/lib64");
+      mountReadOnly(args, "/etc/ld.so.cache", "/etc/ld.so.cache");
+      mountReadOnly(args, "/etc/localtime", "/etc/localtime");
+      mountReadOnly(args, "/etc/ssl/certs", "/etc/ssl/certs");
+
+      args.push(
+        "--dir", "/dev",
+        "--dev", "/dev",
+        "--proc", "/proc",
+        "--dir", "/tmp",
+        "--chmod", "555", "/tmp",
+        "--dir", "/runtime",
+        "--ro-bind", node, "/runtime/node",
+        "--ro-bind", bootstrap, "/runtime/worker.js",
+        "--dir", "/workspace",
+        "--ro-bind", root, "/workspace",
+        "--dir", "/scratch",
+        "--bind", scratchRoot, "/scratch",
+        "--chdir", mappedWorkingDirectory,
+        "--preserve-fds", "1",
+        "--",
+        "/runtime/node"
+      );
+
+      activeExecutions += 1;
+      let cleaned = false;
+      return Object.freeze({
+        execPath: executable,
+        execArgv: Object.freeze(args),
+        moduleRoot: "/workspace",
+        modulePath: mappedModulePath,
+        expectation: expected,
+        environment: Object.freeze({
+          HOME: "/scratch",
+          TMPDIR: "/scratch",
+          TMP: "/scratch",
+          TEMP: "/scratch",
+          USER: "jbqa",
+          LOGNAME: "jbqa",
+          PATH: "/usr/bin:/bin"
+        }),
+        cleanup() {
+          if (cleaned) return;
+          cleaned = true;
+          try {
+            const current = lstatSync(scratchRoot);
+            if (current.isSymbolicLink() || !current.isDirectory()) {
+              throw new LinuxBubblewrapSecurityBoundaryError(
+                "SCRATCH_CLEANUP_UNSAFE",
+                "scratch path changed type before cleanup"
+              );
+            }
+            rmSync(scratchRoot, { recursive: true, force: false });
+          } catch (error) {
+            if (error?.code !== "ENOENT") {
+              throw new LinuxBubblewrapSecurityBoundaryError(
+                "SCRATCH_CLEANUP_FAILED",
+                "disposable scratch directory could not be removed",
+                error
+              );
+            }
+          } finally {
+            activeExecutions = Math.max(0, activeExecutions - 1);
+          }
+        }
+      });
+    } catch (error) {
+      try { rmSync(scratchRoot, { recursive: true, force: true }); } catch {}
+      throw error;
+    }
+  }
+
+  function recordAttestation(report) {
+    const passed = report && report.schemaVersion === 1 &&
+      report.platform === "linux" &&
+      report.identityIsolation === true &&
+      report.filesystemIsolation === true &&
+      report.networkIsolation === true &&
+      report.processIsolation === true;
+    if (passed) {
+      attestedExecutions += 1;
+      lastExecutionStatus = "pass";
+      return true;
+    }
+    failedExecutions += 1;
+    lastExecutionStatus = "fail";
+    return false;
+  }
+
+  function recordFailure() {
+    failedExecutions += 1;
+    lastExecutionStatus = "fail";
+  }
+
+  function getStatus() {
+    return Object.freeze({
+      schemaVersion: 1,
+      platform: "linux",
+      mode: "linux-bubblewrap",
+      configured: true,
+      accepting: !closed,
+      activeExecutions,
+      attestedExecutions,
+      failedExecutions,
+      lastExecutionStatus
+    });
+  }
+
+  function close() {
+    closed = true;
+    if (activeExecutions !== 0) {
+      throw new LinuxBubblewrapSecurityBoundaryError(
+        "ACTIVE_BOUNDARY_EXECUTIONS",
+        "security boundary cannot close while executions remain active"
+      );
+    }
+    return getStatus();
+  }
+
+  return Object.freeze({
+    createExecution,
+    recordAttestation,
+    recordFailure,
+    getStatus,
+    close
+  });
+}
