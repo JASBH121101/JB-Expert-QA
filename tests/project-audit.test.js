@@ -397,18 +397,30 @@ test("empty and documentation-only projects cannot receive a source-quality pass
   }
 });
 
-test("TypeScript module syntax is counted as unsupported module-graph coverage", async () => {
+test("TypeScript and React TSX imports are parsed while local symbol heuristics remain scoped", async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-ts-coverage-"));
   try {
     await mkdir(join(root, "src"));
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "ts-coverage-fixture" }));
-    await writeFile(join(root, "src", "library.js"), "export const candidate = true;");
-    await writeFile(join(root, "src", "component.tsx"), 'import { candidate } from "./library.js"; export default candidate;');
+    await writeFile(join(root, "src", "types.ts"), "export interface WidgetProps { title: string }");
+    await writeFile(join(root, "src", "Widget.tsx"), [
+      'import type { WidgetProps } from "./types.js";',
+      "export function Widget(props: WidgetProps) { return <h1>{props.title}</h1>; }"
+    ].join("\n"));
+    await writeFile(join(root, "src", "Page.tsx"), [
+      'import { Widget } from "./Widget.js";',
+      "export function Page() { return <Widget title='Catalog' />; }"
+    ].join("\n"));
     const report = await auditProject(root);
-    assert.equal(report.analysisScope.languageCoverage.javascriptModuleGraph.unsupportedModuleFiles, 1);
-    assert.equal(report.analysisScope.assessmentStatus, "partial");
+    const graph = report.analysisScope.languageCoverage.staticModuleGraph;
+    assert.equal(graph.unsupportedModuleFiles, 0);
+    assert.ok(graph.supportedExtensions.includes(".tsx"));
+    assert.ok(graph.supportedExtensions.includes(".ts"));
+    assert.equal(report.analysisScope.languageCoverage.javascriptModuleGraph.scannedFiles, 3);
     assert.equal(report.analysisScope.deadCodeAnalysis.status, "partial");
-    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-EXPORT-SCAN-PARTIAL"), true);
+    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-EXPORT-SCAN-PARTIAL"), false);
+    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-LOCAL-TYPED-SCOPE"), true);
+    assert.equal(report.analysisScope.assessmentStatus, "partial");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
