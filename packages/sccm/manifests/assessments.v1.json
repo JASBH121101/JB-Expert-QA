@@ -11261,5 +11261,605 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language",
+    "nodeId": "jb.expert-qa.language",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Full Language QA branch: all seven dedicated regression files, source syntax and benchmark across Ubuntu/Windows and Node 22/24. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Full Language QA branch: all seven dedicated regression files, source syntax and benchmark across Ubuntu/Windows and Node 22/24. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Full Language QA branch: all seven dedicated regression files, source syntax and benchmark across Ubuntu/Windows and Node 22/24. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Full Language QA branch: all seven dedicated regression files, source syntax and benchmark across Ubuntu/Windows and Node 22/24. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.translation-integrity",
+    "nodeId": "jb.expert-qa.language.translation-integrity",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Translation integrity subbranch: complete Language QA regression suite and syntax matrix across Ubuntu/Windows and Node 22/24. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Translation integrity subbranch: complete Language QA regression suite and syntax matrix across Ubuntu/Windows and Node 22/24. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Translation integrity subbranch: complete Language QA regression suite and syntax matrix across Ubuntu/Windows and Node 22/24. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Translation integrity subbranch: complete Language QA regression suite and syntax matrix across Ubuntu/Windows and Node 22/24. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.module",
+    "nodeId": "jb.expert-qa.language.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA module: all seven dedicated suites completed across the four OS/runtime matrix entries. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA module: all seven dedicated suites completed across the four OS/runtime matrix entries. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA module: all seven dedicated suites completed across the four OS/runtime matrix entries. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA module: all seven dedicated suites completed across the four OS/runtime matrix entries. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.locale-normalization",
+    "nodeId": "jb.expert-qa.language.locale-normalization",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: locale alias normalization, supported region variants, canonicalization and invalid locale rejection. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: locale alias normalization, supported region variants, canonicalization and invalid locale rejection. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: locale alias normalization, supported region variants, canonicalization and invalid locale rejection. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: locale alias normalization, supported region variants, canonicalization and invalid locale rejection. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.catalog-parser",
+    "nodeId": "jb.expert-qa.language.catalog-parser",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: static nested PHP/Laravel catalog parsing without PHP execution, malformed and unsafe catalog input. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: static nested PHP/Laravel catalog parsing without PHP execution, malformed and unsafe catalog input. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: static nested PHP/Laravel catalog parsing without PHP execution, malformed and unsafe catalog input. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: static nested PHP/Laravel catalog parsing without PHP execution, malformed and unsafe catalog input. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.placeholder-parity",
+    "nodeId": "jb.expert-qa.language.placeholder-parity",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-icu-placeholders.test.js: ICU, named, positional and printf placeholder extraction, parity, duplicates and nested plural/select arguments. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-icu-placeholders.test.js: ICU, named, positional and printf placeholder extraction, parity, duplicates and nested plural/select arguments. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-icu-placeholders.test.js: ICU, named, positional and printf placeholder extraction, parity, duplicates and nested plural/select arguments. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-icu-placeholders.test.js: ICU, named, positional and printf placeholder extraction, parity, duplicates and nested plural/select arguments. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.glossary",
+    "nodeId": "jb.expert-qa.language.glossary",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-glossary-performance.test.js: curated glossary coverage, Unicode word boundaries, locale pairing, immutable snapshots and deterministic suggestions. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-glossary-performance.test.js: curated glossary coverage, Unicode word boundaries, locale pairing, immutable snapshots and deterministic suggestions. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-glossary-performance.test.js: curated glossary coverage, Unicode word boundaries, locale pairing, immutable snapshots and deterministic suggestions. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-glossary-performance.test.js: curated glossary coverage, Unicode word boundaries, locale pairing, immutable snapshots and deterministic suggestions. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.translation-memory",
+    "nodeId": "jb.expert-qa.language.translation-memory",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-translation-memory-snapshots.test.js and tests/language-qa-translation-memory-suggestions.test.js: content-bound snapshots, import integrity, context-scoped suggestions and review-only semantics. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-translation-memory-snapshots.test.js and tests/language-qa-translation-memory-suggestions.test.js: content-bound snapshots, import integrity, context-scoped suggestions and review-only semantics. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-translation-memory-snapshots.test.js and tests/language-qa-translation-memory-suggestions.test.js: content-bound snapshots, import integrity, context-scoped suggestions and review-only semantics. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-translation-memory-snapshots.test.js and tests/language-qa-translation-memory-suggestions.test.js: content-bound snapshots, import integrity, context-scoped suggestions and review-only semantics. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.cldr-catalog-audit",
+    "nodeId": "jb.expert-qa.language.cldr-catalog-audit",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: CLDR plural delegation, locale bridge validation and complete plural catalog structural audit. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: CLDR plural delegation, locale bridge validation and complete plural catalog structural audit. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: CLDR plural delegation, locale bridge validation and complete plural catalog structural audit. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: CLDR plural delegation, locale bridge validation and complete plural catalog structural audit. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.semantic-integrity",
+    "nodeId": "jb.expert-qa.language.semantic-integrity",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-corrupt-copy-signals.test.js: semantic drift, newly introduced corruption, mojibake and review-state precedence. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-corrupt-copy-signals.test.js: semantic drift, newly introduced corruption, mojibake and review-state precedence. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-corrupt-copy-signals.test.js: semantic drift, newly introduced corruption, mojibake and review-state precedence. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-corrupt-copy-signals.test.js: semantic drift, newly introduced corruption, mojibake and review-state precedence. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.filesystem-adapter",
+    "nodeId": "jb.expert-qa.language.filesystem-adapter",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: filesystem comparison of legacy es/en PHP resources, absent locale folders, dynamic/unsafe PHP catalog handling. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: filesystem comparison of legacy es/en PHP resources, absent locale folders, dynamic/unsafe PHP catalog handling. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: filesystem comparison of legacy es/en PHP resources, absent locale folders, dynamic/unsafe PHP catalog handling. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js: filesystem comparison of legacy es/en PHP resources, absent locale folders, dynamic/unsafe PHP catalog handling. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.review-state",
+    "nodeId": "jb.expert-qa.language.review-state",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-translation-memory-snapshots.test.js: content-bound human approval, stale/tampered fingerprints, immutable review state and snapshot restoration. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-translation-memory-snapshots.test.js: content-bound human approval, stale/tampered fingerprints, immutable review state and snapshot restoration. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-translation-memory-snapshots.test.js: content-bound human approval, stale/tampered fingerprints, immutable review state and snapshot restoration. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-engine.test.js and tests/language-qa-translation-memory-snapshots.test.js: content-bound human approval, stale/tampered fingerprints, immutable review state and snapshot restoration. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.linguistic-signals",
+    "nodeId": "jb.expert-qa.language.linguistic-signals",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: duplicate words, unfinished markers, mojibake and locale-aware function-word review signals. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: duplicate words, unfinished markers, mojibake and locale-aware function-word review signals. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: duplicate words, unfinished markers, mojibake and locale-aware function-word review signals. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: duplicate words, unfinished markers, mojibake and locale-aware function-word review signals. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.regional-style-signals",
+    "nodeId": "jb.expert-qa.language.regional-style-signals",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: US/UK spelling and Latin-American/Mexican/Iberian Spanish regional style signals. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: US/UK spelling and Latin-American/Mexican/Iberian Spanish regional style signals. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: US/UK spelling and Latin-American/Mexican/Iberian Spanish regional style signals. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: US/UK spelling and Latin-American/Mexican/Iberian Spanish regional style signals. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.language-qa-77c30cb.jb.expert-qa.language.register-signals",
+    "nodeId": "jb.expert-qa.language.register-signals",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:40:11.353Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: mixed-register and declared-context mismatch detection as advisory findings. Successful Windows / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: mixed-register and declared-context mismatch detection as advisory findings. Successful Ubuntu / Node.js 22 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: mixed-register and declared-context mismatch detection as advisory findings. Successful Windows / Node.js 24 job; complete Language QA suite step passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/language-qa-linguistic-signals.test.js: mixed-register and declared-context mismatch detection as advisory findings. Successful Ubuntu / Node.js 24 job; complete Language QA suite step passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
