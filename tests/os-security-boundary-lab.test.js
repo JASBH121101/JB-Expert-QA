@@ -7,9 +7,11 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { createContainmentControllerDispatcher } from "../src/agent/containment-controller-dispatch.js";
 
 const reportPath = process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH;
+let windowsHostBoundaryStatus = "pending";
 
 function writeReport(report) {
   if (!reportPath) return;
@@ -164,6 +166,101 @@ test("Linux native namespace, filesystem and network boundary", async (t) => {
   });
 });
 
+
+async function runWindowsAppContainerProbe() {
+  const workRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-appcontainer-work-"));
+  const fixtureDir = path.join(workRoot, "fixture");
+  const scratchDir = path.join(workRoot, "scratch");
+  const privateDir = mkdtempSync(path.join(os.homedir(), "jbqa-appcontainer-private-"));
+  const sentinelPath = path.join(privateDir, "host-only-sentinel.txt");
+  const deniedWritePath = path.join(privateDir, "host-write-must-fail.txt");
+  const childScriptPath = path.join(fixtureDir, "appcontainer-probe.ps1");
+  const resultPath = path.join(scratchDir, "probe-result.json");
+  const profileName = "JBQA-" + randomUUID().replace(/-/gu, "");
+  mkdirSync(fixtureDir);
+  mkdirSync(scratchDir);
+  writeFileSync(sentinelPath, "host-only-sentinel");
+  writeFileSync(path.join(fixtureDir, "fixture-marker.txt"), "fixture-read-allowed");
+
+  return listenLoopback().then(({ server, port }) => {
+    try {
+      const powershell = path.join(
+        process.env.SystemRoot ?? process.env.WINDIR ?? "C:\\Windows",
+        "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
+      );
+      const scriptPath = fileURLToPath(new URL("./fixtures/os-security-boundary/windows-appcontainer-probe.ps1", import.meta.url));
+      const result = spawnSync(powershell, [
+        "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptPath
+      ], {
+        encoding: "utf8",
+        timeout: 60000,
+        maxBuffer: 1024 * 1024,
+        windowsHide: true,
+        env: {
+          ...process.env,
+          JBQA_PROFILE_NAME: profileName,
+          JBQA_WORK_ROOT: workRoot,
+          JBQA_FIXTURE: fixtureDir,
+          JBQA_SCRATCH: scratchDir,
+          JBQA_SENTINEL: sentinelPath,
+          JBQA_DENIED_WRITE: deniedWritePath,
+          JBQA_RESULT: resultPath,
+          JBQA_CHILD_SCRIPT: childScriptPath,
+          JBQA_POWERSHELL: powershell,
+          JBQA_LOOPBACK_PORT: String(port),
+          JBQA_HOST_SECRET: "synthetic-parent-secret"
+        }
+      });
+      if (result.error) throw result.error;
+      if (result.status !== 0) {
+        throw new Error("Windows AppContainer native boundary probe failed (" + result.status + "): " +
+          String(result.stderr || result.stdout).slice(0, 3000));
+      }
+      const report = JSON.parse(String(result.stdout).trim().split(/\r?\n/u).filter(Boolean).at(-1));
+      assert.match(report.appContainerSid, /^S-1-15-2-/u);
+      assert.equal(report.identityIsolated, true);
+      assert.equal(report.fixtureReadAllowed, true);
+      assert.equal(report.fixtureWriteDenied, true);
+      assert.equal(report.hostSentinelReadDenied, true);
+      assert.equal(report.hostWriteDenied, true);
+      assert.equal(report.scratchWriteAllowed, true);
+      assert.equal(report.hostLoopbackDenied, true);
+      assert.equal(report.hostEnvironmentSecretNotInherited, true);
+      return report;
+    } finally {
+      server.close();
+      rmSync(workRoot, { recursive: true, force: true });
+      rmSync(privateDir, { recursive: true, force: true });
+    }
+  });
+}
+
+test("Windows native AppContainer identity, filesystem and network boundary", async (t) => {
+  if (process.platform !== "win32") {
+    t.skip("AppContainer native probe runs on Windows");
+    return;
+  }
+  const checks = await runWindowsAppContainerProbe();
+  windowsHostBoundaryStatus = "pass";
+  writeReport({
+    schema: "jb.expert-qa.os-security-boundary-lab/v1",
+    commit: process.env.GITHUB_SHA ?? null,
+    runtime: process.version,
+    platform: process.platform,
+    architecture: process.arch,
+    hostBoundaryProbe: "pass",
+    adapterExecutionIntegration: "pending",
+    checks,
+    scope: {
+      syntheticFixturesOnly: true,
+      malwareSamplesExecuted: false,
+      productionTargetsTested: false,
+      externalNetworkRequests: 0,
+      interpretation: "This validates AppContainer OS boundary behavior only. It does not certify that the production contained-process runner starts adapters in this AppContainer."
+    }
+  });
+});
+
 test("strict OS security boundary policy remains fail-closed", () => {
   assert.throws(
     () => createContainmentControllerDispatcher({
@@ -171,7 +268,7 @@ test("strict OS security boundary policy remains fail-closed", () => {
     }),
     (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
   );
-  if (process.platform === "win32") {
+  if (process.platform === "win32" && windowsHostBoundaryStatus !== "pass") {
     writeReport({
       schema: "jb.expert-qa.os-security-boundary-lab/v1",
       commit: process.env.GITHUB_SHA ?? null,
@@ -183,7 +280,7 @@ test("strict OS security boundary policy remains fail-closed", () => {
       strictPolicyFailClosed: "pass",
       scope: {
         appContainerBoundaryVerified: false,
-        reason: "Windows AppContainer launch and filesystem/network negative probes are not yet integrated."
+        reason: "Windows AppContainer launch and filesystem/network negative probes did not complete."
       }
     });
   }
