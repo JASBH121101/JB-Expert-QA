@@ -8,7 +8,7 @@ This document defines which file formats the local scanner can read, which sourc
 
 | Format | Scanner reads | AST / module graph | Complexity and maintainability | Remaining boundary |
 | --- | --- | --- | --- | --- |
-| JavaScript: `.js`, `.mjs`, `.cjs` | Yes | Acorn | Yes | Runtime-computed imports and custom aliases remain partial. |
+| JavaScript: `.js`, `.mjs`, `.cjs` | Yes | Acorn; Babel JSX fallback when JSX appears in `.js` | Yes | Runtime-computed imports and custom aliases remain partial. |
 | JSX: `.jsx` | Yes | Babel ESTree | Yes | JSX/component semantics are not fully type-checked. |
 | TypeScript: `.ts`, `.mts`, `.cts` | Yes | Babel ESTree | Yes | No TypeScript compiler/type-checker or full type-symbol analysis. |
 | React TSX: `.tsx` | Yes | Babel ESTree | Yes | No React hooks, component lifecycle or render-behavior analysis. |
@@ -32,7 +32,7 @@ The extended parser is used by:
 - Static relative import/re-export graph analysis used by change-impact test recommendations.
 - Unused-export reachability, unresolved relative import checks and circular module graph analysis.
 
-The change-impact graph remains recommendation-only: it selects connected test files; it does not execute them. The graph resolves extensionless paths and common JS-to-TS/TSX source extensions. It does not resolve arbitrary compiler aliases such as `@/`, `~/`, `#/` or `src/`, package imports, or non-literal runtime loading. Those boundaries are reported as partial where detected.
+The change-impact graph remains recommendation-only: it selects connected test files; it does not execute them. The graph resolves extensionless paths, common JS-to-TS/TSX source extensions, and TypeScript `import = require()` declarations with literal module targets. It does not resolve arbitrary compiler aliases such as `@/`, `~/`, `#/` or `src/`, package imports, or non-literal runtime loading. Those boundaries are reported as partial where detected.
 
 ## Deliberately scoped analyses
 
