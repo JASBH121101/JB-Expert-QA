@@ -43,7 +43,7 @@ function resolveExecutable(value) {
       windowsHide: true,
       env: { PATH: "/usr/bin:/bin" }
     });
-    if (version.error || version.status !== 0 || !/^bubblewrap\\s+\\d+/iu.test(String(version.stdout).trim())) {
+    if (version.error || version.status !== 0 || !/^bubblewrap\s+\d+/iu.test(String(version.stdout).trim())) {
       throw new LinuxBubblewrapSecurityBoundaryError(
         "BUBBLEWRAP_EXECUTABLE_UNVERIFIED",
         "Bubblewrap did not pass its bounded version probe"
@@ -71,7 +71,7 @@ function namespaceId(name) {
   return readlinkSync("/proc/self/ns/" + name);
 }
 
-function mountReadOnly(args, source, destination) {
+function mountReadOnly(args, source, destination, createdDirectories) {
   try {
     const resolved = realpathSync(source);
     const info = statSync(resolved);
@@ -82,7 +82,10 @@ function mountReadOnly(args, source, destination) {
       let current = "";
       for (const part of parts) {
         current += "/" + part;
-        args.push("--dir", current);
+        if (!createdDirectories.has(current)) {
+          args.push("--dir", current);
+          createdDirectories.add(current);
+        }
       }
     }
     args.push("--ro-bind", resolved, destination);
@@ -177,14 +180,14 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
         "--ro-bind", "/usr", "/usr"
       ];
 
-      mountReadOnly(args, "/lib", "/lib");
-      mountReadOnly(args, "/lib64", "/lib64");
-      mountReadOnly(args, "/etc/ld.so.cache", "/etc/ld.so.cache");
-      mountReadOnly(args, "/etc/localtime", "/etc/localtime");
-      mountReadOnly(args, "/etc/ssl/certs", "/etc/ssl/certs");
+      const createdDirectories = new Set(["/usr"]);
+      mountReadOnly(args, "/lib", "/lib", createdDirectories);
+      mountReadOnly(args, "/lib64", "/lib64", createdDirectories);
+      mountReadOnly(args, "/etc/ld.so.cache", "/etc/ld.so.cache", createdDirectories);
+      mountReadOnly(args, "/etc/localtime", "/etc/localtime", createdDirectories);
+      mountReadOnly(args, "/etc/ssl/certs", "/etc/ssl/certs", createdDirectories);
 
       args.push(
-        "--dir", "/dev",
         "--dev", "/dev",
         "--proc", "/proc",
         "--dir", "/tmp",
@@ -196,6 +199,8 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
         "--ro-bind", root, "/workspace",
         "--dir", "/scratch",
         "--bind", scratchRoot, "/scratch",
+        "--remount-ro", "/",
+        "--remount-ro", "/proc",
         "--chdir", mappedWorkingDirectory,
         "--preserve-fds", "1",
         "--",
