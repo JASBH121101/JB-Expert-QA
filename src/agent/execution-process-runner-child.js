@@ -104,7 +104,8 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
 
   const credentialReadDenied = denied(() => readFileSync("/etc/shadow", "utf8"));
   const sensitiveEnvironmentAbsent = [
-    "GITHUB_TOKEN", "GH_TOKEN", "AWS_SECRET_ACCESS_KEY", "NPM_TOKEN", "OPENAI_API_KEY"
+    "GITHUB_TOKEN", "GH_TOKEN", "AWS_SECRET_ACCESS_KEY", "NPM_TOKEN",
+    "OPENAI_API_KEY", "JBQA_BOUNDARY_TEST_SECRET"
   ].every((name) => process.env[name] === undefined);
   let hostProcessHidden = false;
   try {
