@@ -584,6 +584,19 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     function maybeFinishAfterExit() {
       if (!exitInfo || finished || finishing) return;
+      if (boundaryExecution && process.platform === "win32" &&
+          process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1" &&
+          (exitInfo.code !== 0 || exitInfo.signal !== null) && boundaryStderrTail) {
+        const safeDiagnostic = boundaryStderrTail
+          .replace(/\\\\(?:[^\\s:"]+)/gu, "<path>")
+          .replace(/[\\r\\n]+/gu, " ")
+          .replace(/(?:[A-Za-z]:)?<path>[^ ]*/gu, "<path>")
+          .slice(-768);
+        process.stderr.write(
+          "[jbqa-appcontainer-launch] " + safeDiagnostic +
+          " [exit=" + String(exitInfo.code) + ", signal=" + String(exitInfo.signal) + "]\\n"
+        );
+      }
       if (boundaryExecution && terminationReason === "CGROUP_ATTACH_VERIFY_FAILED") {
         const diagnostic = boundaryStderrTail.toLowerCase();
         let classified = "BUBBLEWRAP_EXITED_BEFORE_CGROUP_ATTACH";
