@@ -55,6 +55,7 @@ export async function collectVisualDesignMetrics(page) {
     };
     const round = (value) => Number(value.toFixed(2));
     const allCandidates = [...document.querySelectorAll(selector)];
+    const overlayMetrics = [];
     const activeOverlayRoots = [...document.querySelectorAll(
       "dialog:modal,[role='dialog'][aria-modal='true'],[aria-modal='true'],.sidebar.open,.drawer.open,[data-qa-overlay-root].open"
     )].filter(visible);
@@ -105,7 +106,6 @@ export async function collectVisualDesignMetrics(page) {
     const candidates = allCandidates.slice(0, limits.maxCandidates);
     const groupsByRoot = new Map();
     const oversizedControls = [];
-    const overlayMetrics = [];
     let componentsMeasured = 0;
     let ignoredComponents = 0;
     let componentLimitReached = false;
