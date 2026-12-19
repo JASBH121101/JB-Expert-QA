@@ -123,3 +123,78 @@ test("native containment dispatcher integrates with the contained runner and lif
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("Linux strict OS boundary launches adapter only after namespace and filesystem attestation", {
+  skip: process.platform !== "linux" ||
+    !linuxCgroupRoot ||
+    process.env.JBQA_OS_BOUNDARY_RUNNER_INTEGRATION !== "1"
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-linux-os-boundary-runner-"));
+  const modulePath = join(root, "runner.mjs");
+  const source = [
+    'import { readFileSync, writeFileSync, unlinkSync } from "node:fs";',
+    'export async function run() {',
+    '  const marker = "/workspace/.jbqa-adapter-write-" + process.pid;',
+    '  let moduleWriteDenied = false;',
+    '  try { writeFileSync(marker, "no", { flag: "wx" }); }',
+    '  catch (error) { moduleWriteDenied = ["EACCES", "EPERM", "EROFS"].includes(error.code); }',
+    '  finally { try { unlinkSync(marker); } catch {} }',
+    '  const scratchFile = "/scratch/adapter-" + process.pid;',
+    '  writeFileSync(scratchFile, "ok", { flag: "wx" });',
+    '  const scratchWriteAllowed = readFileSync(scratchFile, "utf8") === "ok";',
+    '  unlinkSync(scratchFile);',
+    '  const routes = readFileSync("/proc/net/route", "utf8").trim().split("\\\\n").slice(1);',
+    '  return { uid: process.getuid(), cwd: process.cwd(), moduleWriteDenied, scratchWriteAllowed,',
+    '    noDefaultRoute: !routes.some(line => line.trim().split(/\\\\s+/)[1] === "00000000") };',
+    '}'
+  ].join("\\n");
+  await writeFile(modulePath, source, "utf8");
+
+  const previousSecret = process.env.JBQA_BOUNDARY_TEST_SECRET;
+  process.env.JBQA_BOUNDARY_TEST_SECRET = "must-not-enter-sandbox";
+  const runner = createContainedLocalProcessEngineRunner({
+    runner: {
+      engineId: "jb.test.linux-os-boundary",
+      moduleRoot: root,
+      modulePath,
+      cwd: root,
+      timeoutMs: 15000,
+      killGraceMs: 500
+    },
+    containment: {
+      cgroupRoot: linuxCgroupRoot,
+      policy: {
+        required: true,
+        allowUncontainedFallback: false,
+        requireOsSecurityBoundary: true,
+        memoryLimit: "256MiB",
+        cpuLimit: 50,
+        processLimit: 16
+      }
+    }
+  });
+
+  try {
+    const result = await runner.run({ probe: "strict-os-boundary" });
+    assert.deepEqual(result, {
+      uid: 0,
+      cwd: "/workspace",
+      moduleWriteDenied: true,
+      scratchWriteAllowed: true,
+      noDefaultRoute: true
+    });
+    const status = runner.getStatus().containmentDispatcher;
+    assert.equal(status.securityBoundary.status, "verified-for-last-execution");
+    assert.equal(status.securityBoundary.identityIsolation, true);
+    assert.equal(status.securityBoundary.filesystemIsolation, true);
+    assert.equal(status.securityBoundary.networkIsolation, true);
+    assert.equal(status.securityBoundary.processIsolation, true);
+    assert.equal(status.securityBoundary.attestedExecutions, 1);
+  } finally {
+    await runner.close().catch(() => undefined);
+    if (previousSecret === undefined) delete process.env.JBQA_BOUNDARY_TEST_SECRET;
+    else process.env.JBQA_BOUNDARY_TEST_SECRET = previousSecret;
+    await rm(root, { recursive: true, force: true });
+  }
+});
