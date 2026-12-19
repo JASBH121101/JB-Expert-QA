@@ -1,8 +1,13 @@
 import path from "node:path";
 import { parse } from "acorn";
+import { parseSourceFile, SUPPORTED_MODULE_EXTENSIONS } from "../adapters/ast/parse-source.js";
 
 const JS_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
-const INDEX_NAMES = new Set(["index.js", "index.mjs", "index.cjs"]);
+const MODULE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
+const INDEX_NAMES = new Set([
+  "index.js", "index.mjs", "index.cjs", "index.jsx",
+  "index.ts", "index.tsx", "index.mts", "index.cts"
+]);
 
 function walk(node, visit) {
   if (!node || typeof node !== "object") return;
@@ -51,12 +56,7 @@ function literalModuleSource(node) {
 function resolveRelativeModule(importerPath, specifier, files) {
   if (typeof specifier !== "string" || !specifier.startsWith(".")) return null;
   const joined = path.posix.normalize(path.posix.join(path.posix.dirname(importerPath), specifier));
-  const candidates = [joined];
-  if (!path.posix.extname(joined)) {
-    for (const extension of [".js", ".mjs", ".cjs"]) candidates.push(joined + extension);
-    for (const extension of [".js", ".mjs", ".cjs"]) candidates.push(path.posix.join(joined, "index" + extension));
-  }
-  return candidates.find((candidate) => files.has(candidate)) ?? null;
+  return candidateModulePaths(joined).find((candidate) => files.has(candidate)) ?? null;
 }
 
 function packageEntrypoints(manifests) {
@@ -100,7 +100,7 @@ function exportedDeclarations(ast) {
 }
 
 function analyzeModule(file) {
-  const ast = parse(file.content, { ecmaVersion: "latest", sourceType: "module", locations: true, allowHashBang: true });
+  const ast = parseSourceFile(file).ast;
   const exports = exportedDeclarations(ast);
   const references = [];
   let dynamicModuleReference = false;
@@ -348,8 +348,8 @@ function analyzeUnusedFunctionsAndClasses(file) {
   return { findings, skipped: false };
 }
 const RESOLUTION_EXTENSIONS = [
-  ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".json", ".css", ".scss",
-  ".sass", ".less", ".vue", ".svelte", ".html", ".htm"
+  ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts",
+  ".json", ".css", ".scss", ".sass", ".less", ".vue", ".svelte", ".html", ".htm"
 ];
 
 function candidateModulePaths(basePath) {
@@ -358,7 +358,9 @@ function candidateModulePaths(basePath) {
   if (extension) {
     if ([".js", ".mjs", ".cjs"].includes(extension)) {
       const stem = basePath.slice(0, -extension.length);
-      for (const replacement of [".ts", ".tsx", ".jsx"]) candidates.push(stem + replacement);
+      const replacements = extension === ".js" ? [".ts", ".tsx", ".jsx"]
+        : extension === ".mjs" ? [".mts"] : [".cts"];
+      for (const replacement of replacements) candidates.push(stem + replacement);
     }
   } else {
     for (const item of RESOLUTION_EXTENSIONS) candidates.push(basePath + item);
@@ -448,7 +450,7 @@ function scanCoverageGaps(context) {
 }
 
 function unsupportedModuleSources(projectFiles) {
-  const unsupportedExtensions = new Set([".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"]);
+  const unsupportedExtensions = new Set([".vue", ".svelte"]);
   return projectFiles.filter((file) =>
     unsupportedExtensions.has(file.extension) && /\b(?:import|export)\b/.test(file.content)
   ).map((file) => file.path);
@@ -459,7 +461,7 @@ function parseProjectModules(projectFiles) {
   const parseSkipped = [];
   const dynamicFiles = [];
   for (const file of projectFiles) {
-    if (!JS_EXTENSIONS.has(file.extension)) continue;
+    if (!MODULE_EXTENSIONS.has(file.extension)) continue;
     try {
       const analysis = analyzeModule(file);
       modules.set(file.path, analysis);
@@ -578,7 +580,7 @@ function findStronglyConnectedComponents(graph) {
 
 function analyzeCircularDependencies(context) {
   const projectFiles = context.projectFiles ?? [];
-  const modulePaths = new Set(projectFiles.filter((file) => JS_EXTENSIONS.has(file.extension)).map((file) => file.path));
+  const modulePaths = new Set(projectFiles.filter((file) => MODULE_EXTENSIONS.has(file.extension)).map((file) => file.path));
   const { modules, parseSkipped, dynamicFiles } = parseProjectModules(projectFiles);
   const unsupportedFiles = unsupportedModuleSources(projectFiles);
   const scanGaps = scanCoverageGaps(context);
@@ -832,7 +834,7 @@ export const deadCodeRules = Object.freeze([
         title: "Unused-export analysis skipped because module coverage is incomplete",
         description: [
           ...scanGaps,
-          ...(unsupportedFiles.length ? [unsupportedFiles.length + " unsupported-language source module(s) contain import/export syntax"] : [])
+          ...(unsupportedFiles.length ? [unsupportedFiles.length + " Vue or Svelte component module(s) contain import/export syntax outside the configured parser profile"] : [])
         ].join("; ") + ". An importer may exist outside the JavaScript modules that could be parsed.",
         severity: "info",
         location: unsupportedFiles.slice(0, 8).join(", ") || ".",
@@ -841,7 +843,7 @@ export const deadCodeRules = Object.freeze([
         metadata: { detector: "static-module-graph", confidence: "coverage-warning" }
       }];
       const files = new Map((context.projectFiles ?? [])
-        .filter((file) => JS_EXTENSIONS.has(file.extension))
+        .filter((file) => MODULE_EXTENSIONS.has(file.extension))
         .map((file) => [file.path, file]));
       const manifests = context.packageManifests ?? [];
       const entrypoints = packageEntrypoints(manifests);
