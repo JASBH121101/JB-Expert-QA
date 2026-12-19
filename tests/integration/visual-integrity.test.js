@@ -271,3 +271,108 @@ test("ignores content hidden by ancestor opacity while auditing visible transluc
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("infers an unannotated media/copy composition and warns about a cramped mobile text column", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(\`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Inferred layout fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; }
+        main { width: 100%; }
+        #unmarked-feature {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 120px;
+          width: 100%;
+          min-height: 220px;
+        }
+        #unmarked-feature .media { min-height: 220px; background: #222; }
+        #unmarked-feature .copy { min-width: 0; padding: 8px; }
+        #unmarked-feature h2 { margin: 0 0 8px; }
+        #unmarked-feature p { margin: 0; }
+      </style>
+    </head><body><main>
+      <section id="unmarked-feature">
+        <div class="media"><svg role="img" aria-label="Producto" viewBox="0 0 200 200" width="100%" height="220"><rect width="200" height="200" fill="#333"/></svg></div>
+        <div class="copy"><h2>Fragancia destacada</h2><p>Una descripción comercial suficientemente extensa para demostrar que la columna de texto queda demasiado estrecha en un teléfono.</p></div>
+      </section>
+    </main></body></html>\`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config,
+      viewport: { width: 390, height: 844 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "es"
+    });
+    const inferred = report.evidence.inferredLayoutPairs.find((item) =>
+      item.selector === "#unmarked-feature");
+    assert.ok(inferred);
+    assert.equal(inferred.inferenceMode, "semantic-sibling-geometry");
+    assert.equal(inferred.actualDirection, "columns");
+    assert.equal(inferred.narrowCopyLikely, true);
+    const finding = report.diagnostics.find((item) =>
+      item.ruleId === "ui-ux.inferred-media-copy-integrity" &&
+      item.evidence?.reason === "mobile-copy-column-too-narrow");
+    assert.ok(finding);
+    assert.equal(finding.classification, "warning");
+    assert.equal(report.evidence.layoutIntegrity.inferredLayoutPairsMeasured, 1);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("does not infer a cramped mobile column when an unannotated feature is properly stacked", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(\`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Stacked layout fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; }
+        main { width: 100%; }
+        #stacked-feature { display: grid; grid-template-columns: 1fr; width: 100%; }
+        #stacked-feature .media { height: 180px; background: #222; }
+        #stacked-feature .copy { width: 100%; padding: 12px; }
+      </style>
+    </head><body><main>
+      <section id="stacked-feature">
+        <div class="media"><svg role="img" aria-label="Producto" viewBox="0 0 200 200" width="100%" height="180"><rect width="200" height="200" fill="#333"/></svg></div>
+        <div class="copy"><h2>Fragancia destacada</h2><p>Una descripción comercial suficientemente extensa que se presenta correctamente debajo de la imagen.</p></div>
+      </section>
+    </main></body></html>\`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config,
+      viewport: { width: 390, height: 844 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "es"
+    });
+    const inferred = report.evidence.inferredLayoutPairs.find((item) =>
+      item.selector === "#stacked-feature");
+    assert.ok(inferred);
+    assert.equal(inferred.actualDirection, "stack");
+    assert.equal(inferred.narrowCopyLikely, false);
+    assert.equal(report.diagnostics.some((item) =>
+      item.ruleId === "ui-ux.inferred-media-copy-integrity"), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
