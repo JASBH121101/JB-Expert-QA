@@ -152,3 +152,18 @@ Evidence is from the four complete Malware Engine package-check jobs on Windows/
 The mapped tests cover archive integrity and traversal, threat classification and heuristic false-positive controls, inert calibration corpus behavior, bounded scans and parser budgets, and malformed-input robustness across PE/ZIP/OLE/PDF/RTF/LNK/ISO formats.
 
 **The temporary-file lifecycle component remains PENDING.** The inspected tests confirm bounded calibration refuses oversized data before creating temporary files, but that alone does not prove temporary-file cleanup and lifecycle behavior comprehensively. Consequently, the Malware Engine safety module's effective status remains PENDING, as do the safety branch and the full Malware Engine. No parent status is promoted past that unresolved critical component.
+
+
+## Malware Engine temporary-file lifecycle closeout — 2026-12-19
+
+The final Malware Engine safety component `jb.malware-engine.safety.temp-files` is now PASS. Its source and regression coverage demonstrate the lifecycle, not merely the existence of temporary-file APIs:
+
+- `src/calibration.js` creates a scoped temporary root with `mkdtemp`, writes only within that root, and removes the entire tree in a `finally` block.
+- `tests/calibration-runner.test.js` verifies the supplied temporary directory remains empty following successful calibration and following early rejection of an oversized payload.
+- `tests/download-inspector.test.js` creates isolated fixture directories and removes them in `finally` after unsupported, suspicious/unknown, mismatched and over-limit file-inspection cases.
+- `tests/windows-handoff.test.js` similarly cleans its fixture directory in `finally`.
+- `tests/engine.test.js` registers recursive temporary fixture cleanup with the test runner's `t.after` hook.
+
+The existing four-platform/runtime full-suite evidence is referenced on the new exact-SHA assessment. This closes Malware Engine's final critical child gate, so its analysis and safety branches and the engine itself now evaluate PASS.
+
+Current exact-snapshot totals are 77 direct PASS, 50 direct PENDING and 0 FAIL; effective hierarchy totals are 74 PASS, 53 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE excluded. Remaining PENDING nodes are in JB Expert QA and Resilience Engine's in-scope A1 branch.
