@@ -75,9 +75,9 @@ test("marks dynamic imports, unsupported modules, parse failures and unresolved 
       file("src/main.js", 'const target = "./" + name; import(target); import("./literal.js");'),
       file("src/literal.js", "export const ok = true;"),
       file("src/broken.js", "import { value } from ;"),
-      file("src/component.tsx", 'import View from "./view"; export default View;', ".tsx"),
-      file("src/view.tsx", "export default function View() {}", ".tsx"),
-      file("tests/view.test.js", 'import View from "../src/component.tsx";')
+      file("src/component.vue", '<script>import View from "./view.vue"; export default View;</script>', ".vue"),
+      file("src/view.vue", "<template><div /></template>", ".vue"),
+      file("tests/view.test.js", 'import View from "../src/component.vue";')
     ],
     projectScan: { summary: { truncated: false, oversizedFiles: 0, unreadableFiles: 0 } }
   });
@@ -86,19 +86,19 @@ test("marks dynamic imports, unsupported modules, parse failures and unresolved 
   assert.deepEqual(summary.unresolvedChangedFiles, ["src/deleted.js"]);
   assert.ok(summary.dynamicImportBoundaries >= 1);
   assert.ok(summary.parseSkippedFiles.includes("src/broken.js"));
-  assert.ok(summary.unsupportedSourceFiles.includes("src/component.tsx"));
-  assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === "src/component.tsx"));
+  assert.ok(summary.unsupportedSourceFiles.includes("src/component.vue"));
+  assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === "src/component.vue"));
   assert.ok(summary.coverageGaps.length >= 4);
   assert.equal(summary.execution, "recommendation-only");
 });
 
 
-test("uses known JavaScript importers of unsupported changed modules but marks selection partial", () => {
+test("uses known JavaScript importers of unsupported Vue components but marks selection partial", () => {
   const result = evaluate({
-    changedFiles: ["src/component.tsx"],
+    changedFiles: ["src/component.vue"],
     projectFiles: [
-      file("src/component.tsx", "export default function Component() {}", ".tsx"),
-      file("src/adapter.js", 'import Component from "./component.tsx"; export default Component;'),
+      file("src/component.vue", "<template><div /></template>", ".vue"),
+      file("src/adapter.js", 'import Component from "./component.vue"; export default Component;'),
       file("tests/component.test.js", 'import Adapter from "../src/adapter.js";')
     ]
   });
@@ -106,7 +106,7 @@ test("uses known JavaScript importers of unsupported changed modules but marks s
   assert.equal(summary.status, "partial");
   assert.ok(summary.impactedModules.includes("src/adapter.js"));
   assert.deepEqual(summary.recommendedTests, ["tests/component.test.js"]);
-  assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === "src/component.tsx"));
+  assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === "src/component.vue"));
 });
 
 
@@ -207,4 +207,32 @@ test("bare package imports do not become false local dependencies", () => {
   assert.deepEqual(summary.impactedModules, ["src/local.js"]);
   assert.deepEqual(summary.recommendedTests, []);
   assert.equal(summary.impactedModuleCount, 1);
+});
+
+test("traverses mixed TypeScript, TSX React modules and TypeScript regression tests", () => {
+  const result = evaluate({
+    changedFiles: ["src/types.ts"],
+    projectFiles: [
+      file("src/types.ts", "export type WidgetProps = { title: string; enabled: boolean };", ".ts"),
+      file("src/Widget.tsx", [
+        'import type { WidgetProps } from "./types.js";',
+        "export function Widget(props: WidgetProps) {",
+        "  return props.enabled ? <h1>{props.title}</h1> : <h1>Disabled</h1>;",
+        "}"
+      ].join("\n"), ".tsx"),
+      file("src/Page.tsx", [
+        'import { Widget } from "./Widget.js";',
+        "export function Page() { return <Widget title='Catalog' enabled />; }"
+      ].join("\n"), ".tsx"),
+      file("tests/widget.test.tsx", 'import { Page } from "../src/Page.js"; test("page", () => Page());', ".tsx")
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  assert.equal(summary.matchedChangedFiles[0], "src/types.ts");
+  assert.ok(summary.impactedModules.includes("src/Widget.tsx"));
+  assert.ok(summary.impactedModules.includes("src/Page.tsx"));
+  assert.deepEqual(summary.recommendedTests, ["tests/widget.test.tsx"]);
+  assert.equal(summary.unresolvedRelativeImports.length, 0);
+  assert.equal(summary.unsupportedSourceFiles.length, 0);
 });
