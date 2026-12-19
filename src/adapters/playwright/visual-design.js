@@ -300,6 +300,190 @@ export async function collectVisualDesignMetrics(page) {
       }
     }
 
+
+    // Measure complete filter bars, including two-control groups that the
+    // generic component comparison intentionally does not evaluate.
+    const filterToolbarSelector = [
+      "[data-qa-filter-toolbar]", "[data-filter-toolbar]",
+      "[data-qa-design-group]", "[data-qa-layout-group]",
+      "[role='search']", "[class*='filters' i]", "[class*='filter-bar' i]",
+      "[class*='filter-row' i]", "[class*='filter-toolbar' i]",
+      "[class*='filter-container' i]", "[class*='filter-group' i]",
+      "[class*='filter-controls' i]", "[class*='toolbar' i]"
+    ].join(",");
+    const filterToolbarControlSelector = [
+      "input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color'])",
+      "select", "textarea", "[role='combobox']", "button", "[role='button']"
+    ].join(",");
+    const toolbarCandidates = [...document.querySelectorAll(filterToolbarSelector)].slice(0, 180);
+    const toolbarControlsFor = (root) => [...root.querySelectorAll(filterToolbarControlSelector)]
+      .filter((element) =>
+        !element.closest("[data-qa-design-ignore],[aria-hidden='true'],[inert]") &&
+        visible(element)
+      );
+    const toolbarRoots = toolbarCandidates.filter((root) => {
+      if (!visible(root) || root.closest("[aria-hidden='true'],[inert]")) return false;
+      const hint = [
+        root.className?.baseVal ?? root.className ?? "",
+        root.getAttribute("data-qa-filter-toolbar") ?? "",
+        root.getAttribute("data-filter-toolbar") ?? "",
+        root.getAttribute("data-qa-design-group") ?? "",
+        root.getAttribute("data-qa-layout-group") ?? "",
+        root.getAttribute("aria-label") ?? ""
+      ].join(" ").toLowerCase();
+      if (!/filter|filters|search|buscar/.test(hint) &&
+          root.getAttribute("role") !== "search") return false;
+      if (toolbarControlsFor(root).length < 2) return false;
+      return ![...root.querySelectorAll(filterToolbarSelector)].some((child) => {
+        const childHint = [
+          child.className?.baseVal ?? child.className ?? "",
+          child.getAttribute("data-qa-filter-toolbar") ?? "",
+          child.getAttribute("data-filter-toolbar") ?? "",
+          child.getAttribute("data-qa-design-group") ?? "",
+          child.getAttribute("data-qa-layout-group") ?? "",
+          child.getAttribute("aria-label") ?? ""
+        ].join(" ").toLowerCase();
+        return child !== root && visible(child) &&
+          /filter|filters|search|buscar/.test(childHint) &&
+          toolbarControlsFor(child).length >= 2;
+      });
+    }).slice(0, 100);
+    const filterToolbars = [];
+    for (const root of toolbarRoots) {
+      const controls = toolbarControlsFor(root).slice(0, 40);
+      if (controls.length < 2) continue;
+      const rootRect = root.getBoundingClientRect();
+      const rootStyle = getComputedStyle(root);
+      const toolbarItems = controls.map((element) => {
+        const tag = element.tagName.toLowerCase();
+        const type = (element.getAttribute("type") || "text").toLowerCase();
+        const role = element.getAttribute("role") || "";
+        const label = [
+          element.getAttribute("aria-label"),
+          element.getAttribute("name"),
+          element.getAttribute("placeholder"),
+          element.id,
+          element.closest("label")?.innerText
+        ].filter(Boolean).join(" ").toLowerCase();
+        let semanticType = "text-filter";
+        if (tag === "button" || role === "button") semanticType = "action";
+        else if (tag === "select" || role === "combobox") semanticType = "select-filter";
+        else if (["date", "datetime-local", "month", "week"].includes(type) ||
+          /\b(date|fecha|desde|hasta|from|to)\b/i.test(label)) semanticType = "date-filter";
+        else if (type === "search" || /\b(search|buscar|query|consulta)\b/i.test(label)) semanticType = "search-filter";
+        else if (type === "number" || /\b(amount|monto|price|precio|quantity|cantidad)\b/i.test(label)) semanticType = "numeric-filter";
+        const rect = element.getBoundingClientRect();
+        return {
+          selector: selectorFor(element),
+          semanticType,
+          widthPx: round(rect.width),
+          heightPx: round(rect.height),
+          leftPx: round(rect.left),
+          topPx: round(rect.top),
+          rightPx: round(rect.right),
+          bottomPx: round(rect.bottom),
+          centerYPx: round(rect.top + rect.height / 2),
+          widthToToolbarRatio: rootRect.width > 0 ? round(rect.width / rootRect.width) : 0,
+          labelHint: label.slice(0, 80)
+        };
+      });
+      const medianToolbarHeight = median(toolbarItems.map((item) => item.heightPx));
+      const rowTolerance = Math.max(12, medianToolbarHeight * 0.45);
+      const rowCenters = [];
+      for (const item of [...toolbarItems].sort((a, b) => a.centerYPx - b.centerYPx)) {
+        if (!rowCenters.some((center) => Math.abs(center - item.centerYPx) <= rowTolerance)) {
+          rowCenters.push(item.centerYPx);
+        }
+      }
+      const appearsSingleRow = rowCenters.length === 1;
+      const sizeAnomalies = [];
+      const semanticGroups = new Map();
+      for (const item of toolbarItems) {
+        if (item.semanticType === "action") continue;
+        if (!semanticGroups.has(item.semanticType)) semanticGroups.set(item.semanticType, []);
+        semanticGroups.get(item.semanticType).push(item);
+      }
+      for (const [semanticType, members] of semanticGroups) {
+        if (members.length < 2) continue;
+        for (const item of members) {
+          const peers = members.filter((peer) => peer !== item);
+          const medianWidth = median(peers.map((peer) => peer.widthPx));
+          const medianHeight = median(peers.map((peer) => peer.heightPx));
+          const widthRatio = medianWidth > 0 ? item.widthPx / medianWidth : 1;
+          const heightRatio = medianHeight > 0 ? item.heightPx / medianHeight : 1;
+          const widthOutlier = Math.abs(item.widthPx - medianWidth) >= 48 &&
+            (widthRatio >= 1.85 || widthRatio <= 0.54);
+          const heightOutlier = Math.abs(item.heightPx - medianHeight) >= 12 &&
+            (heightRatio >= 1.45 || heightRatio <= 0.69);
+          if (widthOutlier || heightOutlier) {
+            sizeAnomalies.push({
+              selector: item.selector,
+              semanticType,
+              widthPx: item.widthPx,
+              heightPx: item.heightPx,
+              medianWidthPx: round(medianWidth),
+              medianHeightPx: round(medianHeight),
+              widthRatio: round(widthRatio),
+              heightRatio: round(heightRatio),
+              reason: widthOutlier && heightOutlier ? "combined-size-outlier"
+                : widthOutlier ? "width-outlier" : "height-outlier",
+              peerCount: peers.length
+            });
+          }
+        }
+      }
+      const alignmentAnomalies = [];
+      if (appearsSingleRow && toolbarItems.length >= 2) {
+        const peerCenter = median(toolbarItems.map((item) => item.centerYPx));
+        const tolerancePx = Math.max(7, medianToolbarHeight * 0.18);
+        for (const item of toolbarItems) {
+          const deltaPx = Math.abs(item.centerYPx - peerCenter);
+          if (deltaPx > tolerancePx) {
+            alignmentAnomalies.push({
+              selector: item.selector,
+              centerYPx: item.centerYPx,
+              peerCenterYPx: round(peerCenter),
+              deltaPx: round(deltaPx),
+              tolerancePx: round(tolerancePx),
+              peerCount: toolbarItems.length - 1
+            });
+          }
+        }
+      }
+      const outOfBoundsControls = toolbarItems.filter((item) =>
+        item.leftPx < rootRect.left - 2 || item.rightPx > rootRect.right + 2
+      ).map((item) => ({
+        selector: item.selector,
+        leftPx: item.leftPx,
+        rightPx: item.rightPx
+      }));
+      const scrollWidthPx = root.scrollWidth;
+      const clientWidthPx = root.clientWidth;
+      const overflowX = rootStyle.overflowX;
+      const hasHorizontalOverflow = scrollWidthPx > clientWidthPx + 2 ||
+        outOfBoundsControls.length > 0;
+      filterToolbars.push({
+        selector: selectorFor(root),
+        groupKind: root.matches("[data-qa-filter-toolbar],[data-filter-toolbar]") ? "explicit-filter-toolbar"
+          : root.matches("[data-qa-design-group],[data-qa-layout-group]") ? "explicit-design-group"
+            : root.getAttribute("role") === "search" ? "semantic-group" : "inferred-toolbar",
+        widthPx: round(rootRect.width),
+        heightPx: round(rootRect.height),
+        scrollWidthPx,
+        clientWidthPx,
+        overflowX,
+        hasHorizontalOverflow,
+        clipped: hasHorizontalOverflow && ["hidden", "clip"].includes(overflowX),
+        controlCount: toolbarItems.length,
+        rowCount: rowCenters.length,
+        appearsSingleRow,
+        controls: toolbarItems,
+        sizeAnomalies,
+        alignmentAnomalies,
+        outOfBoundsControls
+      });
+    }
+
     return {
       status: allCandidates.length > limits.maxCandidates || componentLimitReached || groupLimitReached
         ? "truncated" : "measured",
@@ -310,6 +494,7 @@ export async function collectVisualDesignMetrics(page) {
       groupsMeasured: groups.length,
       oversizedControls: oversizedControls.slice(0, 80),
       overlayMetrics: overlayMetrics.slice(0, 80),
+      filterToolbars: filterToolbars.slice(0, 100),
       groups: groups.slice(0, limits.maxGroups),
       scanLimits: limits
     };
