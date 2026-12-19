@@ -11,7 +11,9 @@ import {
   parseNodeTestSkips,
   renderMarkdownReport,
   runLocalCertification,
-  runProcess
+  runProcess,
+  validateCertificationProfiles,
+  validateProfileScriptReferences
 } from "../scripts/local-certification.mjs";
 
 function fakeSpawn({ code = 0, stdout = "ok\n", stderr = "", delayMs = 0, error = null } = {}) {
@@ -49,6 +51,36 @@ test("local profiles use only allowlisted repository npm scripts", () => {
   for (const task of Object.values(LOCAL_CERTIFICATION_PROFILES).flat()) {
     assert.match(task.npmScript, /^[a-z][a-z0-9:-]*$/u);
   }
+});
+
+test("profile contract rejects missing profiles, duplicate IDs, duplicate scripts and broken full coverage", () => {
+  assert.equal(validateCertificationProfiles().valid, true);
+
+  const missing = { quick: LOCAL_CERTIFICATION_PROFILES.quick, core: LOCAL_CERTIFICATION_PROFILES.core };
+  assert.equal(validateCertificationProfiles(missing).valid, false);
+
+  const duplicateId = structuredClone(LOCAL_CERTIFICATION_PROFILES);
+  duplicateId.core[1].id = duplicateId.core[0].id;
+  assert.match(validateCertificationProfiles(duplicateId).errors.join(" "), /id is duplicated/u);
+
+  const duplicateScript = structuredClone(LOCAL_CERTIFICATION_PROFILES);
+  duplicateScript.quick[1].npmScript = duplicateScript.quick[0].npmScript;
+  assert.match(validateCertificationProfiles(duplicateScript).errors.join(" "), /npmScript is duplicated/u);
+
+  const incompleteFull = structuredClone(LOCAL_CERTIFICATION_PROFILES);
+  incompleteFull.full = incompleteFull.full.filter((task) => task.id !== "root-regression");
+  assert.match(validateCertificationProfiles(incompleteFull).errors.join(" "), /full profile must include the core task/u);
+});
+
+test("profile script preflight rejects missing or blank package scripts", () => {
+  assert.equal(validateProfileScriptReferences(
+    LOCAL_CERTIFICATION_PROFILES.core,
+    FIXTURE_SCRIPTS
+  ).valid, true);
+  const missing = validateProfileScriptReferences(LOCAL_CERTIFICATION_PROFILES.core, {});
+  assert.equal(missing.valid, false);
+  assert.equal(missing.errors.length, LOCAL_CERTIFICATION_PROFILES.core.length);
+  assert.match(missing.errors[0], /missing npm script/u);
 });
 
 test("repository exposes local commands without GitHub or Cloudflare API wiring", async () => {
@@ -157,7 +189,7 @@ test("local certification report keeps selected profile scope and preserves fail
   const originalLog = console.log;
   console.log = () => {};
   try {
-    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0" }));
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0", scripts: FIXTURE_SCRIPTS }));
     let calls = 0;
     const report = await runLocalCertification({
       profile: "core",
