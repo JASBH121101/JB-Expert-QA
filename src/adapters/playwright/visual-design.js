@@ -183,7 +183,7 @@ export async function collectVisualDesignMetrics(page) {
             const heightRatio = medianHeightPx > 0 ? item.heightPx / medianHeightPx : 1;
             const heightOutlier = (heightRatio >= 1.7 && item.heightPx - medianHeightPx >= 14) ||
               (heightRatio <= 0.58 && medianHeightPx - item.heightPx >= 14);
-            const widthOutlier = group.category === "button" &&
+            const widthOutlier = ["button", "field"].includes(group.category) &&
               ((widthRatio >= 2.2 && item.widthPx - medianWidthPx >= 48) ||
                (widthRatio <= 0.45 && medianWidthPx - item.widthPx >= 48));
             if (heightOutlier || widthOutlier) {
