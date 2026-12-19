@@ -6,7 +6,7 @@ JB Expert QA's local project auditor now includes an Acorn-based AST metrics pro
 
 The initial parser profile analyzes production `.js`, `.mjs` and `.cjs` files. Test/spec directories are excluded from these maintainability signals so fixture code does not distort production metrics.
 
-JSX, TypeScript, framework component files (`.jsx`, `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte`) and other language source files (`.py`, `.rb`, `.php`, `.java`, `.kt`, `.go`, `.rs`, `.cs`) are reported as outside this parser profile rather than treated as successfully analyzed. JavaScript parse failures and collection limits also produce explicit coverage findings. A partial metric scan is not described as complete.
+JSX, TypeScript, framework component files (`.jsx`, `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte`) and other language source files (`.py`, `.rb`, `.php`, `.java`, `.kt`, `.go`, `.rs`, `.cs`) are reported as outside this parser profile rather than treated as successfully analyzed. This is a declared scope limitation, not a failed JavaScript parse; the report marks the metric status as `scoped` and leaves other languages to their applicable specialists. A JavaScript parse failure or a collection limit marks the JavaScript metric scan as `partial` and produces an inconclusive coverage finding.
 
 ## Metrics
 
