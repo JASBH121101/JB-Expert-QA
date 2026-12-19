@@ -174,7 +174,7 @@ test("the npm package exposes the complete canonical JB Expert QA API", () => {
   assert.equal(engine.VISUAL_QA_ADAPTER_ID, "jb.visual-qa-engine");
   assert.equal(typeof engine.createReportCertificationEngineAdapter, "function");
   assert.equal(engine.REPORT_CERTIFICATION_ADAPTER_ID, "jb.report-certification-engine");
-  assert.equal(EXPERT_QA_PACKAGE_VERSION, "0.3.0");
+  assert.equal(EXPERT_QA_PACKAGE_VERSION, "0.4.0");
 });
 
 test("the bundled engine keeps the default configuration and every specialist group", async () => {
