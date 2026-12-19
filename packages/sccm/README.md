@@ -116,3 +116,5 @@ Exact-SHA CI evidence:
 - [SCCM evidence registry check — Node.js 22/24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555935).
 
 The 22 Project Audit assessments are PASS on that exact SHA. The whole ecosystem report remains **PENDING**, with 143 PASS, 6 PENDING, 0 FAIL and 18 OUT_OF_SCOPE after the additional branch. The remaining pending statuses are the pre-existing Threat Lab disposable-isolation component and the ancestors it blocks. This batch does not certify an OS sandbox, external customer repository, live production deployment or untested framework runtime.
+
+The final manifest and test revision `67abc380715c36d0daf6936eaa6dd60e27ed0bf4` passed the [SCCM hierarchy/evidence gate on Node.js 22 and 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617204). Both runtime artifacts report 149 in-scope nodes: 143 PASS, 6 PENDING, 0 FAIL and 18 OUT_OF_SCOPE. The 22 Project Audit nodes evaluate PASS at branch, subbranch, module and component levels.
