@@ -398,8 +398,7 @@ export function createLocalProcessEngineRunner(options = {}) {
             typeof boundaryExecution.cleanup !== "function" ||
             typeof boundaryExecution.moduleRoot !== "string" ||
             typeof boundaryExecution.modulePath !== "string" ||
-            !boundaryExecution.expectation || typeof boundaryExecution.expectation !== "object" ||
-) {
+            !boundaryExecution.expectation || typeof boundaryExecution.expectation !== "object") {
           throw new LocalProcessEngineRunnerError(
             "OS_SECURITY_BOUNDARY_LAUNCH_SPEC_INVALID",
             "OS security-boundary launcher returned an invalid execution specification"
