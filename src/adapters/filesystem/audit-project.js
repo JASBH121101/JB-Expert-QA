@@ -31,7 +31,9 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
   const registry = new RuleRegistry();
   for (const rule of projectRules) registry.register(rule);
   for (const rule of deadCodeRules) registry.register(rule);
-  for (const rule of changeImpactRules) registry.register(rule);
+  if (normalizedChangedFiles.length) {
+    for (const rule of changeImpactRules) registry.register(rule);
+  }
   for (const rule of languageRules) registry.register(rule);
   const languageAudit = await auditLanguageFiles(root);
 
@@ -159,6 +161,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     unsupportedSourceFiles: [],
     unsupportedImportEdges: [],
     unresolvedRelativeImports: [],
+    outsideProjectReferences: [],
     coverageGaps: [],
     execution: "recommendation-only"
   };
