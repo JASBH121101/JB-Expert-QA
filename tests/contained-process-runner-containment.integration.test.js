@@ -169,11 +169,15 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
     '  const descendant = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });',
     '  await new Promise((resolve, reject) => { descendant.once("spawn", resolve); descendant.once("error", reject); });',
     '  const descendantSpawned = Number.isSafeInteger(descendant.pid) && descendant.pid > 0;',
+    '  await new Promise(resolve => setTimeout(resolve, 100));',
+    '  let descendantAlive = false;',
+    '  try { process.kill(descendant.pid, 0); descendantAlive = true; } catch {}',
     '  descendant.unref();',
     '  return { uid: process.getuid(), cwd: process.cwd(), moduleWriteDenied, scratchWriteAllowed,',
     '    hostSentinelReadDenied, hostSentinelWriteDenied, hostLoopbackDenied,',
     '    noDefaultRoute: !routes.some(line => line.trim().split(/\\s+/)[1] === "00000000"),',
-    '    descendantSpawned, secretNotInherited: process.env.JBQA_BOUNDARY_TEST_SECRET === undefined };',
+    '    descendantSpawned, descendantAlive,',
+    '    secretNotInherited: process.env.JBQA_BOUNDARY_TEST_SECRET === undefined };',
     '}'
   ].join("\n");
   await writeFile(modulePath, source, "utf8");
@@ -228,6 +232,7 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
       hostLoopbackDenied: true,
       noDefaultRoute: true,
       descendantSpawned: true,
+      descendantAlive: true,
       secretNotInherited: true
     });
     const status = runner.getStatus().containmentDispatcher;
@@ -245,7 +250,11 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
       event.eventType === "CONTAINMENT_RESOURCE_SNAPSHOT"
     );
     assert.ok(resourceSnapshot);
-    assert.ok(resourceSnapshot.processCount >= 1, "the resource snapshot must capture the synthetic descendant before cleanup");
+    assert.equal(
+      resourceSnapshot.processCount,
+      0,
+      "Bubblewrap must leave no sandbox process in the cgroup after the worker exits"
+    );
     assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_ACTIVE"), false);
     assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_USED"), false);
     assert.equal(await readFile(hostSentinelPath, "utf8"), "host-private-fixture");
@@ -272,7 +281,10 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
         networkIsolation: status.securityBoundary.networkIsolation ? "pass" : "fail",
         processIsolation: status.securityBoundary.processIsolation ? "pass" : "fail",
         resourceEnforcement: status.enforced && status.resourceControllerReady ? "pass" : "fail",
-        descendantTermination: resourceSnapshot.processCount >= 1 && status.activeScopes === 0 ? "pass" : "pending",
+        descendantTermination: result.descendantSpawned === true &&
+          result.descendantAlive === true &&
+          resourceSnapshot.processCount === 0 &&
+          status.activeScopes === 0 ? "pass" : "pending",
         scratchCleanup: closed.osSecurityBoundary.activeExecutions === 0 ? "pass" : "pending",
         fallbackEvents: lifecycle.filter((event) =>
           event.eventType === "CONTAINMENT_FALLBACK_ACTIVE" ||
