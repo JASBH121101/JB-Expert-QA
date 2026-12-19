@@ -144,11 +144,11 @@ test("Linux strict OS boundary launches adapter only after namespace and filesys
     '  writeFileSync(scratchFile, "ok", { flag: "wx" });',
     '  const scratchWriteAllowed = readFileSync(scratchFile, "utf8") === "ok";',
     '  unlinkSync(scratchFile);',
-    '  const routes = readFileSync("/proc/net/route", "utf8").trim().split("\\\\n").slice(1);',
+    '  const routes = readFileSync("/proc/net/route", "utf8").trim().split("\\n").slice(1);',
     '  return { uid: process.getuid(), cwd: process.cwd(), moduleWriteDenied, scratchWriteAllowed,',
-    '    noDefaultRoute: !routes.some(line => line.trim().split(/\\\\s+/)[1] === "00000000") };',
+    '    noDefaultRoute: !routes.some(line => line.trim().split(/\\s+/)[1] === "00000000") };',
     '}'
-  ].join("\\n");
+  ].join("\n");
   await writeFile(modulePath, source, "utf8");
 
   const previousSecret = process.env.JBQA_BOUNDARY_TEST_SECRET;
