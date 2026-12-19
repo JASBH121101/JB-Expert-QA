@@ -81,6 +81,17 @@ test("KPI cards without a label or value are warned; trend suggestions remain in
   assert.equal(trend.length, 1);
   assert.equal(trend[0].classification, "observation");
   assert.equal(trend[0].severity, "info");
+
+  const partialTrend = evaluate("ui-ux.erp-dashboard-trend-context", {
+    kpiCards: [
+      { selector: "#a", trendContextPresent: true },
+      { selector: "#b", trendContextPresent: false },
+      { selector: "#c", trendContextPresent: false }
+    ]
+  });
+  assert.equal(partialTrend.length, 1);
+  assert.match(partialTrend[0].description, /2 of 3/);
+  assert.deepEqual(partialTrend[0].evidence.sampledCards, ["#b", "#c"]);
 });
 
 test("large data tables produce workflow and column-density opportunities only", () => {
@@ -212,6 +223,28 @@ test("Playwright collector measures a form, KPI cards, and a dense data table", 
     assert.ok(findings.some((finding) => finding.id === "UIERP-005"));
     assert.ok(findings.some((finding) => finding.id.startsWith("UIERP-006-")));
     assert.ok(findings.some((finding) => finding.id.startsWith("UIERP-007-")));
+  } finally {
+    await browser.close();
+  }
+});
+
+test("collector preserves total issue counts while bounding report samples", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    await page.setContent(`
+      <form id="bulk-form">
+        ${Array.from({ length: 25 }, (_, index) => "<input id='field-" + index + "'>")}
+        ${Array.from({ length: 25 }, (_, index) => "<button type='button' id='action-" + index + "'></button>")}
+      </form>
+    `);
+    const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
+    const metrics = await collectErpAdminMetrics(page);
+    assert.equal(metrics.status, "measured");
+    assert.equal(metrics.forms[0].unlabeledFieldCount, 25);
+    assert.equal(metrics.forms[0].unlabeledFields.length, 20);
+    assert.equal(metrics.forms[0].unlabeledActionCount, 25);
+    assert.equal(metrics.forms[0].unlabeledActions.length, 12);
   } finally {
     await browser.close();
   }
