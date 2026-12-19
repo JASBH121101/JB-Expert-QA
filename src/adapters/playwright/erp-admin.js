@@ -51,13 +51,15 @@ export async function collectErpAdminMetrics(page) {
     const forms = [];
     let fieldsMeasured = 0;
     let actionsMeasured = 0;
+    let truncated = formNodes.length > limits.maxForms;
     for (const form of formNodes.slice(0, limits.maxForms)) {
       if (!visible(form)) continue;
       const fieldNodes = [...form.querySelectorAll(fieldSelector)].filter(visible);
       const fields = fieldNodes.slice(0, Math.max(0, limits.maxFields - fieldsMeasured));
       fieldsMeasured += fields.length;
-      const unlabeledFields = fields.filter((field) => !hasPersistentLabel(field))
-        .slice(0, 20).map((field) => ({
+      if (fieldNodes.length > fields.length) truncated = true;
+      const unlabeledNodes = fields.filter((field) => !hasPersistentLabel(field));
+      const unlabeledFields = unlabeledNodes.slice(0, 20).map((field) => ({
           selector: selectorFor(field),
           type: field.tagName.toLowerCase() === "input"
             ? (field.getAttribute("type") || "text").toLowerCase()
@@ -70,24 +72,27 @@ export async function collectErpAdminMetrics(page) {
       )].filter(visible);
       const actions = actionNodes.slice(0, Math.max(0, limits.maxActions - actionsMeasured));
       actionsMeasured += actions.length;
-      const unlabeledActions = actions.filter((action) => !actionName(action))
-        .slice(0, 12).map((action) => selectorFor(action));
+      if (actionNodes.length > actions.length) truncated = true;
+      const unlabeledActionNodes = actions.filter((action) => !actionName(action));
+      const unlabeledActions = unlabeledActionNodes.slice(0, 12).map((action) => selectorFor(action));
       const sections = [...form.querySelectorAll(
         "fieldset,[data-form-section],[data-qa-form-section],[role='group'],legend,h2,h3,h4"
       )].filter(visible);
       forms.push({
         selector: selectorFor(form),
         fieldCount: fields.length,
-        unlabeledFieldCount: unlabeledFields.length,
+        unlabeledFieldCount: unlabeledNodes.length,
         unlabeledFields,
         sectionCount: sections.length,
         actionCount: actions.length,
+        unlabeledActionCount: unlabeledActionNodes.length,
         unlabeledActions
       });
     }
 
     const kpiSelector = "[data-kpi],[data-stat],[data-qa-kpi],[class*='kpi-card'],[class*='metric-card'],[class*='stat-card'],[class*='dashboard-stat']";
     const kpiNodes = [...document.querySelectorAll(kpiSelector)];
+    if (kpiNodes.length > limits.maxKpiCards) truncated = true;
     const kpiCards = kpiNodes.slice(0, limits.maxKpiCards).filter(visible)
       .filter((element) => !element.querySelector(kpiSelector))
       .map((element) => {
@@ -115,6 +120,7 @@ export async function collectErpAdminMetrics(page) {
       });
 
     const tableNodes = [...document.querySelectorAll("table,[role='grid'],[data-table]")];
+    if (tableNodes.length > limits.maxTables) truncated = true;
     const tables = tableNodes.slice(0, limits.maxTables).filter(visible).map((table) => {
       const rows = [...table.querySelectorAll("tbody tr,[role='row']")].filter(visible);
       const headerCells = [...table.querySelectorAll("thead th,[role='columnheader']")].filter(visible);
@@ -152,11 +158,6 @@ export async function collectErpAdminMetrics(page) {
       };
     });
 
-    const truncated = formNodes.length > limits.maxForms ||
-      fieldsMeasured >= limits.maxFields ||
-      actionsMeasured >= limits.maxActions ||
-      kpiNodes.length > limits.maxKpiCards ||
-      tableNodes.length > limits.maxTables;
     return {
       status: truncated ? "truncated" : "measured",
       viewport: { width: window.innerWidth, height: window.innerHeight },
