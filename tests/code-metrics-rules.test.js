@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { calculateScore } from "../src/core/scoring.js";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -251,7 +252,7 @@ test("maintainability thresholds do not flag a function exactly at the line and 
   const findings = evaluateMaintainability({
     projectFiles: [file("src/maintainability-boundary.js", source)]
   });
-  assert.equal(source.split(/\\r\\n|\\n|\\r/).length, 80);
+  assert.equal(source.split("\n").length, 80);
   assert.deepEqual(findings, [], "80 lines and 5 parameters are within the documented limits");
 });
 
@@ -284,7 +285,6 @@ test("advisory metric findings do not change the score or quality-gate result", 
     ].join("\n"))],
     thresholds: { maxCyclomaticComplexity: 1 }
   });
-  const { calculateScore } = await import("../src/core/scoring.js");
   const options = {
     weights: { "code-quality": 1 },
     includedSpecialists: ["code-quality"]
