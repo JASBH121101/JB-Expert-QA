@@ -165,8 +165,8 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
     const nodeRoot = path.join(executionRoot, "runtime");
     const bootstrapRoot = path.join(executionRoot, "bootstrap");
     const scratchRoot = path.join(executionRoot, "scratch");
-    mkdirSync(scratchRoot);
     try {
+      mkdirSync(scratchRoot);
       const snapshot = copyReadOnlyWorkspace(originalRoot, workspaceRoot);
       const runtime = copyNodeRuntime(path.dirname(nodeExecutableSource), nodeRoot, nodeExecutableSource);
       mkdirSync(bootstrapRoot);
@@ -219,19 +219,29 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
         cleanup() {
           if (cleaned) return;
           cleaned = true;
+          const failures = [];
           try {
             deleteProfile(profileName);
+          } catch (error) {
+            failures.push(error);
+          }
+          try {
             const info = lstatSync(executionRoot);
             if (info.isSymbolicLink() || !info.isDirectory()) {
               throw new WindowsAppContainerSecurityBoundaryError("SCRATCH_CLEANUP_UNSAFE", "AppContainer execution root changed type");
             }
             rmSync(executionRoot, { recursive: true, force: false });
           } catch (error) {
-            throw error instanceof WindowsAppContainerSecurityBoundaryError
-              ? error
-              : new WindowsAppContainerSecurityBoundaryError("SCRATCH_CLEANUP_FAILED", "AppContainer scratch resources could not be removed", error);
+            failures.push(error);
           } finally {
             activeExecutions = Math.max(0, activeExecutions - 1);
+          }
+          if (failures.length) {
+            throw new WindowsAppContainerSecurityBoundaryError(
+              "APPCONTAINER_CLEANUP_FAILED",
+              "AppContainer profile or scratch resources could not be fully removed",
+              failures.length === 1 ? failures[0] : new AggregateError(failures)
+            );
           }
         }
       });
