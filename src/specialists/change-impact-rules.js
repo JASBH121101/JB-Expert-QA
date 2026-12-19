@@ -20,7 +20,11 @@ function normalizeChangedPath(value) {
   if (typeof value !== "string" || !value.trim()) {
     throw new TypeError("Each changed file must be a non-empty relative path");
   }
-  const normalized = path.posix.normalize(value.trim().replace(/\\/g, "/").replace(/^\.\//, ""));
+  const rawPath = value.trim().replace(/\\/g, "/");
+  if (/^[a-z]:\//i.test(rawPath)) {
+    throw new TypeError("Changed file paths must stay inside the project root");
+  }
+  const normalized = path.posix.normalize(rawPath.replace(/^\.\//, ""));
   if (!isInsideProject(normalized) || normalized === ".") {
     throw new TypeError("Changed file paths must stay inside the project root");
   }
@@ -94,6 +98,7 @@ function buildImpact(context, changedFiles) {
   const parseSkippedFiles = [];
   const unresolvedRelativeImports = [];
   const unsupportedImportEdges = [];
+  const outsideProjectReferences = [];
   let dynamicImportBoundaries = 0;
 
   for (const file of moduleFiles) {
@@ -108,6 +113,11 @@ function buildImpact(context, changedFiles) {
 
     for (const specifier of analysis.references) {
       if (!specifier.startsWith(".")) continue;
+      const joinedTarget = path.posix.normalize(path.posix.join(path.posix.dirname(file.path), specifier));
+      if (!isInsideProject(joinedTarget)) {
+        outsideProjectReferences.push({ importer: file.path, specifier });
+        continue;
+      }
       const candidates = moduleCandidates(file.path, specifier);
       if (!candidates.length) continue;
       const resolvedPath = candidates.find((candidate) => byPath.has(candidate));
@@ -178,12 +188,14 @@ function buildImpact(context, changedFiles) {
   if (scanSummary.truncated) coverageGaps.push("The project file scan reached a configured limit.");
   if ((scanSummary.oversizedFiles ?? 0) > 0) coverageGaps.push("One or more oversized files were not read.");
   if ((scanSummary.unreadableFiles ?? 0) > 0) coverageGaps.push("One or more files could not be read.");
+  if ((scanSummary.skippedSymlinks ?? 0) > 0) coverageGaps.push("Symbolic links were skipped and may hide dependent modules.");
   if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript modules could not be parsed.");
   if (dynamicImportBoundaries > 0) coverageGaps.push("Non-literal import() or require() calls create unresolved runtime boundaries.");
   if (unsupportedSourceFiles.length || unsupportedImportEdges.length) {
     coverageGaps.push("TypeScript, JSX or framework modules are outside the supported static graph.");
   }
   if (unresolvedRelativeImports.length) coverageGaps.push("Some relative module specifiers could not be resolved within the scan.");
+  if (outsideProjectReferences.length) coverageGaps.push("Some relative imports resolve outside the scanned project root.");
   if (unresolvedChangedFiles.length) coverageGaps.push("One or more changed paths are not present in the current scan.");
   if (unsupportedTestFiles.length) coverageGaps.push("Some test files use syntax outside the supported JavaScript module profile.");
 
@@ -208,6 +220,7 @@ function buildImpact(context, changedFiles) {
     unsupportedSourceFiles: unsupportedSourceFiles.slice(0, 100),
     unsupportedImportEdges: unsupportedImportEdges.slice(0, 100),
     unresolvedRelativeImports: unresolvedRelativeImports.slice(0, 100),
+    outsideProjectReferences: outsideProjectReferences.slice(0, 100),
     coverageGaps,
     execution: "recommendation-only"
   };
