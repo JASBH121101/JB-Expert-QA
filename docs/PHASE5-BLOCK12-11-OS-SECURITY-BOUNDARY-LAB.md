@@ -24,18 +24,20 @@ The filesystem view exposes the runtime read-only, mounts one inert fixture read
 
 All paths and the TCP listener are disposable local fixtures. No malware sample is executed, no production target is tested and no external network request is made. The workflow temporarily enables the user-namespace sysctls only on its ephemeral hosted runner, then restores the original values in an `always()` cleanup step.
 
-## Windows status
+## Windows native AppContainer probe
 
-The Windows lane reruns the native Job Object resource/process-tree tests and the strict OS-boundary policy regression on both supported Node versions. It verifies that requesting `requireOsSecurityBoundary: true` still fails with `OS_SECURITY_BOUNDARY_UNAVAILABLE`, rather than silently falling back to an uncontained or resource-limits-only process.
+The Windows lane creates a uniquely named disposable AppContainer profile and launches a child PowerShell process with `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` and an empty capability list. The test grants that package SID only traversal to a temporary root, read/execute access to one inert fixture directory, and modify access to a separate scratch directory. The child receives a deliberately reduced environment block.
 
-**Windows AppContainer identity, filesystem and network probes are not implemented in this block.** The Windows report therefore records `hostBoundaryProbe: pending` and `adapterExecutionIntegration: pending`. The existing Job Object tests prove resource/process lifecycle behavior only; they are not presented as AppContainer or OS security isolation evidence.
+The worker verifies its token's AppContainer flag and package SID, reads the allowlisted marker, cannot write to the read-only fixture, cannot read or write a host-private sentinel directory, can write only in scratch, cannot reach a host loopback TCP fixture without network capabilities, and does not inherit a synthetic host environment secret. The profile is deleted during cleanup. This tests the native Windows boundary; it does not reinterpret Job Object resource limits as security isolation.
+
+The Windows lane also reruns Job Object process-tree/resource regressions and checks that `requireOsSecurityBoundary: true` still fails closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE` until a production controller is wired.
 
 ## Certification interpretation
 
 Evidence deliberately separates these states:
 
-- Linux `hostBoundaryProbe: pass`: the native namespace/filesystem/network assertions passed on that exact Linux runner and Node runtime.
-- Windows `hostBoundaryProbe: pending`: AppContainer isolation has not been exercised by this lab.
+- Linux `hostBoundaryProbe: pass`: native namespace/filesystem/network assertions passed on that exact Linux runner and Node runtime.
+- Windows `hostBoundaryProbe: pass`: native AppContainer identity/filesystem/network assertions passed on that exact Windows runner and Node runtime.
 - Both platforms `adapterExecutionIntegration: pending`: the production JB Expert QA contained-process runner has not yet demonstrated that it launches and initializes the real adapter inside the OS security boundary.
 
 A passing Linux probe is necessary evidence, not integral certification. This block does not yet drive `execution-process-runner.js` through the isolated boundary or combine OS isolation with cgroup v2 / Job Object enforcement, event journal, descendant termination and cleanup in one adapter execution.
