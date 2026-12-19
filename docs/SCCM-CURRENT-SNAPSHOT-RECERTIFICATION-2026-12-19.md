@@ -195,3 +195,24 @@ The full regression workflow completed successfully on the exact source SHA on U
 The analysis is intentionally bounded: the JavaScript AST graph reports unsupported TypeScript/framework syntax and scan gaps rather than treating unparsed modules as safe. This recertifies only the mapped parser, rule-engine and findings/evidence behavior; it is not a claim that every source language or every possible project state has been exhaustively analyzed.
 
 After this follow-up, the snapshot contains **124 direct PASS, 3 direct PENDING and 0 FAIL**. The effective hierarchy is **119 PASS, 8 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE excluded. The Expert QA engine root now evaluates PASS. The remaining direct pending nodes are the ecosystem root, Resilience Engine orchestration branch and Threat Lab disposable-isolation component; the latter continues to block its ancestors because the lab is not an operating-system sandbox.
+
+
+## Resilience Engine orchestration hierarchy recertification — 2026-12-19
+
+This follow-up appends one direct PASS assessment for the critical `jb.resilience-engine.orchestration` branch on the immutable source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`. Its six exact-SHA references cover the complete Resilience Engine package test suite on Ubuntu and Windows with Node.js 22 and 24, plus the disposable Linux systemd and Windows Service Control Manager labs.
+
+The Resilience Engine package suite passed **322/322 tests** on each platform/runtime combination:
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164259)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164141)
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164160)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164071)
+
+The mapped orchestration coverage includes durable incident-state transitions, cross-asset isolation, idempotent claims, per-asset mutation serialization, hash-chained audit integrity, circuit-breaker holds, policy-authorized A1 restart boundaries, one-time approvals, stop-switch rechecks, service and application health verification, and fail-closed handling of timeouts and ambiguous outcomes.
+
+Disposable operating-system service-manager evidence:
+- [Linux systemd lab](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163843): restart passed and post-restart service state was `active`.
+- [Windows SCM lab](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163954): restart passed and post-restart service state was `RUNNING`.
+
+These are disposable CI runner exercises, not customer-host or production certification. This assessment covers the A1 orchestration branch only. A2 containment and A3 distributed failover remain OUT_OF_SCOPE and disabled; the read-only A2 reconciliation subtree also remains excluded. No claim of autonomous-advanced execution or production provider readiness is made.
+
+After this follow-up, the snapshot contains **125 direct PASS, 2 direct PENDING and 0 FAIL**. The effective hierarchy is **121 PASS, 6 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE. The Resilience Engine root now evaluates PASS. The only remaining direct pending nodes are the ecosystem root and Threat Lab's unsupported disposable-isolation component; the latter continues to block its ancestors because the lab is not an operating-system sandbox.
