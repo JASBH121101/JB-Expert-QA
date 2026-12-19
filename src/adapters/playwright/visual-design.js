@@ -55,6 +55,14 @@ export async function collectVisualDesignMetrics(page) {
     };
     const round = (value) => Number(value.toFixed(2));
     const allCandidates = [...document.querySelectorAll(selector)];
+    const activeOverlayRoots = [...document.querySelectorAll(
+      "dialog:modal,[role='dialog'][aria-modal='true'],[aria-modal='true'],.sidebar.open,.drawer.open,[data-qa-overlay-root].open"
+    )].filter(visible);
+    const activeOverlayRoot = activeOverlayRoots.sort((left, right) => {
+      const leftZ = Number.parseInt(getComputedStyle(left).zIndex, 10);
+      const rightZ = Number.parseInt(getComputedStyle(right).zIndex, 10);
+      return (Number.isFinite(rightZ) ? rightZ : 0) - (Number.isFinite(leftZ) ? leftZ : 0);
+    })[0] ?? null;
     const candidates = allCandidates.slice(0, limits.maxCandidates);
     const groupsByRoot = new Map();
     const oversizedControls = [];
@@ -64,8 +72,8 @@ export async function collectVisualDesignMetrics(page) {
     let groupLimitReached = false;
 
     for (const element of candidates) {
-      if (element.closest("[data-qa-design-ignore]") ||
-          element.getAttribute("aria-hidden") === "true" ||
+      if (element.closest("[data-qa-design-ignore],[aria-hidden='true'],[inert]") ||
+          (activeOverlayRoot && !activeOverlayRoot.contains(element)) ||
           !visible(element)) {
         ignoredComponents += 1;
         continue;
@@ -167,6 +175,7 @@ export async function collectVisualDesignMetrics(page) {
         const medianHeightPx = median(members.map((item) => item.heightPx));
         const sizeOutliers = [];
         const alignmentOutliers = [];
+        const columnAlignmentOutliers = [];
 
         if (members.length >= 3) {
           for (const item of members) {
@@ -189,6 +198,29 @@ export async function collectVisualDesignMetrics(page) {
                 reason: heightOutlier && widthOutlier ? "combined-size-outlier"
                   : heightOutlier ? "height-outlier" : "width-outlier"
               });
+            }
+          }
+
+          if (group.category === "field") {
+            const columnPeerDistancePx = Math.max(32, medianWidthPx * 0.18);
+            const columnTolerancePx = Math.max(8, medianWidthPx * 0.05);
+            for (const item of members) {
+              const peers = members.filter((other) => other !== item &&
+                Math.abs(other.leftPx - item.leftPx) <= columnPeerDistancePx &&
+                Math.abs(other.topPx - item.topPx) > Math.max(6, medianHeightPx * 0.6));
+              if (peers.length < 2) continue;
+              const peerLeftPx = median(peers.map((other) => other.leftPx));
+              const deltaPx = Math.abs(item.leftPx - peerLeftPx);
+              if (deltaPx > columnTolerancePx) {
+                columnAlignmentOutliers.push({
+                  selector: item.selector,
+                  leftPx: item.leftPx,
+                  peerLeftPx: round(peerLeftPx),
+                  deltaPx: round(deltaPx),
+                  tolerancePx: round(columnTolerancePx),
+                  peerCount: peers.length
+                });
+              }
             }
           }
 
@@ -220,7 +252,8 @@ export async function collectVisualDesignMetrics(page) {
           medianWidthPx: round(medianWidthPx),
           medianHeightPx: round(medianHeightPx),
           sizeOutliers,
-          alignmentOutliers
+          alignmentOutliers,
+          columnAlignmentOutliers
         });
       }
     }
