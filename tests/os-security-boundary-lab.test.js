@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "node:net";
 import {
-  mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync
+  mkdtempSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -37,9 +37,9 @@ async function runLinuxBoundaryProbe() {
   writeFileSync(sentinel, "host-only");
   writeFileSync(path.join(fixture, "fixture.txt"), "read-only-fixture");
 
-  const hostUserNs = readFileSync("/proc/self/ns/user", "utf8").trim();
-  const hostMountNs = readFileSync("/proc/self/ns/mnt", "utf8").trim();
-  const hostNetNs = readFileSync("/proc/self/ns/net", "utf8").trim();
+  const hostUserNs = readlinkSync("/proc/self/ns/user");
+  const hostMountNs = readlinkSync("/proc/self/ns/mnt");
+  const hostNetNs = readlinkSync("/proc/self/ns/net");
   const hostUid = process.getuid();
   const hostGid = process.getgid();
   const hostPid = process.pid;
