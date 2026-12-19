@@ -15,7 +15,8 @@ const RUNNER_KEYS = new Set([
 const CONTAINMENT_KEYS = new Set([
   "policy",
   "cgroupRoot",
-  "capabilityProbeOptions"
+  "capabilityProbeOptions",
+  "windowsAppContainerOptions"
 ]);
 const EVENT_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,79}$/u;
 
@@ -142,7 +143,7 @@ export function createContainedLocalProcessEngineRunner(options = {}) {
   }
   const controllerStatus = dispatcher.getStatus();
   if (controllerStatus.enforced) {
-    const readyCode = controllerStatus.mode === "windows-job-object"
+    const readyCode = controllerStatus.platform === "win32"
       ? "WINDOWS_JOB_OBJECT_READY"
       : "LINUX_CGROUP_V2_READY";
     emitEvent("CONTAINMENT_CONTROLLER_READY", {
@@ -263,7 +264,8 @@ export function createContainedLocalProcessEngineRunner(options = {}) {
     processRunner = createLocalProcessEngineRunner({
       ...runnerOptions,
       resourceController: observedController,
-      requireResourceContainment: policy.required
+      requireResourceContainment: policy.required,
+      ...(policy.requireOsSecurityBoundary ? { osSecurityBoundary: dispatcher } : {})
     });
   } catch (error) {
     Promise.resolve(dispatcher.close()).catch(() => undefined);

@@ -118,13 +118,13 @@ test("Windows dispatch initializes its native Job Object adapter on Windows", as
 });
 
 
-test("OS security boundary requirement fails closed before host capability probes", () => {
+test("OS security boundary requirement rejects unsupported hosts before probing", () => {
   let probeCalls = 0;
   assert.throws(
     () => createContainmentControllerDispatcher({
       policy: { required: true, requireOsSecurityBoundary: true },
       capabilityProbeOptions: {
-        platform: "linux",
+        platform: "freebsd",
         exists: () => { probeCalls += 1; return true; },
         readText: () => { probeCalls += 1; return "cpu memory pids"; }
       }
@@ -132,7 +132,25 @@ test("OS security boundary requirement fails closed before host capability probe
     (error) => error instanceof ContainmentControllerDispatchError &&
       error.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
   );
-  assert.equal(probeCalls, 0, "unavailable strict policy must reject before host probing");
+  assert.equal(probeCalls, 0, "unsupported strict policy must reject before host probing");
+});
+
+test("Linux strict OS boundary requires Bubblewrap to be detected", () => {
+  assert.throws(
+    () => createContainmentControllerDispatcher({
+      policy: { required: true, requireOsSecurityBoundary: true },
+      cgroupRoot: "/fake/cgroup",
+      capabilityProbeOptions: {
+        platform: "linux",
+        cgroupRoot: "/fake/cgroup",
+        exists: (file) => file.endsWith("cgroup.controllers") || file.endsWith("cgroup.subtree_control"),
+        readText: () => "cpu memory pids",
+        bubblewrapCandidates: []
+      }
+    }),
+    (error) => error instanceof ContainmentControllerDispatchError &&
+      error.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
+  );
 });
 
 test("resource controller status explicitly disclaims identity, filesystem and network isolation", () => {
@@ -146,6 +164,7 @@ test("resource controller status explicitly disclaims identity, filesystem and n
     status: "uncontained",
     identityIsolation: false,
     filesystemIsolation: false,
-    networkIsolation: false
+    networkIsolation: false,
+    processIsolation: false
   });
 });

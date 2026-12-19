@@ -19,6 +19,7 @@ test("reports Linux cgroup v2 controller prerequisites from injected probes", ()
   assert.equal(report.linuxCgroupV2.requiredControllersAvailable, true);
   assert.equal(report.linuxCgroupV2.writableControlFileDetected, true);
   assert.equal(report.windowsJobObjects.platformSupported, false);
+  assert.equal(report.linuxBubblewrap.binaryDetected, false);
 });
 
 test("reports incomplete Linux controller prerequisites without claiming readiness", () => {
@@ -53,5 +54,21 @@ test("degrades safely when Linux capability probing throws", () => {
   });
   assert.equal(report.linuxCgroupV2.detected, false);
   assert.deepEqual(report.linuxCgroupV2.controllers, []);
+  assert.equal(report.linuxCgroupV2.requiredControllersAvailable, false);
+});
+
+
+test("reports Bubblewrap as a Linux prerequisite without treating presence as boundary evidence", () => {
+  const report = detectContainmentCapabilities({
+    platform: "linux",
+    bubblewrapCandidates: ["/tools/bwrap"],
+    exists: (file) => file === "/tools/bwrap",
+    cgroupRoot: "/missing",
+    readText: () => ""
+  });
+  assert.deepEqual(report.linuxBubblewrap, {
+    binaryDetected: true,
+    executablePath: "/tools/bwrap"
+  });
   assert.equal(report.linuxCgroupV2.requiredControllersAvailable, false);
 });

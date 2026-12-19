@@ -4,7 +4,8 @@ import path from "node:path";
 
 /**
  * Read-only host capability discovery. This reports platform prerequisites,
- * not successful resource enforcement; controllers must verify enforcement.
+ * not successful resource enforcement; native adapters and execution
+ * attestations must verify the actual boundary before adapter initialization.
  */
 export function detectContainmentCapabilities(options = {}) {
   const platform = options.platform ?? os.platform();
@@ -14,6 +15,10 @@ export function detectContainmentCapabilities(options = {}) {
   const powershellCandidates = options.powershellCandidates ?? [
     "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
     "C:\\Program Files\\PowerShell\\7\\pwsh.exe"
+  ];
+  const bubblewrapCandidates = options.bubblewrapCandidates ?? [
+    "/usr/bin/bwrap",
+    "/bin/bwrap"
   ];
 
   let cgroupV2 = false;
@@ -34,6 +39,9 @@ export function detectContainmentCapabilities(options = {}) {
     }
   }
 
+  const bubblewrapPath = platform === "linux"
+    ? bubblewrapCandidates.find((candidate) => typeof candidate === "string" && path.isAbsolute(candidate) && exists(candidate)) ?? null
+    : null;
   const powershellAvailable = platform === "win32" &&
     powershellCandidates.some((candidate) => exists(candidate));
 
@@ -45,6 +53,10 @@ export function detectContainmentCapabilities(options = {}) {
       controllers: Object.freeze(controllers),
       requiredControllersAvailable: ["cpu", "memory", "pids"].every((name) => controllers.includes(name)),
       writableControlFileDetected: cgroupWritable
+    }),
+    linuxBubblewrap: Object.freeze({
+      binaryDetected: bubblewrapPath !== null,
+      executablePath: bubblewrapPath
     }),
     windowsJobObjects: Object.freeze({
       platformSupported: platform === "win32",

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This block extends the existing containment laboratory. It does not replace the Linux cgroup v2 or Windows Job Object labs, and it does not claim that the production contained-process runner is already isolated at the operating-system security boundary.
+This block extends the existing containment laboratory. It does not replace the Linux cgroup v2 or Windows Job Object labs. The Linux strict path now includes a per-execution Bubblewrap launcher wired into the production contained-process runner; it remains uncertified until the native adapter-integration matrix and its exact-SHA evidence pass. Windows remains fail-closed pending a real AppContainer launcher.
 
-The dedicated workflow is `.github/workflows/os-security-boundary-lab.yml`. It runs Ubuntu 24.04 and Windows Server 2022 on Node.js 22 and 24. Reports are bound to `GITHUB_SHA` and retained as 30-day workflow artifacts.
+The dedicated workflow is `.github/workflows/os-security-boundary-lab.yml`. It runs Ubuntu 24.04 and Windows Server 2022 on Node.js 22 and 24. Reports are bound to `GITHUB_SHA` and retained as 30-day workflow artifacts. On Linux, the test runner is first placed in a dedicated manager child cgroup under the delegated root; execution scopes are created as sibling descendants. This is required by cgroup v2 delegation: an unprivileged manager may migrate processes only when it has write permission to both the destination `cgroup.procs` and the common-ancestor `cgroup.procs`. The privileged workflow helper moves only the runner shell into that manager cgroup; Node and all adapter processes execute unprivileged.
 
 ## Linux native probe
 
@@ -28,7 +28,7 @@ All paths and the TCP listener are disposable local fixtures. No malware sample 
 
 The Windows lane reruns the native Job Object resource/process-tree tests and the strict OS-boundary policy regression on both supported Node versions. It verifies that requesting `requireOsSecurityBoundary: true` still fails with `OS_SECURITY_BOUNDARY_UNAVAILABLE`, rather than silently falling back to an uncontained or resource-limits-only process.
 
-**Windows AppContainer identity, filesystem and network probes are not implemented in this block.** The Windows report therefore records `hostBoundaryProbe: pending` and `adapterExecutionIntegration: pending`. The existing Job Object tests prove resource/process lifecycle behavior only; they are not presented as AppContainer or OS security isolation evidence.
+**Windows AppContainer identity, filesystem and network probes are not implemented in this block.** The Windows report therefore records `hostBoundaryProbe: pending` and `adapterExecutionIntegration: pending`. The existing Job Object tests prove resource/process lifecycle behavior only; they are not presented as AppContainer or OS security isolation evidence. Strict OS-boundary policy requests continue to fail with `OS_SECURITY_BOUNDARY_UNAVAILABLE` on Windows.
 
 ## Certification interpretation
 
@@ -36,16 +36,18 @@ Evidence deliberately separates these states:
 
 - Linux `hostBoundaryProbe: pass`: the native namespace/filesystem/network assertions passed on that exact Linux runner and Node runtime.
 - Windows `hostBoundaryProbe: pending`: AppContainer isolation has not been exercised by this lab.
-- Both platforms `adapterExecutionIntegration: pending`: the production JB Expert QA contained-process runner has not yet demonstrated that it launches and initializes the real adapter inside the OS security boundary.
+- Linux adapter integration is implemented in `createContainedLocalProcessEngineRunner` and tested by `tests/contained-process-runner-containment.integration.test.js`. It starts Bubblewrap under the existing cgroup v2 controller, attaches the process before worker initialization, verifies identity/filesystem/network/PID boundaries in the worker before adapter import, then exercises the adapter, host-loopback denial, a host-private sentinel, descendant termination, scratch cleanup and metadata-only journal.
+- The Linux lane emits a separate `os-boundary-adapter-linux-node-22/24` artifact using schema `jb.expert-qa.os-security-boundary-adapter-evidence/v1`, bound to `GITHUB_SHA`. Its integration status remains PENDING until those native jobs actually pass on the exact commit.
+- Windows `adapterExecutionIntegration: pending`: the real AppContainer launcher and negative tests do not yet exist.
 
-A passing Linux probe is necessary evidence, not integral certification. This block does not yet drive `execution-process-runner.js` through the isolated boundary or combine OS isolation with cgroup v2 / Job Object enforcement, event journal, descendant termination and cleanup in one adapter execution.
+A passing standalone Linux probe is necessary but not sufficient. Integral certification requires the real adapter-runner artifact to pass for Node 22 and 24, Windows AppContainer identity/filesystem/network and adapter integration to pass, all cleanup and negative tests to pass, and exact-SHA Threat Lab/SCCM/engine-ecosystem recertification.
 
 Consequently:
 
 - SCCM node `jb.threat-lab.simulation.isolation` remains **PENDING**.
 - Its five dependent ancestors remain **PENDING** under the strict hierarchy gate.
 - `requireOsSecurityBoundary` must remain fail-closed.
-- Do not enable uncontained fallback, convert missing evidence to PASS, or close issue #359 until Windows AppContainer probes, production runner integration, cross-platform negative tests, lifecycle/cleanup evidence and exact-SHA recertification have all passed.
+- Do not enable uncontained fallback, convert missing evidence to PASS, or close issue #359 until Linux adapter evidence and Windows AppContainer/runner evidence pass on both supported Node versions, lifecycle/cleanup checks pass, and exact-SHA recertification completes.
 
 ## Local execution
 
