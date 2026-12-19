@@ -44,7 +44,7 @@ The first command validates the registry and gate behavior. The second prints a 
 
 The versioned inventory contains 145 registered nodes across nine engines. The approved certification scope explicitly excludes 18 Resilience A2/A3 nodes, which remain OUT_OF_SCOPE and do not contribute to the in-scope denominator.
 
-The append-only assessment ledger now contains 451 entries. On exact main snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`, all nine engines have direct PASS evidence and the 118 in-scope branch, subbranch, module and component nodes remain PENDING until their individual evidence is mapped. The effective report is 1 PASS (API Testing Engine, which has no registered descendants), 126 PENDING and 0 FAIL; 18 nodes remain OUT_OF_SCOPE. This is intentionally not a claim that the entire ecosystem is certified.
+The append-only assessment ledger now contains 451 entries. On exact main snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`, all nine engines have direct PASS evidence and the 117 in-scope branch, subbranch, module and component nodes plus the ecosystem root remain PENDING until their individual evidence is mapped. The effective report is 1 PASS (API Testing Engine, which has no registered descendants), 126 PENDING and 0 FAIL; 18 nodes remain OUT_OF_SCOPE. This is intentionally not a claim that the entire ecosystem is certified.
 
 All engine certifications remain bounded by their documented test matrices and adapters. A PASS for a test scope is not a guarantee of penetration-test coverage, external provider availability, live exchange-rate feeds, production deployment or operational performance outside the tested environment.
 
