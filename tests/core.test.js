@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { snapshotImmutableValue } from "../src/core/safe-record.js";
 import { ENGINE_VERSION } from "../src/core/version.js";
 import {
   ExpertQAEngine,
@@ -580,4 +581,164 @@ test("invalid finding classifications are rejected by scoring", () => {
     weights: { responsive: 100 },
     includedSpecialists: ["responsive"]
   }), /valid classification/);
+});
+
+
+test("each rule receives one deeply immutable context snapshot isolated from caller mutations", async () => {
+  const original = {
+    viewport: { width: 390, height: 844 },
+    nested: { labels: ["first", "second"] }
+  };
+  let firstRuleContext;
+  let secondRuleContext;
+  const registry = new RuleRegistry();
+  registry.register({
+    id: "context.immutability-first",
+    specialist: "ui-ux",
+    evaluate(context) {
+      firstRuleContext = context;
+      assert.equal(Object.isFrozen(context), true);
+      assert.equal(Object.isFrozen(context.nested), true);
+      assert.equal(Object.isFrozen(context.nested.labels), true);
+      assert.throws(() => { context.nested.labels[0] = "tampered"; }, TypeError);
+      assert.throws(() => { context.nested.labels.push("tampered"); }, TypeError);
+      return [];
+    }
+  });
+  registry.register({
+    id: "context.immutability-second",
+    specialist: "responsive",
+    evaluate(context) {
+      secondRuleContext = context;
+      assert.deepEqual(context.nested.labels, ["first", "second"]);
+      return [];
+    }
+  });
+
+  const auditPromise = new ExpertQAEngine({ registry, config }).audit(original);
+  original.nested.labels[0] = "caller mutation";
+  const report = await auditPromise;
+  assert.equal(report.summary.rulesWithErrors, 0);
+  assert.strictEqual(firstRuleContext, secondRuleContext);
+  assert.deepEqual(original.nested.labels, ["caller mutation", "second"]);
+  assert.deepEqual(firstRuleContext.nested.labels, ["first", "second"]);
+});
+
+test("audit context rejects accessors, cycles and unsupported objects before running rules", async () => {
+  const registry = new RuleRegistry();
+  let calls = 0;
+  registry.register({
+    id: "context.must-not-run",
+    specialist: "ui-ux",
+    evaluate() { calls += 1; return []; }
+  });
+  const engine = new ExpertQAEngine({ registry, config });
+
+  let accessorInvoked = false;
+  const accessorContext = {};
+  Object.defineProperty(accessorContext, "secret", {
+    enumerable: true,
+    get() { accessorInvoked = true; return "must not execute"; }
+  });
+  await assert.rejects(() => engine.audit(accessorContext), /audit context\.secret must be an enumerable data property/);
+  assert.equal(accessorInvoked, false);
+
+  const circular = {};
+  circular.self = circular;
+  await assert.rejects(() => engine.audit(circular), /circular reference/);
+
+  await assert.rejects(() => engine.audit({ unsupported: new Map() }), /plain objects and arrays/);
+  assert.equal(calls, 0);
+});
+
+test("diagnostics deeply snapshot and freeze nested evidence and metadata", () => {
+  const evidence = { geometry: { samples: [10, 20] } };
+  const metadata = { tags: [{ name: "image", confidence: 0.9 }] };
+  const diagnostic = createDiagnostic({
+    id: "CORE-DEEP-SNAPSHOT",
+    specialist: "ui-ux",
+    title: "Deep snapshot",
+    description: "Nested diagnostic data must not remain mutable.",
+    severity: "low",
+    evidence,
+    metadata
+  });
+
+  evidence.geometry.samples[0] = 999;
+  metadata.tags[0].name = "changed";
+  assert.deepEqual(diagnostic.evidence.geometry.samples, [10, 20]);
+  assert.equal(diagnostic.metadata.tags[0].name, "image");
+  assert.equal(Object.isFrozen(diagnostic.evidence.geometry.samples), true);
+  assert.equal(Object.isFrozen(diagnostic.metadata.tags[0]), true);
+  assert.throws(() => diagnostic.evidence.geometry.samples.push(30), TypeError);
+  assert.throws(() => { diagnostic.metadata.tags[0].name = "tampered"; }, TypeError);
+});
+
+test("a rule's findings are committed atomically when one returned finding is invalid", async () => {
+  const registry = new RuleRegistry();
+  registry.register({
+    id: "findings.atomic-batch",
+    specialist: "ui-ux",
+    evaluate() {
+      const malformed = {
+        id: "CORE-ATOMIC-BAD",
+        specialist: "ui-ux",
+        title: "Malformed finding",
+        severity: "low"
+      };
+      Object.defineProperty(malformed, "description", {
+        enumerable: true,
+        get() { throw new Error("finding getter must not execute"); }
+      });
+      return [{
+        id: "CORE-ATOMIC-GOOD",
+        title: "Valid first finding",
+        description: "Must not leak from a failed rule batch.",
+        severity: "low"
+      }, malformed];
+    }
+  });
+
+  const report = await new ExpertQAEngine({ registry, config }).audit();
+  assert.equal(report.summary.rulesWithErrors, 1);
+  assert.equal(report.execution[0].status, "error");
+  assert.equal(report.diagnostics.length, 0);
+  assert.equal(report.scoring.blockedByExecutionErrors, true);
+  assert.equal(report.scoring.passed, false);
+});
+
+
+test("immutable snapshots preserve shared references and enforce a node budget for primitive values", () => {
+  const shared = { value: "stable" };
+  const snapshot = snapshotImmutableValue({ left: shared, right: shared }, "fixture");
+  assert.strictEqual(snapshot.left, snapshot.right);
+  assert.equal(Object.isFrozen(snapshot.left), true);
+  assert.throws(
+    () => snapshotImmutableValue({ values: [1, 2, 3] }, "bounded fixture", { maxNodes: 3 }),
+    /node limit/
+  );
+});
+
+
+test("immutable snapshots preserve plain-record prototypes without enabling prototype mutation", () => {
+  const ordinary = Object.create(Object.prototype);
+  Object.defineProperty(ordinary, "__proto__", {
+    value: "ordinary-data",
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+  ordinary.safe = { value: 1 };
+  const snapshot = snapshotImmutableValue(ordinary, "prototype fixture");
+  assert.equal(Object.getPrototypeOf(snapshot), Object.prototype);
+  assert.equal(Object.hasOwn(snapshot, "__proto__"), true);
+  assert.equal(snapshot.__proto__, "ordinary-data");
+  assert.equal(Object.getPrototypeOf(snapshot.safe), Object.prototype);
+  assert.equal(Object.isFrozen(snapshot), true);
+
+  const nullPrototype = Object.create(null);
+  nullPrototype.value = 2;
+  const nullSnapshot = snapshotImmutableValue(nullPrototype, "null prototype fixture");
+  assert.equal(Object.getPrototypeOf(nullSnapshot), null);
+  assert.equal(nullSnapshot.value, 2);
 });

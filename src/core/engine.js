@@ -1,4 +1,4 @@
-import { snapshotArray, snapshotPlainRecord } from "./safe-record.js";
+import { snapshotArray, snapshotImmutableRecord, snapshotPlainRecord } from "./safe-record.js";
 import { createDiagnostic } from "./diagnostic.js";
 import { validateEngineConfig } from "./config.js";
 import { ENGINE_VERSION } from "./version.js";
@@ -19,6 +19,7 @@ export class ExpertQAEngine {
 
   async audit(context = {}, options = {}) {
     const safeOptions = snapshotPlainRecord(options, "audit options");
+    const safeContext = snapshotImmutableRecord(context ?? {}, "audit context");
     const specialist = safeOptions.specialist;
     if (specialist !== undefined &&
         (typeof specialist !== "string" || !specialist.trim())) {
@@ -46,7 +47,7 @@ export class ExpertQAEngine {
         let result;
         try {
           result = await Promise.race([
-            Promise.resolve().then(() => rule.evaluate(context, { signal: controller.signal })),
+            Promise.resolve().then(() => rule.evaluate(safeContext, { signal: controller.signal })),
             timeout
           ]);
         } finally {
@@ -56,16 +57,19 @@ export class ExpertQAEngine {
           ? snapshotArray(result, "rule findings")
           : [result];
 
+        const ruleDiagnostics = [];
         for (const finding of findings) {
           if (finding) {
             const safeFinding = snapshotPlainRecord(finding, "rule finding");
-            diagnostics.push(createDiagnostic({
+            ruleDiagnostics.push(createDiagnostic({
               ...safeFinding,
               ruleId: rule.id,
               specialist: rule.specialist
             }));
           }
         }
+
+        for (const diagnostic of ruleDiagnostics) diagnostics.push(diagnostic);
 
         execution.push({
           ruleId: rule.id,
