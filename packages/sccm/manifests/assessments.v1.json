@@ -15957,5 +15957,161 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.expert-qa-core-77c30cb.jb.expert-qa.core",
+    "nodeId": "jb.expert-qa.core",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:32:54.201Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Core QA branch: full exact-SHA Expert QA regression suite, including scanner, Acorn AST analysis, rule registry, execution engine, scoring, diagnostics and report-safety tests. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 22)."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Core QA branch: full exact-SHA Expert QA regression suite, including scanner, Acorn AST analysis, rule registry, execution engine, scoring, diagnostics and report-safety tests. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 24)."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.expert-qa-core-77c30cb.jb.expert-qa.core.analysis-core",
+    "nodeId": "jb.expert-qa.core.analysis-core",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:32:54.201Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Analysis-core subbranch: exact-SHA coverage of source scanning boundaries, parser coverage/abstention behavior, deterministic rule evaluation and bounded findings. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 22)."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Analysis-core subbranch: exact-SHA coverage of source scanning boundaries, parser coverage/abstention behavior, deterministic rule evaluation and bounded findings. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 24)."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.expert-qa-core-77c30cb.jb.expert-qa.core.module",
+    "nodeId": "jb.expert-qa.core.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:32:54.201Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Core QA module: exact-SHA coverage of parser/AST, deterministic rule evaluation and finding normalization/evidence output. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 22)."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Core QA module: exact-SHA coverage of parser/AST, deterministic rule evaluation and finding normalization/evidence output. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 24)."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.expert-qa-core-77c30cb.jb.expert-qa.core.parser",
+    "nodeId": "jb.expert-qa.core.parser",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:32:54.201Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Source parser and AST boundary: source/manifest scanning, size/root/symlink controls, Acorn parse-coverage warnings, unsupported TypeScript syntax warnings and module-graph abstention cases. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 22)."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Source parser and AST boundary: source/manifest scanning, size/root/symlink controls, Acorn parse-coverage warnings, unsupported TypeScript syntax warnings and module-graph abstention cases. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 24)."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.expert-qa-core-77c30cb.jb.expert-qa.core.rules",
+    "nodeId": "jb.expert-qa.core.rules",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:32:54.201Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Rule evaluation and deterministic output: duplicate/malformed rule registration, structured findings, score policy, rule failures/timeouts and accessor-safe configuration/evaluation. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 22)."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Rule evaluation and deterministic output: duplicate/malformed rule registration, structured findings, score policy, rule failures/timeouts and accessor-safe configuration/evaluation. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 24)."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.expert-qa-core-77c30cb.jb.expert-qa.core.findings",
+    "nodeId": "jb.expert-qa.core.findings",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:32:54.201Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Finding normalization and evidence: required diagnostic fields/severity, safe metadata snapshots, fail-closed incomplete results, report escaping and credential redaction. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 22)."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Finding normalization and evidence: required diagnostic fields/severity, safe metadata snapshots, fail-closed incomplete results, report escaping and credential redaction. Successful complete Expert QA regression workflow on exact source commit (ubuntu-24.04 / Node.js 24)."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
