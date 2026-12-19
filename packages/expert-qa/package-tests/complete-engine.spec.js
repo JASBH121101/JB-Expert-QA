@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
 import * as engine from "../src/index.js";
 import { EXPERT_QA_PACKAGE_VERSION } from "../package-version.js";
 
