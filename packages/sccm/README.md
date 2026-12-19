@@ -13,12 +13,13 @@ The append-only evidence ledger at `manifests/assessments.v1.json` stores each a
 ## Status and gating rules
 
 - `PASS` requires reproducible HTTPS evidence for the exact source SHA, successful evidence outcomes and no unresolved findings.
-- `FAIL` requires failure evidence. A critical failure propagates to every ancestor.
-- `PENDING` is the default when no assessment exists, when evidence is incomplete, or when an in-scope critical descendant or required dependency is not `PASS`.
+- `FAIL` requires failure evidence. Any in-scope node failure propagates to every ancestor, regardless of criticality.
+- `PENDING` is the default when no assessment exists, when evidence is incomplete, or when any in-scope descendant or required dependency is not `PASS`.
 - `OUT_OF_SCOPE` is a calculated inventory state, not a test result. It is excluded from certification denominators and does not block ancestors. Historical assessments remain in the append-only ledger.
-- A parent can never bypass a critical pending/failed component. The same rule applies recursively across all six levels.
-- A node's own test result is reported as `ownStatus`; its effective `status` includes descendant and dependency gates. This makes “CI passed, module still pending” explicit rather than hiding it.
-- Non-critical failures remain visible as warnings. Criticality is explicit in the inventory and defaults to blocking.
+- Every in-scope node at all six levels must pass. A parent can never bypass a pending or failed branch, subbranch, module or component, even when that node is marked non-critical.
+- `critical` is risk-priority metadata; it does not exempt an in-scope node from certification. Explicit `inScope: false` is the only way to exclude a node, and that scope decision must be documented.
+- A node's own test result is reported as `ownStatus`; its effective `status` includes all in-scope descendant and dependency gates. This makes “CI passed, module still pending” explicit rather than hiding it.
+- Non-critical child findings remain identified in `warnings`, but their unresolved status still blocks the parent.
 
 ## Reproducible commands
 
