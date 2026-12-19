@@ -163,3 +163,37 @@ test("OS security boundary cannot be required without fail-closed resource conta
     (error) => error.code === "UNSUPPORTED_OS_SECURITY_BOUNDARY_VERSION"
   );
 });
+
+
+test("OS security boundary accepts only explicit host-controlled runtime paths", () => {
+  const policy = createContainmentPolicy({
+    required: true,
+    requireOsSecurityBoundary: true,
+    osSecurityBoundaryRuntimePaths: [
+      "/opt/approved-runtime/browser",
+      "/home/runner/.cache/approved-browser"
+    ]
+  });
+  assert.deepEqual(policy.osSecurityBoundary.runtimeReadOnlyPaths, [
+    "/opt/approved-runtime/browser",
+    "/home/runner/.cache/approved-browser"
+  ]);
+
+  for (const runtimePath of ["relative/path", "/", "/etc", "/proc/self", "/var/run", "/opt/../etc", "//server/share"]) {
+    assert.throws(
+      () => createContainmentPolicy({
+        required: true,
+        requireOsSecurityBoundary: true,
+        osSecurityBoundaryRuntimePaths: [runtimePath]
+      }),
+      (error) => error.code === "INVALID_OS_SECURITY_BOUNDARY_RUNTIME_PATHS"
+    );
+  }
+
+  assert.throws(
+    () => createContainmentPolicy({
+      osSecurityBoundaryRuntimePaths: ["/opt/approved-runtime"]
+    }),
+    (error) => error.code === "OS_SECURITY_BOUNDARY_PATHS_REQUIRE_STRICT_POLICY"
+  );
+});
