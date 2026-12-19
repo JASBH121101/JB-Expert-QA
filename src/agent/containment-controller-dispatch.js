@@ -148,6 +148,13 @@ export function createContainmentControllerDispatcher(options = {}) {
     "windowsAppContainerOptions",
     new Set(["networkProbePort"])
   );
+  if (policy.requireOsSecurityBoundary && requestedPlatform === "win32" &&
+      windowsAppContainerOptions.networkProbePort === undefined) {
+    throw new ContainmentControllerDispatchError(
+      "WINDOWS_APPCONTAINER_NETWORK_PROBE_REQUIRED",
+      "strict Windows AppContainer policy requires a host loopback probe port for network-denial attestation"
+    );
+  }
   if (windowsAppContainerOptions.networkProbePort !== undefined &&
       (!Number.isInteger(windowsAppContainerOptions.networkProbePort) ||
        windowsAppContainerOptions.networkProbePort < 1 ||
