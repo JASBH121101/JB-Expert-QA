@@ -134,12 +134,27 @@ export function parseSourceFile(file, { includeTokens = false, maxTokens = 12000
   }
   const extension = extensionOf(file);
   if (ACORN_EXTENSIONS.has(extension)) {
-    const ast = parseAcornFile(file.content);
-    return {
-      ast,
-      parser: "Acorn",
-      tokens: includeTokens ? tokenizeAcornSource(file.content, maxTokens) : null
-    };
+    try {
+      const ast = parseAcornFile(file.content);
+      return {
+        ast,
+        parser: "Acorn",
+        tokens: includeTokens ? tokenizeAcornSource(file.content, maxTokens) : null
+      };
+    } catch (acornError) {
+      try {
+        // Some React repositories keep JSX in .js files. Preserve Acorn as the
+        // default parser and use Babel only as a syntax-specific fallback.
+        const parsed = parseBabelFile(file.content, ".jsx", file.path, includeTokens);
+        return {
+          ast: parsed.ast,
+          parser: "Babel (JSX fallback)",
+          tokens: includeTokens ? normalizeTokens(parsed.tokens, maxTokens) : null
+        };
+      } catch {
+        throw acornError;
+      }
+    }
   }
   if (BABEL_EXTENSIONS.has(extension)) {
     const parsed = parseBabelFile(file.content, extension, file.path, includeTokens);
