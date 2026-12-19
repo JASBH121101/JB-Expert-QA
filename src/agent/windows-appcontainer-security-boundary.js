@@ -121,7 +121,7 @@ function deleteProfile(profileName) {
     execFileSync(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], {
       windowsHide: true,
       stdio: "ignore",
-      timeout: 8000,
+      timeout: 20000,
       env: { SystemRoot: systemRoot, WINDIR: systemRoot, JBQA_PROFILE_NAME: profileName }
     });
   } catch (error) {
