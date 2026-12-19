@@ -183,7 +183,7 @@ function measureFunction(node, source, parent, grandparent) {
   };
 }
 
-function duplicateFingerprint(tokens, bodyStart, bodyEnd, minimumTokens, minimumLines, source) {
+function duplicateFingerprint(tokens, bodyStart, bodyEnd, minimumTokens, minimumLines) {
   if (typeof bodyStart !== "number" || typeof bodyEnd !== "number") return null;
   let low = 0;
   let high = tokens.length;
@@ -272,8 +272,7 @@ function analyzeProject(context) {
         node.body.start,
         node.body.end,
         limits.minDuplicateTokens,
-        limits.minDuplicateLines,
-        file.content
+        limits.minDuplicateLines
       );
       if (!duplicate) return;
       if (!duplicateCandidates.has(duplicate.fingerprint)) {
