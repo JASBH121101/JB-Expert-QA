@@ -58,7 +58,8 @@
     "playwright": "1.66.1",
     "pixelmatch": "8.0.0",
     "pngjs": "7.0.0",
-    "acorn": "8.19.0"
+    "acorn": "8.19.0",
+    "@babel/parser": "8.1.9"
   },
   "license": "UNLICENSED",
   "workspaces": [
