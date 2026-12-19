@@ -480,13 +480,18 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
 
     function safeCleanupCode(error) {
+      if (error instanceof AggregateError && Array.isArray(error.errors)) {
+        const nested = error.errors
+          .map((item) => safeCleanupCode(item))
+          .filter((code) => code && code !== "UNKNOWN_FAILURE");
+        if (nested.length) return nested.join("+");
+      }
+      if (error?.cause) {
+        const causeCode = safeCleanupCode(error.cause);
+        if (causeCode !== "UNKNOWN_FAILURE") return causeCode;
+      }
       const code = error?.code;
       if (typeof code === "string" && /^[A-Z][A-Z0-9_]{0,79}$/u.test(code)) return code;
-      if (error instanceof AggregateError && Array.isArray(error.errors)) {
-        const nested = error.errors.map((item) => safeCleanupCode(item)).filter(Boolean);
-        return nested.length ? nested.join("+") : "AGGREGATE_FAILURE";
-      }
-      if (error?.cause) return safeCleanupCode(error.cause);
       if (error?.status === 1) return "NATIVE_HELPER_EXIT_1";
       if (error?.code === "ENOENT") return "NATIVE_HELPER_NOT_FOUND";
       return "UNKNOWN_FAILURE";
