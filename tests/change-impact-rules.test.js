@@ -1,0 +1,128 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { changeImpactRules, normalizeChangedPath } from "../src/specialists/change-impact-rules.js";
+import { auditProject } from "../src/adapters/filesystem/audit-project.js";
+
+const evaluate = changeImpactRules[0].evaluate;
+const file = (path, content, extension = ".js") => ({ path, content, extension });
+
+test("selects direct and transitive dependents and connected regression tests", () => {
+  const result = evaluate({
+    changedFiles: ["src/shared.js"],
+    projectFiles: [
+      file("src/shared.js", "export const shared = true;"),
+      file("src/domain.js", 'import { shared } from "./shared.js"; export const domain = shared;'),
+      file("src/app.js", 'import { domain } from "./domain.js"; export const app = domain;'),
+      file("src/isolated.js", "export const isolated = true;"),
+      file("tests/unit/app.test.js", 'import { app } from "../../src/app.js";'),
+      file("tests/domain.spec.js", 'import { shared } from "../src/shared.js";')
+    ]
+  });
+
+  assert.equal(result.length, 1);
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  assert.deepEqual(summary.matchedChangedFiles, ["src/shared.js"]);
+  assert.equal(summary.impactedModuleCount, 5);
+  assert.equal(summary.directDependentCount, 2);
+  assert.equal(summary.transitiveDependentCount, 2);
+  assert.deepEqual(summary.recommendedTests, ["tests/domain.spec.js", "tests/unit/app.test.js"]);
+  assert.equal(summary.execution, "recommendation-only");
+  assert.equal(result[0].metadata.execution, "recommendation-only");
+  assert.equal(result[0].severity, "info");
+});
+
+test("resolves extensionless, directory-index, re-export and literal CommonJS dependencies", () => {
+  const result = evaluate({
+    changedFiles: ["src/library.js"],
+    projectFiles: [
+      file("src/library.js", "export const ready = true;"),
+      file("src/facade.js", 'export { ready } from "./library";'),
+      file("src/index.js", 'module.exports = require("./facade");'),
+      file("src/nested/index.mjs", 'import "../library.js";'),
+      file("tests/smoke.test.js", 'import "../src/index.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  assert.deepEqual(summary.recommendedTests, ["tests/smoke.test.js"]);
+  assert.ok(summary.impactedModules.includes("src/facade.js"));
+  assert.ok(summary.impactedModules.includes("src/index.js"));
+});
+
+test("cycles do not loop and external package imports do not create false dependencies", () => {
+  const result = evaluate({
+    changedFiles: ["src/a.js"],
+    projectFiles: [
+      file("src/a.js", 'import "./b.js"; import "external-package";'),
+      file("src/b.js", 'import "./a.js";'),
+      file("tests/a.test.js", 'import "../src/b.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  assert.equal(summary.impactedModuleCount, 3);
+  assert.deepEqual(summary.recommendedTests, ["tests/a.test.js"]);
+});
+
+test("marks dynamic imports, unsupported modules, parse failures and unresolved changes as partial", () => {
+  const result = evaluate({
+    changedFiles: ["src/main.js", "src/deleted.js"],
+    projectFiles: [
+      file("src/main.js", 'const target = "./" + name; import(target); import("./literal.js");'),
+      file("src/literal.js", "export const ok = true;"),
+      file("src/broken.js", "import { value } from ;"),
+      file("src/component.tsx", 'import View from "./view"; export default View;', ".tsx"),
+      file("src/view.tsx", "export default function View() {}", ".tsx"),
+      file("tests/view.test.js", 'import View from "../src/component.tsx";')
+    ],
+    projectScan: { summary: { truncated: false, oversizedFiles: 0, unreadableFiles: 0 } }
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.deepEqual(summary.unresolvedChangedFiles, ["src/deleted.js"]);
+  assert.ok(summary.dynamicImportBoundaries >= 1);
+  assert.ok(summary.parseSkippedFiles.includes("src/broken.js"));
+  assert.ok(summary.unsupportedSourceFiles.includes("src/component.tsx"));
+  assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === "src/component.tsx"));
+  assert.ok(summary.coverageGaps.length >= 4);
+  assert.equal(summary.execution, "recommendation-only");
+});
+
+test("does not analyze when no changed paths are supplied", () => {
+  assert.deepEqual(evaluate({ projectFiles: [file("src/index.js", "export const ok = true;")] }), []);
+});
+
+test("normalizes safe relative paths and rejects traversal or absolute paths", () => {
+  assert.equal(normalizeChangedPath("./src\\app.js"), "src/app.js");
+  assert.throws(() => normalizeChangedPath("../../outside.js"), /inside the project root/);
+  assert.throws(() => normalizeChangedPath("/tmp/outside.js"), /inside the project root/);
+  assert.throws(() => normalizeChangedPath(" "), /non-empty relative path/);
+});
+
+test("project audit exposes change impact while keeping recommendations advisory", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-change-impact-"));
+  try {
+    await mkdir(join(root, "src"), { recursive: true });
+    await mkdir(join(root, "tests"), { recursive: true });
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "change-impact-fixture" }));
+    await writeFile(join(root, "src", "store.js"), "export const store = true;\n");
+    await writeFile(join(root, "src", "app.js"), 'import { store } from "./store.js"; export const app = store;\n');
+    await writeFile(join(root, "tests", "app.test.js"), 'import { app } from "../src/app.js";\n');
+
+    const report = await auditProject(root, { changedFiles: ["src/store.js"] });
+    assert.equal(report.analysisScope.changeImpact.status, "complete");
+    assert.deepEqual(report.analysisScope.changeImpact.recommendedTests, ["tests/app.test.js"]);
+    assert.equal(report.analysisScope.changeImpact.execution, "recommendation-only");
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "code-quality.change-impact" &&
+      item.severity === "info" &&
+      item.metadata.execution === "recommendation-only"
+    ));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
