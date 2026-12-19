@@ -197,9 +197,9 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal(current.filter((entry) => entry.status === "PASS").length, 24);
-  assert.equal(current.filter((entry) => entry.status === "PENDING").length, 103);
-  assert.equal(current.filter((entry) => entry.status === "FAIL").length, 0);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 24);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 103);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "FAIL").length, 0);
 });
 
 test("Language QA hierarchy has exact-SHA evidence for branch, subbranch, module and all components", () => {
