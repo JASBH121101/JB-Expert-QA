@@ -16668,13 +16668,6 @@
         "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
         "outcome": "success",
         "summary": "Expert QA full deterministic regression suite passed on Node.js 24 with Chromium browser QA."
-      },
-      {
-        "kind": "workflow-run",
-        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/undefined",
-        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
-        "outcome": "success",
-        "summary": "Integrated JB Engines Certification completed successfully: 30/30 jobs passed."
       }
     ],
     "findings": [],
