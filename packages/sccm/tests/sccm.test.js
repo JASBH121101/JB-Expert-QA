@@ -377,7 +377,7 @@ test("Security Guard runtime and adapter hierarchies have exact-SHA component ev
   assert.equal(evaluateSccmNode(inventory, history, "jb.ecosystem").status, "PENDING");
 });
 
-test("Threat Lab hierarchy is PASS from engine through all four six-tier components", () => {
+test("Threat Lab keeps disposable isolation pending while safety, coverage and evidence components pass", () => {
   const ids = [
     "jb.threat-lab",
     "jb.threat-lab.simulation",
@@ -386,12 +386,18 @@ test("Threat Lab hierarchy is PASS from engine through all four six-tier compone
   ];
   for (const id of ids) {
     const result = evaluateSccmNode(inventory, history, id);
-    assert.equal(result.ownStatus, "PASS", id);
-    assert.equal(result.status, "PASS", id);
+    assert.equal(result.status, "PENDING", id);
   }
   const module = evaluateSccmNode(inventory, history, "jb.threat-lab.simulation.module");
   assert.equal(module.children.length, 4);
-  assert.ok(module.children.every((component) =>
+  const isolation = module.children.find((component) => component.id === "jb.threat-lab.simulation.isolation");
+  assert.ok(isolation);
+  assert.equal(isolation.ownStatus, "PENDING");
+  assert.equal(isolation.status, "PENDING");
+  assert.equal(isolation.evidenceCount, 0);
+  const supported = module.children.filter((component) => component.id !== "jb.threat-lab.simulation.isolation");
+  assert.equal(supported.length, 3);
+  assert.ok(supported.every((component) =>
     component.ownStatus === "PASS" &&
     component.status === "PASS" &&
     component.evidenceCount === 4 &&
@@ -743,8 +749,8 @@ test("SCCM report applies exact-SHA hierarchy evidence without bypassing depende
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 74);
-  assert.equal(report.progress.pending, 53);
+  assert.equal(report.progress.passed, 70);
+  assert.equal(report.progress.pending, 57);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
