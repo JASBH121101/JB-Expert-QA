@@ -222,6 +222,25 @@ try {
     $acl.AddAccessRule($denyModule)
     Set-Acl -LiteralPath $readOnlyPath -AclObject $acl
   }
+  # Explicit file ACEs avoid relying only on inherited directory ACLs for
+  # the two bootstrap files Node must resolve before the worker can attest.
+  $allowBootstrapFileRead = [System.Security.AccessControl.FileSystemAccessRule]::new(
+    $sid,[System.Security.AccessControl.FileSystemRights]::ReadAndExecute,
+    [System.Security.AccessControl.AccessControlType]::Allow
+  )
+  $denyBootstrapFileWrite = [System.Security.AccessControl.FileSystemAccessRule]::new(
+    $sid,$denyWrite,
+    [System.Security.AccessControl.AccessControlType]::Deny
+  )
+  foreach($bootstrapFile in @(
+    [string]$cfg.workerScript,
+    (Join-Path ([string]$cfg.bootstrapRoot) 'windows-appcontainer-process-broker.mjs')
+  )) {
+    $fileAcl = Get-Acl -LiteralPath $bootstrapFile
+    $fileAcl.AddAccessRule($allowBootstrapFileRead)
+    $fileAcl.AddAccessRule($denyBootstrapFileWrite)
+    Set-Acl -LiteralPath $bootstrapFile -AclObject $fileAcl
+  }
   $scratchAcl = Get-Acl -LiteralPath ([string]$cfg.scratchRoot)
   $allowScratch = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Modify,$inherit,$propagation,[System.Security.AccessControl.AccessControlType]::Allow)
   $scratchAcl.AddAccessRule($allowScratch)
