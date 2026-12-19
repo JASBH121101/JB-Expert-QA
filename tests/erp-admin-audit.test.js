@@ -437,3 +437,58 @@ test("Playwright collector detects inconsistent sizing among equivalent fields i
     await browser.close();
   }
 });
+
+
+test("form action buttons with inconsistent heights and vertical alignment produce warnings", () => {
+  const findings = evaluate("ui-ux.erp-form-action-layout", {
+    viewport: { width: 1440, height: 900 },
+    forms: [{
+      selector: "#supplier-form",
+      actionLayoutAnomalies: [{
+        selector: "#save",
+        widthPx: 128,
+        heightPx: 62,
+        medianHeightPx: 40,
+        heightRatio: 1.55,
+        heightOutlier: true,
+        alignmentDeltaPx: 11,
+        peerCenterYPx: 580,
+        sameRowPeerCount: 1,
+        peerCount: 1
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIERP-013-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.measuredHeightPx, 62);
+});
+
+test("Playwright collector measures form action button height and alignment", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    await page.setContent([
+      "<style>",
+      "* { box-sizing: border-box; }",
+      "#action-form { display: flex; align-items: center; gap: 12px; padding: 20px; }",
+      "#save-action { height: 64px; width: 128px; }",
+      "#cancel-action { height: 40px; width: 100px; }",
+      "</style>",
+      "<form id='action-form'>",
+      "<input aria-label='Name'>",
+      "<button type='button' id='save-action'>Save</button>",
+      "<button type='button' id='cancel-action'>Cancel</button>",
+      "</form>"
+    ].join("\n"));
+    const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
+    const metrics = await collectErpAdminMetrics(page);
+    assert.ok(metrics.forms[0].actionLayoutAnomalies.some((item) =>
+      item.selector === "#save-action" && item.heightOutlier
+    ));
+    const findings = erpAdminRules.flatMap((rule) => rule.evaluate({ erpAdminMetrics: metrics }));
+    assert.ok(findings.some((finding) => finding.id.startsWith("UIERP-013-")));
+  } finally {
+    await browser.close();
+  }
+});
