@@ -31,12 +31,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: os-security-boundary-lab-\${{ github.ref }}
+  group: os-security-boundary-lab-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   linux-native-boundary:
-    name: Linux user/mount/PID/network namespaces / Node \${{ matrix.node-version }}
+    name: Linux user/mount/PID/network namespaces / Node ${{ matrix.node-version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -51,7 +51,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: \${{ matrix.node-version }}
+          node-version: ${{ matrix.node-version }}
           package-manager-cache: false
       - name: Install Bubblewrap
         run: |
@@ -74,7 +74,7 @@ jobs:
       - name: Run native OS boundary and existing Linux containment regressions
         env:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
-          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: \${{ runner.temp }}/jbqa-os-boundary-linux-node-\${{ matrix.node-version }}.json
+          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
         run: >-
           node --test
           tests/os-security-boundary-lab.test.js
@@ -87,8 +87,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: os-boundary-linux-node-\${{ matrix.node-version }}
-          path: \${{ runner.temp }}/jbqa-os-boundary-linux-node-\${{ matrix.node-version }}.json
+          name: os-boundary-linux-node-${{ matrix.node-version }}
+          path: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
           if-no-files-found: warn
           retention-days: 30
       - name: Restore ephemeral runner namespace settings
@@ -96,14 +96,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -n "\${JBQA_ORIGINAL_APPARMOR_USERNS:-}" ] && [ -w /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+          if [ -n "${JBQA_ORIGINAL_APPARMOR_USERNS:-}" ] && [ -w /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
             sudo sysctl -w "kernel.apparmor_restrict_unprivileged_userns=$JBQA_ORIGINAL_APPARMOR_USERNS"
           fi
-          if [ -n "\${JBQA_ORIGINAL_USERNS:-}" ] && [ -w /proc/sys/kernel/unprivileged_userns_clone ]; then
+          if [ -n "${JBQA_ORIGINAL_USERNS:-}" ] && [ -w /proc/sys/kernel/unprivileged_userns_clone ]; then
             sudo sysctl -w "kernel.unprivileged_userns_clone=$JBQA_ORIGINAL_USERNS"
           fi
   windows-resource-boundary:
-    name: Windows Job Object regression and strict OS-boundary readiness / Node \${{ matrix.node-version }}
+    name: Windows Job Object regression and strict OS-boundary readiness / Node ${{ matrix.node-version }}
     runs-on: windows-2022
     timeout-minutes: 15
     strategy:
@@ -118,11 +118,11 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444e
         with:
-          node-version: \${{ matrix.node-version }}
+          node-version: ${{ matrix.node-version }}
           package-manager-cache: false
       - name: Run Windows resource containment regressions and fail-closed policy check
         env:
-          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: \${{ runner.temp }}\\jbqa-os-boundary-windows-node-\${{ matrix.node-version }}.json
+          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
         run: >-
           node --test
           tests/os-security-boundary-lab.test.js
@@ -135,7 +135,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: os-boundary-windows-node-\${{ matrix.node-version }}
-          path: \${{ runner.temp }}\\jbqa-os-boundary-windows-node-\${{ matrix.node-version }}.json
+          name: os-boundary-windows-node-${{ matrix.node-version }}
+          path: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
           if-no-files-found: warn
           retention-days: 30
