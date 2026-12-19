@@ -5,6 +5,7 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "tests/os-security-boundary-lab.test.js"
+      - "tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1"
       - "tests/containment-controller-dispatch.test.js"
       - "tests/linux-cgroup-v2-resource-controller.test.js"
       - "tests/windows-job-object-resource-controller.test.js"
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - "tests/os-security-boundary-lab.test.js"
+      - "tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1"
       - "tests/containment-controller-dispatch.test.js"
       - "tests/linux-cgroup-v2-resource-controller.test.js"
       - "tests/windows-job-object-resource-controller.test.js"
@@ -102,7 +104,7 @@ jobs:
             sudo sysctl -w "kernel.unprivileged_userns_clone=$JBQA_ORIGINAL_USERNS"
           fi
   windows-resource-boundary:
-    name: Windows Job Object regression and strict OS-boundary readiness / Node ${{ matrix.node-version }}
+    name: Windows AppContainer and Job Object native boundary / Node ${{ matrix.node-version }}
     runs-on: windows-2022
     timeout-minutes: 15
     strategy:
@@ -119,7 +121,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           package-manager-cache: false
-      - name: Run Windows resource containment regressions and fail-closed policy check
+      - name: Run native AppContainer, Job Object and fail-closed policy checks
         env:
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
         run: >-
@@ -130,7 +132,7 @@ jobs:
           tests/containment-policy.test.js
           tests/containment-controller-dispatch.test.js
           tests/contained-process-runner-containment.integration.test.js
-      - name: Upload Windows pending/readiness evidence
+      - name: Upload Windows native boundary evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
