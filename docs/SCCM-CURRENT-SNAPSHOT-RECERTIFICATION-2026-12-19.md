@@ -132,7 +132,7 @@ The newly assessed nodes are:
 
 Threat Lab's **Disposable isolated test environment** component remains PENDING: its own README explicitly states that the lab is not an operating-system sandbox and that adapter code is trusted code. Safe/offline scenario metadata and inert fixtures do not prove OS-level isolation, so this component and its parent module/subbranch/branch are not promoted.
 
-The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core hierarchy;  and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
+The other remaining in-scope PENDING nodes are the ecosystem root, the Expert QA Core hierarchy and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
 
 ### Evidence links
 
