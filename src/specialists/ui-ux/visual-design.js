@@ -200,6 +200,7 @@ export const visualDesignRules = [
     }
   }
 
+  },
   {
     id: "ui-ux.filter-toolbar-layout",
     specialist: "ui-ux",
