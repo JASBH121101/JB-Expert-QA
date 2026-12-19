@@ -58,3 +58,6 @@ Width/height comparisons are relative to same-purpose controls within the same t
 - `UIERP-011` detects administrative tables clipped by a container using hidden or clipped horizontal overflow (failure).
 
 These rules use bounded DOM/CSSOM measurements. KPI card differences are warnings requiring design review; field overlap and hidden table content are treated as defects because they can obscure required controls or information.
+
+
+- `UIERP-012` compares the dimensions of equivalent controls inside each form. Native field types are grouped separately, textarea is excluded from peer sizing, and width comparison is limited to fields on the same row (warning).
