@@ -718,3 +718,27 @@ test("immutable snapshots preserve shared references and enforce a node budget f
     /node limit/
   );
 });
+
+
+test("immutable snapshots preserve plain-record prototypes without enabling prototype mutation", () => {
+  const ordinary = Object.create(Object.prototype);
+  Object.defineProperty(ordinary, "__proto__", {
+    value: "ordinary-data",
+    enumerable: true,
+    configurable: true,
+    writable: true
+  });
+  ordinary.safe = { value: 1 };
+  const snapshot = snapshotImmutableValue(ordinary, "prototype fixture");
+  assert.equal(Object.getPrototypeOf(snapshot), Object.prototype);
+  assert.equal(Object.hasOwn(snapshot, "__proto__"), true);
+  assert.equal(snapshot.__proto__, "ordinary-data");
+  assert.equal(Object.getPrototypeOf(snapshot.safe), Object.prototype);
+  assert.equal(Object.isFrozen(snapshot), true);
+
+  const nullPrototype = Object.create(null);
+  nullPrototype.value = 2;
+  const nullSnapshot = snapshotImmutableValue(nullPrototype, "null prototype fixture");
+  assert.equal(Object.getPrototypeOf(nullSnapshot), null);
+  assert.equal(nullSnapshot.value, 2);
+});

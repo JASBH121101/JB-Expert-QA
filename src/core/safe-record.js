@@ -139,7 +139,7 @@ export function snapshotImmutableValue(value, label = "value", options = {}) {
     if (!isPlainRecord(current)) {
       throw new TypeError(path + " must contain only plain objects and arrays");
     }
-    const output = Object.create(null);
+    const output = Object.getPrototypeOf(current) === null ? Object.create(null) : {};
     copies.set(current, output);
     active.add(current);
     for (const key of Reflect.ownKeys(current)) {
@@ -150,7 +150,12 @@ export function snapshotImmutableValue(value, label = "value", options = {}) {
       if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
         throw new TypeError(path + "." + key + " must be an enumerable data property");
       }
-      output[key] = visit(descriptor.value, path + "." + key, depth + 1);
+      Object.defineProperty(output, key, {
+        value: visit(descriptor.value, path + "." + key, depth + 1),
+        enumerable: true,
+        configurable: true,
+        writable: true
+      });
     }
     active.delete(current);
     return output;
