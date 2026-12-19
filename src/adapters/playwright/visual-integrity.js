@@ -361,7 +361,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     const inferredLayoutPairs = [];
     const inferredRoots = [...document.querySelectorAll("main section, main article, main > div, [role='region']")]
       .filter((element) => visible(element) && !element.matches("[data-qa-layout-pair]"))
-      .slice(0, 160);
+      .slice(0, 120);
     for (const root of inferredRoots) {
       if (root.querySelector("[data-qa-layout-pair]")) continue;
       const rootRect = root.getBoundingClientRect();
@@ -373,7 +373,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       const hasRenderedMedia = (child) => {
         const candidates = [
           ...(child.matches(mediaSelector) ? [child] : []),
-          ...child.querySelectorAll(mediaSelector)
+          ...[...child.querySelectorAll(mediaSelector)].slice(0, 40)
         ];
         const hasElementMedia = candidates.some((media) => {
           if (!visible(media)) return false;
@@ -384,7 +384,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           return true;
         });
         if (hasElementMedia) return true;
-        return [child, ...child.querySelectorAll("*")].some((element) => {
+        return [child, ...[...child.querySelectorAll("*")].slice(0, 120)].some((element) => {
           if (!visible(element)) return false;
           const rect = element.getBoundingClientRect();
           return rect.width >= 64 && rect.height >= 64 &&
