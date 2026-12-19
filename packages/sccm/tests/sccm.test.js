@@ -141,8 +141,8 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 317, "append-only history must retain the historical baseline and current snapshot assessments");
-  assert.equal(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).length, 127);
+  assert.ok(history.length >= 324, "append-only history must retain historical, baseline and engine recertification assessments");
+  assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
     const node = inventory.nodes.find((item) => item.id === entry.nodeId);
@@ -152,20 +152,31 @@ test("the append-only evidence ledger contains valid per-source exact-SHA assess
   }));
 });
 
-test("current-main snapshot assessments are exact-SHA PENDING until fresh evidence is attached", () => {
+test("current-main engine assessments use successful exact-SHA evidence; all other nodes remain PENDING", () => {
   const current = history.filter((entry) => entry.sourceId === currentSnapshotSourceId);
+  const latest = new Map();
+  for (const entry of current) latest.set(entry.nodeId, entry);
   const inScope = inventory.nodes.filter((node) => node.inScope !== false);
   const source = inventory.sources.find((item) => item.id === currentSnapshotSourceId);
-  assert.equal(current.length, inScope.length);
+  const passedEngines = ["jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine", "jb.threat-lab", "jb.advisor-engine", "jb.api-testing-engine"];
+  assert.equal(latest.size, inScope.length);
   assert.equal(source.commitSha, "77352d6fb1758678cb87aa5005ce4d3823cf35aa");
-  assert.ok(current.every((entry) =>
-    entry.status === "PENDING" &&
-    entry.commitSha === source.commitSha &&
-    entry.evidence.length === 0 &&
-    entry.findings.length > 0
-  ));
-  assert.equal(current.some((entry) => entry.status === "PASS"), false);
-  assert.equal(current.some((entry) => entry.status === "FAIL"), false);
+  for (const node of inScope) {
+    const entry = latest.get(node.id);
+    assert.equal(entry.commitSha, source.commitSha, node.id);
+    if (passedEngines.includes(node.id)) {
+      assert.equal(entry.status, "PASS", node.id);
+      assert.ok(entry.evidence.length > 0, node.id);
+      assert.ok(entry.evidence.every((item) => item.outcome === "success" && item.commitSha === source.commitSha), node.id);
+      assert.deepEqual(entry.findings, []);
+    } else {
+      assert.equal(entry.status, "PENDING", node.id);
+      assert.deepEqual(entry.evidence, []);
+      assert.ok(entry.findings.length > 0);
+    }
+  }
+  assert.equal(latest.get("jb.localization-engine").status, "PENDING");
+  assert.equal(latest.get("jb.currency-engine").status, "PENDING");
 });
 
 test("PASS requires success evidence bound to the exact source commit", () => {
@@ -464,8 +475,8 @@ test("SCCM report keeps the current snapshot pending until fresh evidence is att
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 0);
-  assert.equal(report.progress.pending, 127);
+  assert.equal(report.progress.passed, 1);
+  assert.equal(report.progress.pending, 126);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
@@ -542,7 +553,7 @@ test("historical module PASS evidence is preserved while A2/A3 remain excluded",
   assert.equal(report.status, "PENDING");
   assert.equal(report.historyEntries, history.length);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.pending, 127);
+  assert.equal(report.progress.pending, 126);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
