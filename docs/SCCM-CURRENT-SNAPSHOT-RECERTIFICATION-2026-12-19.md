@@ -166,4 +166,4 @@ The final Malware Engine safety component `jb.malware-engine.safety.temp-files` 
 
 The existing four-platform/runtime full-suite evidence is referenced on the new exact-SHA assessment. This closes Malware Engine's final critical child gate, so its analysis and safety branches and the engine itself now evaluate PASS.
 
-Current exact-snapshot totals are 76 direct PASS, 51 direct PENDING and 0 FAIL; effective hierarchy totals are 74 PASS, 53 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE excluded. Remaining PENDING nodes include the Threat Lab disposable-isolation component and its ancestors, JB Expert QA and Resilience Engine's in-scope A1 branch.
+Current exact-snapshot totals are 76 direct PASS, 51 direct PENDING and 0 FAIL; effective hierarchy totals are 70 PASS, 57 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE excluded. Remaining PENDING nodes include the Threat Lab disposable-isolation component and its ancestors, JB Expert QA and Resilience Engine's in-scope A1 branch.
