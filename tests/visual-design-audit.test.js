@@ -371,6 +371,31 @@ test("search and select filters are not compared as equivalent controls", () => 
   assert.deepEqual(findings, []);
 });
 
+test("filter toolbar scan limit is exposed as an inconclusive visual-design result", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const controls = Array.from({ length: 41 }, (_, index) =>
+      '<select aria-label="Status ' + index + '"><option>All</option></select>'
+    ).join("");
+    await page.setContent('<div class="many-filters" style="display:flex">' + controls + '</div>');
+    const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
+    const metrics = await collectVisualDesignMetrics(page);
+    assert.equal(metrics.status, "truncated");
+    assert.equal(metrics.filterToolbarScan.status, "truncated");
+    assert.equal(metrics.filterToolbarScan.controlsTruncated, true);
+    assert.equal(metrics.filterToolbarScan.controlsMeasured, 40);
+    const findings = visualDesignRules.find((item) =>
+      item.id === "ui-ux.visual-design-scan-completeness"
+    ).evaluate({ viewport: metrics.viewport, visualDesignMetrics: metrics });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0].classification, "inconclusive");
+    assert.equal(findings[0].evidence.filterToolbarScan.controlsTruncated, true);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("filter toolbar clipping is a measured layout failure", () => {
   const findings = evaluate("ui-ux.filter-toolbar-layout", {
     viewport: { width: 390, height: 844 },
@@ -401,8 +426,12 @@ test("Playwright collector inspects two-control filter toolbars without conflati
         body { margin: 0; padding: 12px; }
         .filters { width: 340px; display: flex; gap: 8px; align-items: center; }
         .filters select { height: 42px; min-width: 0; }
-        #status-a { width: 90px; }
-        #status-b { width: 230px; }
+        #status-a { width: 160px; }
+        #status-b { width: 240px; }
+        .wrapped-filters { width: 300px; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+        .wrapped-filters select { height: 42px; }
+        #wrapped-a { width: 140px; }
+        #wrapped-b { width: 220px; }
         .search-filters { width: 340px; display: flex; gap: 8px; margin-top: 20px; }
         .search-filters input { height: 42px; }
         .search-filters input[type="search"] { width: 240px; }
@@ -422,6 +451,10 @@ test("Playwright collector inspects two-control filter toolbars without conflati
         <select aria-label="First clipped filter"><option>One</option></select>
         <select aria-label="Second clipped filter"><option>Two</option></select>
       </div>
+      <div class="wrapped-filters">
+        <select id="wrapped-a" aria-label="Wrapped status one"><option>One</option></select>
+        <select id="wrapped-b" aria-label="Wrapped status two"><option>Two</option></select>
+      </div>
     `);
     const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
     const metrics = await collectVisualDesignMetrics(page);
@@ -431,6 +464,14 @@ test("Playwright collector inspects two-control filter toolbars without conflati
     const searchFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.search-filters");
     assert.ok(searchFilters, "search toolbar should be collected");
     assert.equal(searchFilters.sizeAnomalies.length, 0, "different semantic filter types must not be compared");
+    assert.ok(twoFilters.sizeAnomalies.some((item) =>
+      item.selector === "#status-b" && item.widthRatio >= 1.5
+    ), "a 160px versus 240px same-purpose pair must be detected");
+    const wrapped = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.wrapped-filters");
+    assert.ok(wrapped, "wrapped filter toolbar should be collected");
+    assert.equal(wrapped.rowCount, 2, "controls on separate visual rows should be separated");
+    assert.equal(wrapped.sizeAnomalies.length, 0,
+      "widths of controls on different rows must not be compared");
     const clipped = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.clipped-filters");
     assert.ok(clipped?.clipped, "overflow hidden with excess content should be detected");
     const rule = visualDesignRules.find((item) => item.id === "ui-ux.filter-toolbar-layout");
