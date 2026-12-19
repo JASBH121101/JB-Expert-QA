@@ -40,6 +40,35 @@ test("same-group component size outliers produce measured, actionable warnings",
   assert.match(findings[0].recommendation, /padding/);
 });
 
+test("filter width outliers are detected relative to comparable fields", () => {
+  const findings = evaluate("ui-ux.component-size-consistency", {
+    status: "measured",
+    viewport: { width: 1440, height: 900 },
+    groups: [{
+      selector: ".catalog-filters",
+      category: "field",
+      groupKind: "explicit-design-group",
+      componentCount: 3,
+      medianWidthPx: 120,
+      medianHeightPx: 42,
+      sizeOutliers: [{
+        selector: "#search-filter",
+        widthPx: 280,
+        heightPx: 42,
+        medianWidthPx: 120,
+        medianHeightPx: 42,
+        widthRatio: 2.33,
+        heightRatio: 1,
+        reason: "width-outlier"
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.reason, "width-outlier");
+  assert.match(findings[0].recommendation, /width constraints/);
+});
+
 test("balanced component dimensions do not create findings", () => {
   assert.deepEqual(evaluate("ui-ux.component-size-consistency", {
     status: "measured",
