@@ -30,6 +30,14 @@ The scanner reads supported text files, skips dependency/build/VCS folders, neve
 
 An audit is marked incomplete and cannot pass when the scan reaches its file/depth limit, skips oversized files, or cannot read supported files. Increase the scan limits or resolve the access errors, then rerun the audit.
 
+## Exit status and coverage gate
+
+The CLI returns exit code `0` only when the numerical scoring policy passes **and** the report has sufficient, complete coverage. A raw score at or above the configured minimum is not enough when the report status is partial, the source scan is incomplete, or a requested change-impact analysis has unresolved coverage boundaries. Such reports are still written in the selected JSON, Markdown or HTML format, but the process returns a non-zero exit code so CI cannot interpret a review-required report as a clean pass.
+
+This is deliberate for typed and framework repositories: TypeScript/JSX syntax and module references can be parsed, while the unused-local-symbol heuristics remain explicitly partial. A reviewer can inspect the report and decide whether to resolve the unsupported scope or provide project-specific validation. The CLI does not silently convert partial source analysis into a pass.
+
+The same end-to-end contract is exercised by `npm run test:project-audit-e2e`, including clean-project recovery (exit 0), partial typed-source coverage (exit 1 even when the numerical score passes), scan-limit failure, secret exclusion, report output errors and recovery after a rule error.
+
 ## Online dependency advisories (optional)
 
 The project auditor can query OSV.dev for known vulnerabilities in exact npm package versions. This is disabled by default in the shared engine and is enabled only when a project profile explicitly sets `advisories.enabled: true`.
