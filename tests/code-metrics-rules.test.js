@@ -201,3 +201,99 @@ test("project audit publishes AST metrics, duplicate counts and partial language
     await rm(root, { recursive: true, force: true });
   }
 });
+test("complexity threshold is strict and a single straight-line function remains at baseline", () => {
+  const source = [
+    "function straightLine(value) { return value + 1; }",
+    "function oneDecision(value) { if (value) return 1; return 0; }"
+  ].join("\n");
+  const atBoundary = evaluateComplexity({
+    projectFiles: [file("src/boundaries.js", source)],
+    thresholds: { maxCyclomaticComplexity: 2 }
+  });
+  assert.deepEqual(atBoundary, [], "complexity equal to the configured threshold is not reported");
+
+  const overBoundary = evaluateComplexity({
+    projectFiles: [file("src/boundaries.js", source)],
+    thresholds: { maxCyclomaticComplexity: 1 }
+  });
+  assert.equal(overBoundary.length, 1);
+  assert.equal(overBoundary[0].evidence.functionName, "oneDecision");
+  assert.equal(overBoundary[0].evidence.cyclomaticComplexity, 2);
+});
+
+test("nested function branches are not charged to the containing function", () => {
+  const source = [
+    "function outer(value) {",
+    "  if (value) return nested(value);",
+    "  return 0;",
+    "  function nested(inner) {",
+    "    if (inner > 0) return 1;",
+    "    if (inner > 3) return 2;",
+    "    return 0;",
+    "  }",
+    "}"
+  ].join("\n");
+  const findings = evaluateComplexity({
+    projectFiles: [file("src/nested-functions.js", source)],
+    thresholds: { maxCyclomaticComplexity: 2 }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].evidence.functionName, "nested");
+  assert.equal(findings[0].evidence.cyclomaticComplexity, 3);
+});
+
+test("maintainability thresholds do not flag a function exactly at the line and parameter boundaries", () => {
+  const statements = Array.from({ length: 77 }, (_, index) =>
+    "  const value" + index + " = " + index + ";"
+  ).join("\n");
+  const source = "function boundary(a, b, c, d, e) {\n" + statements +
+    "\n  return value76;\n}";
+  const findings = evaluateMaintainability({
+    projectFiles: [file("src/maintainability-boundary.js", source)]
+  });
+  assert.equal(source.split(/\\r\\n|\\n|\\r/).length, 80);
+  assert.deepEqual(findings, [], "80 lines and 5 parameters are within the documented limits");
+});
+
+test("short repeated bodies and test-only code are excluded from duplicate findings", () => {
+  const shortBody = [
+    "function first(value) {",
+    "  const next = value + 1;",
+    "  return next;",
+    "}"
+  ].join("\n");
+  const findings = evaluateDuplicates({
+    projectFiles: [
+      file("src/first.js", shortBody),
+      file("src/second.js", shortBody.replace("first", "second")),
+      file("tests/fixture-a.test.js", shortBody),
+      file("tests/fixture-b.test.js", shortBody.replace("fixture", "other"))
+    ]
+  });
+  assert.deepEqual(findings, []);
+});
+
+test("advisory metric findings do not change the score or quality-gate result", () => {
+  const findings = evaluateComplexity({
+    projectFiles: [file("src/complex.js", [
+      "function complex(value) {",
+      "  if (value > 0) return 1;",
+      "  if (value < 0) return -1;",
+      "  return 0;",
+      "}"
+    ].join("\n"))],
+    thresholds: { maxCyclomaticComplexity: 1 }
+  });
+  const { calculateScore } = await import("../src/core/scoring.js");
+  const options = {
+    weights: { "code-quality": 1 },
+    includedSpecialists: ["code-quality"]
+  };
+  const baseline = calculateScore([], options);
+  const withAdvisoryMetrics = calculateScore(findings, options);
+  assert.equal(findings.length, 1);
+  assert.equal(withAdvisoryMetrics.score, baseline.score);
+  assert.equal(withAdvisoryMetrics.passed, baseline.passed);
+  assert.equal(withAdvisoryMetrics.blockedByInconclusive, false);
+  assert.equal(withAdvisoryMetrics.classificationCounts.observation, 1);
+});
