@@ -225,21 +225,23 @@ export async function collectVisualDesignMetrics(page) {
           }
 
           const rowTolerancePx = Math.max(6, medianHeightPx * 0.16);
-          for (const item of members) {
-            const neighbors = members.filter((other) => other !== item &&
-              Math.abs(other.centerYPx - item.centerYPx) <= Math.max(18, medianHeightPx * 0.9));
-            if (neighbors.length < 2) continue;
-            const peerCenterYPx = median(neighbors.map((other) => other.centerYPx));
-            const deltaPx = Math.abs(item.centerYPx - peerCenterYPx);
-            if (deltaPx > rowTolerancePx) {
-              alignmentOutliers.push({
-                selector: item.selector,
-                centerYPx: item.centerYPx,
-                peerCenterYPx: round(peerCenterYPx),
-                deltaPx: round(deltaPx),
-                tolerancePx: round(rowTolerancePx),
-                peerCount: neighbors.length
-              });
+          const verticalCenters = members.map((item) => item.centerYPx);
+          const verticalSpreadPx = Math.max(...verticalCenters) - Math.min(...verticalCenters);
+          const appearsSingleRow = verticalSpreadPx <= Math.max(10, medianHeightPx * 0.6);
+          if (appearsSingleRow) {
+            const peerCenterYPx = median(verticalCenters);
+            for (const item of members) {
+              const deltaPx = Math.abs(item.centerYPx - peerCenterYPx);
+              if (deltaPx > rowTolerancePx) {
+                alignmentOutliers.push({
+                  selector: item.selector,
+                  centerYPx: item.centerYPx,
+                  peerCenterYPx: round(peerCenterYPx),
+                  deltaPx: round(deltaPx),
+                  tolerancePx: round(rowTolerancePx),
+                  peerCount: members.length - 1
+                });
+              }
             }
           }
         }
