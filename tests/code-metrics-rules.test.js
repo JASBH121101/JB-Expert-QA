@@ -190,9 +190,12 @@ test("project audit publishes AST metrics, duplicate counts and partial language
     assert.ok(report.diagnostics.some((item) =>
       item.ruleId === "code-quality.duplicate-function-bodies"
     ));
-    assert.ok(report.diagnostics.some((item) =>
+    assert.equal(report.diagnostics.some((item) =>
       item.ruleId === "code-quality.code-metrics-coverage"
-    ));
+    ), false, "supported TypeScript files must not produce unsupported-parser coverage warnings");
+    assert.ok(report.diagnostics.some((item) =>
+      item.id === "CODE-DEAD-LOCAL-TYPED-SCOPE"
+    ), "local symbol analysis remains explicitly partial for typed files");
     assert.ok(report.diagnostics.filter((item) =>
       item.ruleId.startsWith("code-quality.") &&
       ["code-quality.cyclomatic-complexity","code-quality.function-maintainability",
