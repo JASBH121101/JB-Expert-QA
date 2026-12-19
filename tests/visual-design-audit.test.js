@@ -326,3 +326,117 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     await browser.close();
   }
 });
+
+
+test("two same-purpose filters are compared even when the toolbar has only two controls", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 390, height: 844 },
+    filterToolbars: [{
+      selector: ".filters",
+      groupKind: "inferred-toolbar",
+      clipped: false,
+      sizeAnomalies: [{
+        selector: "#status-b",
+        semanticType: "select-filter",
+        widthPx: 230,
+        heightPx: 42,
+        medianWidthPx: 90,
+        medianHeightPx: 42,
+        widthRatio: 2.56,
+        heightRatio: 1,
+        reason: "width-outlier",
+        peerCount: 1
+      }],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-028-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.peerCount, 1);
+  assert.match(findings[0].recommendation, /same purpose/);
+});
+
+test("search and select filters are not compared as equivalent controls", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 1440, height: 900 },
+    filterToolbars: [{
+      selector: ".filters",
+      clipped: false,
+      sizeAnomalies: [],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.deepEqual(findings, []);
+});
+
+test("filter toolbar clipping is a measured layout failure", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 390, height: 844 },
+    filterToolbars: [{
+      selector: ".filters",
+      scrollWidthPx: 520,
+      clientWidthPx: 360,
+      overflowX: "hidden",
+      clipped: true,
+      outOfBoundsControls: [{ selector: "#date-filter", leftPx: 250, rightPx: 470 }],
+      sizeAnomalies: [],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-030-1");
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].evidence.scrollWidthPx, 520);
+});
+
+test("Playwright collector inspects two-control filter toolbars without conflating search and select widths", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(String.raw\`
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 12px; }
+        .filters { width: 340px; display: flex; gap: 8px; align-items: center; }
+        .filters select { height: 42px; min-width: 0; }
+        #status-a { width: 90px; }
+        #status-b { width: 230px; }
+        .search-filters { width: 340px; display: flex; gap: 8px; margin-top: 20px; }
+        .search-filters input { height: 42px; }
+        .search-filters input[type="search"] { width: 240px; }
+        .search-filters select { width: 92px; height: 42px; }
+        .clipped-filters { width: 300px; display: flex; gap: 8px; overflow: hidden; margin-top: 20px; }
+        .clipped-filters select { flex: 0 0 220px; height: 42px; }
+      </style>
+      <div class="filters">
+        <select id="status-a" aria-label="Status one"><option>One</option></select>
+        <select id="status-b" aria-label="Status two"><option>Two</option></select>
+      </div>
+      <div class="search-filters">
+        <input type="search" aria-label="Search records">
+        <select aria-label="Category filter"><option>All</option></select>
+      </div>
+      <div class="clipped-filters">
+        <select aria-label="First clipped filter"><option>One</option></select>
+        <select aria-label="Second clipped filter"><option>Two</option></select>
+      </div>
+    \`);
+    const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
+    const metrics = await collectVisualDesignMetrics(page);
+    const twoFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.filters");
+    assert.ok(twoFilters, "two-control filter toolbar should be collected");
+    assert.ok(twoFilters.sizeAnomalies.some((item) => item.selector === "#status-b"));
+    const searchFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.search-filters");
+    assert.ok(searchFilters, "search toolbar should be collected");
+    assert.equal(searchFilters.sizeAnomalies.length, 0, "different semantic filter types must not be compared");
+    const clipped = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.clipped-filters");
+    assert.ok(clipped?.clipped, "overflow hidden with excess content should be detected");
+    const rule = visualDesignRules.find((item) => item.id === "ui-ux.filter-toolbar-layout");
+    const findings = rule.evaluate({ viewport: metrics.viewport, visualDesignMetrics: metrics });
+    assert.ok(findings.some((item) => item.id.startsWith("UIUX-028-")));
+    assert.ok(findings.some((item) => item.id.startsWith("UIUX-030-")));
+  } finally {
+    await browser.close();
+  }
+});
