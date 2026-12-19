@@ -60,6 +60,8 @@ export async function collectVisualDesignMetrics(page) {
     const oversizedControls = [];
     let componentsMeasured = 0;
     let ignoredComponents = 0;
+    let componentLimitReached = false;
+    let groupLimitReached = false;
 
     for (const element of candidates) {
       if (element.closest("[data-qa-design-ignore]") ||
@@ -72,7 +74,10 @@ export async function collectVisualDesignMetrics(page) {
         ignoredComponents += 1;
         continue;
       }
-      if (componentsMeasured >= limits.maxComponents) break;
+      if (componentsMeasured >= limits.maxComponents) {
+        componentLimitReached = true;
+        break;
+      }
 
       const tagName = element.tagName.toLowerCase();
       const role = element.getAttribute("role") || "";
@@ -140,6 +145,7 @@ export async function collectVisualDesignMetrics(page) {
       let group = categoryGroups.get(category);
       if (!group) {
         if ([...groupsByRoot.values()].reduce((sum, value) => sum + value.size, 0) >= limits.maxGroups) {
+          groupLimitReached = true;
           continue;
         }
         group = {
@@ -220,7 +226,7 @@ export async function collectVisualDesignMetrics(page) {
     }
 
     return {
-      status: allCandidates.length > limits.maxCandidates || componentsMeasured >= limits.maxComponents
+      status: allCandidates.length > limits.maxCandidates || componentLimitReached || groupLimitReached
         ? "truncated" : "measured",
       viewport: { width: window.innerWidth, height: window.innerHeight },
       candidatesFound: allCandidates.length,
