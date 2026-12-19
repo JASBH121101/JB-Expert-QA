@@ -61,3 +61,6 @@ These rules use bounded DOM/CSSOM measurements. KPI card differences are warning
 
 
 - `UIERP-012` compares the dimensions of equivalent controls inside each form. Native field types are grouped separately, textarea is excluded from peer sizing, and width comparison is limited to fields on the same row (warning).
+
+
+- `UIERP-013` checks the rendered height and same-row vertical alignment of action buttons within forms. It reports measured inconsistencies as warnings so intentionally emphasized primary actions can be reviewed rather than automatically failed.
