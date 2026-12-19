@@ -2,19 +2,19 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { auditUrl, auditViewports, FULL_VIEWPORTS } from "./adapters/playwright/audit-url.js";
-import { QUICK_VIEWPORTS, resolveVisualAuditProfile } from "./cli-profiles.js";
+import { FAST_VIEWPORTS, QUICK_VIEWPORTS, resolveVisualAuditProfile } from "./cli-profiles.js";
 import { formatReport } from "./reporters/index.js";
 
 const [url, ...args] = process.argv.slice(2);
 if (!url) {
-  console.error("Usage: npm run audit -- https://example.com [--profile=quick|standard|full] [--themes=light,dark] [--language=es|en] [--preserve-term=term] [--theme-attribute=data-theme|class] [--theme-storage-key=KEY] [--format=json|markdown|html] [--output=path] [--allow-private-network] [--screenshots=DIR] [--baseline-dir=DIR] [--diff-dir=DIR] [--update-baselines] [--visual-threshold=0.1] [--max-diff-ratio=0.005] [--full-page] [--ai-visual-fallback] [--explore-interactions] [--max-interaction-actions=8]");
+  console.error("Usage: npm run audit -- https://example.com [--profile=fast|quick|standard|full] [--themes=light,dark] [--language=es|en] [--preserve-term=term] [--theme-attribute=data-theme|class] [--theme-storage-key=KEY] [--format=json|markdown|html] [--output=path] [--allow-private-network] [--screenshots=DIR] [--baseline-dir=DIR] [--diff-dir=DIR] [--update-baselines] [--visual-threshold=0.1] [--max-diff-ratio=0.005] [--full-page] [--ai-visual-fallback] [--explore-interactions] [--max-interaction-actions=8]");
   process.exitCode = 2;
 } else {
   try {
     const profileArgs = args.filter((arg) => arg.startsWith("--profile="));
     if (profileArgs.length > 1) throw new Error("--profile may only be supplied once");
     const profileName = profileArgs.length ? profileArgs[0].slice("--profile=".length).trim() : null;
-    if (profileArgs.length && !profileName) throw new Error("--profile requires quick, standard or full");
+    if (profileArgs.length && !profileName) throw new Error("--profile requires fast, quick, standard or full");
     const profile = profileName ? resolveVisualAuditProfile(profileName) : null;
     if (profile && args.some((arg) => ["--mobile", "--matrix", "--full-matrix"].includes(arg))) {
       throw new Error("--profile cannot be combined with --mobile, --matrix or --full-matrix");
@@ -52,7 +52,7 @@ if (!url) {
     const diffArg = args.find((arg) => arg.startsWith("--diff-dir="));
     const screenshotDir = screenshotsArg
       ? screenshotsArg.slice("--screenshots=".length)
-      : (matrix ? ".jb-expert-qa/visual-evidence" : null);
+      : (matrix && profile?.viewportMode !== "fast" ? ".jb-expert-qa/visual-evidence" : null);
     const baselineDir = baselineArg ? baselineArg.slice("--baseline-dir=".length) : null;
     const diffDir = diffArg ? diffArg.slice("--diff-dir=".length) : null;
     const updateBaselines = args.includes("--update-baselines");
@@ -85,11 +85,13 @@ if (!url) {
 
     const auditOptions = {
       allowPrivateNetworks, interactionExploration, maxInteractionActions,
+      runAxe: profile?.runAxe,
       themeAttribute, themeStorageKey, targetLanguage, preserveTerms
     };
     let report = matrix
       ? await auditViewports(url, {
           ...auditOptions,
+          ...(profile?.viewportMode === "fast" ? { viewports: FAST_VIEWPORTS } : {}),
           ...(profile?.viewportMode === "quick" ? { viewports: QUICK_VIEWPORTS } : {}),
           ...(fullMatrix ? { viewports: FULL_VIEWPORTS } : {}),
           screenshotDir,
