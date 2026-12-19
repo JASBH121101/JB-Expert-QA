@@ -599,3 +599,42 @@ test("does not flag loaded, proportionally rendered, empty or intentionally cont
   });
   assert.deepEqual(findings, []);
 });
+
+
+test("reports document-level horizontal overflow with bounded offender evidence", () => {
+  const findings = evaluate("ui-ux.viewport-horizontal-overflow", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: {
+      viewportOverflow: {
+        viewportWidthPx: 390, documentScrollWidthPx: 560, bodyScrollWidthPx: 560,
+        horizontalOverflowPx: 170, hasHorizontalOverflow: true,
+        offenderCount: 1, scanTruncated: false,
+        offenders: [{ selector: "#wide-panel", leftExcessPx: 0, rightExcessPx: 170, widthPx: 560, position: "static" }]
+      }
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-021");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "high");
+  assert.equal(findings[0].location, "#wide-panel");
+  assert.equal(findings[0].evidence.horizontalOverflowPx, 170);
+});
+
+test("does not report a page overflow when the viewport geometry is within bounds", () => {
+  assert.deepEqual(evaluate("ui-ux.viewport-horizontal-overflow", {
+    viewport: { width: 390, height: 844 },
+    layoutIntegrity: {
+      viewportOverflow: {
+        viewportWidthPx: 390, documentScrollWidthPx: 390, bodyScrollWidthPx: 390,
+        horizontalOverflowPx: 0, hasHorizontalOverflow: false, offenders: []
+      }
+    }
+  }), []);
+});
+
+test("does not infer a horizontal page overflow from missing overflow evidence", () => {
+  assert.deepEqual(evaluate("ui-ux.viewport-horizontal-overflow", {
+    viewport: { width: 390, height: 844 }, layoutIntegrity: {}
+  }), []);
+});

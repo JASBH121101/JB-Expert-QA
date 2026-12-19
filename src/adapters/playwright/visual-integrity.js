@@ -501,6 +501,65 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       });
 
 
+    // Detect page-level horizontal overflow while excluding content inside intentional
+    // horizontally scrollable regions (e.g. product carousels and chip rails).
+    const viewportWidthPx = window.innerWidth || document.documentElement.clientWidth;
+    const documentScrollWidthPx = Math.max(
+      document.documentElement.scrollWidth || 0,
+      document.body?.scrollWidth || 0
+    );
+    const horizontalOverflowPx = Math.max(0, documentScrollWidthPx - viewportWidthPx);
+    const overflowScan = [...document.querySelectorAll("body *")].slice(0, 2500);
+    const overflowCandidates = [];
+    const isInsideHorizontalScroller = (element) => {
+      for (let ancestor = element.parentElement; ancestor && ancestor !== document.body;
+        ancestor = ancestor.parentElement) {
+        const style = getComputedStyle(ancestor);
+        if (["auto", "scroll"].includes(style.overflowX) &&
+            ancestor.scrollWidth > ancestor.clientWidth + 2) return true;
+        if (ancestor.matches("[data-qa-overflow-ignore],[data-qa-carousel]")) return true;
+      }
+      return false;
+    };
+    for (const element of overflowScan) {
+      if (!visible(element) || element.closest("[data-qa-overflow-ignore],[data-qa-carousel]") ||
+          isInsideHorizontalScroller(element)) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= window.innerHeight) continue;
+      const leftExcessPx = Math.max(0, -rect.left);
+      const rightExcessPx = Math.max(0, rect.right - viewportWidthPx);
+      if (leftExcessPx <= 2 && rightExcessPx <= 2) continue;
+      overflowCandidates.push({
+        element, selector: selectorFor(element),
+        leftExcessPx: Math.round(leftExcessPx),
+        rightExcessPx: Math.round(rightExcessPx),
+        widthPx: Math.round(rect.width),
+        position: getComputedStyle(element).position
+      });
+    }
+    const candidateElements = new Set(overflowCandidates.map((item) => item.element));
+    const viewportOverflowOffenders = overflowCandidates
+      .filter((item) => {
+        for (let ancestor = item.element.parentElement; ancestor && ancestor !== document.body;
+          ancestor = ancestor.parentElement) {
+          if (candidateElements.has(ancestor)) return false;
+        }
+        return true;
+      })
+      .slice(0, 12)
+      .map(({ element, ...item }) => item);
+    const viewportOverflow = {
+      viewportWidthPx,
+      documentScrollWidthPx,
+      bodyScrollWidthPx: document.body?.scrollWidth || 0,
+      horizontalOverflowPx,
+      hasHorizontalOverflow: horizontalOverflowPx > 2,
+      offenders: viewportOverflowOffenders,
+      offenderCount: viewportOverflowOffenders.length,
+      scanLimit: 2500,
+      scanTruncated: document.querySelectorAll("body *").length > 2500
+    };
+
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       localizationAudit: {
@@ -512,12 +571,15 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           : "Set html lang to es, en or ar, or pass targetLanguage to audit localization."
       },
       layoutIntegrity: {
-        clippedText, clippedByAncestor, containerMetrics,
+        clippedText, clippedByAncestor, containerMetrics, viewportOverflow,
         typographyMetrics, layoutPairs, inferredLayoutPairs, carouselMetrics,
         summary: {
           clippedTextCount: clippedText.length,
           clippedByAncestorCount: clippedByAncestor.length,
           containersMeasured: containerMetrics.length,
+          hasHorizontalOverflow: viewportOverflow.hasHorizontalOverflow,
+          horizontalOverflowPx: viewportOverflow.horizontalOverflowPx,
+          viewportOverflowOffenders: viewportOverflow.offenderCount,
           typographyElementsMeasured: typographyMetrics.length,
           typographyBelowMinimumCount: typographyMetrics.filter((item) => item.fontSizePx < item.minimumFontSizePx).length,
           layoutPairsMeasured: layoutPairs.length,
