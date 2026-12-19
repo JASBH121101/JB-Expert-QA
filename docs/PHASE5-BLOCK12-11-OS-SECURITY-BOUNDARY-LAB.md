@@ -4,7 +4,7 @@
 
 This block extends the existing containment laboratory. It does not replace the Linux cgroup v2 or Windows Job Object labs. The Linux strict path now includes a per-execution Bubblewrap launcher wired into the production contained-process runner; it remains uncertified until the native adapter-integration matrix and its exact-SHA evidence pass. Windows remains fail-closed pending a real AppContainer launcher.
 
-The dedicated workflow is `.github/workflows/os-security-boundary-lab.yml`. It runs Ubuntu 24.04 and Windows Server 2022 on Node.js 22 and 24. Reports are bound to `GITHUB_SHA` and retained as 30-day workflow artifacts.
+The dedicated workflow is `.github/workflows/os-security-boundary-lab.yml`. It runs Ubuntu 24.04 and Windows Server 2022 on Node.js 22 and 24. Reports are bound to `GITHUB_SHA` and retained as 30-day workflow artifacts. On Linux, the test runner is first placed in a dedicated manager child cgroup under the delegated root; execution scopes are created as sibling descendants. This is required by cgroup v2 delegation: an unprivileged manager may migrate processes only when it has write permission to both the destination `cgroup.procs` and the common-ancestor `cgroup.procs`. The privileged workflow helper moves only the runner shell into that manager cgroup; Node and all adapter processes execute unprivileged.
 
 ## Linux native probe
 
