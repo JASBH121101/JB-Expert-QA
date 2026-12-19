@@ -13011,5 +13011,2111 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.advisor-engine.recommendation",
+    "nodeId": "jb.advisor-engine.recommendation",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163877/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: complete deterministic recommendation suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163938/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: complete deterministic recommendation suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163967/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: complete deterministic recommendation suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164050/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine recommendation branch: complete deterministic recommendation suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.advisor-engine.recommendation.fragrance",
+    "nodeId": "jb.advisor-engine.recommendation.fragrance",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163877/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: fragrance matching and evidence-aware recommendation tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163938/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: fragrance matching and evidence-aware recommendation tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163967/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: fragrance matching and evidence-aware recommendation tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164050/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fragrance recommendation subbranch: fragrance matching and evidence-aware recommendation tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.advisor-engine.recommendation.module",
+    "nodeId": "jb.advisor-engine.recommendation.module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163877/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recommendation module: package syntax and complete test suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163938/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recommendation module: package syntax and complete test suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163967/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recommendation module: package syntax and complete test suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164050/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recommendation module: package syntax and complete test suite. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.advisor-engine.recommendation.identity",
+    "nodeId": "jb.advisor-engine.recommendation.identity",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163877/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Product identity matching: identifier normalization, variant conflicts and candidate matching. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163938/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Product identity matching: identifier normalization, variant conflicts and candidate matching. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163967/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Product identity matching: identifier normalization, variant conflicts and candidate matching. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164050/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Product identity matching: identifier normalization, variant conflicts and candidate matching. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.advisor-engine.recommendation.ranking",
+    "nodeId": "jb.advisor-engine.recommendation.ranking",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163877/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Ranking and relevance: NDCG@K, top-1 agreement and recommendation benchmark tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163938/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Ranking and relevance: NDCG@K, top-1 agreement and recommendation benchmark tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163967/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Ranking and relevance: NDCG@K, top-1 agreement and recommendation benchmark tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164050/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Ranking and relevance: NDCG@K, top-1 agreement and recommendation benchmark tests. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.advisor-engine.recommendation.explanation",
+    "nodeId": "jb.advisor-engine.recommendation.explanation",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163877/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence-backed explanation: approved customer copy, missing-value abstention and evidence gating. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163938/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence-backed explanation: approved customer copy, missing-value abstention and evidence gating. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163967/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence-backed explanation: approved customer copy, missing-value abstention and evidence gating. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164050/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence-backed explanation: approved customer copy, missing-value abstention and evidence gating. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.advisor-engine.recommendation.domain-adapter",
+    "nodeId": "jb.advisor-engine.recommendation.domain-adapter",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163877/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Domain adapter contract: fragrance and technology adapter validation. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163938/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Domain adapter contract: fragrance and technology adapter validation. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163967/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Domain adapter contract: fragrance and technology adapter validation. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164050/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Domain adapter contract: fragrance and technology adapter validation. Evidence: Advisor Engine package check on the exact SHA, syntax validation plus all node:test suites on Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.visual",
+    "nodeId": "jb.expert-qa.visual",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA branch: visual adapter, browser and screenshot regression coverage. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA branch: visual adapter, browser and screenshot regression coverage. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA branch: visual adapter, browser and screenshot regression coverage. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA branch: visual adapter, browser and screenshot regression coverage. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA branch: visual adapter, browser and screenshot regression coverage. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA branch: visual adapter, browser and screenshot regression coverage. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.visual.browser-analysis",
+    "nodeId": "jb.expert-qa.visual.browser-analysis",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser and visual analysis subbranch: Playwright browser tests and visual adapter suite. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser and visual analysis subbranch: Playwright browser tests and visual adapter suite. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser and visual analysis subbranch: Playwright browser tests and visual adapter suite. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser and visual analysis subbranch: Playwright browser tests and visual adapter suite. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser and visual analysis subbranch: Playwright browser tests and visual adapter suite. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser and visual analysis subbranch: Playwright browser tests and visual adapter suite. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.visual.module",
+    "nodeId": "jb.expert-qa.visual.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA module: canonical browser adapter, viewport matrix, themes and baseline checks. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA module: canonical browser adapter, viewport matrix, themes and baseline checks. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA module: canonical browser adapter, viewport matrix, themes and baseline checks. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA module: canonical browser adapter, viewport matrix, themes and baseline checks. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA module: canonical browser adapter, viewport matrix, themes and baseline checks. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Visual QA module: canonical browser adapter, viewport matrix, themes and baseline checks. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.visual.screenshot-diff",
+    "nodeId": "jb.expert-qa.visual.screenshot-diff",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Screenshot regression: PNG diff, thresholds and read-only baseline comparison. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Screenshot regression: PNG diff, thresholds and read-only baseline comparison. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Screenshot regression: PNG diff, thresholds and read-only baseline comparison. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Screenshot regression: PNG diff, thresholds and read-only baseline comparison. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Screenshot regression: PNG diff, thresholds and read-only baseline comparison. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Screenshot regression: PNG diff, thresholds and read-only baseline comparison. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.visual.layout-overflow",
+    "nodeId": "jb.expert-qa.visual.layout-overflow",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Layout overflow and overlap: measured overflow, clipping, hit-testing and responsive composition tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Layout overflow and overlap: measured overflow, clipping, hit-testing and responsive composition tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Layout overflow and overlap: measured overflow, clipping, hit-testing and responsive composition tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Layout overflow and overlap: measured overflow, clipping, hit-testing and responsive composition tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Layout overflow and overlap: measured overflow, clipping, hit-testing and responsive composition tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Layout overflow and overlap: measured overflow, clipping, hit-testing and responsive composition tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.visual.responsive-matrix",
+    "nodeId": "jb.expert-qa.visual.responsive-matrix",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Responsive viewport matrix: explicit viewport coverage and light/dark responsive tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Responsive viewport matrix: explicit viewport coverage and light/dark responsive tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Responsive viewport matrix: explicit viewport coverage and light/dark responsive tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Responsive viewport matrix: explicit viewport coverage and light/dark responsive tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Responsive viewport matrix: explicit viewport coverage and light/dark responsive tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Responsive viewport matrix: explicit viewport coverage and light/dark responsive tests. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.visual.browser-state",
+    "nodeId": "jb.expert-qa.visual.browser-state",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser state and interaction: safe Playwright interaction and browser-state exploration. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser state and interaction: safe Playwright interaction and browser-state exploration. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser state and interaction: safe Playwright interaction and browser-state exploration. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser state and interaction: safe Playwright interaction and browser-state exploration. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser state and interaction: safe Playwright interaction and browser-state exploration. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Browser state and interaction: safe Playwright interaction and browser-state exploration. Evidence: Exact-SHA Expert QA regression and independently installed browser-package tests, Chromium enabled, Ubuntu/Windows and Node.js 22/24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.security",
+    "nodeId": "jb.expert-qa.security",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163405/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA branch: deterministic security profile and regression validation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163665/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA branch: deterministic security profile and regression validation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA branch: deterministic security profile and regression validation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA branch: deterministic security profile and regression validation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.security.static-analysis",
+    "nodeId": "jb.expert-qa.security.static-analysis",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163405/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static security analysis subbranch: static rule and dependency assessment suite. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163665/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static security analysis subbranch: static rule and dependency assessment suite. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static security analysis subbranch: static rule and dependency assessment suite. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Static security analysis subbranch: static rule and dependency assessment suite. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.security.module",
+    "nodeId": "jb.expert-qa.security.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163405/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA module: static adapter, scan completeness and finding-contract tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163665/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA module: static adapter, scan completeness and finding-contract tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA module: static adapter, scan completeness and finding-contract tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security QA module: static adapter, scan completeness and finding-contract tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.security.rule-integrity",
+    "nodeId": "jb.expert-qa.security.rule-integrity",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163405/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security rule integrity: controlled positive/negative fixtures and false-positive regression. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163665/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security rule integrity: controlled positive/negative fixtures and false-positive regression. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security rule integrity: controlled positive/negative fixtures and false-positive regression. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security rule integrity: controlled positive/negative fixtures and false-positive regression. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.security.dependency-audit",
+    "nodeId": "jb.expert-qa.security.dependency-audit",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163405/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency vulnerability audit: exact lockfile audit at high/critical threshold and SBOM generation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163665/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency vulnerability audit: exact lockfile audit at high/critical threshold and SBOM generation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency vulnerability audit: exact lockfile audit at high/critical threshold and SBOM generation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency vulnerability audit: exact lockfile audit at high/critical threshold and SBOM generation. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.security.finding-evidence",
+    "nodeId": "jb.expert-qa.security.finding-evidence",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163405/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Finding evidence and severity: redaction, incomplete-scan fail-closed and report-format tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163665/job/50416326782",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Finding evidence and severity: redaction, incomplete-scan fail-closed and report-format tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Finding evidence and severity: redaction, incomplete-scan fail-closed and report-format tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Finding evidence and severity: redaction, incomplete-scan fail-closed and report-format tests. Evidence: Exact-SHA Security QA jobs execute dependency audit and deterministic security tests; Expert QA regression jobs exercise static finding, redaction and reporting contracts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.database",
+    "nodeId": "jb.expert-qa.database",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163779/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA branch: static database specialist and read-only PostgreSQL integration tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164234/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA branch: static database specialist and read-only PostgreSQL integration tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA branch: static database specialist and read-only PostgreSQL integration tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA branch: static database specialist and read-only PostgreSQL integration tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.database.integration",
+    "nodeId": "jb.expert-qa.database.integration",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163779/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database integration subbranch: PostgreSQL CLI, transaction and rollback tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164234/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database integration subbranch: PostgreSQL CLI, transaction and rollback tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database integration subbranch: PostgreSQL CLI, transaction and rollback tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database integration subbranch: PostgreSQL CLI, transaction and rollback tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.database.module",
+    "nodeId": "jb.expert-qa.database.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163779/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA module: PostgreSQL, migration, schema and transaction tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164234/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA module: PostgreSQL, migration, schema and transaction tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA module: PostgreSQL, migration, schema and transaction tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Database QA module: PostgreSQL, migration, schema and transaction tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.database.postgres",
+    "nodeId": "jb.expert-qa.database.postgres",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163779/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PostgreSQL integration: real pg driver/CLI smoke tests on Node.js 22 and 24. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164234/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PostgreSQL integration: real pg driver/CLI smoke tests on Node.js 22 and 24. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PostgreSQL integration: real pg driver/CLI smoke tests on Node.js 22 and 24. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PostgreSQL integration: real pg driver/CLI smoke tests on Node.js 22 and 24. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.database.migrations",
+    "nodeId": "jb.expert-qa.database.migrations",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163779/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Migration consistency: migration rollback visibility and Prisma/schema consistency tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164234/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Migration consistency: migration rollback visibility and Prisma/schema consistency tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Migration consistency: migration rollback visibility and Prisma/schema consistency tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Migration consistency: migration rollback visibility and Prisma/schema consistency tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.database.transactions",
+    "nodeId": "jb.expert-qa.database.transactions",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163779/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Transaction and rollback: read-only transaction, rollback, client close and failure-path tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164234/job/50416326744",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Transaction and rollback: read-only transaction, rollback, client close and failure-path tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Transaction and rollback: read-only transaction, rollback, client close and failure-path tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Transaction and rollback: read-only transaction, rollback, client close and failure-path tests. Evidence: Exact-SHA PostgreSQL driver/CLI smoke tests plus Expert QA database-specialist and full regression tests. No live Neon or production database is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.package",
+    "nodeId": "jb.expert-qa.package",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163693/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA branch: independently installable consumer package and distribution-boundary tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164102/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA branch: independently installable consumer package and distribution-boundary tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA branch: independently installable consumer package and distribution-boundary tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA branch: independently installable consumer package and distribution-boundary tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA branch: independently installable consumer package and distribution-boundary tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA branch: independently installable consumer package and distribution-boundary tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.package.distribution",
+    "nodeId": "jb.expert-qa.package.distribution",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163693/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package distribution subbranch: clean-consumer package packing/install matrix. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164102/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package distribution subbranch: clean-consumer package packing/install matrix. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package distribution subbranch: clean-consumer package packing/install matrix. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package distribution subbranch: clean-consumer package packing/install matrix. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package distribution subbranch: clean-consumer package packing/install matrix. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package distribution subbranch: clean-consumer package packing/install matrix. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.package.module",
+    "nodeId": "jb.expert-qa.package.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163693/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA module: exports, entrypoints and package isolation tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164102/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA module: exports, entrypoints and package isolation tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA module: exports, entrypoints and package isolation tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA module: exports, entrypoints and package isolation tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA module: exports, entrypoints and package isolation tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Package QA module: exports, entrypoints and package isolation tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.package.consumer-install",
+    "nodeId": "jb.expert-qa.package.consumer-install",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163693/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Clean consumer installation: seven packages packed and installed in clean consumer directories. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164102/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Clean consumer installation: seven packages packed and installed in clean consumer directories. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Clean consumer installation: seven packages packed and installed in clean consumer directories. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Clean consumer installation: seven packages packed and installed in clean consumer directories. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Clean consumer installation: seven packages packed and installed in clean consumer directories. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Clean consumer installation: seven packages packed and installed in clean consumer directories. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.package.exports",
+    "nodeId": "jb.expert-qa.package.exports",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163693/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Public exports and entrypoints: independently installed Expert QA public API tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164102/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Public exports and entrypoints: independently installed Expert QA public API tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Public exports and entrypoints: independently installed Expert QA public API tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Public exports and entrypoints: independently installed Expert QA public API tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Public exports and entrypoints: independently installed Expert QA public API tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Public exports and entrypoints: independently installed Expert QA public API tests. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.package.boundaries",
+    "nodeId": "jb.expert-qa.package.boundaries",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163693/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency and package boundaries: cross-package distribution and platform package checks. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164102/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency and package boundaries: cross-package distribution and platform package checks. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency and package boundaries: cross-package distribution and platform package checks. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency and package boundaries: cross-package distribution and platform package checks. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency and package boundaries: cross-package distribution and platform package checks. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Dependency and package boundaries: cross-package distribution and platform package checks. Evidence: Exact-SHA clean consumer distribution plus independently installed Expert QA package tests, Node.js 22/24 and Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.regression",
+    "nodeId": "jb.expert-qa.regression",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA branch: deterministic full repository and installed-package regression suites. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA branch: deterministic full repository and installed-package regression suites. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA branch: deterministic full repository and installed-package regression suites. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA branch: deterministic full repository and installed-package regression suites. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA branch: deterministic full repository and installed-package regression suites. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA branch: deterministic full repository and installed-package regression suites. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.regression.matrix",
+    "nodeId": "jb.expert-qa.regression.matrix",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression matrix subbranch: Node.js 22/24 and Ubuntu/Windows package execution matrix. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression matrix subbranch: Node.js 22/24 and Ubuntu/Windows package execution matrix. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression matrix subbranch: Node.js 22/24 and Ubuntu/Windows package execution matrix. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression matrix subbranch: Node.js 22/24 and Ubuntu/Windows package execution matrix. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression matrix subbranch: Node.js 22/24 and Ubuntu/Windows package execution matrix. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression matrix subbranch: Node.js 22/24 and Ubuntu/Windows package execution matrix. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.regression.module",
+    "nodeId": "jb.expert-qa.regression.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA module: deterministic outputs, fixture integrity and cross-platform execution. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA module: deterministic outputs, fixture integrity and cross-platform execution. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA module: deterministic outputs, fixture integrity and cross-platform execution. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA module: deterministic outputs, fixture integrity and cross-platform execution. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA module: deterministic outputs, fixture integrity and cross-platform execution. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Regression QA module: deterministic outputs, fixture integrity and cross-platform execution. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.regression.node-matrix",
+    "nodeId": "jb.expert-qa.regression.node-matrix",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js 22/24 regression matrix: full deterministic regression checks on both runtimes. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js 22/24 regression matrix: full deterministic regression checks on both runtimes. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js 22/24 regression matrix: full deterministic regression checks on both runtimes. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js 22/24 regression matrix: full deterministic regression checks on both runtimes. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js 22/24 regression matrix: full deterministic regression checks on both runtimes. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js 22/24 regression matrix: full deterministic regression checks on both runtimes. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.regression.platform-matrix",
+    "nodeId": "jb.expert-qa.regression.platform-matrix",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Operating-system compatibility: package regression across Ubuntu 24.04 and Windows 2022. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Operating-system compatibility: package regression across Ubuntu 24.04 and Windows 2022. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Operating-system compatibility: package regression across Ubuntu 24.04 and Windows 2022. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Operating-system compatibility: package regression across Ubuntu 24.04 and Windows 2022. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Operating-system compatibility: package regression across Ubuntu 24.04 and Windows 2022. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Operating-system compatibility: package regression across Ubuntu 24.04 and Windows 2022. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.expert-qa.regression.fixture-integrity",
+    "nodeId": "jb.expert-qa.regression.fixture-integrity",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163931/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fixture and edge-case integrity: deterministic repeated audits and fixture/result immutability. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163702/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fixture and edge-case integrity: deterministic repeated audits and fixture/result immutability. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163691/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fixture and edge-case integrity: deterministic repeated audits and fixture/result immutability. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163722/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fixture and edge-case integrity: deterministic repeated audits and fixture/result immutability. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163842/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fixture and edge-case integrity: deterministic repeated audits and fixture/result immutability. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163903/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Fixture and edge-case integrity: deterministic repeated audits and fixture/result immutability. Evidence: Exact-SHA deterministic Node.js 22/24 regressions plus independently installed package/browser tests across Ubuntu/Windows."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.resilience-engine.policy",
+    "nodeId": "jb.resilience-engine.policy",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164071/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recovery policy branch: signed policy, allowlist, owner-approval and A1 eligibility tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164141/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recovery policy branch: signed policy, allowlist, owner-approval and A1 eligibility tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164160/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recovery policy branch: signed policy, allowlist, owner-approval and A1 eligibility tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164259/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Recovery policy branch: signed policy, allowlist, owner-approval and A1 eligibility tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.resilience-engine.policy.a1-gates",
+    "nodeId": "jb.resilience-engine.policy.a1-gates",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164071/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy and authorization gates: signature, revision, validity and one-time authorization. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164141/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy and authorization gates: signature, revision, validity and one-time authorization. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164160/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy and authorization gates: signature, revision, validity and one-time authorization. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164259/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy and authorization gates: signature, revision, validity and one-time authorization. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.resilience-engine.policy.a1-module",
+    "nodeId": "jb.resilience-engine.policy.a1-module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164071/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy gate module: policy-engine, identity bridge and recovery-hardening suites. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164141/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy gate module: policy-engine, identity bridge and recovery-hardening suites. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164160/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy gate module: policy-engine, identity bridge and recovery-hardening suites. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164259/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "A1 policy gate module: policy-engine, identity bridge and recovery-hardening suites. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.resilience-engine.policy.owner-approval",
+    "nodeId": "jb.resilience-engine.policy.owner-approval",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164071/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Owner approval and policy boundaries: signed scoped approval, owner activation and fail-closed tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164141/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Owner approval and policy boundaries: signed scoped approval, owner activation and fail-closed tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164160/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Owner approval and policy boundaries: signed scoped approval, owner activation and fail-closed tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164259/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Owner approval and policy boundaries: signed scoped approval, owner activation and fail-closed tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.resilience-engine.policy.action-eligibility",
+    "nodeId": "jb.resilience-engine.policy.action-eligibility",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164071/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Action eligibility and idempotency: A1 allowlist, critical/data-bearing exclusions and single-use claim tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164141/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Action eligibility and idempotency: A1 allowlist, critical/data-bearing exclusions and single-use claim tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164160/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Action eligibility and idempotency: A1 allowlist, critical/data-bearing exclusions and single-use claim tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164259/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Action eligibility and idempotency: A1 allowlist, critical/data-bearing exclusions and single-use claim tests. Evidence: Resilience Engine package tests on the exact SHA across Ubuntu/Windows and Node.js 22/24. Scope is A1 policy only; orchestration and A2/A3 are not certified."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.threat-lab.simulation.safety-policy",
+    "nodeId": "jb.threat-lab.simulation.safety-policy",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163883/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Non-destructive safety boundaries: scenarios require safe, offline, non-destructive and non-executing declarations. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163952/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Non-destructive safety boundaries: scenarios require safe, offline, non-destructive and non-executing declarations. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164033/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Non-destructive safety boundaries: scenarios require safe, offline, non-destructive and non-executing declarations. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164034/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Non-destructive safety boundaries: scenarios require safe, offline, non-destructive and non-executing declarations. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.threat-lab.simulation.coverage",
+    "nodeId": "jb.threat-lab.simulation.coverage",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163883/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Scenario coverage and reproducibility: six ordered tiers, target-scoped matrix and explicit skips. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163952/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Scenario coverage and reproducibility: six ordered tiers, target-scoped matrix and explicit skips. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164033/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Scenario coverage and reproducibility: six ordered tiers, target-scoped matrix and explicit skips. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164034/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Scenario coverage and reproducibility: six ordered tiers, target-scoped matrix and explicit skips. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.20261219.jb.threat-lab.simulation.evidence",
+    "nodeId": "jb.threat-lab.simulation.evidence",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:03:03.557Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163883/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence report integrity: schema validation, duplicate/conflict rejection and bounded atomic persistence. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555163952/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence report integrity: schema validation, duplicate/conflict rejection and bounded atomic persistence. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164033/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence report integrity: schema validation, duplicate/conflict rejection and bounded atomic persistence. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/155555164034/job/50416326747",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Evidence report integrity: schema validation, duplicate/conflict rejection and bounded atomic persistence. Evidence: Exact-SHA Threat Lab test matrix across Ubuntu/Windows and Node.js 22/24. Disposable OS isolation remains PENDING because the lab is not an OS sandbox and adapters are trusted code."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
