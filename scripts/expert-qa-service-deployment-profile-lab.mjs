@@ -458,7 +458,7 @@ async function certifyWindowsScm() {
       await waitFor(async () => {
         const current = await command("sc.exe", ["query", serviceId]);
         const failedCount = startupFiles(storageDirectory).map(readJson).filter(item => item.failing).length;
-        const serviceState = current.stdout.match(/STATE\\s*:\\s*\\d+\\s+(\\w+)/iu)?.[1] ?? "unknown";
+        const serviceState = current.stdout.match(/STATE\s*:\s*\d+\s+(\w+)/iu)?.[1] ?? "unknown";
         lastFailureActionObservation = {
           failedCount,
           expectedFailureStarts,
