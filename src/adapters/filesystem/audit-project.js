@@ -123,8 +123,8 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     item.ruleId === "code-quality.code-metrics-summary"
   );
   const codeMetricsSummary = codeMetricsSummaryFinding?.evidence?.summary ?? {
-    parser: "Acorn",
-    supportedExtensions: [".js", ".mjs", ".cjs"],
+    parser: "Acorn + Babel (ESTree)",
+    supportedExtensions: [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"],
     filesFound: 0,
     filesAnalyzed: 0,
     functionsAnalyzed: 0,
@@ -276,10 +276,10 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       secretsCopiedToReport: false,
       limitations: Object.freeze([
         "Static pattern checks require manual review and can produce false positives.",
-        "Unused-export reachability is a conservative review heuristic over statically resolvable JavaScript module imports; external consumers, dynamic loading, reflection, and framework entrypoints may be invisible.",
-        "Advanced cyclomatic-complexity, function-maintainability and duplicate-body metrics use Acorn on .js/.mjs/.cjs production files. JSX, TypeScript and framework component files are explicitly excluded from this parser profile.",
+        "Unused-export reachability is a conservative Acorn/Babel module-graph heuristic for JavaScript, JSX and TypeScript imports; external consumers, dynamic loading, reflection, custom aliases and Vue/Svelte component internals may be invisible.",
+        "Advanced cyclomatic-complexity, function-maintainability and duplicate-body metrics parse .js/.mjs/.cjs with Acorn and .jsx/.ts/.tsx/.mts/.cts with Babel ESTree. Vue/Svelte single-file components and other language files remain outside this parser profile.",
         "Dependency CVEs and current package versions are not checked because no advisory service is queried.",
-        "Change-impact analysis is recommendation-only and uses a bounded reverse dependency graph for relative .js/.mjs/.cjs imports; dynamic imports, unresolved paths and TypeScript/JSX/framework modules limit test selection.",
+        "Change-impact analysis is recommendation-only and uses a bounded reverse dependency graph for relative JavaScript, JSX and TypeScript imports. Non-literal dynamic loading, unresolved paths, custom aliases and Vue/Svelte component internals limit test selection.",
         "The scanner does not execute project code, install dependencies, or connect to the database.",
         ...(dependencyAdvisories.enabled ? [
           "When enabled, only package names and exact versions from supported npm lockfiles or pinned manifests are sent to OSV.dev; source code and credentials are not sent.",
