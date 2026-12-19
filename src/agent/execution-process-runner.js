@@ -503,13 +503,20 @@ export function createLocalProcessEngineRunner(options = {}) {
         }
         try {
           boundaryExecution.cleanup();
-        } catch {
+        } catch (error) {
           try { osSecurityBoundary.recordFailure(); } catch {}
           if (!finalError) failedProcesses += 1;
-          finalError = new LocalProcessEngineRunnerError(
+          const cleanupError = new LocalProcessEngineRunnerError(
             "OS_SECURITY_BOUNDARY_CLEANUP_FAILED",
-            "OS security-boundary scratch resources could not be fully cleaned up"
+            "OS security-boundary scratch resources could not be fully cleaned up",
+            error
           );
+          finalError = finalError
+            ? new AggregateError(
+                [finalError, cleanupError],
+                "execution and OS security-boundary cleanup both failed"
+              )
+            : cleanupError;
         }
       }
       if (!finalError && value !== undefined) completedProcesses += 1;
