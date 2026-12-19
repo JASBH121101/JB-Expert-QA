@@ -232,7 +232,8 @@ export function createContainmentControllerDispatcher(options = {}) {
 
     if (policy.requireOsSecurityBoundary) {
       securityBoundaryController = createLinuxBubblewrapSecurityBoundary({
-        executablePath: capabilities.linuxBubblewrap.executablePath
+        executablePath: capabilities.linuxBubblewrap.executablePath,
+        runtimeReadOnlyPaths: policy.osSecurityBoundary.runtimeReadOnlyPaths
       });
     }
 
