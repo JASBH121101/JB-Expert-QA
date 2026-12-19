@@ -276,7 +276,7 @@ test("ignores content hidden by ancestor opacity while auditing visible transluc
 test("infers an unannotated media/copy composition and warns about a cramped mobile text column", { timeout: 30000 }, async () => {
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    response.end(\`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Inferred layout fixture</title>
+    response.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Inferred layout fixture</title>
       <style>
         * { box-sizing: border-box; }
         body { margin: 0; font-family: Arial, sans-serif; }
@@ -297,7 +297,7 @@ test("infers an unannotated media/copy composition and warns about a cramped mob
         <div class="media"><svg role="img" aria-label="Producto" viewBox="0 0 200 200" width="100%" height="220"><rect width="200" height="200" fill="#333"/></svg></div>
         <div class="copy"><h2>Fragancia destacada</h2><p>Una descripción comercial suficientemente extensa para demostrar que la columna de texto queda demasiado estrecha en un teléfono.</p></div>
       </section>
-    </main></body></html>\`);
+    </main></body></html>`);
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -334,7 +334,7 @@ test("infers an unannotated media/copy composition and warns about a cramped mob
 test("does not infer a cramped mobile column when an unannotated feature is properly stacked", { timeout: 30000 }, async () => {
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    response.end(\`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Stacked layout fixture</title>
+    response.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Stacked layout fixture</title>
       <style>
         * { box-sizing: border-box; }
         body { margin: 0; font-family: Arial, sans-serif; }
@@ -348,7 +348,7 @@ test("does not infer a cramped mobile column when an unannotated feature is prop
         <div class="media"><svg role="img" aria-label="Producto" viewBox="0 0 200 200" width="100%" height="180"><rect width="200" height="200" fill="#333"/></svg></div>
         <div class="copy"><h2>Fragancia destacada</h2><p>Una descripción comercial suficientemente extensa que se presenta correctamente debajo de la imagen.</p></div>
       </section>
-    </main></body></html>\`);
+    </main></body></html>`);
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
