@@ -19,11 +19,11 @@ export async function collectErpAdminMetrics(page) {
       return style.display !== "none" && style.visibility !== "hidden" &&
         Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
     };
-    const text = (element) => (element?.textContent ?? "").replace(/\\s+/g, " ").trim();
+    const text = (element) => (element?.textContent ?? "").replace(/\s+/g, " ").trim();
     const selectorFor = (element) => {
       if (element.id) return "#" + CSS.escape(element.id);
       const testId = element.getAttribute("data-testid");
-      if (testId) return '[data-testid="' + testId.replace(/["\\\\]/g, "\\\\$&") + '"]';
+      if (testId) return "[data-testid=\"" + CSS.escape(testId) + "\"]";
       const classes = [...(element.classList ?? [])].slice(0, 2)
         .filter((name) => /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(name));
       return element.tagName.toLowerCase() +
@@ -34,7 +34,7 @@ export async function collectErpAdminMetrics(page) {
       const ariaLabel = element.getAttribute("aria-label")?.trim();
       if (ariaLabel) return true;
       const labelledBy = (element.getAttribute("aria-labelledby") ?? "")
-        .split(/\\s+/).filter(Boolean)
+        .split(/\s+/).filter(Boolean)
         .map((id) => text(document.getElementById(id))).filter(Boolean);
       if (labelledBy.length) return true;
       if (element.labels && [...element.labels].some((label) => text(label))) return true;
@@ -100,9 +100,9 @@ export async function collectErpAdminMetrics(page) {
         const numericValue = [...element.querySelectorAll(
           "[data-value],output,strong,b,.value,.metric-value"
         )].filter(visible).map(text).find((value) =>
-          /\\d/.test(value) || /[$€£%]/.test(value)
-        ) ?? (/[+-]?\\d[\\d,.]*(?:\\s?%|\\s?(?:USD|NIO|C\\$|\\$))?/i.test(content) ? content : "");
-        const hasTrend = /\\b(vs\\.?|versus|compared|previous|last|mes anterior|semana anterior|año anterior|periodo|últimos|últimas)\\b|[+-]\\s?\\d+(?:[.,]\\d+)?\\s?%/i.test(content);
+          /\d/.test(value) || /[$€£%]/.test(value)
+        ) ?? (/[+-]?\d[\d,.]*(?:\s?%|\s?(?:USD|NIO|C\$|\$))?/i.test(content) ? content : "");
+        const hasTrend = /\b(vs\.?|versus|compared|previous|last|mes anterior|semana anterior|año anterior|periodo|últimos|últimas)\b|[+-]\s?\d+(?:[.,]\d+)?\s?%/i.test(content);
         return {
           selector: selectorFor(element),
           labelPresent: Boolean(label),
