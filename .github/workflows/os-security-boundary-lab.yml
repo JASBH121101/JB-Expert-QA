@@ -109,6 +109,7 @@ jobs:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
           JBQA_OS_BOUNDARY_RUNNER_INTEGRATION: "1"
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
+          JBQA_OS_SECURITY_BOUNDARY_ADAPTER_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-adapter-linux-node-${{ matrix.node-version }}.json
         run: >-
           node --test
           tests/os-security-boundary-lab.test.js
@@ -134,6 +135,14 @@ jobs:
           name: os-boundary-linux-node-${{ matrix.node-version }}
           path: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
           if-no-files-found: warn
+          retention-days: 30
+      - name: Upload exact-SHA contained adapter evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: os-boundary-adapter-linux-node-${{ matrix.node-version }}
+          path: ${{ runner.temp }}/jbqa-os-boundary-adapter-linux-node-${{ matrix.node-version }}.json
+          if-no-files-found: error
           retention-days: 30
       - name: Restore ephemeral runner namespace settings
         if: always()
