@@ -19,6 +19,8 @@ on:
       - "src/agent/execution-process-runner.js"
       - "src/agent/execution-process-runner-child.js"
       - "src/agent/linux-bubblewrap-security-boundary.js"
+      - "src/agent/windows-appcontainer-security-boundary.js"
+      - "src/agent/windows-appcontainer-process-broker.js"
       - "packages/threat-lab/README.md"
       - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
       - ".github/workflows/os-security-boundary-lab.yml"
@@ -32,6 +34,8 @@ on:
       - "tests/contained-process-runner-containment.integration.test.js"
       - "src/agent/containment-controller-dispatch.js"
       - "src/agent/linux-bubblewrap-security-boundary.js"
+      - "src/agent/windows-appcontainer-security-boundary.js"
+      - "src/agent/windows-appcontainer-process-broker.js"
       - "src/agent/execution-process-runner-child.js"
       - "src/agent/execution-process-runner.js"
       - "src/agent/containment-capability-detection.js"
@@ -206,7 +210,7 @@ jobs:
           package-manager-cache: false
       - name: Run Windows resource containment regressions and fail-closed policy check
         env:
-          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
+          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-appcontainer-node-${{ matrix.node-version }}.json
         run: >-
           node --test
           tests/os-security-boundary-lab.test.js
@@ -215,7 +219,7 @@ jobs:
           tests/containment-policy.test.js
           tests/containment-controller-dispatch.test.js
           tests/contained-process-runner-containment.integration.test.js
-      - name: Upload Windows pending/readiness evidence
+      - name: Upload Windows AppContainer exact-SHA evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
