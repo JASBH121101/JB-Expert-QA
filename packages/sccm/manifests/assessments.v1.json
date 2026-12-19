@@ -12141,5 +12141,285 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-engine-77c30cb.jb.currency-engine.money",
+    "nodeId": "jb.currency-engine.money",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:45:58.625Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and money branch: ISO registry, exact minor-unit arithmetic, conversion policy, and locale-aware formatting. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and money branch: ISO registry, exact minor-unit arithmetic, conversion policy, and locale-aware formatting. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and money branch: ISO registry, exact minor-unit arithmetic, conversion policy, and locale-aware formatting. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and money branch: ISO registry, exact minor-unit arithmetic, conversion policy, and locale-aware formatting. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-engine-77c30cb.jb.currency-engine.money.precision",
+    "nodeId": "jb.currency-engine.money.precision",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:45:58.625Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency precision and conversion subbranch: complete currency test coverage across OS/runtime matrix. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency precision and conversion subbranch: complete currency test coverage across OS/runtime matrix. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency precision and conversion subbranch: complete currency test coverage across OS/runtime matrix. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency precision and conversion subbranch: complete currency test coverage across OS/runtime matrix. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-engine-77c30cb.jb.currency-engine.money.module",
+    "nodeId": "jb.currency-engine.money.module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:45:58.625Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency runtime module: full currency-engine test suite and source validation across Ubuntu/Windows and Node.js 22/24. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency runtime module: full currency-engine test suite and source validation across Ubuntu/Windows and Node.js 22/24. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency runtime module: full currency-engine test suite and source validation across Ubuntu/Windows and Node.js 22/24. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency runtime module: full currency-engine test suite and source validation across Ubuntu/Windows and Node.js 22/24. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-engine-77c30cb.jb.currency-engine.money.iso4217",
+    "nodeId": "jb.currency-engine.money.iso4217",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:45:58.625Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: regional currency registry, ISO 4217 identifiers, registry-boundary validation and malformed metadata rejection. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: regional currency registry, ISO 4217 identifiers, registry-boundary validation and malformed metadata rejection. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: regional currency registry, ISO 4217 identifiers, registry-boundary validation and malformed metadata rejection. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: regional currency registry, ISO 4217 identifiers, registry-boundary validation and malformed metadata rejection. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-engine-77c30cb.jb.currency-engine.money.minor-units",
+    "nodeId": "jb.currency-engine.money.minor-units",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:45:58.625Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: exact integer minor-unit storage, BigInt arithmetic, serialization, precision limits and canonical decimal parsing. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: exact integer minor-unit storage, BigInt arithmetic, serialization, precision limits and canonical decimal parsing. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: exact integer minor-unit storage, BigInt arithmetic, serialization, precision limits and canonical decimal parsing. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: exact integer minor-unit storage, BigInt arithmetic, serialization, precision limits and canonical decimal parsing. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-engine-77c30cb.jb.currency-engine.money.fx",
+    "nodeId": "jb.currency-engine.money.fx",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:45:58.625Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: injected rate source provenance, stale/expired/future/malformed rate rejection, explicit rounding modes, negative values and timeout behavior. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: injected rate source provenance, stale/expired/future/malformed rate rejection, explicit rounding modes, negative values and timeout behavior. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: injected rate source provenance, stale/expired/future/malformed rate rejection, explicit rounding modes, negative values and timeout behavior. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: injected rate source provenance, stale/expired/future/malformed rate rejection, explicit rounding modes, negative values and timeout behavior. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-engine-77c30cb.jb.currency-engine.money.formatting",
+    "nodeId": "jb.currency-engine.money.formatting",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:45:58.625Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: locale-aware exact money formatting and zero-, two- and four-decimal currency precision. Successful Ubuntu / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: locale-aware exact money formatting and zero-, two- and four-decimal currency precision. Successful Ubuntu / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: locale-aware exact money formatting and zero-, two- and four-decimal currency precision. Successful Windows / Node.js 22 job; syntax, localization tests, currency tests and workspace validation all passed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/currency-engine/tests/currency-engine.test.js: locale-aware exact money formatting and zero-, two- and four-decimal currency precision. Successful Windows / Node.js 24 job; syntax, localization tests, currency tests and workspace validation all passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
