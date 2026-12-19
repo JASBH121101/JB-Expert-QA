@@ -156,8 +156,28 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
     const workingDirectory = realpathSync(cwd);
     const bootstrap = realpathSync(bootstrapPath);
     const node = realpathSync(nodeExecutable);
+    const nodeRuntimeRoot = realpathSync(path.dirname(path.dirname(node)));
+    const nodeRuntimeInfo = lstatSync(nodeRuntimeRoot);
+    if (nodeRuntimeInfo.isSymbolicLink() || !nodeRuntimeInfo.isDirectory() ||
+        nodeRuntimeRoot === path.parse(nodeRuntimeRoot).root) {
+      throw new LinuxBubblewrapSecurityBoundaryError(
+        "NODE_RUNTIME_ROOT_UNSAFE",
+        "the Node runtime root must be a bounded regular directory"
+      );
+    }
     const mappedModulePath = mapWorkspacePath(root, module);
     const mappedWorkingDirectory = mapWorkspacePath(root, workingDirectory);
+    const overlaps = (left, right) => {
+      const relative = path.relative(left, right);
+      return relative === "" || (relative !== ".." &&
+        !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative));
+    };
+    if (overlaps(root, nodeRuntimeRoot) || overlaps(nodeRuntimeRoot, root)) {
+      throw new LinuxBubblewrapSecurityBoundaryError(
+        "NODE_RUNTIME_OVERLAPS_MODULE_ROOT",
+        "the Node runtime distribution and adapter workspace must be separate paths"
+      );
+    }
 
     const scratchRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-os-boundary-"));
     try {
@@ -197,22 +217,20 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
       ];
 
       const createdDirectories = new Set();
+      mountReadOnly(args, nodeRuntimeRoot, nodeRuntimeRoot, createdDirectories, true);
       mountReadOnly(args, "/usr/lib", "/usr/lib", createdDirectories);
       mountReadOnly(args, "/usr/lib64", "/usr/lib64", createdDirectories);
       mountReadOnly(args, "/usr/share/zoneinfo", "/usr/share/zoneinfo", createdDirectories);
       mountReadOnly(args, "/lib", "/lib", createdDirectories);
       mountReadOnly(args, "/lib64", "/lib64", createdDirectories);
-      mountReadOnly(args, "/etc/ld.so.cache", "/etc/ld.so.cache", createdDirectories);
-      mountReadOnly(args, "/etc/localtime", "/etc/localtime", createdDirectories);
       mountReadOnly(args, "/etc/ssl/certs", "/etc/ssl/certs", createdDirectories);
       for (const runtimePath of runtimeReadOnlyPaths) {
         const resolvedRuntimePath = realpathSync(runtimePath);
-        const relativeToModuleRoot = path.relative(resolvedRuntimePath, root);
-        if (relativeToModuleRoot === "" ||
-            (!relativeToModuleRoot.startsWith("..") && !path.isAbsolute(relativeToModuleRoot))) {
+        if (overlaps(resolvedRuntimePath, root) || overlaps(root, resolvedRuntimePath) ||
+            overlaps(resolvedRuntimePath, nodeRuntimeRoot) || overlaps(nodeRuntimeRoot, resolvedRuntimePath)) {
           throw new LinuxBubblewrapSecurityBoundaryError(
-            "RUNTIME_ALLOWLIST_OVERLAPS_MODULE_ROOT",
-            "runtime allowlist paths cannot expose or contain the adapter module root"
+            "RUNTIME_ALLOWLIST_OVERLAP",
+            "runtime allowlist paths cannot overlap the adapter workspace or Node runtime root"
           );
         }
         mountReadOnly(args, resolvedRuntimePath, runtimePath, createdDirectories, true);
@@ -224,7 +242,6 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
         "--dir", "/tmp",
         "--chmod", "555", "/tmp",
         "--dir", "/runtime",
-        "--ro-bind", node, "/runtime/node",
         "--ro-bind", bootstrap, "/runtime/worker.js",
         "--dir", "/workspace",
         "--ro-bind", root, "/workspace",
@@ -242,7 +259,12 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
       let cleaned = false;
       return Object.freeze({
         execPath: executable,
-        execArgv: Object.freeze(args),
+        execArgv: Object.freeze([
+          ...args.slice(0, -2),
+          "--",
+          node,
+          "/runtime/worker.js"
+        ]),
         moduleRoot: "/workspace",
         modulePath: mappedModulePath,
         expectation: expected,
@@ -253,7 +275,13 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
           TEMP: "/scratch",
           USER: "jbqa",
           LOGNAME: "jbqa",
-          PATH: "/usr/bin:/bin"
+          PATH: [
+            path.join(nodeRuntimeRoot, "bin"),
+            ...runtimeReadOnlyPaths.map((value) => {
+              try { return statSync(value).isDirectory() ? value : path.dirname(value); }
+              catch { return path.dirname(value); }
+            })
+          ].join(":")
         }),
         cleanup() {
           if (cleaned) return;
