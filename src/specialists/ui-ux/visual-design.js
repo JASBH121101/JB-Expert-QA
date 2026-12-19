@@ -198,8 +198,6 @@ export const visualDesignRules = [
         recommendation: "Reduce the number of controls in the audited document or increase the bounded scan limits deliberately, then repeat the audit. Do not treat this partial measurement as a complete visual-design pass."
       }];
     }
-  }
-
   },
   {
     id: "ui-ux.filter-toolbar-layout",
