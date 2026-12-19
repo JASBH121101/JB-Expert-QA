@@ -226,4 +226,98 @@ export const erpAdminRules = [
       }];
     }
   }
-];
+
+  {
+    id: "ui-ux.erp-form-field-overlap",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.erpAdminMetrics;
+      if (!metrics || !Array.isArray(metrics.forms)) return [];
+      return metrics.forms.flatMap((form, index) => {
+        const overlaps = form.overlapPairs ?? [];
+        if (!overlaps.length) return [];
+        return [{
+          id: "UIERP-009-" + (index + 1),
+          title: "Administrative form fields overlap",
+          description: form.selector + " contains " + overlaps.length +
+            " pair(s) of rendered input controls whose measured rectangles overlap materially.",
+          severity: "high",
+          classification: "failure",
+          location: form.selector,
+          evidence: {
+            kind: "erp-form-field-overlap",
+            fieldGeometryCount: form.fieldGeometryCount,
+            overlapPairs: overlaps.slice(0, MAX_FINDINGS_PER_GROUP),
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Separate the affected controls in the form layout. Inspect absolute positioning, grid/flex placement, negative margins, fixed widths and responsive breakpoints. Confirm labels and focus targets remain visually distinct."
+        }];
+      });
+    }
+  },
+  {
+    id: "ui-ux.erp-dashboard-card-sizing",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.erpAdminMetrics;
+      if (!metrics || !Array.isArray(metrics.kpiCardGroups)) return [];
+      return metrics.kpiCardGroups.flatMap((group, index) =>
+        (group.sizeAnomalies ?? []).map((item, itemIndex) => ({
+          id: "UIERP-010-" + (index + 1) + "-" + (itemIndex + 1),
+          title: "Dashboard KPI cards have inconsistent dimensions",
+          description: item.selector + " measures " + item.widthPx + "×" + item.heightPx +
+            "px, compared with sibling KPI cards in " + group.selector + " (peer median " +
+            item.medianWidthPx + "×" + item.medianHeightPx + "px).",
+          severity: Math.max(item.widthRatio || 1, item.heightRatio || 1) >= 2 ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "erp-dashboard-card-size-outlier",
+            groupSelector: group.selector,
+            cardCount: group.cardCount,
+            measuredWidthPx: item.widthPx,
+            measuredHeightPx: item.heightPx,
+            medianWidthPx: item.medianWidthPx,
+            medianHeightPx: item.medianHeightPx,
+            widthRatio: item.widthRatio,
+            heightRatio: item.heightRatio,
+            reason: item.reason,
+            peerCount: item.peerCount,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Compare the card's padding, min-height, grid column span, content wrapping and responsive rules with its sibling KPI cards. Preserve intentional featured cards only when their hierarchy is deliberate and remains balanced."
+        }))
+      );
+    }
+  },
+  {
+    id: "ui-ux.erp-table-horizontal-clipping",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.erpAdminMetrics;
+      if (!metrics || !Array.isArray(metrics.tables)) return [];
+      return metrics.tables.filter((table) => table.containerClippedHorizontally === true)
+        .map((table, index) => ({
+          id: "UIERP-011-" + (index + 1),
+          title: "Administrative table is clipped by its container",
+          description: table.selector + " overflows " + table.containerSelector +
+            " (" + table.containerScrollWidthPx + "px scroll width versus " +
+            table.containerClientWidthPx + "px visible width) while horizontal overflow is " +
+            table.containerOverflowX + ".",
+          severity: "high",
+          classification: "failure",
+          location: table.selector,
+          evidence: {
+            kind: "erp-table-horizontal-clipping",
+            containerSelector: table.containerSelector,
+            containerWidthPx: table.containerWidthPx,
+            containerScrollWidthPx: table.containerScrollWidthPx,
+            containerClientWidthPx: table.containerClientWidthPx,
+            containerOverflowX: table.containerOverflowX,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Do not hide required table columns behind overflow clipping. Use a deliberate horizontal-scroll wrapper, responsive priority columns or a row-details view, and keep the record actions reachable."
+        }));
+    }
+  },
+]; 
