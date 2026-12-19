@@ -603,7 +603,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           horizontalOverflowPx: viewportOverflow.horizontalOverflowPx,
           viewportOverflowOffenders: viewportOverflow.offenderCount,
           typographyElementsMeasured: typographyMetrics.length,
-          typographyBelowMinimumCount: typographyMetrics.filter((item) => item.fontSizePx < item.minimumFontSizePx).length,
+          typographyBelowMinimumCount: typographyMetrics.filter((item) => Number(item.effectiveFontSizePx ?? item.fontSizePx) < item.minimumFontSizePx).length,
           layoutPairsMeasured: layoutPairs.length,
           inferredLayoutPairsMeasured: inferredLayoutPairs.length,
           carouselRootsAudited: carouselMetrics.length,

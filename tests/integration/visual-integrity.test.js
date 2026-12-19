@@ -175,6 +175,8 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
     assert.equal(scaledTypography.evidence.fontSizePx, 16);
     assert.equal(scaledTypography.evidence.effectiveFontSizePx, 12);
     assert.equal(scaledTypography.evidence.visualScale, 0.75);
+    assert.ok(report.evidence.layoutIntegrity.typographyBelowMinimumCount >= 2,
+      "aggregate typography counters must include text reduced by CSS transforms");
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.layout-pair-balance" &&
       item.evidence?.reason === "column-balance"));
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.carousel-single-active-slide" &&
