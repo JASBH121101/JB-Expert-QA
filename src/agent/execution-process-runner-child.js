@@ -488,8 +488,18 @@ function handleInboundMessage(message) {
 }
 
 if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
+  // fork() can deliver initialize before an asynchronous ESM import resolves.
+  // Queue messages synchronously, then replay them after the broker registers.
+  const earlyBrokerMessages = [];
+  const queueEarlyBrokerMessage = (message) => earlyBrokerMessages.push(message);
+  process.on("message", queueEarlyBrokerMessage);
   void import("./windows-appcontainer-process-broker.mjs")
-    .then(({ startWindowsAppContainerProcessBroker }) => startWindowsAppContainerProcessBroker())
+    .then(({ startWindowsAppContainerProcessBroker }) => {
+      process.removeListener("message", queueEarlyBrokerMessage);
+      startWindowsAppContainerProcessBroker();
+      for (const message of earlyBrokerMessages) process.emit("message", message);
+      earlyBrokerMessages.length = 0;
+    })
     .catch((error) => {
       const code = typeof error?.code === "string" &&
         /^[A-Z0-9_]{1,64}$/u.test(error.code) ? error.code : "MODULE_LOAD_FAILED";
