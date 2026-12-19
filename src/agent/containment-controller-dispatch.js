@@ -6,6 +6,7 @@ import { detectContainmentCapabilities } from "./containment-capability-detectio
 import { createLinuxCgroupV2ResourceController } from "./linux-cgroup-v2-resource-controller.js";
 import { createWindowsJobObjectResourceController } from "./windows-job-object-resource-controller.js";
 import { createLinuxBubblewrapSecurityBoundary } from "./linux-bubblewrap-security-boundary.js";
+import { createWindowsAppContainerSecurityBoundary } from "./windows-appcontainer-security-boundary.js";
 
 const PROBE_KEYS = new Set(["platform", "exists", "readText", "cgroupRoot", "powershellCandidates", "bubblewrapCandidates"]);
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
@@ -116,7 +117,8 @@ export function createContainmentControllerDispatcher(options = {}) {
     config = readRecord(options, "options", new Set([
       "policy",
       "cgroupRoot",
-      "capabilityProbeOptions"
+      "capabilityProbeOptions",
+      "windowsAppContainerOptions"
     ]));
   } catch (error) {
     if (error instanceof ContainmentControllerDispatchError) throw error;
@@ -135,10 +137,24 @@ export function createContainmentControllerDispatcher(options = {}) {
 
   const probeOptions = normalizeProbeOptions(config.capabilityProbeOptions ?? {});
   const requestedPlatform = probeOptions.platform ?? process.platform;
-  if (policy.requireOsSecurityBoundary && requestedPlatform !== "linux") {
+  if (policy.requireOsSecurityBoundary && !["linux", "win32"].includes(requestedPlatform)) {
     throw new ContainmentControllerDispatchError(
       "OS_SECURITY_BOUNDARY_UNAVAILABLE",
       "a verified OS security-boundary launcher is not implemented for this platform"
+    );
+  }
+  const windowsAppContainerOptions = readRecord(
+    config.windowsAppContainerOptions ?? {},
+    "windowsAppContainerOptions",
+    new Set(["networkProbePort"])
+  );
+  if (windowsAppContainerOptions.networkProbePort !== undefined &&
+      (!Number.isInteger(windowsAppContainerOptions.networkProbePort) ||
+       windowsAppContainerOptions.networkProbePort < 1 ||
+       windowsAppContainerOptions.networkProbePort > 65535)) {
+    throw new ContainmentControllerDispatchError(
+      "INVALID_APPCONTAINER_NETWORK_PROBE_PORT",
+      "windowsAppContainerOptions.networkProbePort must be a valid TCP port"
     );
   }
   let capabilities;
@@ -167,7 +183,8 @@ export function createContainmentControllerDispatcher(options = {}) {
     });
   }
 
-  if (policy.requireOsSecurityBoundary && !capabilities.linuxBubblewrap?.binaryDetected) {
+  if (policy.requireOsSecurityBoundary && capabilities.platform === "linux" &&
+      !capabilities.linuxBubblewrap?.binaryDetected) {
     throw new ContainmentControllerDispatchError(
       "OS_SECURITY_BOUNDARY_UNAVAILABLE",
       "Bubblewrap is required for the Linux identity, filesystem, PID and network security boundary"
@@ -230,11 +247,15 @@ export function createContainmentControllerDispatcher(options = {}) {
       );
     }
 
-    if (policy.requireOsSecurityBoundary) {
+    if (policy.requireOsSecurityBoundary && capabilities.platform === "linux") {
       securityBoundaryController = createLinuxBubblewrapSecurityBoundary({
         executablePath: capabilities.linuxBubblewrap.executablePath,
         runtimeReadOnlyPaths: policy.osSecurityBoundary.runtimeReadOnlyPaths
       });
+    } else if (policy.requireOsSecurityBoundary && capabilities.platform === "win32") {
+      securityBoundaryController = createWindowsAppContainerSecurityBoundary(
+        windowsAppContainerOptions
+      );
     }
 
     const status = nativeController.getStatus();
@@ -298,7 +319,9 @@ export function createContainmentControllerDispatcher(options = {}) {
       accepting: !closed && (nativeController === null || nativeStatus.accepting !== false),
       platform: capabilities.platform,
       mode: nativeController
-        ? (securityBoundaryController ? nativeStatus.mode + "+linux-bubblewrap" : nativeStatus.mode)
+        ? (securityBoundaryController
+          ? nativeStatus.mode + "+" + securityBoundaryController.getStatus().mode
+          : nativeStatus.mode)
         : "uncontained-fallback",
       available: nativeController !== null,
       enforced: nativeController !== null,
