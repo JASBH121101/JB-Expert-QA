@@ -60,9 +60,9 @@ namespace JBQAAppContainer {
       CREATE_UNICODE_ENVIRONMENT = 0x400, CREATE_NO_WINDOW = 0x08000000,
       STARTF_USESTDHANDLES = 0x100, TOKEN_QUERY = 8;
     const int TokenIsAppContainer = 29, TokenCapabilities = 30, TokenAppContainerSid = 31;
-    [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int CreateAppContainerProfile(string n,string d,string desc,IntPtr c,uint count,out IntPtr sid);
     [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int DeriveAppContainerSidFromAppContainerName(string n,out IntPtr sid);
-    [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int DeleteAppContainerProfile(string n);
+    [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int GetAppContainerFolderPath(string sid,out IntPtr folder);
+    [DllImport("ole32.dll", ExactSpelling=true)] static extern void CoTaskMemFree(IntPtr value);
     [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr GetStdHandle(int n);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool InitializeProcThreadAttributeList(IntPtr p,int c,int f,ref IntPtr s);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool UpdateProcThreadAttribute(IntPtr p,uint f,IntPtr a,IntPtr v,UIntPtr s,IntPtr old,IntPtr ret);
@@ -105,6 +105,18 @@ namespace JBQAAppContainer {
       if(hr==unchecked((int)0x800700B7)) hr=DeriveAppContainerSidFromAppContainerName(name,out sid);
       if(hr<0 || sid==IntPtr.Zero) throw new InvalidOperationException("CREATE_APPCONTAINER_PROFILE_FAILED");
       try { return SidText(sid); } finally { FreeSid(sid); }
+    }
+    public static string GetProfileFolder(string name) {
+      IntPtr sid=IntPtr.Zero, folder=IntPtr.Zero;
+      int hr=DeriveAppContainerSidFromAppContainerName(name,out sid);
+      if(hr<0 || sid==IntPtr.Zero) throw new InvalidOperationException("APPCONTAINER_PROFILE_SID_UNAVAILABLE");
+      try {
+        string sidText=SidText(sid);
+        hr=GetAppContainerFolderPath(sidText,out folder);
+        if(hr<0 || folder==IntPtr.Zero) throw new InvalidOperationException("APPCONTAINER_PROFILE_FOLDER_UNAVAILABLE");
+        try { return sidText+"|"+Marshal.PtrToStringUni(folder); }
+        finally { CoTaskMemFree(folder); }
+      } finally { FreeSid(sid); }
     }
     public static string Launch(string name,string node,string worker,string cwd,string envBlock,out IntPtr processHandle,out IntPtr threadHandle,out uint processId) {
       processHandle=IntPtr.Zero; threadHandle=IntPtr.Zero; processId=0;
@@ -166,10 +178,6 @@ namespace JBQAAppContainer {
       uint exit; if(!GetExitCodeProcess(p,out exit)) throw Fail("GetExitCodeProcess(AppContainer)");
       CloseHandle(p); CloseHandle(t); return exit;
     }
-    public static void DeleteProfile(string name) {
-      int hr=DeleteAppContainerProfile(name);
-      if(hr<0 && hr!=unchecked((int)0x80070002) && hr!=unchecked((int)0x80070490)) throw new InvalidOperationException("DELETE_APPCONTAINER_PROFILE_FAILED");
-    }
   }
 }
 '@
@@ -180,15 +188,28 @@ try {
   exit 1
 }
 $profileName = [string]$cfg.profileName
-$profileCreated = $false
 $processHandle = [IntPtr]::Zero
 $threadHandle = [IntPtr]::Zero
 $processId = [uint32]0
 $finalExitCode = 1
 try {
-  $sidText = [JBQAAppContainer.Native]::CreateProfile($profileName)
-  $profileCreated = $true
-  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] PROFILE_CREATED")
+  $profileInfo = [JBQAAppContainer.Native]::GetProfileFolder($profileName)
+  $separator = $profileInfo.IndexOf('|')
+  if($separator -lt 1) { throw new InvalidOperationException("APPCONTAINER_PROFILE_INFO_INVALID") }
+  $sidText = $profileInfo.Substring(0,$separator)
+  $profileRoot = [System.IO.Path]::GetFullPath([string]$cfg.profileRoot).TrimEnd('\')
+  $nativeProfileRoot = [System.IO.Path]::GetFullPath($profileInfo.Substring($separator + 1)).TrimEnd('\')
+  if(-not [string]::Equals($profileRoot,$nativeProfileRoot,[StringComparison]::OrdinalIgnoreCase)) {
+    throw new InvalidOperationException("APPCONTAINER_PROFILE_FOLDER_MISMATCH")
+  }
+  $profilePrefix = $profileRoot + [System.IO.Path]::DirectorySeparatorChar
+  foreach($candidate in @([string]$cfg.executionRoot,[string]$cfg.workspaceRoot,[string]$cfg.nodeRoot,[string]$cfg.bootstrapRoot,[string]$cfg.scratchRoot)) {
+    $candidatePath = [System.IO.Path]::GetFullPath($candidate)
+    if(-not $candidatePath.StartsWith($profilePrefix,[StringComparison]::OrdinalIgnoreCase)) {
+      throw new InvalidOperationException("APPCONTAINER_STAGING_OUTSIDE_PROFILE")
+    }
+  }
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] PROFILE_PATH_VERIFIED")
   $sid = [System.Security.Principal.SecurityIdentifier]::new($sidText)
   $inherit = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
   $propagation = [System.Security.AccessControl.PropagationFlags]::None
@@ -196,12 +217,6 @@ try {
   $denyWrite = [System.Security.AccessControl.FileSystemRights]::Write -bor [System.Security.AccessControl.FileSystemRights]::Delete -bor [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor [System.Security.AccessControl.FileSystemRights]::TakeOwnership
   $denyModule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,$denyWrite,$inherit,$propagation,[System.Security.AccessControl.AccessControlType]::Deny)
   $rootAcl = Get-Acl -LiteralPath ([string]$cfg.executionRoot)
-  $allowRootTraverse = [System.Security.AccessControl.FileSystemAccessRule]::new(
-    $sid,[System.Security.AccessControl.FileSystemRights]::ReadAndExecute,
-    [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit,
-    [System.Security.AccessControl.PropagationFlags]::None,
-    [System.Security.AccessControl.AccessControlType]::Allow
-  )
   $denyRootWrite = [System.Security.AccessControl.FileSystemAccessRule]::new(
     $sid,
     [System.Security.AccessControl.FileSystemRights]::Write -bor
@@ -213,7 +228,6 @@ try {
     [System.Security.AccessControl.PropagationFlags]::None,
     [System.Security.AccessControl.AccessControlType]::Deny
   )
-  $rootAcl.AddAccessRule($allowRootTraverse)
   $rootAcl.AddAccessRule($denyRootWrite)
   Set-Acl -LiteralPath ([string]$cfg.executionRoot) -AclObject $rootAcl
   foreach($readOnlyPath in @([string]$cfg.workspaceRoot,[string]$cfg.nodeRoot,[string]$cfg.bootstrapRoot)) {
@@ -229,10 +243,10 @@ try {
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_READY")
 
   $pairs = @(
-    "APPDATA=$($cfg.scratchRoot)","HOME=$($cfg.scratchRoot)","LOCALAPPDATA=$($cfg.scratchRoot)",
+    "APPDATA=$($cfg.scratchRoot)","HOME=$($cfg.scratchRoot)","LOCALAPPDATA=$($cfg.profileRoot)",
     "PATH=$($cfg.nodeRoot)","SystemDrive=$([System.IO.Path]::GetPathRoot($env:SystemRoot).TrimEnd('\'))",
     "SystemRoot=$env:SystemRoot","TEMP=$($cfg.scratchRoot)","TMP=$($cfg.scratchRoot)",
-    "TMPDIR=$($cfg.scratchRoot)","USERPROFILE=$($cfg.scratchRoot)","WINDIR=$env:SystemRoot",
+    "TMPDIR=$($cfg.scratchRoot)","USERPROFILE=$($cfg.profileRoot)","WINDIR=$env:SystemRoot",
     "JBQA_APP_CONTAINER_STDIO=1","JBQA_APP_CONTAINER_TOKEN_VERIFIED=1",
     "JBQA_APP_CONTAINER_SID=$sidText","JBQA_APP_CONTAINER_CAPABILITY_COUNT=0",
     "JBQA_APP_CONTAINER_WORKSPACE_ROOT=$($cfg.workspaceRoot)",
@@ -258,6 +272,5 @@ try {
   $finalExitCode = 1
 } finally {
   if($processHandle -ne [IntPtr]::Zero) { try { [JBQAAppContainer.Native]::WaitAndClose($processHandle,$threadHandle) | Out-Null } catch {} }
-  if($profileCreated) { try { [JBQAAppContainer.Native]::DeleteProfile($profileName) } catch {} }
 }
 exit $finalExitCode
