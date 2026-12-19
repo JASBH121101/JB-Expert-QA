@@ -142,6 +142,17 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
   const changeImpactFinding = report.diagnostics.find((item) =>
     item.ruleId === "code-quality.change-impact" && item.id === "CODE-IMPACT-SUMMARY"
   );
+  const staticModuleGraphCoverage = Object.freeze({
+    parser: "Acorn + Babel (ESTree)",
+    supportedExtensions: Object.freeze([".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"]),
+    scannedFiles: scan.files.filter((file) =>
+      [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"].includes(file.extension)
+    ).length,
+    unsupportedModuleFiles: scan.files.filter((file) =>
+      [".vue", ".svelte"].includes(file.extension) && /\b(?:import|export)\b/.test(file.content)
+    ).length,
+    legacyField: "javascriptModuleGraph is retained as a backwards-compatible alias"
+  });
   const changeImpactSummary = changeImpactFinding?.evidence?.summary ?? {
     status: "not-requested",
     scope: "static-relative-import-graph",
@@ -200,14 +211,8 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       assessmentStatus: !hasSourceFiles ? "insufficient-source" :
         (!scanComplete || deadCodeWarnings.length || codeMetricsCoverageWarnings.length || changeImpactSummary.status === "partial" ? "partial" : "scanned"),
       languageCoverage: Object.freeze({
-        javascriptModuleGraph: Object.freeze({
-          supportedExtensions: Object.freeze([".js", ".mjs", ".cjs"]),
-          scannedFiles: scan.files.filter((file) => [".js", ".mjs", ".cjs"].includes(file.extension)).length,
-          unsupportedModuleFiles: scan.files.filter((file) =>
-            [".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"].includes(file.extension) &&
-            /\b(?:import|export)\b/.test(file.content)
-          ).length
-        }),
+        staticModuleGraph: staticModuleGraphCoverage,
+        javascriptModuleGraph: staticModuleGraphCoverage,
         cssSelectors: Object.freeze({
           parsedExtensions: Object.freeze([".css", ".scss", ".less"]),
           scannedFiles: scan.files.filter((file) => [".css", ".scss", ".sass", ".less"].includes(file.extension)).length,
