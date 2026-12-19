@@ -51,7 +51,12 @@ function reportFor(options, overrides = {}) {
         states: options.interactionExploration === true ? [{ kind: "button", label: "Open menu" }, { kind: "navigation", label: "Section" }] : []
       },
       axeScanCompleted: options.runAxe === true,
-      axeViolations: 0
+      axeViolations: 0,
+      visualReadiness: {
+        status: "ready", timedOut: false, fontsReady: true,
+        visibleImages: 0, measuredImages: 0, loadedImages: 0,
+        brokenImages: 0, pendingImages: 0, truncated: false, images: []
+      }
     },
     screenshotPath: join(options.screenshotDir, viewport.name + "-" + theme + ".png"),
     visualComparison: options.baselineDir
@@ -104,7 +109,9 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
     "bounded-visual-findings",
     "read-only-baseline-comparison",
     "interactive-state-exploration",
-    "axe-accessibility-scan"
+    "axe-accessibility-scan",
+    "visual-asset-readiness-audit",
+    "image-resource-integrity-audit"
   ]);
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
@@ -684,6 +691,81 @@ test("Visual QA exposes inferred layout measurement counts in its bounded summar
     const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
     assert.equal(result.summary.inferredLayoutsMeasured, 3);
     assert.equal(result.viewports[0].inferredLayoutsMeasured, 3);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+
+test("Visual QA requires settled visual assets and exposes bounded image readiness metrics", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-readiness-"));
+  try {
+    const incompleteAdapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const report = reportFor(options);
+        report.viewports[0].evidence.visualReadiness = {
+          status: "incomplete", timedOut: true, fontsReady: false,
+          visibleImages: 2, measuredImages: 2, loadedImages: 1,
+          brokenImages: 0, pendingImages: 1, truncated: false, images: []
+        };
+        report.viewports[0].findings.push({
+          id: "UIUX-020", ruleId: "ui-ux.media-resource-integrity", specialist: "ui-ux",
+          severity: "medium", classification: "inconclusive",
+          title: "Visual asset readiness is incomplete", description: "Visible assets did not settle."
+        });
+        report.viewports[0].passed = false;
+        report.passed = false;
+        return report;
+      }
+    });
+    const result = await incompleteAdapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.complete, false);
+    assert.equal(result.passed, false);
+    assert.equal(result.assessmentStatus, "inconclusive");
+    assert.equal(result.summary.visualReadinessComplete, false);
+    assert.equal(result.summary.visualImagesMeasured, 2);
+    assert.equal(result.summary.pendingImages, 1);
+    assert.equal(result.viewports[0].visualReadiness.fontsReady, false);
+
+    const missingAdapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const report = reportFor(options);
+        delete report.viewports[0].evidence.visualReadiness;
+        return report;
+      }
+    });
+    const missing = await missingAdapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(missing.complete, false);
+    assert.equal(missing.passed, false);
+    assert.equal(missing.summary.viewportsWithVisualReadiness, 1);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("Visual QA never passes a complete viewport matrix containing confirmed failure findings", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-confirmed-failure-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const report = reportFor(options);
+        report.viewports[0].findings.push({
+          id: "UIUX-018-1", ruleId: "ui-ux.media-resource-integrity", specialist: "ui-ux",
+          severity: "high", classification: "failure",
+          title: "Visible image resource failed to load", description: "A visible image is broken."
+        });
+        report.viewports[0].evidence.visualReadiness.brokenImages = 1;
+        return report;
+      }
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.complete, true);
+    assert.equal(result.passed, false);
+    assert.equal(result.summary.hasConfirmedFailures, true);
+    assert.equal(result.summary.brokenImages, 1);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }

@@ -551,3 +551,51 @@ test("inferred geometric overlap remains a warning rather than a confirmed failu
   assert.equal(findings[0].severity, "medium");
   assert.equal(findings[0].evidence.reason, "media-copy-overlap");
 });
+
+
+test("reports broken visible images, warns on stretched assets, and keeps unsettled resources inconclusive", () => {
+  const rule = layoutIntegrityRules.find((item) => item.id === "ui-ux.media-resource-integrity");
+  assert.ok(rule);
+  const findings = rule.evaluate({
+    visualReadiness: {
+      status: "incomplete", fontsReady: false, timedOut: true,
+      visibleImages: 3, measuredImages: 3, pendingImages: 1, truncated: false,
+      images: [
+        { selector: "#broken-product", status: "broken", sourcePresent: true,
+          naturalWidth: 0, naturalHeight: 0, renderedWidth: 240, renderedHeight: 240 },
+        { selector: "#stretched-product", status: "loaded", sourcePresent: true,
+          naturalWidth: 100, naturalHeight: 50, renderedWidth: 240, renderedHeight: 240,
+          objectFit: "fill", aspectRatioScale: 2.4, distorted: true },
+        { selector: "#pending-product", status: "pending", sourcePresent: true,
+          naturalWidth: 0, naturalHeight: 0, renderedWidth: 240, renderedHeight: 160 }
+      ]
+    }
+  });
+  const broken = findings.find((item) => item.id === "UIUX-018-1");
+  const distorted = findings.find((item) => item.id === "UIUX-019-2");
+  const incomplete = findings.find((item) => item.id === "UIUX-020");
+  assert.equal(broken.classification, "failure");
+  assert.equal(broken.severity, "high");
+  assert.equal(distorted.classification, "warning");
+  assert.equal(incomplete.classification, "inconclusive");
+});
+
+test("does not flag loaded, proportionally rendered, empty or intentionally contained images", () => {
+  const rule = layoutIntegrityRules.find((item) => item.id === "ui-ux.media-resource-integrity");
+  const findings = rule.evaluate({
+    visualReadiness: {
+      status: "ready", fontsReady: true, pendingImages: 0, truncated: false,
+      images: [
+        { selector: "#proportional", status: "loaded", sourcePresent: true,
+          naturalWidth: 400, naturalHeight: 200, renderedWidth: 200, renderedHeight: 100,
+          objectFit: "fill", aspectRatioScale: 1, distorted: false },
+        { selector: "#contained", status: "loaded", sourcePresent: true,
+          naturalWidth: 400, naturalHeight: 200, renderedWidth: 100, renderedHeight: 100,
+          objectFit: "contain", aspectRatioScale: 2, distorted: false },
+        { selector: "#empty-placeholder", status: "empty", sourcePresent: false,
+          naturalWidth: 0, naturalHeight: 0, renderedWidth: 0, renderedHeight: 0 }
+      ]
+    }
+  });
+  assert.deepEqual(findings, []);
+});
