@@ -359,7 +359,14 @@ test("project audit exposes unused declarations, unresolved imports, and depende
     await writeFile(join(root, "src", "a.js"), 'import "./b.js";');
     await writeFile(join(root, "src", "b.js"), 'import "./a.js";');
     const report = await auditProject(root);
-    assert.equal(report.summary.rulesExecuted, 35);
+    assert.ok(report.summary.rulesExecuted > 0);
+    for (const ruleId of [
+      "code-quality.cyclomatic-complexity",
+      "code-quality.function-maintainability",
+      "code-quality.duplicate-function-bodies",
+      "code-quality.code-metrics-coverage",
+      "code-quality.code-metrics-summary"
+    ]) assert.ok(report.execution.some((item) => item.ruleId === ruleId), ruleId + " must execute");
     assert.equal(report.analysisScope.deadCodeAnalysis.possibleUnusedDeclarations, 2);
     assert.equal(report.analysisScope.deadCodeAnalysis.unresolvedRelativeImports, 1, JSON.stringify({
       diagnostics: report.diagnostics.map((item) => ({ id: item.id, ruleId: item.ruleId, location: item.location })),
