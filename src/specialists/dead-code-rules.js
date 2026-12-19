@@ -523,11 +523,11 @@ function analyzeUnresolvedRelativeImports(context) {
   });
   if (unsupportedFiles.length) findings.push({
     id: "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES",
-    title: "Some source-language module imports are outside the JavaScript parser scope",
-    description: unsupportedFiles.length + " TypeScript, JSX, Vue, or Svelte source file(s) contain import/export syntax and were not parsed by this JavaScript-only analyzer.",
+    title: "Some framework component module imports are outside the AST parser scope",
+    description: unsupportedFiles.length + " Vue or Svelte single-file component(s) contain import/export syntax and remain outside the configured Acorn/Babel module parser.",
     severity: "info",
     location: unsupportedFiles.slice(0, 8).join(", "),
-    recommendation: "Validate those imports with the project's TypeScript or framework-aware compiler and treat this static result as partial.",
+    recommendation: "Validate those component imports with the framework-aware compiler and treat this static result as partial.",
     evidence: { unsupportedFiles: unsupportedFiles.length, paths: unsupportedFiles.slice(0, 20) },
     metadata: { detector: "static-relative-module-resolution", confidence: "coverage-warning" }
   });
