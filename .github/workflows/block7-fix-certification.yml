@@ -36,10 +36,11 @@ jobs:
       - name: Install repository dependencies without lifecycle scripts
         run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Run focused regression tests (fixtures, PEM and package mirrors)
+      - name: Run focused regression tests (parser, CLI, limits and recovery)
         run: |
           npm run test:dead-code
           node --test tests/project-audit.test.js
+          npm run test:project-audit-e2e
 
       - name: Run full-project quality audit and enforce existing policy
         shell: bash
