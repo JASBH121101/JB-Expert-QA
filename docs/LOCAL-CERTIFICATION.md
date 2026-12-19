@@ -76,6 +76,18 @@ Runs all core checks and adds:
 
 The profile is an allowlist of fixed scripts in this repository. User input cannot supply an arbitrary command or shell fragment.
 
+## Runner contract and preflight
+
+Before launching any check, the runner validates the three declared profiles:
+
+- Only `quick`, `core` and `full` are accepted in the profile registry.
+- Every task must declare exactly an ID, title, npm script name and bounded timeout.
+- Task IDs and npm script references must be unique within each profile.
+- The `full` profile must contain every `core` task with the same ID, title, script and timeout.
+- Every selected task must resolve to a non-empty script in the repository's `package.json`.
+
+A broken profile contract or missing npm script stops the run during preflight, before the first task is launched. This prevents a typo, duplicate entry or removed npm script from being mistaken for a completed certification run.
+
 ## Reports and exit codes
 
 Each completed run writes a JSON report and a Markdown summary under `.jb-expert-qa/certification` by default. The report records the profile, Node.js version, operating system, duration, command-level outcome, exit code, timeout state, and a bounded redacted output tail.
