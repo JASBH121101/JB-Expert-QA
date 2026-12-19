@@ -257,12 +257,11 @@ function messageShape(value, requiredKeys) {
 }
 
 /**
- * Creates a host-configured runner that executes one trusted adapter module
- * inside a fresh Node child process per invocation. The runner is compatible
- * with the engine registry's run(input, { signal }) function contract.
- *
- * This is process fault isolation and hard termination, not an OS security
- * sandbox: the child uses the same OS identity and filesystem/network rights.
+ * Creates a host-configured runner that executes one adapter module inside a
+ * fresh Node child process per invocation. When an OS security-boundary
+ * launcher is supplied, the worker verifies the native boundary before it
+ * imports the adapter. Without that launcher this remains process fault
+ * isolation, not an OS sandbox.
  */
 export function createLocalProcessEngineRunner(options = {}) {
   const config = readRecord(options, "options", new Set([
@@ -395,6 +394,7 @@ export function createLocalProcessEngineRunner(options = {}) {
         });
         if (!boundaryExecution || typeof boundaryExecution.execPath !== "string" ||
             !Array.isArray(boundaryExecution.execArgv) ||
+            boundaryExecution.execArgv.some((item) => typeof item !== "string" || item.includes("\0")) ||
             typeof boundaryExecution.cleanup !== "function" ||
             typeof boundaryExecution.moduleRoot !== "string" ||
             typeof boundaryExecution.modulePath !== "string" ||
@@ -590,7 +590,7 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     try {
       const childEnv = boundaryExecution
-        ? { ...env, ...boundaryExecution.environment }
+        ? { ...boundaryExecution.environment }
         : env;
       child = fork(
         boundaryExecution ? "/runtime/worker.js" : CHILD_BOOTSTRAP,
