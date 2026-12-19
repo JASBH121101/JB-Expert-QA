@@ -193,7 +193,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       ].includes(file.extension)).length,
       scannedExtensions: Object.freeze(Object.keys(scan.summary.languageCounts).sort()),
       assessmentStatus: !hasSourceFiles ? "insufficient-source" :
-        (!scanComplete || deadCodeWarnings.length || codeMetricsCoverageWarnings.length ? "partial" : "scanned"),
+        (!scanComplete || deadCodeWarnings.length || codeMetricsCoverageWarnings.length || changeImpactSummary.status === "partial" ? "partial" : "scanned"),
       languageCoverage: Object.freeze({
         javascriptModuleGraph: Object.freeze({
           supportedExtensions: Object.freeze([".js", ".mjs", ".cjs"]),
