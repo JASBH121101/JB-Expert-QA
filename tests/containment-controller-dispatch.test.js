@@ -124,7 +124,7 @@ test("OS security boundary requirement rejects unsupported hosts before probing"
     () => createContainmentControllerDispatcher({
       policy: { required: true, requireOsSecurityBoundary: true },
       capabilityProbeOptions: {
-        platform: "win32",
+        platform: "freebsd",
         exists: () => { probeCalls += 1; return true; },
         readText: () => { probeCalls += 1; return "cpu memory pids"; }
       }
