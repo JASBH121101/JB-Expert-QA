@@ -314,7 +314,7 @@ function cloneJson(value, maxBytes) {
 function sendAndExit(message, exitCode = 0) {
   if (stdioControl) {
     try {
-      controlStdoutWrite(JSON.stringify(message) + "\\n", () => process.exit(exitCode));
+      controlStdoutWrite(JSON.stringify(message) + "\n", () => process.exit(exitCode));
     } catch {
       process.exit(1);
     }
@@ -497,7 +497,7 @@ if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
       return;
     }
     while (true) {
-      const newline = inputBuffer.indexOf("\\n");
+      const newline = inputBuffer.indexOf("\n");
       if (newline < 0) break;
       const line = inputBuffer.slice(0, newline).trim();
       inputBuffer = inputBuffer.slice(newline + 1);
