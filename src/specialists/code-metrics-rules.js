@@ -88,7 +88,7 @@ function tokenizeSource(source, maximum) {
       label: token.type.label,
       value: tokenValue(token),
       start: token.start,
-      end: token.end
+      end: token.end,
       line: token.loc?.start?.line ?? 1,
     });
   }
