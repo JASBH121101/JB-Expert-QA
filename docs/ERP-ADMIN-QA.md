@@ -49,3 +49,12 @@ The visual-design collector measures complete filter bars (including two-control
 - `UIUX-030`: filter toolbar content clipped by horizontal overflow constraints (failure).
 
 Width/height comparisons are relative to same-purpose controls within the same toolbar. Responsive wrapping is measured as a row count, not automatically treated as a defect. The audit remains DOM/CSSOM-based and does not replace human review of visual hierarchy or intentional design decisions.
+
+
+## Form, dashboard and table geometry
+
+- `UIERP-009` detects materially overlapping form controls from their rendered rectangles (failure).
+- `UIERP-010` compares sibling KPI card dimensions within the same dashboard container (warning).
+- `UIERP-011` detects administrative tables clipped by a container using hidden or clipped horizontal overflow (failure).
+
+These rules use bounded DOM/CSSOM measurements. KPI card differences are warnings requiring design review; field overlap and hidden table content are treated as defects because they can obscure required controls or information.
