@@ -38,8 +38,8 @@ test("Babel ESTree parses TypeScript type declarations and type-only imports", (
 
   assert.equal(parsed.parser, "Babel");
   assert.equal(parsed.ast.type, "Program");
-  assert.ok(parsed.ast.body.some(node => node.type === "TSInterfaceDeclaration"));
-  assert.ok(parsed.ast.body.some(node => node.type === "TSTypeAliasDeclaration"));
+  assert.ok(parsed.ast.body.some(node => node.declaration?.type === "TSInterfaceDeclaration"));
+  assert.ok(parsed.ast.body.some(node => node.declaration?.type === "TSTypeAliasDeclaration"));
   assert.ok(parsed.tokens.tokens.some(token => token.label === "export"));
 });
 
@@ -59,7 +59,7 @@ test("Babel ESTree parses React TSX including JSX attribute and child expression
 
   assert.equal(parsed.parser, "Babel");
   assert.equal(parsed.ast.type, "Program");
-  assert.ok(parsed.ast.body.some(node => node.type === "FunctionDeclaration"));
+  assert.ok(parsed.ast.body.some(node => node.declaration?.type === "FunctionDeclaration"));
   assert.ok(parsed.tokens.tokens.some(token => token.label === "jsxTagStart"));
   assert.equal(parsed.tokens.truncated, false);
 });
