@@ -1,12 +1,12 @@
 # Advanced Source-Code Metrics
 
-JB Expert QA's local project auditor now includes an Acorn-based AST metrics profile for production JavaScript. It is deterministic, runs locally, does not execute project code, and does not require a paid AI service.
+JB Expert QA's local project auditor uses a deterministic AST profile: Acorn parses standard JavaScript and Babel's ESTree compatibility mode parses JSX and TypeScript. The analysis is read-only, does not execute project code, and does not require a paid AI service.
 
 ## Supported scope
 
-The initial parser profile analyzes production `.js`, `.mjs` and `.cjs` files. Test/spec directories are excluded from these maintainability signals so fixture code does not distort production metrics.
+Production `.js`, `.mjs` and `.cjs` files use Acorn. Production `.jsx`, `.ts`, `.tsx`, `.mts` and `.cts` files use Babel's ESTree parser. Test/spec paths are excluded from production complexity, maintainability and duplicate-body signals.
 
-JSX, TypeScript, framework component files (`.jsx`, `.ts`, `.tsx`, `.mts`, `.cts`, `.vue`, `.svelte`) and other language source files (`.py`, `.rb`, `.php`, `.java`, `.kt`, `.go`, `.rs`, `.cs`) are reported as outside this parser profile rather than treated as successfully analyzed. This is a declared scope limitation, not a failed JavaScript parse; the report marks the metric status as `scoped` and leaves other languages to their applicable specialists. A JavaScript parse failure or a collection limit marks the JavaScript metric scan as `partial` and produces an inconclusive coverage finding.
+Vue and Svelte single-file components, plus other language sources (`.py`, `.rb`, `.php`, `.java`, `.kt`, `.go`, `.rs`, `.cs`), remain outside this AST metrics profile. They are explicitly reported as a scope limitation rather than treated as analyzed. A parser failure or collection limit produces partial/inconclusive metrics coverage.
 
 ## Metrics
 
@@ -16,7 +16,7 @@ JSX, TypeScript, framework component files (`.jsx`, `.ts`, `.tsx`, `.mts`, `.cts
 | `code-quality.function-maintainability` | More than 80 lines, 5 parameters, nesting depth 4 or cognitive complexity 18 | Function size, parameters, nesting, cognitive complexity and heuristic score |
 | `code-quality.duplicate-function-bodies` | At least 48 executable tokens and 6 body lines containing tokens (blank/comment-only lines do not count) | Exact normalized token fingerprint and source locations |
 
-Cyclomatic complexity counts conditional branches, loops, catch clauses, switch alternatives, conditional expressions and logical decision operators. Switch cases are counted as decision alternatives, excluding the default case.
+Cyclomatic complexity counts conditional branches, loops, catch clauses, switch alternatives, conditional expressions and logical decision operators across the supported ESTree syntax. Switch cases are counted as decision alternatives, excluding the default case.
 
 The maintainability score is a bounded internal heuristic for prioritizing review. It is **not** the standardized Maintainability Index and should not be compared directly with scores from other tools.
 
@@ -36,6 +36,10 @@ Tune thresholds through the project audit configuration's `thresholds` object:
 
 The report exposes the parser, supported extensions, analyzed file/function counts, parse omissions, unsupported source count, duplicate groups and coverage status under `analysisScope.codeMetrics`.
 
-## Next coverage extension
+## Remaining coverage limits
 
-A parser adapter for TypeScript and JSX is a separate future task. It should be added only with parser-specific regression fixtures and explicit coverage accounting; unsupported syntax must never be silently counted as analyzed.
+This parser profile measures function ASTs, including functions declared in TSX/JSX, but it does not perform full TypeScript type checking, JSX component semantic analysis, React hook analysis, or framework-specific lifecycle analysis. Vue/Svelte component internals remain outside the profile. Unsupported syntax must never be silently counted as analyzed.
+
+The local unused-binding and unused function/class declaration heuristics remain JavaScript-only. When JSX or TypeScript sources are present, the audit publishes `CODE-DEAD-LOCAL-TYPED-SCOPE` as a coverage warning rather than claiming those local symbols were checked.
+
+See [QA Repository Compatibility](QA-REPOSITORY-COMPATIBILITY.md) for the source-format matrix, module-graph coverage and remaining limitations.
