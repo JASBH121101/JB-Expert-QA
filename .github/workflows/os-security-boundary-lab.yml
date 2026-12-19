@@ -123,6 +123,7 @@ jobs:
         env:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
           JBQA_OS_BOUNDARY_RUNNER_INTEGRATION: "1"
+          JBQA_OS_BOUNDARY_DIAGNOSTICS: "1"
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
           JBQA_OS_SECURITY_BOUNDARY_ADAPTER_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-adapter-linux-node-${{ matrix.node-version }}.json
         shell: bash
