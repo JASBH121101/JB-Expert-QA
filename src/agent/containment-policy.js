@@ -148,8 +148,8 @@ export function createContainmentPolicy(options = {}) {
         !(candidate.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(candidate)) ||
         /^[A-Za-z]:[\\/]*$/u.test(candidate) ||
         normalized.includes("\0") || normalized.includes("\n") || normalized.includes("\r") ||
-        segments.includes("..") || segments.length === 0 ||
-        ["etc", "proc", "sys", "dev", "run", "var"].includes(reservedRoot)) {
+        segments.includes("..") || segments.length < 2 ||
+        ["etc", "proc", "sys", "dev", "run", "var", "home", "root", "tmp", "mnt", "media", "boot", "srv"].includes(reservedRoot)) {
       throw new ContainmentPolicyError(
         "INVALID_OS_SECURITY_BOUNDARY_RUNTIME_PATHS",
         "runtime allowlist entries must be explicit absolute paths outside reserved system interfaces"
