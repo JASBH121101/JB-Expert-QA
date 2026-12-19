@@ -175,7 +175,7 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 518, "append-only history must retain the current snapshot and all evidence-backed hierarchy recertifications");
+  assert.ok(history.length >= 519, "append-only history must retain the current snapshot and all evidence-backed hierarchy recertifications");
   assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
@@ -234,6 +234,7 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
     "jb.malware-engine.safety.module",
     "jb.malware-engine.safety.size-limits",
     "jb.malware-engine.safety.object-safety",
+    "jb.malware-engine.safety.temp-files",
     "jb.threat-lab.simulation",
     "jb.threat-lab.simulation.six-tier",
     "jb.threat-lab.simulation.module",
@@ -282,8 +283,8 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 76);
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 51);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 77);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 50);
   assert.equal([...latest.values()].filter((entry) => entry.status === "FAIL").length, 0);
 });
 
@@ -421,7 +422,7 @@ test("Advisor Engine recommendation hierarchy is PASS at every registered level"
   ));
 });
 
-test("Malware Engine passes analysis and bounded-parser components while temp-file lifecycle remains pending", () => {
+test("Malware Engine passes both analysis and bounded-resource safety components", () => {
   const analysis = evaluateSccmNode(inventory, history, "jb.malware-engine.analysis");
   const analysisModule = evaluateSccmNode(inventory, history, "jb.malware-engine.analysis.module");
   assert.equal(analysis.ownStatus, "PASS");
@@ -438,12 +439,13 @@ test("Malware Engine passes analysis and bounded-parser components while temp-fi
   const safetyModule = evaluateSccmNode(inventory, history, "jb.malware-engine.safety.module");
   const tempFiles = evaluateSccmNode(inventory, history, "jb.malware-engine.safety.temp-files");
   assert.equal(safety.ownStatus, "PASS");
-  assert.equal(safety.status, "PENDING");
+  assert.equal(safety.status, "PASS");
   assert.equal(safetyModule.ownStatus, "PASS");
-  assert.equal(safetyModule.status, "PENDING");
-  assert.equal(tempFiles.ownStatus, "PENDING");
-  assert.equal(tempFiles.status, "PENDING");
-  assert.equal(evaluateSccmNode(inventory, history, "jb.malware-engine").status, "PENDING");
+  assert.equal(safetyModule.status, "PASS");
+  assert.equal(tempFiles.ownStatus, "PASS");
+  assert.equal(tempFiles.status, "PASS");
+  assert.equal(tempFiles.evidenceCount, 4);
+  assert.equal(evaluateSccmNode(inventory, history, "jb.malware-engine").status, "PASS");
 });
 
 test("PASS requires success evidence bound to the exact source commit", () => {
@@ -742,8 +744,8 @@ test("SCCM report applies exact-SHA hierarchy evidence without bypassing depende
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 70);
-  assert.equal(report.progress.pending, 57);
+  assert.equal(report.progress.passed, 74);
+  assert.equal(report.progress.pending, 53);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
@@ -820,7 +822,7 @@ test("historical module PASS evidence is preserved while A2/A3 remain excluded",
   assert.equal(report.status, "PENDING");
   assert.equal(report.historyEntries, history.length);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.pending, 57);
+  assert.equal(report.progress.pending, 53);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
