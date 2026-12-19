@@ -125,6 +125,13 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
       "Bubblewrap security isolation is available only on Linux"
     );
   }
+  if (typeof process.getuid !== "function" || typeof process.getgid !== "function" ||
+      process.getuid() === 0 || process.getgid() === 0) {
+    throw new LinuxBubblewrapSecurityBoundaryError(
+      "UNPRIVILEGED_HOST_IDENTITY_REQUIRED",
+      "strict Linux isolation requires a non-root host service identity"
+    );
+  }
   const executable = resolveExecutable(options.executablePath ?? "/usr/bin/bwrap");
   const runtimeReadOnlyPaths = options.runtimeReadOnlyPaths ?? [];
   if (!Array.isArray(runtimeReadOnlyPaths) || runtimeReadOnlyPaths.length > 32 ||
