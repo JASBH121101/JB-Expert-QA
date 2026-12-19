@@ -125,6 +125,39 @@ test("inventory rejects invalid source snapshot references and duplicate node id
   assert.ok(result.errors.some((error) => error.includes("duplicated")));
 });
 
+test("inventory requires exactly one ecosystem root", () => {
+  const malformed = structuredClone(fixtureInventory());
+  malformed.nodes.push({
+    ...structuredClone(malformed.nodes[0]),
+    id: "fixture.second-ecosystem",
+    name: "Second fixture ecosystem"
+  });
+  const result = validateSccmInventory(malformed);
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.some((error) => error.includes("exactly one ecosystem root")));
+});
+
+test("versioned assessment history enforces duplicate IDs and timestamp monotonicity", () => {
+  const versioned = history.find((entry) => entry.sourceId === currentSnapshotSourceId);
+  assert.ok(versioned, "fixture must include versioned snapshot assessments");
+
+  const duplicate = validateSccmHistory(inventory, [...history, structuredClone(versioned)]);
+  assert.equal(duplicate.valid, false);
+  assert.ok(duplicate.errors.some((error) => error.includes("duplicate assessmentId")));
+
+  const index = history.indexOf(versioned);
+  const previous = [...history.slice(0, index)].reverse().find((entry) => entry.nodeId === versioned.nodeId);
+  assert.ok(previous, "versioned assessment must have a prior history entry");
+  const outOfOrder = {
+    ...structuredClone(versioned),
+    assessmentId: "asmt.versioned.timestamp-regression",
+    assessedAt: new Date(Date.parse(previous.assessedAt) - 1000).toISOString()
+  };
+  const chronology = validateSccmHistory(inventory, [...history, outOfOrder]);
+  assert.equal(chronology.valid, false);
+  assert.ok(chronology.errors.some((error) => error.includes("history timestamps move backwards")));
+});
+
 test("inventory rejects accessor properties without executing them", () => {
   let invoked = false;
   const input = structuredClone(fixtureInventory());
