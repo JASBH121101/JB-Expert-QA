@@ -12421,5 +12421,595 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.runtime",
+    "nodeId": "jb.security-guard.runtime",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard runtime protection branch: authentication, distributed rate limiting, CSRF/origin controls and quarantined upload inspection. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard runtime protection branch: authentication, distributed rate limiting, CSRF/origin controls and quarantined upload inspection. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard runtime protection branch: authentication, distributed rate limiting, CSRF/origin controls and quarantined upload inspection. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard runtime protection branch: authentication, distributed rate limiting, CSRF/origin controls and quarantined upload inspection. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.runtime.request-defense",
+    "nodeId": "jb.security-guard.runtime.request-defense",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request defense subbranch: complete Security Guard runtime regression suite across Windows/Ubuntu and Node.js 22/24. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request defense subbranch: complete Security Guard runtime regression suite across Windows/Ubuntu and Node.js 22/24. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request defense subbranch: complete Security Guard runtime regression suite across Windows/Ubuntu and Node.js 22/24. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request defense subbranch: complete Security Guard runtime regression suite across Windows/Ubuntu and Node.js 22/24. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.runtime.module",
+    "nodeId": "jb.security-guard.runtime.module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request inspection module: authentication, abuse controls, CSRF and upload quarantine tests pass across the four platform/runtime jobs. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request inspection module: authentication, abuse controls, CSRF and upload quarantine tests pass across the four platform/runtime jobs. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request inspection module: authentication, abuse controls, CSRF and upload quarantine tests pass across the four platform/runtime jobs. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Request inspection module: authentication, abuse controls, CSRF and upload quarantine tests pass across the four platform/runtime jobs. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.runtime.authentication",
+    "nodeId": "jb.security-guard.runtime.authentication",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-auth-core-v1.test.js, tests/distributed-auth-protection.test.js and tests/security-guard-core-v1-contracts.test.js: local/distributed auth decisions, lockouts, pseudonymous events and schema contracts. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-auth-core-v1.test.js, tests/distributed-auth-protection.test.js and tests/security-guard-core-v1-contracts.test.js: local/distributed auth decisions, lockouts, pseudonymous events and schema contracts. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-auth-core-v1.test.js, tests/distributed-auth-protection.test.js and tests/security-guard-core-v1-contracts.test.js: local/distributed auth decisions, lockouts, pseudonymous events and schema contracts. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-auth-core-v1.test.js, tests/distributed-auth-protection.test.js and tests/security-guard-core-v1-contracts.test.js: local/distributed auth decisions, lockouts, pseudonymous events and schema contracts. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.runtime.rate-limit",
+    "nodeId": "jb.security-guard.runtime.rate-limit",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/distributed-rate-limit.test.js, tests/rate-limit-contract.test.js and tests/security-guard-core-v1.test.js: atomic counters, fail-closed behavior, timeouts, request/decision contracts and policy validation. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/distributed-rate-limit.test.js, tests/rate-limit-contract.test.js and tests/security-guard-core-v1.test.js: atomic counters, fail-closed behavior, timeouts, request/decision contracts and policy validation. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/distributed-rate-limit.test.js, tests/rate-limit-contract.test.js and tests/security-guard-core-v1.test.js: atomic counters, fail-closed behavior, timeouts, request/decision contracts and policy validation. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/distributed-rate-limit.test.js, tests/rate-limit-contract.test.js and tests/security-guard-core-v1.test.js: atomic counters, fail-closed behavior, timeouts, request/decision contracts and policy validation. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.runtime.csrf",
+    "nodeId": "jb.security-guard.runtime.csrf",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/csrf-protection.test.js and origin-protection coverage: session-bound CSRF tokens, replay rejection, safe methods, origin checks and privacy-safe events. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/csrf-protection.test.js and origin-protection coverage: session-bound CSRF tokens, replay rejection, safe methods, origin checks and privacy-safe events. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/csrf-protection.test.js and origin-protection coverage: session-bound CSRF tokens, replay rejection, safe methods, origin checks and privacy-safe events. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/csrf-protection.test.js and origin-protection coverage: session-bound CSRF tokens, replay rejection, safe methods, origin checks and privacy-safe events. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.runtime.upload",
+    "nodeId": "jb.security-guard.runtime.upload",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/upload-inspector.test.js: quarantine, signature validation, digest integrity, byte limits, malware decisions, scanner/storage timeouts and safe promotion. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/upload-inspector.test.js: quarantine, signature validation, digest integrity, byte limits, malware decisions, scanner/storage timeouts and safe promotion. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/upload-inspector.test.js: quarantine, signature validation, digest integrity, byte limits, malware decisions, scanner/storage timeouts and safe promotion. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/upload-inspector.test.js: quarantine, signature validation, digest integrity, byte limits, malware decisions, scanner/storage timeouts and safe promotion. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.adapters",
+    "nodeId": "jb.security-guard.adapters",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard adapter branch: Node contract compatibility plus PHP 8.2 and Python 3.11 adapter suites. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard adapter branch: Node contract compatibility plus PHP 8.2 and Python 3.11 adapter suites. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard adapter branch: Node contract compatibility plus PHP 8.2 and Python 3.11 adapter suites. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard adapter branch: Node contract compatibility plus PHP 8.2 and Python 3.11 adapter suites. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163478",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard adapter branch: Node contract compatibility plus PHP 8.2 and Python 3.11 adapter suites. Successful PHP 8.2 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163947",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard adapter branch: Node contract compatibility plus PHP 8.2 and Python 3.11 adapter suites. Successful Python 3.11 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.adapters.php-python",
+    "nodeId": "jb.security-guard.adapters.php-python",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PHP and Python adapter subbranch: shared HMAC/conformance contracts and language-specific adapter tests. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PHP and Python adapter subbranch: shared HMAC/conformance contracts and language-specific adapter tests. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PHP and Python adapter subbranch: shared HMAC/conformance contracts and language-specific adapter tests. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PHP and Python adapter subbranch: shared HMAC/conformance contracts and language-specific adapter tests. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163478",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PHP and Python adapter subbranch: shared HMAC/conformance contracts and language-specific adapter tests. Successful PHP 8.2 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163947",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "PHP and Python adapter subbranch: shared HMAC/conformance contracts and language-specific adapter tests. Successful Python 3.11 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.adapters.module",
+    "nodeId": "jb.security-guard.adapters.module",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Cross-runtime adapter module: PHP 8.2, Python 3.11/ASGI and shared security contract validation. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Cross-runtime adapter module: PHP 8.2, Python 3.11/ASGI and shared security contract validation. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Cross-runtime adapter module: PHP 8.2, Python 3.11/ASGI and shared security contract validation. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Cross-runtime adapter module: PHP 8.2, Python 3.11/ASGI and shared security contract validation. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163478",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Cross-runtime adapter module: PHP 8.2, Python 3.11/ASGI and shared security contract validation. Successful PHP 8.2 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163947",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Cross-runtime adapter module: PHP 8.2, Python 3.11/ASGI and shared security contract validation. Successful Python 3.11 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.adapters.php",
+    "nodeId": "jb.security-guard.adapters.php",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-php/tests/run.php and UploadInspectionServiceTest.php: PHP 8.2 lint, shared HMAC vectors and PHP upload inspection adapter. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-php/tests/run.php and UploadInspectionServiceTest.php: PHP 8.2 lint, shared HMAC vectors and PHP upload inspection adapter. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-php/tests/run.php and UploadInspectionServiceTest.php: PHP 8.2 lint, shared HMAC vectors and PHP upload inspection adapter. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-php/tests/run.php and UploadInspectionServiceTest.php: PHP 8.2 lint, shared HMAC vectors and PHP upload inspection adapter. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163478",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-php/tests/run.php and UploadInspectionServiceTest.php: PHP 8.2 lint, shared HMAC vectors and PHP upload inspection adapter. Successful PHP 8.2 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.adapters.python",
+    "nodeId": "jb.security-guard.adapters.python",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-python/tests: Python 3.11 compilation, shared HMAC, API client and ASGI middleware/upload inspection tests. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-python/tests: Python 3.11 compilation, shared HMAC, API client and ASGI middleware/upload inspection tests. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-python/tests: Python 3.11 compilation, shared HMAC, API client and ASGI middleware/upload inspection tests. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-python/tests: Python 3.11 compilation, shared HMAC, API client and ASGI middleware/upload inspection tests. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163947",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/security-guard-python/tests: Python 3.11 compilation, shared HMAC, API client and ASGI middleware/upload inspection tests. Successful Python 3.11 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.security-guard-77c30cb.jb.security-guard.adapters.contracts",
+    "nodeId": "jb.security-guard.adapters.contracts",
+    "version": "0.1.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:50:25.097Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-core-v1-contracts.test.js plus PHP/Python shared HMAC and upload conformance suites: cross-runtime schema, identity and attestation compatibility. Successful Windows / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-core-v1-contracts.test.js plus PHP/Python shared HMAC and upload conformance suites: cross-runtime schema, identity and attestation compatibility. Successful Windows / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-core-v1-contracts.test.js plus PHP/Python shared HMAC and upload conformance suites: cross-runtime schema, identity and attestation compatibility. Successful Ubuntu / Node.js 22 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-core-v1-contracts.test.js plus PHP/Python shared HMAC and upload conformance suites: cross-runtime schema, identity and attestation compatibility. Successful Ubuntu / Node.js 24 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163478",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-core-v1-contracts.test.js plus PHP/Python shared HMAC and upload conformance suites: cross-runtime schema, identity and attestation compatibility. Successful PHP 8.2 workflow job; all relevant suite and adapter steps completed successfully."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163947",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "tests/security-guard-core-v1-contracts.test.js plus PHP/Python shared HMAC and upload conformance suites: cross-runtime schema, identity and attestation compatibility. Successful Python 3.11 workflow job; all relevant suite and adapter steps completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
