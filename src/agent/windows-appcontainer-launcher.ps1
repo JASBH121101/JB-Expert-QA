@@ -154,7 +154,7 @@ try {
   Add-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop
 } catch {
   $typeName = $_.Exception.GetType().Name
-  $hrText = '0x{0:X8}' -f ([uint32]$_.Exception.HResult)
+  $hrText = '0x{0:X8}' -f ([uint32](([int64]$_.Exception.HResult) -band 4294967295L))
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_COMPILE_FAILED] " + $typeName + " " + $hrText)
   exit 1
 }
@@ -234,7 +234,7 @@ try {
   $finalExitCode = [int]$exitCode
 } catch {
   $typeName = $_.Exception.GetType().Name
-  $hrText = '0x{0:X8}' -f ([uint32]$_.Exception.HResult)
+  $hrText = '0x{0:X8}' -f ([uint32](([int64]$_.Exception.HResult) -band 4294967295L))
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_FAILURE] " + $typeName + " " + $hrText)
   $finalExitCode = 1
 } finally {
