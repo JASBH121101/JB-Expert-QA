@@ -109,7 +109,7 @@ jobs:
           JB_QA_TARGET_URL: ${{ vars.JB_QA_TARGET_URL }}
         run: >-
           node "$GITHUB_WORKSPACE/jb-expert-qa/packages/expert-qa/src/cli.js"
-          "$${{JB_QA_TARGET_URL"
+          "$JB_QA_TARGET_URL"
           --matrix --themes=light,dark --format=markdown
           --output="$GITHUB_WORKSPACE/consumer/artifacts/jb-expert-qa/website-audit.md"
 
@@ -119,7 +119,7 @@ jobs:
           JB_QA_TARGET_URL: ${{ vars.JB_QA_TARGET_URL }}
         run: >-
           node "$GITHUB_WORKSPACE/jb-expert-qa/packages/expert-qa/src/security-url-cli.js"
-          "$${{JB_QA_TARGET_URL"
+          "$JB_QA_TARGET_URL"
           --format=markdown
           --output="$GITHUB_WORKSPACE/consumer/artifacts/jb-expert-qa/runtime-security-audit.md"
 
