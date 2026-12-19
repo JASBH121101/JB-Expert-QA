@@ -263,12 +263,24 @@ test("short repeated bodies and test-only code are excluded from duplicate findi
     "  return next;",
     "}"
   ].join("\n");
+  const longTestBody = [
+    "function fixture(value) {",
+    "  const first = value + 1;",
+    "  const second = first * 2;",
+    "  const third = second + first;",
+    "  const fourth = third - 2;",
+    "  const fifth = Math.max(0, fourth);",
+    "  const sixth = String(fifth);",
+    "  const seventh = sixth.trim();",
+    "  return seventh;",
+    "}"
+  ].join("\\n");
   const findings = evaluateDuplicates({
     projectFiles: [
       file("src/first.js", shortBody),
       file("src/second.js", shortBody.replace("first", "second")),
-      file("tests/fixture-a.test.js", shortBody),
-      file("tests/fixture-b.test.js", shortBody.replace("fixture", "other"))
+      file("tests/fixture-a.test.js", longTestBody),
+      file("tests/fixture-b.test.js", longTestBody)
     ]
   });
   assert.deepEqual(findings, []);
