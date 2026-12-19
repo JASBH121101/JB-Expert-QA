@@ -130,6 +130,16 @@ export function createContainmentControllerDispatcher(options = {}) {
     throw new ContainmentControllerDispatchError("INVALID_POLICY", "containment policy could not be normalized", error);
   }
 
+  // The current Linux cgroup and Windows Job Object adapters enforce process
+  // resource limits only. They do not isolate OS identity, filesystem or network.
+  // Reject a stronger request before probing or initializing any host controller.
+  if (policy.requireOsSecurityBoundary) {
+    throw new ContainmentControllerDispatchError(
+      "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+      "the requested OS identity, filesystem and network security boundary is not implemented or verified on this host"
+    );
+  }
+
   const probeOptions = normalizeProbeOptions(config.capabilityProbeOptions ?? {});
   let capabilities;
   let capabilityProbeError = null;
@@ -242,6 +252,13 @@ export function createContainmentControllerDispatcher(options = {}) {
       mode: nativeController ? nativeStatus.mode : "uncontained-fallback",
       available: nativeController !== null,
       enforced: nativeController !== null,
+      resourceControllerReady: nativeController !== null,
+      securityBoundary: Object.freeze({
+        status: nativeController ? "resource-limits-only" : "uncontained",
+        identityIsolation: false,
+        filesystemIsolation: false,
+        networkIsolation: false
+      }),
       required: policy.required,
       allowUncontainedFallback: policy.allowUncontainedFallback,
       fallbackReason,

@@ -12,6 +12,7 @@ test("containment policy normalizes the shared cross-platform defaults", () => {
     schemaVersion: 1,
     required: false,
     allowUncontainedFallback: false,
+    requireOsSecurityBoundary: false,
     limits: {
       memoryBytes: 536870912,
       cpuPercent: 50,
@@ -122,4 +123,27 @@ test("containment policy rejects symbol keys and invalid policy flags", () => {
     () => createContainmentPolicy({ allowUncontainedFallback: 1 }),
     (error) => error.code === "INVALID_FALLBACK_FLAG"
   );
+});
+
+
+test("OS security boundary cannot be required without fail-closed resource containment", () => {
+  assert.throws(
+    () => createContainmentPolicy({ requireOsSecurityBoundary: true }),
+    (error) => error instanceof ContainmentPolicyError &&
+      error.code === "OS_SECURITY_BOUNDARY_REQUIRES_REQUIRED_POLICY"
+  );
+  assert.throws(
+    () => createContainmentPolicy({
+      required: true,
+      requireOsSecurityBoundary: "yes"
+    }),
+    (error) => error instanceof ContainmentPolicyError &&
+      error.code === "INVALID_OS_SECURITY_BOUNDARY_FLAG"
+  );
+  const strict = createContainmentPolicy({
+    required: true,
+    requireOsSecurityBoundary: true
+  });
+  assert.equal(strict.requireOsSecurityBoundary, true);
+  assert.equal(strict.allowUncontainedFallback, false);
 });

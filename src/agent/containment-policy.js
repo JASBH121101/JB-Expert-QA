@@ -90,6 +90,7 @@ export function createContainmentPolicy(options = {}) {
   const allowedKeys = new Set([
     "required",
     "allowUncontainedFallback",
+    "requireOsSecurityBoundary",
     "memoryLimit",
     "cpuLimit",
     "processLimit"
@@ -103,6 +104,7 @@ export function createContainmentPolicy(options = {}) {
 
   const required = config.required ?? false;
   const allowUncontainedFallback = config.allowUncontainedFallback ?? false;
+  const requireOsSecurityBoundary = config.requireOsSecurityBoundary ?? false;
   const memoryBytes = normalizeMemoryLimit(config.memoryLimit ?? DEFAULT_MEMORY_BYTES);
   const cpuPercent = config.cpuLimit ?? 50;
   const processCount = config.processLimit ?? 32;
@@ -112,6 +114,15 @@ export function createContainmentPolicy(options = {}) {
   }
   if (typeof allowUncontainedFallback !== "boolean") {
     throw new ContainmentPolicyError("INVALID_FALLBACK_FLAG", "allowUncontainedFallback must be boolean");
+  }
+  if (typeof requireOsSecurityBoundary !== "boolean") {
+    throw new ContainmentPolicyError("INVALID_OS_SECURITY_BOUNDARY_FLAG", "requireOsSecurityBoundary must be boolean");
+  }
+  if (requireOsSecurityBoundary && !required) {
+    throw new ContainmentPolicyError(
+      "OS_SECURITY_BOUNDARY_REQUIRES_REQUIRED_POLICY",
+      "an OS security boundary can only be required when resource containment is also required"
+    );
   }
   if (required && allowUncontainedFallback) {
     throw new ContainmentPolicyError(
@@ -130,6 +141,7 @@ export function createContainmentPolicy(options = {}) {
     schemaVersion: 1,
     required,
     allowUncontainedFallback,
+    requireOsSecurityBoundary,
     limits: Object.freeze({
       memoryBytes,
       cpuPercent,
