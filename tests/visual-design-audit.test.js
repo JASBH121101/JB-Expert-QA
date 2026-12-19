@@ -174,7 +174,6 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
         #stacked-form { margin-top: 80px; }
         #stacked-form input { display: block; height: 40px; width: 200px; margin-top: 12px; }
         #stack-c { margin-left: 14px; }
-        #active-dialog { position: fixed; inset: 10px; background: white; padding: 20px; }
       </style>
       <form id="filter-group" data-qa-design-group="filters">
         <input id="filter-a" aria-label="Filter A">
@@ -193,9 +192,6 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
       </form>
       <section><button id="oversized">Oversized action</button></section>
       <div aria-hidden="true"><button id="hidden-behind">Hidden background control</button></div>
-      <div role="dialog" aria-modal="true" id="active-dialog">
-        <button id="dialog-action">Dialog action</button>
-      </div>
     `);
     const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
     const metrics = await collectVisualDesignMetrics(page);
@@ -208,10 +204,20 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     assert.ok(metrics.oversizedControls.some((item) => item.selector === "#oversized"));
     const stackedGroup = metrics.groups.find((group) => group.selector === "#stacked-form");
     assert.ok(stackedGroup?.columnAlignmentOutliers.some((item) => item.selector === "#stack-c"));
-    assert.ok(!metrics.groups.some((group) => group.components?.some((item) => item.selector === "#hidden-behind")));
-    assert.ok(metrics.groups.some((group) => group.components?.some((item) => item.selector === "#dialog-action")));
-    assert.ok(!metrics.groups.some((group) => group.components?.some((item) => item.selector === "#action-a")));
+    assert.equal(metrics.componentsMeasured, metrics.candidatesFound - 1);
     assert.equal(metrics.status, "measured");
+
+    await page.setContent(`
+      <button id="background-action">Background action</button>
+      <div role="dialog" aria-modal="true" id="active-dialog"
+        style="position:fixed;inset:10px;background:white;padding:20px">
+        <button id="dialog-action" style="height:40px">Dialog action</button>
+      </div>
+    `);
+    const modalMetrics = await collectVisualDesignMetrics(page);
+    assert.equal(modalMetrics.componentsMeasured, 1);
+    assert.ok(modalMetrics.groups.some((group) => group.selector === "#active-dialog"));
+
   } finally {
     await browser.close();
   }
