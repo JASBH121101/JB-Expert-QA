@@ -110,7 +110,7 @@ test("parses TypeScript type exports and resolves type-only TSX imports", () => 
         extension: ".tsx",
         content: [
           'import type { WidgetProps, ButtonVariant } from "./types.js";',
-          "export function Widget(props: WidgetProps & { variant: ButtonVariant }) {",
+          "function Widget(props: WidgetProps & { variant: ButtonVariant }) {",
           "  return <button>{props.title}</button>;",
           "}"
         ].join("\n")
