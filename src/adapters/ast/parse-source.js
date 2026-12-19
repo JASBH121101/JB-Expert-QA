@@ -15,9 +15,10 @@ function extensionOf(file) {
   const extension = typeof file?.extension === "string"
     ? file.extension.toLowerCase()
     : "";
-  return extension || (typeof file?.path === "string"
-    ? file.path.slice(file.path.lastIndexOf(".")).toLowerCase()
-    : "");
+  if (extension) return extension;
+  if (typeof file?.path !== "string") return "";
+  const dot = file.path.lastIndexOf(".");
+  return dot < 0 ? "" : file.path.slice(dot).toLowerCase();
 }
 
 function parseAcornFile(source) {
