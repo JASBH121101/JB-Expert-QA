@@ -511,7 +511,7 @@ test("Language QA hierarchy has exact-SHA evidence for branch, subbranch, module
     component.evidenceCount === 4 &&
     component.commitSha === "77c30cbd6fe69dd5081d644934c3e222fb8b146c"
   ));
-  assert.equal(evaluateSccmNode(inventory, history, "jb.expert-qa").status, "PENDING");
+  assert.equal(evaluateSccmNode(inventory, history, "jb.expert-qa").status, "PASS");
   assert.equal(evaluateSccmNode(inventory, history, "jb.localization-engine").status, "PASS");
 });
 
