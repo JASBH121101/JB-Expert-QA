@@ -264,26 +264,48 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       const tagName = element.tagName.toLowerCase();
       const style = getComputedStyle(element);
       const fontSizePx = Number.parseFloat(style.fontSize) || 0;
+      const viewportWidthPx = window.innerWidth;
       const headingMinimums = {
-        h1: window.innerWidth <= 480 ? 26 : 28,
-        h2: window.innerWidth <= 480 ? 20 : 22,
-        h3: window.innerWidth <= 480 ? 17 : 18,
+        h1: viewportWidthPx <= 480 ? 26 : 28,
+        h2: viewportWidthPx <= 480 ? 20 : 22,
+        h3: viewportWidthPx <= 480 ? 17 : 18,
         h4: 16, h5: 16, h6: 16
       };
       const control = tagName === "button" || tagName === "a" ||
         element.matches("input,textarea,select,[role='button'],[role='link']");
       const bodyCopy = ["p", "li", "label", "summary"].includes(tagName);
       const category = headingMinimums[tagName] ? "heading" : control ? "control" : bodyCopy ? "body" : "secondary";
-      const minimumFontSizePx = headingMinimums[tagName] ??
-        (control ? 13 : bodyCopy ? 14 : 12);
+      const responsiveMinimums = viewportWidthPx <= 480
+        ? { body: 14, control: 13, secondary: 12 }
+        : viewportWidthPx <= 1024
+          ? { body: 15, control: 14, secondary: 13 }
+          : { body: 16, control: 14, secondary: 13 };
+      const minimumFontSizePx = headingMinimums[tagName] ?? responsiveMinimums[category];
+      let visualScale = 1;
+      let scaleDepth = 0;
+      for (let current = element; current && scaleDepth < 20; current = current.parentElement) {
+        scaleDepth += 1;
+        const currentStyle = current === element ? style : getComputedStyle(current);
+        const zoomValue = Number.parseFloat(currentStyle.zoom);
+        if (Number.isFinite(zoomValue) && zoomValue > 0) visualScale *= Math.min(zoomValue, 4);
+        if (currentStyle.transform && currentStyle.transform !== "none" &&
+            typeof DOMMatrixReadOnly !== "undefined") {
+          try {
+            const matrix = new DOMMatrixReadOnly(currentStyle.transform);
+            const factor = Math.min(Math.hypot(matrix.a, matrix.b), Math.hypot(matrix.c, matrix.d));
+            if (Number.isFinite(factor) && factor > 0) visualScale *= Math.min(factor, 4);
+          } catch { /* Ignore transforms that cannot be parsed as a 2D matrix. */ }
+        }
+      }
+      visualScale = Math.min(visualScale, 8);
+      const effectiveFontSizePx = fontSizePx * visualScale;
       const text = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
       return {
-        selector: selectorFor(element),
-        tagName,
-        category,
-        text: text.slice(0, 140),
+        selector: selectorFor(element), tagName, category, text: text.slice(0, 140),
         fontSizePx: Number(fontSizePx.toFixed(2)),
-        minimumFontSizePx,
+        visualScale: Number(visualScale.toFixed(3)),
+        effectiveFontSizePx: Number(effectiveFontSizePx.toFixed(2)),
+        minimumFontSizePx, viewportWidthPx,
         lineHeightPx: Number.parseFloat(style.lineHeight) || null,
         fontWeight: style.fontWeight
       };

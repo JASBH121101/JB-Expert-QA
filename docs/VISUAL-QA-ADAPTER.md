@@ -61,3 +61,22 @@ The CLI exposes three explicit profiles:
 Profiles are opt-in; legacy `--matrix` and `--full-matrix` flags retain their existing behavior. A profile cannot be combined with `--mobile`, `--matrix` or `--full-matrix`. The `--themes` and `--explore-interactions` flags can still expand profile coverage.
 
 A matrix run launches Chromium once and creates a fresh browser context for each viewport/theme pair. Contexts are closed sequentially to avoid state leakage, while the shared browser process avoids repeated cold launches. The generated report exposes `execution.browserLaunches`, `execution.browserContextsCreated` and the execution strategy so the optimization can be measured. The full profile remains the integral visual gate; quick and standard are scoped feedback profiles, not substitutes for full certification.
+
+
+## Responsive typography legibility
+
+Visual QA records CSS-computed and estimated effective rendered font sizes. The
+effective value accounts for cumulative ancestor CSS `zoom` and 2D transform
+scaling (bounded to 20 ancestors); translation and rotation alone do not affect
+the measured size.
+
+Advisory thresholds use CSS viewport width:
+- Narrow phones (up to 480px): body 14px, controls 13px, secondary 12px.
+- Tablet widths (481–1024px): body 15px, controls 14px, secondary 13px.
+- Wider desktop (>1024px): body 16px, controls 14px, secondary 13px.
+- Headings retain semantic responsive thresholds.
+
+Findings remain warnings, not automatic failures. Evidence includes declared size,
+effective size, scale factor, threshold and viewport. These are readability
+heuristics, not a claim of WCAG conformance; device-pixel ratio is not treated
+as a CSS font-size change.
