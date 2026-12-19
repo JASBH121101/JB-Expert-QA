@@ -38,7 +38,9 @@ test("native containment dispatcher integrates with the contained runner and lif
       moduleRoot: root,
       modulePath,
       cwd: root,
-      timeoutMs: 10000,
+      // Windows Job Object startup has an existing bounded 30-second
+      // CI tolerance; keep this integration test aligned under host contention.
+      timeoutMs: process.platform === "win32" ? 30000 : 10000,
       killGraceMs: 250
     },
     containment,
