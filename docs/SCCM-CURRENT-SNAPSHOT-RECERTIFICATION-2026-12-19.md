@@ -176,4 +176,22 @@ Evidence is the complete Currency Engine exact-money test suite across Ubuntu/Wi
 - [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825)
 - [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834)
 
-After this batch, the snapshot contains **118 direct PASS, 9 direct PENDING and 0 FAIL**. The effective hierarchy is **112 PASS, 15 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE excluded. The remaining pending nodes are the ecosystem root, the six-node Expert QA Core hierarchy, Resilience Engine orchestration and Threat Lab's unsupported disposable-isolation component (which also blocks its ancestors).
+After this batch, the snapshot contains **118 direct PASS, 9 direct PENDING and 0 FAIL**. The effective hierarchy is **112 PASS, 15 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE excluded. At this point the remaining pending nodes are the ecosystem root, the six-node Expert QA Core hierarchy, Resilience Engine orchestration and Threat Lab's unsupported disposable-isolation component (which also blocks its ancestors).
+
+
+## Expert QA Core hierarchy recertification — 2026-12-19
+
+This follow-up appends six direct PASS assessments to the immutable source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: Core QA branch, analysis-core subbranch, Core QA module, source parser/AST boundary, rule evaluation/deterministic output, and finding normalization/evidence.
+
+The mapped tests run in the complete Expert QA regression workflow (`npm run check`):
+- **Parser and AST:** `tests/project-audit.test.js` covers supported source/manifest scanning, exclusions, symlink and size boundaries, and incomplete-scan behavior. `tests/dead-code-rules.test.js` covers Acorn AST parsing, unused-export/import/declaration analysis, parse-coverage warnings, unsupported TypeScript syntax, dynamic-scope abstention, module resolution, and cycle detection.
+- **Rule engine:** `tests/core.test.js` covers duplicate and malformed rule registration, structured rule execution, score policy, rule failures/timeouts, invalid/accessor-backed inputs and fail-closed behavior.
+- **Findings and evidence:** `tests/core.test.js`, `tests/project-audit.test.js`, `tests/reporters.test.js` and `tests/redaction.test.js` cover diagnostic validation, safe metadata snapshots, incomplete-report status, HTML/Markdown escaping and credential redaction.
+
+The full regression workflow completed successfully on the exact source SHA on Ubuntu / Node.js 22 and 24:
+- [Ubuntu / Node.js 22 — complete Expert QA regression](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931)
+- [Ubuntu / Node.js 24 — complete Expert QA regression](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702)
+
+The analysis is intentionally bounded: the JavaScript AST graph reports unsupported TypeScript/framework syntax and scan gaps rather than treating unparsed modules as safe. This recertifies only the mapped parser, rule-engine and findings/evidence behavior; it is not a claim that every source language or every possible project state has been exhaustively analyzed.
+
+After this follow-up, the snapshot contains **124 direct PASS, 3 direct PENDING and 0 FAIL**. The effective hierarchy is **119 PASS, 8 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE excluded. The Expert QA engine root now evaluates PASS. The remaining direct pending nodes are the ecosystem root, Resilience Engine orchestration branch and Threat Lab disposable-isolation component; the latter continues to block its ancestors because the lab is not an operating-system sandbox.
