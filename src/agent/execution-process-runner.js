@@ -554,7 +554,6 @@ export function createLocalProcessEngineRunner(options = {}) {
     function terminate(reason) {
       if (terminationReason || exitInfo || !child) return;
       terminationReason = reason;
-      closeUserNamespaceGate();
       try {
         if (child.connected) {
           child.send({
@@ -699,11 +698,7 @@ export function createLocalProcessEngineRunner(options = {}) {
         env: childEnv,
         execPath: boundaryExecution ? boundaryExecution.execPath : process.execPath,
         execArgv: boundaryExecution ? [...boundaryExecution.execArgv] : [],
-        // Keep Bubblewrap in the host identity until cgroup attachment succeeds.
-        // fd 4 is the release gate; fd 5 drains Bubblewrap setup metadata.
-        stdio: boundaryExecution?.userNamespaceGate === true
-          ? ["ignore", "pipe", "pipe", "ipc", "pipe", "pipe"]
-          : ["ignore", "pipe", "pipe", "ipc"],
+        stdio: ["ignore", "pipe", "pipe", "ipc"],
         serialization: "json",
         windowsHide: true,
         detached: false
@@ -725,23 +720,6 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
     child.stdout?.on("data", (chunk) => countLogs(chunk));
     child.stderr?.on("data", (chunk) => countLogs(chunk, "stderr"));
-    if (boundaryExecution?.userNamespaceGate === true) {
-      // Drain --info-fd so Bubblewrap cannot block on its metadata pipe.
-      child.stdio[5]?.resume();
-    }
-
-    let userNamespaceGateReleased = false;
-    function releaseUserNamespaceGate() {
-      if (userNamespaceGateReleased) return;
-      userNamespaceGateReleased = true;
-      child.stdio[4]?.end();
-    }
-    function closeUserNamespaceGate() {
-      if (userNamespaceGateReleased) return;
-      userNamespaceGateReleased = true;
-      child.stdio[4]?.destroy();
-    }
-
     child.on("spawn", () => {
       if (terminationReason || finished) return;
       const sendInitialize = () => {
@@ -780,7 +758,6 @@ export function createLocalProcessEngineRunner(options = {}) {
         .then(() => resourceScope.attachProcess(child.pid))
         .then(() => {
           // Release Bubblewrap only after the host has attached its PID.
-          releaseUserNamespaceGate();
           sendInitialize();
         })
         .catch((error) => {
