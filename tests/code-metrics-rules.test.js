@@ -182,6 +182,13 @@ test("project audit publishes AST metrics, duplicate counts and partial language
     assert.ok(report.diagnostics.some((item) =>
       item.ruleId === "code-quality.code-metrics-coverage"
     ));
+    assert.ok(report.diagnostics.filter((item) =>
+      item.ruleId.startsWith("code-quality.") &&
+      ["code-quality.cyclomatic-complexity","code-quality.function-maintainability",
+        "code-quality.duplicate-function-bodies","code-quality.code-metrics-summary",
+        "code-quality.code-metrics-coverage"].includes(item.ruleId)
+    ).every((item) => item.severity === "info"),
+    "AST metrics are advisory and must not fail or penalize the project score");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
