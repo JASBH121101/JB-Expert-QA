@@ -103,6 +103,14 @@ jobs:
           printf '+cpu +memory +pids\n' | sudo tee "$DELEGATED/cgroup.subtree_control" >/dev/null
           test "$(cat "$DELEGATED/cgroup.type")" = "domain"
           sudo chown "$(id -u):$(id -g)" "$DELEGATED"
+          # A delegated cgroup subtree must grant the unprivileged runner
+          # write access to membership and subtree-control interfaces.
+          sudo chown "$(id -u):$(id -g)" "$DELEGATED/cgroup.procs" "$DELEGATED/cgroup.subtree_control"
+          if [ -e "$DELEGATED/cgroup.threads" ]; then
+            sudo chown "$(id -u):$(id -g)" "$DELEGATED/cgroup.threads"
+          fi
+          test -w "$DELEGATED/cgroup.procs"
+          test -w "$DELEGATED/cgroup.subtree_control"
           echo "JBQA_CGROUP_V2_TEST_ROOT=$DELEGATED" >> "$GITHUB_ENV"
       - name: Run native OS boundary and real contained-adapter integration
         env:
