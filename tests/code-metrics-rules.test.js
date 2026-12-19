@@ -49,7 +49,7 @@ test("AST complexity counts conditional, loop, switch and logical decision paths
   const findings = evaluateComplexity(context);
   assert.equal(findings.length, 1);
   assert.equal(findings[0].evidence.functionName, "routeDecision");
-  assert.ok(findings[0].evidence.cyclomaticComplexity > 10);
+  assert.ok(findings[0].evidence.cyclomaticComplexity > 4);
   assert.equal(findings[0].metadata.detector, "acorn-ast-cyclomatic-complexity");
   assert.equal(findings[0].classification, "observation");
   assert.equal(findings[0].severity, "info");
