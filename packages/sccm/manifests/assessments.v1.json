@@ -16599,5 +16599,518 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.jb.ecosystem.25e70b5",
+    "nodeId": "jb.ecosystem",
+    "version": "1.0.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831395",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Integrated JB Engines Certification completed successfully: 30/30 jobs passed on the exact main source SHA."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065546/job/155662830860",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Core validation completed successfully on Node.js 24; includes the JB Threat Lab integration suite and package distribution verification."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065546/job/155662831198",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Core validation completed successfully on Node.js 22; includes the JB Threat Lab integration suite and package distribution verification."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065568/job/155662830957",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Security QA completed successfully on Node.js 22."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065568/job/155662831281",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Security QA completed successfully on Node.js 24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.25e70b5",
+    "nodeId": "jb.expert-qa",
+    "version": "0.2.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831395",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 22 with Chromium browser QA."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831736",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 24 with Chromium browser QA."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/undefined",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Integrated JB Engines Certification completed successfully: 30/30 jobs passed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.visual.25e70b5",
+    "nodeId": "jb.expert-qa.visual",
+    "version": "0.8.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831395",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 22 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831736",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 24 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.visual.browser-analysis.25e70b5",
+    "nodeId": "jb.expert-qa.visual.browser-analysis",
+    "version": "0.8.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831395",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 22 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831736",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 24 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.visual.module.25e70b5",
+    "nodeId": "jb.expert-qa.visual.module",
+    "version": "0.8.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831395",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 22 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831736",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 24 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.visual.layout-overflow.25e70b5",
+    "nodeId": "jb.expert-qa.visual.layout-overflow",
+    "version": "0.8.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831395",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 22 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831736",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Expert QA full deterministic regression suite passed on Node.js 24 with Chromium browser QA, including the Visual Integrity integration assertions for transform-scaled typography and aggregate below-minimum counts."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.25e70b5",
+    "nodeId": "jb.threat-lab",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.simulation.25e70b5",
+    "nodeId": "jb.threat-lab.simulation",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.simulation.six-tier.25e70b5",
+    "nodeId": "jb.threat-lab.simulation.six-tier",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.simulation.module.25e70b5",
+    "nodeId": "jb.threat-lab.simulation.module",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.simulation.safety-policy.25e70b5",
+    "nodeId": "jb.threat-lab.simulation.safety-policy",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.simulation.coverage.25e70b5",
+    "nodeId": "jb.threat-lab.simulation.coverage",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.simulation.evidence.25e70b5",
+    "nodeId": "jb.threat-lab.simulation.evidence",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-25e70b5"
+  },
+  {
+    "assessmentId": "asmt.jb.threat-lab.simulation.isolation.25e70b5",
+    "nodeId": "jb.threat-lab.simulation.isolation",
+    "version": "0.1.0",
+    "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+    "status": "PENDING",
+    "assessedAt": "2026-12-19T05:35:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831799",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831896",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Windows / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831934",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 22; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50449065566/job/155662831712",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "success",
+        "summary": "Safe local Threat Lab six-tier matrix and unified certification report passed on Ubuntu / Node.js 24; no production target or sample execution is claimed."
+      },
+      {
+        "kind": "manual-review",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/blob/25e70b589909999401160b6d85354a44d8374dba/packages/threat-lab/README.md",
+        "commitSha": "25e70b589909999401160b6d85354a44d8374dba",
+        "outcome": "incomplete",
+        "summary": "The Threat Lab safety boundary explicitly states that metadata gates and trusted adapters are not an operating-system sandbox; process/resource limits do not establish isolated OS identity or filesystem/network permissions."
+      }
+    ],
+    "findings": [
+      "The exact-SHA six-tier matrix passes, but it executes zero samples and makes no production-target claim; it does not prove operating-system isolation. The registered Threat Lab disposable-isolation component remains PENDING until a real OS sandbox boundary is implemented and independently tested."
+    ],
+    "sourceId": "jb-expert-qa-main-25e70b5"
   }
 ]
