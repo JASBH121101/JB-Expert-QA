@@ -907,11 +907,11 @@ test("SCCM report applies exact-SHA hierarchy evidence without bypassing depende
   const report = buildSccmReport(inventory, history);
   assert.equal(report.schema, "jb.sccm.report/v1");
   assert.equal(report.status, "PENDING");
-  assert.equal(report.counts.component.total, 75);
+  assert.equal(report.counts.component.total, 87);
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
-  assert.equal(report.counts.component.inScope, 65);
-  assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 121);
+  assert.equal(report.counts.component.inScope, 77);
+  assert.equal(report.progress.total, 149);
+  assert.equal(report.progress.passed, 143);
   assert.equal(report.progress.pending, 6);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
