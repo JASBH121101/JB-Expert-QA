@@ -142,7 +142,7 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 451, "append-only history must retain all historical assessments and the current 127-node snapshot");
+  assert.ok(history.length >= 466, "append-only history must retain the current snapshot and Language QA hierarchy recertification");
   assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
@@ -159,13 +159,32 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
   for (const entry of current) latest.set(entry.nodeId, entry);
   const inScope = inventory.nodes.filter((node) => node.inScope !== false);
   const source = inventory.sources.find((item) => item.id === currentSnapshotSourceId);
-  const passedEngines = ["jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine", "jb.threat-lab", "jb.advisor-engine", "jb.localization-engine", "jb.currency-engine", "jb.api-testing-engine"];
+  const passedNodes = new Set([
+    "jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine",
+    "jb.threat-lab", "jb.advisor-engine", "jb.localization-engine", "jb.currency-engine",
+    "jb.api-testing-engine",
+    "jb.expert-qa.language",
+    "jb.expert-qa.language.translation-integrity",
+    "jb.expert-qa.language.module",
+    "jb.expert-qa.language.locale-normalization",
+    "jb.expert-qa.language.catalog-parser",
+    "jb.expert-qa.language.placeholder-parity",
+    "jb.expert-qa.language.glossary",
+    "jb.expert-qa.language.translation-memory",
+    "jb.expert-qa.language.cldr-catalog-audit",
+    "jb.expert-qa.language.semantic-integrity",
+    "jb.expert-qa.language.filesystem-adapter",
+    "jb.expert-qa.language.review-state",
+    "jb.expert-qa.language.linguistic-signals",
+    "jb.expert-qa.language.regional-style-signals",
+    "jb.expert-qa.language.register-signals"
+  ]);
   assert.equal(latest.size, inScope.length);
   assert.equal(source.commitSha, "77c30cbd6fe69dd5081d644934c3e222fb8b146c");
   for (const node of inScope) {
     const entry = latest.get(node.id);
     assert.equal(entry.commitSha, source.commitSha, node.id);
-    if (passedEngines.includes(node.id)) {
+    if (passedNodes.has(node.id)) {
       assert.equal(entry.status, "PASS", node.id);
       assert.ok(entry.evidence.length > 0, node.id);
       assert.ok(entry.evidence.every((item) => item.outcome === "success" && item.commitSha === source.commitSha), node.id);
@@ -178,9 +197,29 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal(current.filter((entry) => entry.status === "PASS").length, 9);
-  assert.equal(current.filter((entry) => entry.status === "PENDING").length, 118);
+  assert.equal(current.filter((entry) => entry.status === "PASS").length, 24);
+  assert.equal(current.filter((entry) => entry.status === "PENDING").length, 103);
   assert.equal(current.filter((entry) => entry.status === "FAIL").length, 0);
+});
+
+test("Language QA hierarchy has exact-SHA evidence for branch, subbranch, module and all components", () => {
+  const branch = evaluateSccmNode(inventory, history, "jb.expert-qa.language");
+  const subbranch = evaluateSccmNode(inventory, history, "jb.expert-qa.language.translation-integrity");
+  const module = evaluateSccmNode(inventory, history, "jb.expert-qa.language.module");
+  assert.equal(branch.ownStatus, "PASS");
+  assert.equal(branch.status, "PASS");
+  assert.equal(subbranch.ownStatus, "PASS");
+  assert.equal(subbranch.status, "PASS");
+  assert.equal(module.ownStatus, "PASS");
+  assert.equal(module.status, "PASS");
+  assert.equal(module.children.length, 12);
+  assert.ok(module.children.every((component) =>
+    component.ownStatus === "PASS" &&
+    component.status === "PASS" &&
+    component.evidenceCount === 4 &&
+    component.commitSha === "77c30cbd6fe69dd5081d644934c3e222fb8b146c"
+  ));
+  assert.equal(evaluateSccmNode(inventory, history, "jb.expert-qa").status, "PENDING");
 });
 
 test("PASS requires success evidence bound to the exact source commit", () => {
@@ -471,7 +510,7 @@ test("required dependencies block certification until the dependency is PASS", (
   assert.deepEqual(module.blockingDependencies, [{ id: "fixture.dependency-component", status: "PENDING" }]);
 });
 
-test("SCCM report keeps the current snapshot pending until fresh evidence is attached", () => {
+test("SCCM report applies exact-SHA Language QA evidence without bypassing other gates", () => {
   const report = buildSccmReport(inventory, history);
   assert.equal(report.schema, "jb.sccm.report/v1");
   assert.equal(report.status, "PENDING");
@@ -479,8 +518,8 @@ test("SCCM report keeps the current snapshot pending until fresh evidence is att
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 1);
-  assert.equal(report.progress.pending, 126);
+  assert.equal(report.progress.passed, 16);
+  assert.equal(report.progress.pending, 111);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
