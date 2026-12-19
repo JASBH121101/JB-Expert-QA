@@ -628,9 +628,11 @@ export function createLocalProcessEngineRunner(options = {}) {
         ? { ...boundaryExecution.environment }
         : env;
       const windowsAppContainer = boundaryExecution?.launchMode === "windows-appcontainer";
-      const childEntrypoint = boundaryExecution && !windowsAppContainer
-        ? "/runtime/worker.js"
-        : CHILD_BOOTSTRAP;
+      const childEntrypoint = windowsAppContainer
+        ? boundaryExecution.bootstrapPath
+        : boundaryExecution
+          ? "/runtime/worker.js"
+          : CHILD_BOOTSTRAP;
       child = fork(
         childEntrypoint,
         [],
