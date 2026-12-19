@@ -10,7 +10,9 @@ import { fileURLToPath } from "node:url";
 const WORKER = fileURLToPath(new URL("../src/agent/execution-process-runner-child.js", import.meta.url));
 const PROTOCOL = "jb-expert-qa.local-process/v1";
 
-test("worker rejects a missing OS user namespace before importing adapter code", async () => {
+test("worker rejects a missing OS user namespace before importing adapter code", {
+  skip: process.platform !== "linux"
+}, async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-boundary-negative-"));
   const modulePath = join(root, "adapter.mjs");
   const markerPath = join(root, "adapter-imported.txt");
@@ -47,6 +49,7 @@ test("worker rejects a missing OS user namespace before importing adapter code",
   });
 
   try {
+    const exited = new Promise((resolve) => child.once("exit", resolve));
     const failure = new Promise((resolve, reject) => {
       child.once("message", (message) => {
         if (message?.type === "failure") resolve(message);
@@ -73,7 +76,7 @@ test("worker rejects a missing OS user namespace before importing adapter code",
 
     const message = await failure;
     assert.equal(message.code, "OS_SECURITY_BOUNDARY_IDENTITY_FAILED");
-    await new Promise((resolve) => child.once("exit", resolve));
+    await exited;
     await assert.rejects(readFile(markerPath, "utf8"), (error) => error.code === "ENOENT");
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
