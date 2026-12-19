@@ -415,18 +415,17 @@ export async function collectVisualDesignMetrics(page) {
       });
       const toolbarRows = [];
       for (const item of [...toolbarItems].sort((a, b) => a.topPx - b.topPx || a.leftPx - b.leftPx)) {
-        const row = toolbarRows.find((candidate) => {
-          const overlap = Math.max(0, Math.min(candidate.bottomPx, item.bottomPx) -
-            Math.max(candidate.topPx, item.topPx));
-          const smallerHeight = Math.min(candidate.bottomPx - candidate.topPx, item.heightPx);
+        const row = toolbarRows.find((candidate) => candidate.items.some((peer) => {
+          const overlap = Math.max(0, Math.min(peer.bottomPx, item.bottomPx) -
+            Math.max(peer.topPx, item.topPx));
+          const smallerHeight = Math.min(peer.heightPx, item.heightPx);
           return smallerHeight > 0 &&
             overlap / smallerHeight >= geometryThresholds.rowOverlapRatio;
-        });
+        }));
         if (!row) {
-          toolbarRows.push({ topPx: item.topPx, bottomPx: item.bottomPx, items: [item] });
+          toolbarRows.push({ topPx: item.topPx, items: [item] });
         } else {
           row.topPx = Math.min(row.topPx, item.topPx);
-          row.bottomPx = Math.max(row.bottomPx, item.bottomPx);
           row.items.push(item);
         }
       }
@@ -434,8 +433,6 @@ export async function collectVisualDesignMetrics(page) {
       toolbarRows.forEach((row, rowIndex) => {
         for (const item of row.items) item.rowIndex = rowIndex;
       });
-      const rowCenters = toolbarRows.map((row) => median(row.items.map((item) => item.centerYPx)));
-      const medianToolbarHeight = median(toolbarItems.map((item) => item.heightPx));
       const appearsSingleRow = toolbarRows.length === 1;
       const sizeAnomalies = [];
       const semanticGroups = new Map();
