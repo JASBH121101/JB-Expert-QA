@@ -30,6 +30,13 @@ on:
       - "tests/windows-job-object-resource-controller.test.js"
       - "tests/contained-process-runner-containment.integration.test.js"
       - "src/agent/containment-controller-dispatch.js"
+      - "src/agent/linux-bubblewrap-security-boundary.js"
+      - "src/agent/execution-process-runner-child.js"
+      - "src/agent/execution-process-runner.js"
+      - "src/agent/containment-capability-detection.js"
+      - "src/agent/contained-process-runner.js"
+      - "tests/containment-capability-detection.test.js"
+      - "tests/containment-controller-dispatch.test.js"
       - "packages/threat-lab/README.md"
       - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
       - ".github/workflows/os-security-boundary-lab.yml"
@@ -89,10 +96,10 @@ jobs:
               exit 1
             fi
           done
-          printf '+cpu +memory +pids\\n' | sudo tee "$CGROUP_ROOT/cgroup.subtree_control" >/dev/null
+          printf '+cpu +memory +pids\n' | sudo tee "$CGROUP_ROOT/cgroup.subtree_control" >/dev/null
           DELEGATED="$CGROUP_ROOT/jbqa-os-boundary-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.node-version }}"
           sudo mkdir "$DELEGATED"
-          printf '+cpu +memory +pids\\n' | sudo tee "$DELEGATED/cgroup.subtree_control" >/dev/null
+          printf '+cpu +memory +pids\n' | sudo tee "$DELEGATED/cgroup.subtree_control" >/dev/null
           test "$(cat "$DELEGATED/cgroup.type")" = "domain"
           sudo chown "$(id -u):$(id -g)" "$DELEGATED"
           echo "JBQA_CGROUP_V2_TEST_ROOT=$DELEGATED" >> "$GITHUB_ENV"
