@@ -275,6 +275,7 @@ export function createContainmentControllerDispatcher(options = {}) {
         filesystemIsolation: verified,
         networkIsolation: verified,
         processIsolation: verified,
+        activeExecutions: boundary.activeExecutions,
         attestedExecutions: boundary.attestedExecutions,
         failedExecutions: boundary.failedExecutions,
         mode: boundary.mode
