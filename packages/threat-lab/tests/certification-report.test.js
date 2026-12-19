@@ -60,6 +60,7 @@ test("unified report consolidates multiple engine reports and six difficulty tie
     nonScopeSkips: 0
   });
   assert.equal(report.assessment.ready, true);
+  assert.equal(report.assessment.status, "pass");
   assert.deepEqual(report.assessment.targets.map((item) => item.target.id).sort(), [
     "jb-advisor-engine",
     "jb-malware-engine"
@@ -80,6 +81,7 @@ test("missing required engine and missing difficulty level cannot be certified r
   assert.deepEqual(report.scope.missingTargets, ["jb-security-guard"]);
   assert.ok(report.assessment.targets[0].missingLevels.includes("superextreme"));
   assert.equal(report.assessment.ready, false);
+  assert.equal(report.assessment.status, "blocked");
 });
 
 test("adapter skip and failed results prevent readiness", () => {
@@ -90,6 +92,7 @@ test("adapter skip and failed results prevent readiness", () => {
   });
   assert.equal(report.totals.nonScopeSkips, 1);
   assert.equal(report.assessment.ready, false);
+  assert.equal(report.assessment.status, "blocked");
 
   const failed = sourceReport("failed-run", "jb-malware-engine", { extreme: "fail" });
   const failedReport = createUnifiedThreatLabCertificationReport({
@@ -98,6 +101,7 @@ test("adapter skip and failed results prevent readiness", () => {
   });
   assert.equal(failedReport.totals.fail, 1);
   assert.equal(failedReport.assessment.ready, false);
+  assert.equal(failedReport.assessment.status, "fail");
 });
 
 test("duplicate target/scenario results are rejected instead of double-counted", () => {
@@ -148,4 +152,20 @@ test("structural target-scope skips remain visible but do not reduce applicable 
   assert.equal(report.totals.targetScopeSkips, 1);
   assert.equal(report.totals.nonScopeSkips, 0);
   assert.equal(report.assessment.ready, true);
+  assert.equal(report.assessment.status, "pass");
+});
+
+
+test("missing applicable difficulty coverage is pending rather than passed or failed", () => {
+  const incomplete = sourceReport("pending-coverage", "jb-malware-engine");
+  incomplete.report.results = incomplete.report.results.filter((item) =>
+    item.scenario.difficulty !== "superextreme"
+  );
+  const report = createUnifiedThreatLabCertificationReport({
+    reports: [incomplete],
+    requiredTargets: ["jb-malware-engine"]
+  });
+  assert.equal(report.assessment.ready, false);
+  assert.equal(report.assessment.status, "pending");
+  assert.deepEqual(report.assessment.missingLevels, ["superextreme"]);
 });
