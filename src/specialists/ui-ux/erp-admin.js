@@ -68,11 +68,12 @@ export const erpAdminRules = [
       if (!metrics || !Array.isArray(metrics.forms)) return [];
       return metrics.forms.flatMap((form, index) => {
         const actions = form.unlabeledActions ?? [];
-        if (!actions.length) return [];
+        const affectedCount = Number(form.unlabeledActionCount ?? actions.length);
+        if (!affectedCount) return [];
         return [{
           id: "UIERP-003-" + (index + 1),
           title: "Administrative form contains an action without a clear name",
-          description: form.selector + " contains " + actions.length +
+          description: form.selector + " contains " + affectedCount +
             " visible action control(s) without text, an accessible name or a title.",
           severity: "medium",
           classification: "warning",
@@ -123,18 +124,20 @@ export const erpAdminRules = [
     evaluate(context) {
       const metrics = context.erpAdminMetrics;
       const cards = metrics?.kpiCards ?? [];
-      if (cards.length < 3 || cards.some((card) => card.trendContextPresent)) return [];
+      const withoutTrend = cards.filter((card) => card.trendContextPresent !== true);
+      if (cards.length < 3 || withoutTrend.length === 0) return [];
       return [{
         id: "UIERP-005",
         title: "Dashboard KPI cards do not expose comparison context",
-        description: cards.length + " KPI cards were detected, but none exposes an explicit period or trend comparison in its visible text.",
+        description: withoutTrend.length + " of " + cards.length + " KPI cards have no explicit period or trend comparison in their visible text.",
         severity: "info",
         classification: "observation",
         location: null,
         evidence: {
           kind: "erp-dashboard-trend-context",
           kpiCardCount: cards.length,
-          sampledCards: cards.slice(0, MAX_FINDINGS_PER_GROUP).map((card) => card.selector),
+          cardsWithoutContext: withoutTrend.length,
+          sampledCards: withoutTrend.slice(0, MAX_FINDINGS_PER_GROUP).map((card) => card.selector),
           viewport: metrics.viewport ?? context.viewport ?? null
         },
         recommendation: "Consider adding a meaningful comparison such as versus the previous period, target attainment or trend direction where it helps an administrator act. Do not add trend badges to metrics where comparison would be misleading."
