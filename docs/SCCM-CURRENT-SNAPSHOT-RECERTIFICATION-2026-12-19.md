@@ -132,7 +132,7 @@ The newly assessed nodes are:
 
 Threat Lab's **Disposable isolated test environment** component remains PENDING: its own README explicitly states that the lab is not an operating-system sandbox and that adapter code is trusted code. Safe/offline scenario metadata and inert fixtures do not prove OS-level isolation, so this component and its parent module/subbranch/branch are not promoted.
 
-The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core and Currency QA hierarchies;  and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
+The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core hierarchy;  and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
 
 ### Evidence links
 
@@ -164,3 +164,16 @@ Malware Engine evidence is the complete package suite on the exact tested source
 The mapped suite covers archive parsing and traversal limits, threat classification and benign false-positive controls, inert calibration fixtures, parser/resource budgets, malformed inputs and temporary-file cleanup on success and early rejection. This is static and fixture-based analysis, not dynamic malware execution or an operating-system sandbox.
 
 After this follow-up, the snapshot has **112 direct PASS, 15 direct PENDING and 0 FAIL**. The effective hierarchy is **106 PASS, 21 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE. The Malware Engine root evaluates PASS because its direct engine assessment and both fully assessed branches are present; Threat Lab's isolation component and ancestors remain effectively PENDING.
+
+
+## Currency QA hierarchy recertification — 2026-12-19
+
+This follow-up appends six direct PASS assessments to the same immutable source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: Currency QA branch, currency/locale validation subbranch, module, ISO currency registry, minor-unit decimal precision and locale-aware formatting.
+
+Evidence is the complete Currency Engine exact-money test suite across Ubuntu/Windows and Node.js 22/24. The suite validates regional ISO currency metadata, canonical registry boundaries, BigInt minor-unit arithmetic, exact decimal parsing, serialization, same-currency conversion, bounded FX provider provenance, stale/expired/future/malformed rate rejection, explicit rounding and locale-specific formatting without changing stored precision:
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678)
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825)
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834)
+
+After this batch, the snapshot contains **118 direct PASS, 9 direct PENDING and 0 FAIL**. The effective hierarchy is **112 PASS, 15 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE excluded. The remaining pending nodes are the ecosystem root, the six-node Expert QA Core hierarchy, Resilience Engine orchestration and Threat Lab's unsupported disposable-isolation component (which also blocks its ancestors).
