@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { createContainmentControllerDispatcher } from "../src/agent/containment-controller-dispatch.js";
 
 const reportPath = process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH;
+let windowsHostBoundaryStatus = "pending";
 
 function writeReport(report) {
   if (!reportPath) return;
@@ -240,6 +241,7 @@ test("Windows native AppContainer identity, filesystem and network boundary", as
     return;
   }
   const checks = await runWindowsAppContainerProbe();
+  windowsHostBoundaryStatus = "pass";
   writeReport({
     schema: "jb.expert-qa.os-security-boundary-lab/v1",
     commit: process.env.GITHUB_SHA ?? null,
@@ -266,7 +268,7 @@ test("strict OS security boundary policy remains fail-closed", () => {
     }),
     (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
   );
-  if (process.platform === "win32") {
+  if (process.platform === "win32" && windowsHostBoundaryStatus !== "pass") {
     writeReport({
       schema: "jb.expert-qa.os-security-boundary-lab/v1",
       commit: process.env.GITHUB_SHA ?? null,
@@ -278,7 +280,7 @@ test("strict OS security boundary policy remains fail-closed", () => {
       strictPolicyFailClosed: "pass",
       scope: {
         appContainerBoundaryVerified: false,
-        reason: "Windows AppContainer launch and filesystem/network negative probes are not yet integrated."
+        reason: "Windows AppContainer launch and filesystem/network negative probes did not complete."
       }
     });
   }
