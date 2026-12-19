@@ -510,3 +510,11 @@ test("standalone package exposes the autonomous polling scheduler through its pu
   assert.equal(standalone.createAutonomousExecutionPollingScheduler, engine.createAutonomousExecutionPollingScheduler);
   assert.equal(standalone.AutonomousExecutionPollingSchedulerError, engine.AutonomousExecutionPollingSchedulerError);
 });
+
+
+test("standalone package distribution includes the per-change CI bootstrap template", async () => {
+  const template = await readFile(new URL("../templates/ci/jb-expert-qa.yml", import.meta.url), "utf8");
+  assert.match(template, /pull_request:/);
+  assert.match(template, /push:/);
+  assert.match(template, /jb-qa-security/);
+});
