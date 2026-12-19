@@ -11,6 +11,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 export class WindowsAppContainerSecurityBoundaryError extends Error {
   constructor(code, message, cause) {
@@ -68,6 +69,41 @@ function copyReadOnlyWorkspace(sourceRoot, targetRoot) {
   return Object.freeze({ files, bytes });
 }
 
+function copyNodeRuntime(sourceRoot, targetRoot, nodeExecutable) {
+  mkdirSync(targetRoot);
+  const entries = readdirSync(sourceRoot, { withFileTypes: true });
+  let bytes = 0;
+  let files = 0;
+  for (const entry of entries) {
+    if (entry.isDirectory()) continue;
+    const source = path.join(sourceRoot, entry.name);
+    const info = lstatSync(source);
+    if (info.isSymbolicLink() || !info.isFile()) {
+      throw new WindowsAppContainerSecurityBoundaryError(
+        "NODE_RUNTIME_ENTRY_REJECTED",
+        "the Node runtime contains an unsupported filesystem entry"
+      );
+    }
+    bytes += info.size;
+    files += 1;
+    if (bytes > 256 * 1024 * 1024 || files > 128) {
+      throw new WindowsAppContainerSecurityBoundaryError(
+        "NODE_RUNTIME_SNAPSHOT_LIMIT",
+        "the Node runtime exceeds the bounded snapshot limits"
+      );
+    }
+    copyFileSync(source, path.join(targetRoot, entry.name));
+  }
+  const targetExecutable = path.join(targetRoot, path.basename(nodeExecutable));
+  if (!lstatSync(targetExecutable).isFile()) {
+    throw new WindowsAppContainerSecurityBoundaryError(
+      "NODE_RUNTIME_SNAPSHOT_INCOMPLETE",
+      "the copied Node executable is missing"
+    );
+  }
+  return Object.freeze({ root: targetRoot, executable: targetExecutable, files, bytes });
+}
+
 function validateProbePort(value) {
   if (value === undefined || value === null) return null;
   if (!Number.isInteger(value) || value < 1 || value > 65535) {
@@ -113,33 +149,42 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
     const originalRoot = realpathSync(requireAbsolute(input?.moduleRoot, "moduleRoot"));
     const originalModule = realpathSync(requireAbsolute(input?.modulePath, "modulePath"));
     const originalCwd = realpathSync(requireAbsolute(input?.cwd, "cwd"));
-    const workerScript = realpathSync(requireAbsolute(input?.bootstrapPath, "bootstrapPath"));
-    const nodeExecutable = realpathSync(requireAbsolute(input?.nodeExecutable, "nodeExecutable"));
-    for (const [value, label] of [[originalRoot,"moduleRoot"],[originalModule,"modulePath"],[originalCwd,"cwd"],[workerScript,"bootstrapPath"],[nodeExecutable,"nodeExecutable"]]) {
+    const workerScriptSource = realpathSync(requireAbsolute(input?.bootstrapPath, "bootstrapPath"));
+    const brokerScriptSource = realpathSync(fileURLToPath(new URL("./windows-appcontainer-process-broker.js", import.meta.url)));
+    const nodeExecutableSource = realpathSync(requireAbsolute(input?.nodeExecutable, "nodeExecutable"));
+    for (const [value, label] of [[originalRoot,"moduleRoot"],[originalModule,"modulePath"],[originalCwd,"cwd"],[workerScriptSource,"bootstrapPath"],[brokerScriptSource,"brokerPath"],[nodeExecutableSource,"nodeExecutable"]]) {
       if (lstatSync(value).isSymbolicLink()) throw new WindowsAppContainerSecurityBoundaryError("REPARSE_PATH_REJECTED", label + " cannot be a symbolic link");
     }
     if (!lstatSync(originalRoot).isDirectory() || !lstatSync(originalModule).isFile() ||
-        !lstatSync(originalCwd).isDirectory() || !lstatSync(workerScript).isFile() ||
-        !lstatSync(nodeExecutable).isFile() || !isWithin(originalRoot, originalModule) ||
+        !lstatSync(originalCwd).isDirectory() || !lstatSync(workerScriptSource).isFile() || !lstatSync(brokerScriptSource).isFile() ||
+        !lstatSync(nodeExecutableSource).isFile() || !isWithin(originalRoot, originalModule) ||
         !isWithin(originalRoot, originalCwd) || !/\.(?:mjs|cjs|js)$/u.test(originalModule)) {
       throw new WindowsAppContainerSecurityBoundaryError("UNTRUSTED_EXECUTION_PATH", "execution paths are not a trusted module workspace");
     }
 
     const scratchRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-appcontainer-"));
     const workspaceRoot = path.join(scratchRoot, "workspace");
+    const nodeRoot = path.join(scratchRoot, "runtime");
+    const bootstrapRoot = path.join(scratchRoot, "bootstrap");
     try {
       const snapshot = copyReadOnlyWorkspace(originalRoot, workspaceRoot);
+      const runtime = copyNodeRuntime(path.dirname(nodeExecutableSource), nodeRoot, nodeExecutableSource);
+      mkdirSync(bootstrapRoot);
+      const workerScript = path.join(bootstrapRoot, "execution-process-runner-child.mjs");
+      const brokerScript = path.join(bootstrapRoot, "windows-appcontainer-process-broker.mjs");
+      copyFileSync(workerScriptSource, workerScript);
+      copyFileSync(brokerScriptSource, brokerScript);
       const modulePath = path.join(workspaceRoot, path.relative(originalRoot, originalModule));
       const workspaceCwd = path.join(workspaceRoot, path.relative(originalRoot, originalCwd));
       const profileName = "JBQA-" + randomUUID().replaceAll("-", "");
-      const nodeRoot = path.dirname(nodeExecutable);
-      const bootstrapRoot = path.dirname(workerScript);
+      const nodeExecutable = runtime.executable;
       const config = {
         profileName, nodeExecutable, workerScript, workspaceRoot, workspaceCwd,
         scratchRoot, nodeRoot, bootstrapRoot, originalModuleRoot: originalRoot,
         originalModulePath: originalModule, hostPid: process.pid,
         networkProbePort: networkProbePort ?? 0,
-        snapshotFiles: snapshot.files, snapshotBytes: snapshot.bytes
+        snapshotFiles: snapshot.files, snapshotBytes: snapshot.bytes,
+        runtimeFiles: runtime.files, runtimeBytes: runtime.bytes
       };
       const configBase64 = Buffer.from(JSON.stringify(config), "utf8").toString("base64");
       activeExecutions += 1;
