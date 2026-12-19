@@ -186,13 +186,23 @@ function measureFunction(node, source, parent, grandparent) {
 
 function duplicateFingerprint(tokens, bodyStart, bodyEnd, minimumTokens, minimumLines, source) {
   if (typeof bodyStart !== "number" || typeof bodyEnd !== "number") return null;
-  const selected = tokens.filter((token) => token.start >= bodyStart && token.end <= bodyEnd);
+  let low = 0;
+  let high = tokens.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (tokens[middle].start < bodyStart) low = middle + 1;
+    else high = middle;
+  }
+  const normalizedTokens = [];
+  for (let index = low; index < tokens.length && tokens[index].end <= bodyEnd; index += 1) {
+    normalizedTokens.push(tokens[index].label + ":" + tokens[index].value);
+  }
   const bodyLines = source.slice(bodyStart, bodyEnd).split(/\r\n|\n|\r/).length;
-  if (selected.length < minimumTokens || bodyLines < minimumLines) return null;
-  const normalized = selected.map((token) => token.label + ":" + token.value).join("|");
+  if (normalizedTokens.length < minimumTokens || bodyLines < minimumLines) return null;
+  const normalized = normalizedTokens.join("|");
   return {
     fingerprint: createHash("sha256").update(normalized).digest("hex"),
-    tokenCount: selected.length,
+    tokenCount: normalizedTokens.length,
     lineCount: bodyLines
   };
 }
@@ -215,6 +225,7 @@ function analyzeProject(context) {
   );
   const selectedFiles = sourceFiles.slice(0, limits.maxFiles);
   const functions = [];
+  const perFileFunctionCounts = new Map();
   const duplicateCandidates = new Map();
   const parseSkipped = [];
   let functionsTruncated = false;
@@ -242,11 +253,12 @@ function analyzeProject(context) {
         functionsTruncated = true;
         return;
       }
-      const perFileCount = functions.reduce((count, item) => count + (item.path === file.path ? 1 : 0), 0);
+      const perFileCount = perFileFunctionCounts.get(file.path) ?? 0;
       if (perFileCount >= limits.maxFunctionsPerFile) {
         functionsTruncated = true;
         return;
       }
+      perFileFunctionCounts.set(file.path, perFileCount + 1);
       const metrics = measureFunction(node, file.content, parent, grandparent);
       const item = { path: file.path, ...metrics };
       functions.push(item);
