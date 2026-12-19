@@ -38,3 +38,14 @@ Standard and full profiles retain their broader coverage. Fast is intended for r
 The scanner only reports elements it can identify in the rendered DOM. KPI and metric card discovery uses semantic markers and conservative class-name hints. If a dashboard uses custom components, add clear accessible names and semantic markup. A lack of detected search/pagination is an opportunity to review, not proof that a table is unusable; controls outside the nearby table region may not be associated.
 
 The scanner is read-only. It does not change the target application, click destructive actions, create records, submit forms, or expose field values in the report. It records selectors and structural measurements, not the contents entered by users.
+
+
+## Filter toolbar geometry checks
+
+The visual-design collector measures complete filter bars (including two-control groups) in addition to the existing same-group component checks. It groups fields by semantic purpose so that search, date, select and numeric filters are not treated as interchangeable peers. It records control dimensions, row alignment, toolbar overflow and clipping at the audited viewport.
+
+- `UIUX-028`: same-purpose filter controls with materially different measured dimensions (warning).
+- `UIUX-029`: controls in a single filter row with a measured vertical-center offset (warning).
+- `UIUX-030`: filter toolbar content clipped by horizontal overflow constraints (failure).
+
+Width/height comparisons are relative to same-purpose controls within the same toolbar. Responsive wrapping is measured as a row count, not automatically treated as a defect. The audit remains DOM/CSSOM-based and does not replace human review of visual hierarchy or intentional design decisions.
