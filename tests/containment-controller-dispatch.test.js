@@ -164,6 +164,7 @@ test("resource controller status explicitly disclaims identity, filesystem and n
     status: "uncontained",
     identityIsolation: false,
     filesystemIsolation: false,
-    networkIsolation: false
+    networkIsolation: false,
+    processIsolation: false
   });
 });
