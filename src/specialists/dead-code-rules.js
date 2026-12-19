@@ -42,7 +42,7 @@ function declarationNames(declaration) {
   if (declaration.type === "VariableDeclaration") {
     return declaration.declarations.flatMap((item) => identifierNames(item.id));
   }
-  if (["FunctionDeclaration", "ClassDeclaration"].includes(declaration.type) && declaration.id) {
+  if (["FunctionDeclaration", "ClassDeclaration", "TSInterfaceDeclaration", "TSTypeAliasDeclaration", "TSEnumDeclaration", "TSModuleDeclaration"].includes(declaration.type) && declaration.id) {
     return [declaration.id.name];
   }
   return [];
@@ -514,7 +514,7 @@ function analyzeUnresolvedRelativeImports(context) {
   if (parseSkipped.length) findings.push({
     id: "CODE-IMPORT-RESOLUTION-PARSE-SKIPPED",
     title: "Some JavaScript modules could not be checked for unresolved relative imports",
-    description: parseSkipped.length + " JavaScript module(s) could not be parsed, so their import paths were not validated.",
+    description: parseSkipped.length + " JavaScript, JSX or TypeScript module(s) could not be parsed, so their import paths were not validated.",
     severity: "info",
     location: parseSkipped.slice(0, 8).join(", "),
     recommendation: "Resolve syntax errors or inspect these modules with a parser matching their syntax.",
@@ -613,9 +613,9 @@ function analyzeCircularDependencies(context) {
   if (parseSkipped.length || dynamicFiles.length || unsupportedFiles.length || scanGaps.length) findings.push({
     id: "CODE-CYCLE-ANALYSIS-PARTIAL",
     title: "Circular dependency analysis has incomplete static coverage",
-    description: (parseSkipped.length ? parseSkipped.length + " unparseable JavaScript module(s); " : "") +
+    description: (parseSkipped.length ? parseSkipped.length + " unparseable JavaScript, JSX or TypeScript module(s); " : "") +
       (dynamicFiles.length ? dynamicFiles.length + " module(s) with non-literal dynamic loading; " : "") +
-      (unsupportedFiles.length ? unsupportedFiles.length + " unsupported-language source module(s); " : "") +
+      (unsupportedFiles.length ? unsupportedFiles.length + " unsupported Vue or Svelte source module(s); " : "") +
       (scanGaps.length ? scanGaps.join("; ") + ". " : "") +
       "Dependencies hidden by unsupported syntax or runtime-computed paths may not appear in the graph.",
     severity: "info",
@@ -764,6 +764,19 @@ export const deadCodeRules = Object.freeze([
         recommendation: "Review unsupported syntax or dynamic scope manually; do not infer that declarations are unused.",
         evidence: { skippedFiles: skipped.length, paths: skipped.slice(0, 20) },
         metadata: { detector: "conservative-identifier-reference-count", confidence: "coverage-warning" }
+      });
+          const typedFiles = (context.projectFiles ?? []).filter((file) =>
+        MODULE_EXTENSIONS.has(file.extension) && !JS_EXTENSIONS.has(file.extension)
+      );
+      if (typedFiles.length) findings.push({
+        id: "CODE-DEAD-LOCAL-TYPED-SCOPE",
+        title: "Local binding and declaration heuristics remain JavaScript-only",
+        description: typedFiles.length + " JSX or TypeScript source file(s) were parsed for module reachability but were not analyzed for unused local bindings or function/class declarations. React JSX references and TypeScript type-only symbols need separate semantic fixtures before those heuristics can be extended safely.",
+        severity: "info",
+        location: typedFiles.slice(0, 8).map((file) => file.path).join(", "),
+        recommendation: "Use the module graph and export findings for these files, and treat local symbol reachability as unassessed until parser-specific reference fixtures are certified.",
+        evidence: { scopedFiles: typedFiles.length, paths: typedFiles.slice(0, 20) },
+        metadata: { detector: "typed-source-local-reachability-scope", confidence: "coverage-warning" }
       });
       return findings;
     }
