@@ -83,3 +83,12 @@ Evidence comes from four successful exact-SHA jobs that ran localization tests, 
 - [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825)
 
 This closes the required CLDR dependency, allowing the previously assessed Language QA branch, subbranch, module and CLDR component to pass their effective dependency gates. The resulting latest direct per-node totals on snapshot 77c30cb are 31 PASS, 96 PENDING and 0 FAIL. The effective hierarchy is 24 PASS, 103 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE nodes excluded.
+
+
+## Currency Engine hierarchy recertification — 2026-12-19
+
+The Currency Engine branch, precision/conversion subbranch, runtime module and all four registered components now have direct PASS assessments on source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: ISO 4217 registry, minor-unit arithmetic and precision, FX rates/conversion policy, and locale-aware formatting.
+
+The four exact-SHA internationalization jobs listed in the Localization Engine section above also ran `packages/currency-engine/tests/currency-engine.test.js` on Ubuntu and Windows with Node.js 22 and 24. They verify canonical currency identifiers and registry metadata, exact integer minor units and BigInt arithmetic, FX source provenance and stale/expired/malformed rate rejection, bounded timeout behavior, explicit rounding modes and locale-sensitive formatting. No live external FX provider is certified by these tests.
+
+With this subtree closed, the latest direct per-node totals are 38 PASS, 89 PENDING and 0 FAIL; the effective hierarchy is 32 PASS, 95 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE nodes excluded.
