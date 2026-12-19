@@ -14011,5 +14011,45 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.malware-engine-77c30cb.jb.malware-engine.safety.temp-files",
+    "nodeId": "jb.malware-engine.safety.temp-files",
+    "version": "0.6.2",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:02:40.390Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/src/calibration.js creates an isolated temporary root and deletes it recursively in a finally block; calibration-runner.test.js verifies the caller temp directory is empty after both a successful run and rejection before file creation. download-inspector.test.js and windows-handoff.test.js wrap fixture temp directories in finally cleanup, and engine.test.js registers recursive fixture cleanup through t.after. Full Malware Engine suite passed on Windows / Node.js 22."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/src/calibration.js creates an isolated temporary root and deletes it recursively in a finally block; calibration-runner.test.js verifies the caller temp directory is empty after both a successful run and rejection before file creation. download-inspector.test.js and windows-handoff.test.js wrap fixture temp directories in finally cleanup, and engine.test.js registers recursive fixture cleanup through t.after. Full Malware Engine suite passed on Windows / Node.js 24."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/src/calibration.js creates an isolated temporary root and deletes it recursively in a finally block; calibration-runner.test.js verifies the caller temp directory is empty after both a successful run and rejection before file creation. download-inspector.test.js and windows-handoff.test.js wrap fixture temp directories in finally cleanup, and engine.test.js registers recursive fixture cleanup through t.after. Full Malware Engine suite passed on Ubuntu / Node.js 22."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "packages/malware-engine/src/calibration.js creates an isolated temporary root and deletes it recursively in a finally block; calibration-runner.test.js verifies the caller temp directory is empty after both a successful run and rejection before file creation. download-inspector.test.js and windows-handoff.test.js wrap fixture temp directories in finally cleanup, and engine.test.js registers recursive fixture cleanup through t.after. Full Malware Engine suite passed on Ubuntu / Node.js 24."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
