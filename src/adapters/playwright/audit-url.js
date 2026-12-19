@@ -21,6 +21,7 @@ import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
 import { collectVisualDesignMetrics } from "./visual-design.js";
+import { collectErpAdminMetrics } from "./erp-admin.js";
 import { collectVisualReadiness } from "./visual-readiness.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 import { analyzeContrastSamples, summarizeContrastResults } from "../visual/contrast.js";
@@ -316,6 +317,7 @@ export async function auditUrl(url, {
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
       context.visualDesignMetrics = await collectVisualDesignMetrics(page);
+      context.erpAdminMetrics = await collectErpAdminMetrics(page);
       const themeTransition = themeTransitionAudit
         ? await auditThemeRoundTrip(page, {
             initialContext: themeContext,
