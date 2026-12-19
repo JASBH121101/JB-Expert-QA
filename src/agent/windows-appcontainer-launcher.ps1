@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $cfg = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:JBQA_APPCONTAINER_CONFIG_B64)) | ConvertFrom-Json
+[Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] SCRIPT_START")
 $source = @'
 using System;
 using System.ComponentModel;
@@ -158,6 +159,7 @@ $finalExitCode = 1
 try {
   $sidText = [JBQAAppContainer.Native]::CreateProfile($profileName)
   $profileCreated = $true
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] PROFILE_CREATED")
   $sid = [System.Security.Principal.SecurityIdentifier]::new($sidText)
   $inherit = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
   $propagation = [System.Security.AccessControl.PropagationFlags]::None
@@ -195,6 +197,7 @@ try {
   $allowScratch = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Modify,$inherit,$propagation,[System.Security.AccessControl.AccessControlType]::Allow)
   $scratchAcl.AddAccessRule($allowScratch)
   Set-Acl -LiteralPath ([string]$cfg.scratchRoot) -AclObject $scratchAcl
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_READY")
 
   $pairs = @(
     "APPDATA=$($cfg.scratchRoot)","HOME=$($cfg.scratchRoot)","LOCALAPPDATA=$($cfg.scratchRoot)",
@@ -216,7 +219,7 @@ try {
     [string]$cfg.workspaceCwd,$environmentBlock,
     [ref]$processHandle,[ref]$threadHandle,[ref]$processId
   )
-  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_READY] " + $sidText + " " + $processId.ToString())
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] WORKER_RESUMED")
   $exitCode = [JBQAAppContainer.Native]::WaitAndClose($processHandle,$threadHandle)
   $processHandle = [IntPtr]::Zero
   $threadHandle = [IntPtr]::Zero
