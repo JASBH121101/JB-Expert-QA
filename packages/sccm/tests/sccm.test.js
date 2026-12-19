@@ -13,7 +13,8 @@ import {
 const inventory = JSON.parse(await readFile(new URL("../manifests/inventory.v1.json", import.meta.url), "utf8"));
 const history = JSON.parse(await readFile(new URL("../manifests/assessments.v1.json", import.meta.url), "utf8"));
 const currentSnapshotSourceId = "jb-expert-qa-main-77c30cb";
-const historicalHistory = history.filter((entry) => entry.sourceId !== currentSnapshotSourceId);
+const historicalSnapshotSourceIds = new Set(["jb-expert-qa-main-77352d6", currentSnapshotSourceId]);
+const historicalHistory = history.filter((entry) => !historicalSnapshotSourceIds.has(entry.sourceId));
 const historicalInventory = { ...inventory, nodes: inventory.nodes.filter((node) => node.id !== "jb.api-testing-engine") };
 const sourceSha = inventory.sources[0].commitSha;
 
