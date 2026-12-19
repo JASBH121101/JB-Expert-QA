@@ -153,6 +153,7 @@ export async function auditUrl(url, {
   viewport = { width: 1365, height: 900 },
   specialist,
   timeout = 30000,
+  networkIdleTimeoutMs = 5000,
   headless = true,
   runAxe = true,
   allowPrivateNetworks = false,
@@ -178,6 +179,9 @@ export async function auditUrl(url, {
   [SHARED_BROWSER]: sharedBrowser = null
 } = {}) {
   if (!["light", "dark"].includes(colorScheme)) throw new TypeError("colorScheme must be light or dark");
+  if (!Number.isInteger(networkIdleTimeoutMs) || networkIdleTimeoutMs < 0 || networkIdleTimeoutMs > 15000) {
+    throw new TypeError("networkIdleTimeoutMs must be an integer between 0 and 15000");
+  }
   if (targetLanguage !== null &&
       (typeof targetLanguage !== "string" || !/^(?:es|en|ar)(?:[-_][a-z0-9]+)?$/i.test(targetLanguage.trim()))) {
     throw new TypeError("targetLanguage must be es, en, or a supported locale such as es-NI or en-US");
@@ -287,7 +291,11 @@ export async function auditUrl(url, {
     });
 
     await page.goto(parsed.href, { waitUntil: "domcontentloaded", timeout });
-    await page.waitForLoadState("networkidle", { timeout: Math.min(timeout, 5000) }).catch(() => {});
+    if (networkIdleTimeoutMs > 0) {
+      await page.waitForLoadState("networkidle", {
+        timeout: Math.min(timeout, networkIdleTimeoutMs)
+      }).catch(() => {});
+    }
 
     // The isolated performance adapter consumes only DOM count, image dimensions
     // and Resource Timing. Skip visual/layout/theme collectors only when none of
