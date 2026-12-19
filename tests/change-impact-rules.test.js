@@ -192,3 +192,19 @@ test("project audit exposes change impact while keeping recommendations advisory
     await rm(root, { recursive: true, force: true });
   }
 });
+test("bare package imports do not become false local dependencies", () => {
+  const result = evaluate({
+    changedFiles: ["src/local.js"],
+    projectFiles: [
+      file("src/local.js", "export const local = true;"),
+      file("src/external-consumer.js", 'import { value } from "shared-package"; export { value };'),
+      file("src/unrelated.js", "export const unrelated = true;"),
+      file("tests/unrelated.test.js", 'import { unrelated } from "../src/unrelated.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  assert.deepEqual(summary.impactedModules, ["src/local.js"]);
+  assert.deepEqual(summary.recommendedTests, []);
+  assert.equal(summary.impactedModuleCount, 1);
+});
