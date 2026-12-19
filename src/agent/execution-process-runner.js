@@ -588,6 +588,18 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     function maybeFinishAfterExit() {
       if (!processClosed || !exitInfo || finished || finishing) return;
+      if (boundaryExecution?.expectation?.platform === "linux" &&
+          process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1" &&
+          (exitInfo.code !== 0 || exitInfo.signal !== null)) {
+        const safeDiagnostic = boundaryStderrTail
+          .replace(/\/(?:[^\\s:"]+)/gu, "<path>")
+          .replace(/[\\r\\n]+/gu, " ")
+          .slice(-768);
+        process.stderr.write(
+          "[jbqa-bwrap-launch] " + (safeDiagnostic || "<empty stderr>") +
+          " [exit=" + String(exitInfo.code) + ", signal=" + String(exitInfo.signal) + "]\\n"
+        );
+      }
       if (boundaryExecution && process.platform === "win32" &&
           process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1" &&
           (exitInfo.code !== 0 || exitInfo.signal !== null)) {
