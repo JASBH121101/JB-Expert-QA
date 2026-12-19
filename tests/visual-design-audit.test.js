@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { visualDesignRules } from "../src/specialists/ui-ux/visual-design.js";
+
+function evaluate(ruleId, visualDesignMetrics, viewport = { width: 1365, height: 900 }) {
+  const rule = visualDesignRules.find((item) => item.id === ruleId);
+  assert.ok(rule, "expected visual design rule " + ruleId);
+  return rule.evaluate({ viewport, visualDesignMetrics });
+}
+
+test("same-group component size outliers produce measured, actionable warnings", () => {
+  const findings = evaluate("ui-ux.component-size-consistency", {
+    status: "measured",
+    viewport: { width: 390, height: 844 },
+    groups: [{
+      selector: ".filters",
+      category: "field",
+      groupKind: "inferred-container",
+      componentCount: 4,
+      medianWidthPx: 150,
+      medianHeightPx: 42,
+      sizeOutliers: [{
+        selector: "#brand-filter",
+        widthPx: 160,
+        heightPx: 92,
+        medianWidthPx: 150,
+        medianHeightPx: 42,
+        widthRatio: 1.07,
+        heightRatio: 2.19,
+        reason: "height-outlier"
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-022-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "high");
+  assert.match(findings[0].description, /92×/);
+  assert.match(findings[0].recommendation, /padding/);
+});
+
+test("balanced component dimensions do not create findings", () => {
+  assert.deepEqual(evaluate("ui-ux.component-size-consistency", {
+    status: "measured",
+    groups: [{
+      selector: ".toolbar",
+      category: "button",
+      componentCount: 3,
+      sizeOutliers: []
+    }]
+  }), []);
+});
+
+test("row alignment anomalies identify the affected control and its measured offset", () => {
+  const findings = evaluate("ui-ux.component-row-alignment", {
+    status: "measured",
+    viewport: { width: 1440, height: 900 },
+    groups: [{
+      selector: ".admin-filters",
+      category: "field",
+      alignmentOutliers: [{
+        selector: "#category",
+        centerYPx: 218,
+        peerCenterYPx: 204,
+        deltaPx: 14,
+        tolerancePx: 7,
+        peerCount: 3
+      }]
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].location, "#category");
+  assert.equal(findings[0].evidence.deltaPx, 14);
+});
+
+test("large controls are advisory findings, not automatic design failures", () => {
+  const findings = evaluate("ui-ux.oversized-control", {
+    status: "measured",
+    viewport: { width: 390, height: 844 },
+    oversizedControls: [{
+      selector: ".primary-filter",
+      category: "button",
+      widthPx: 330,
+      heightPx: 132,
+      thresholdPx: 88,
+      viewportHeightPx: 844,
+      viewportHeightRatio: 0.156,
+      groupSelector: ".filters"
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.heightPx, 132);
+  assert.match(findings[0].recommendation, /intentional large touch targets/);
+});
+
+test("truncated measurements are explicitly inconclusive", () => {
+  const findings = evaluate("ui-ux.visual-design-scan-completeness", {
+    status: "truncated",
+    candidatesFound: 2600,
+    componentsMeasured: 900,
+    groupsMeasured: 160,
+    scanLimits: { maxCandidates: 2400, maxComponents: 900, maxGroups: 160 }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "inconclusive");
+});
+
+test("the new design rules are registered in the UI UX specialist", async () => {
+  const { uiUxRules } = await import("../src/specialists/index.js");
+  const registered = new Set(uiUxRules.map((rule) => rule.id));
+  for (const id of [
+    "ui-ux.component-size-consistency",
+    "ui-ux.component-row-alignment",
+    "ui-ux.oversized-control",
+    "ui-ux.visual-design-scan-completeness"
+  ]) assert.equal(registered.has(id), true, id + " must be registered");
+});
+
+test("collector rejects an invalid Playwright page before evaluating it", async () => {
+  const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
+  await assert.rejects(
+    collectVisualDesignMetrics(null),
+    /require a Playwright page/
+  );
+});
