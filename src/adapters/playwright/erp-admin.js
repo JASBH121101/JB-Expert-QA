@@ -119,6 +119,64 @@ export async function collectErpAdminMetrics(page) {
         }
       }
 
+
+      const semanticGroups = new Map();
+      for (const field of fieldGeometry) {
+        if (field.type === "textarea") continue;
+        const semanticType = field.type === "select" ? "select"
+          : ["date", "datetime-local", "month", "week"].includes(field.type) ? "date"
+            : ["number", "range"].includes(field.type) ? "numeric"
+              : ["email", "url", "tel", "search", "password"].includes(field.type) ? field.type
+                : "text";
+        if (!semanticGroups.has(semanticType)) semanticGroups.set(semanticType, []);
+        semanticGroups.get(semanticType).push({ ...field, semanticType });
+      }
+      const fieldSizeAnomalies = [];
+      for (const [semanticType, members] of semanticGroups) {
+        if (members.length < 2) continue;
+        for (const field of members) {
+          const peers = members.filter((peer) => peer !== field);
+          const peerHeights = peers.map((peer) => peer.heightPx).sort((a,b) => a-b);
+          const medianHeightPx = peerHeights.length % 2
+            ? peerHeights[Math.floor(peerHeights.length / 2)]
+            : (peerHeights[peerHeights.length / 2 - 1] + peerHeights[peerHeights.length / 2]) / 2;
+          const heightRatio = medianHeightPx > 0 ? field.heightPx / medianHeightPx : 1;
+          const heightOutlier = Math.abs(field.heightPx - medianHeightPx) >= 12 &&
+            (heightRatio >= 1.45 || heightRatio <= 0.69);
+          const sameRowPeers = peers.filter((peer) =>
+            Math.abs(peer.topPx - field.topPx) <= Math.max(8, Math.max(peer.heightPx, field.heightPx) * 0.25)
+          );
+          let widthOutlier = false;
+          let medianWidthPx = null;
+          let widthRatio = null;
+          if (sameRowPeers.length) {
+            const peerWidths = sameRowPeers.map((peer) => peer.widthPx).sort((a,b) => a-b);
+            medianWidthPx = peerWidths.length % 2
+              ? peerWidths[Math.floor(peerWidths.length / 2)]
+              : (peerWidths[peerWidths.length / 2 - 1] + peerWidths[peerWidths.length / 2]) / 2;
+            widthRatio = medianWidthPx > 0 ? field.widthPx / medianWidthPx : 1;
+            widthOutlier = Math.abs(field.widthPx - medianWidthPx) >= 72 &&
+              (widthRatio >= 2 || widthRatio <= 0.5);
+          }
+          if (heightOutlier || widthOutlier) {
+            fieldSizeAnomalies.push({
+              selector: field.selector,
+              semanticType,
+              widthPx: field.widthPx,
+              heightPx: field.heightPx,
+              medianWidthPx: medianWidthPx === null ? null : Number(medianWidthPx.toFixed(2)),
+              medianHeightPx: Number(medianHeightPx.toFixed(2)),
+              widthRatio: widthRatio === null ? null : Number(widthRatio.toFixed(2)),
+              heightRatio: Number(heightRatio.toFixed(2)),
+              reason: heightOutlier && widthOutlier ? "combined-size-outlier"
+                : heightOutlier ? "height-outlier" : "same-row-width-outlier",
+              peerCount: peers.length,
+              sameRowPeerCount: sameRowPeers.length
+            });
+          }
+        }
+      }
+
       const sections = [...form.querySelectorAll(
         "fieldset,[data-form-section],[data-qa-form-section],[role='group'],legend,h2,h3,h4"
       )].filter(visible);
@@ -133,6 +191,7 @@ export async function collectErpAdminMetrics(page) {
         unlabeledActions,
         fieldGeometryCount: fieldGeometry.length,
         fieldGeometry,
+        fieldSizeAnomalies,
         overlapPairs
       });
     }
