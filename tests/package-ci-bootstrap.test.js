@@ -20,6 +20,13 @@ test("CI workflow installer creates a push and pull-request audit without overwr
     assert.match(content, /JASBH121101\\/JB-Expert-QA\\/\.github\\/workflows\\/consumer-project-audit\.yml@main/);
     assert.match(content, /JB_QA_NODE_VERSION/);
 
+    const reusableWorkflow = await readFile(resolve(packageRoot, "../../.github/workflows/consumer-project-audit.yml"), "utf8");
+    assert.match(reusableWorkflow, /workflow_call:/);
+    assert.match(reusableWorkflow, /security-cli\\.js/);
+    assert.match(reusableWorkflow, /database-cli\\.js/);
+    assert.match(reusableWorkflow, /permissions:[\\s\\S]*contents: read/);
+    assert.match(reusableWorkflow, /persist-credentials: false/);
+
     const original = "name: User-owned workflow\n";
     await writeFile(installedPath, original);
     await assert.rejects(
