@@ -61,11 +61,15 @@ Identity, filesystem and network isolation remain false in both states and are
 reported independently of `resourceControllerReady`.
 
 A policy may set `requireOsSecurityBoundary: true` together with
-`required: true`. Until native namespace/mount/user isolation on Linux and
-restricted AppContainer isolation on Windows are implemented and verified, the
-dispatcher rejects that policy with `OS_SECURITY_BOUNDARY_UNAVAILABLE` before
-capability probing or controller initialization. No fallback is permitted.
-This is a fail-closed guard and an explicit pending state; it is **not** a claim
-that OS-level isolation has been completed. The Threat Lab isolation certification
-must remain PENDING until the native negative tests in issue #359 pass on both
-supported operating systems.
+`required: true`. Linux now selects a Bubblewrap per-execution launcher in
+addition to cgroup v2. The child verifies its user/mount/PID/network namespaces,
+UID/GID mapping, filesystem restrictions and cleared environment before it
+imports the adapter. The runner does not initialize the adapter unless this
+attestation succeeds, and cgroup v2 still attaches the process before worker
+initialization. Strict Linux status is reported as verified only after an actual
+worker attestation. Windows still rejects the strict policy with
+`OS_SECURITY_BOUNDARY_UNAVAILABLE` until restricted AppContainer launch and
+negative tests are implemented. This Linux integration is not yet integral
+ecosystem certification: the Threat Lab isolation node and its ancestors must
+remain PENDING until the native adapter evidence passes and both operating
+systems complete issue #359's tests and exact-SHA recertification.
