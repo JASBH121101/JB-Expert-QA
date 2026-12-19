@@ -257,7 +257,9 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
         "--remount-ro", "/",
         "--remount-ro", "/proc",
         "--chdir", mappedWorkingDirectory,
-        "--preserve-fds", "1",
+        // Bubblewrap 0.9+ inherits non-close-on-exec descriptors into the
+        // sandbox command. The IPC descriptor is preserved by that process
+        // path; --preserve-fds is not a Bubblewrap option.
         "--",
         "/runtime/node"
       );
