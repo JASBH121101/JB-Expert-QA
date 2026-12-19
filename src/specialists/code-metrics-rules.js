@@ -445,21 +445,33 @@ export const codeMetricsRules = Object.freeze([
     specialist: "code-quality",
     evaluate(context) {
       const summary = analyzeProject(context).summary;
-      if (!summary.parseSkippedFiles && !summary.unsupportedSourceFiles && !summary.truncated) return [];
+      const parserIncomplete = summary.parseSkippedFiles > 0 || summary.truncated;
+      const scopeLimited = summary.unsupportedSourceFiles > 0;
+      if (!parserIncomplete && !scopeLimited) return [];
       const reasons = [];
       if (summary.parseSkippedFiles) reasons.push(summary.parseSkippedFiles + " JavaScript file(s) could not be parsed");
-      if (summary.unsupportedSourceFiles) reasons.push(summary.unsupportedSourceFiles + " JSX/TypeScript/framework source file(s) are outside this Acorn profile");
+      if (summary.unsupportedSourceFiles) reasons.push(summary.unsupportedSourceFiles + " source file(s) use syntax or languages outside this Acorn profile");
       if (summary.truncated) reasons.push("one or more analysis limits were reached");
       return [{
-        id: "CODE-METRICS-COVERAGE-PARTIAL",
-        title: "Advanced code metrics have partial language or file coverage",
-        description: "AST-based complexity and duplication metrics are partial: " + reasons.join("; ") + ".",
+        id: parserIncomplete ? "CODE-METRICS-COVERAGE-PARTIAL" : "CODE-METRICS-SCOPE-LIMITED",
+        title: parserIncomplete
+          ? "Advanced code metrics have incomplete JavaScript analysis coverage"
+          : "Advanced code metrics have a declared JavaScript-only scope",
+        description: (parserIncomplete
+          ? "AST-based metrics could not fully analyze the supported JavaScript scope: "
+          : "AST-based metrics analyze standard JavaScript only; other source files are handled by their applicable specialists: ") +
+          reasons.join("; ") + ".",
         severity: "info",
-        classification: "inconclusive",
+        classification: parserIncomplete ? "inconclusive" : "observation",
         location: ".",
-        recommendation: "Review the reported coverage details. Add a compatible parser for excluded syntax or reduce the analyzed source scope deliberately before treating these metrics as complete.",
-        evidence: { summary },
-        metadata: { confidence: "coverage-warning", detector: "acorn-ast-code-metrics" }
+        recommendation: parserIncomplete
+          ? "Resolve JavaScript parse omissions or analysis limits and rerun before treating the JavaScript metrics as complete."
+          : "Use the language-appropriate specialists for excluded source files. Add a TypeScript/JSX parser only when its coverage and regression fixtures are ready.",
+        evidence: { summary, parserIncomplete, scopeLimited },
+        metadata: {
+          confidence: parserIncomplete ? "coverage-warning" : "scope-limitation",
+          detector: "acorn-ast-code-metrics"
+        }
       }];
     }
   },
