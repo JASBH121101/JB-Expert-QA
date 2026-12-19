@@ -252,5 +252,5 @@ test("collector preserves total issue counts while bounding report samples", asy
 
 test("ERP/admin collector rejects an invalid page", async () => {
   const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
-  assert.throws(() => collectErpAdminMetrics(null), /requires a Playwright page/);
+  await assert.rejects(collectErpAdminMetrics(null), /requires a Playwright page/);
 });
