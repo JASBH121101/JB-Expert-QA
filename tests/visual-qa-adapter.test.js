@@ -687,12 +687,40 @@ test("Visual QA exposes inferred layout measurement counts in its bounded summar
         report.viewports[0].evidence.layoutIntegrity = {
           inferredLayoutPairsMeasured: 3
         };
+        report.viewports[0].evidence.visualDesignAudit = {
+          filterToolbarsMeasured: 2,
+          filterToolbarSizeAnomalies: 1,
+          filterToolbarAlignmentAnomalies: 1,
+          clippedFilterToolbars: 1
+        };
+        report.viewports[0].evidence.erpAdminAudit = {
+          status: "measured",
+          formsMeasured: 2,
+          fieldsMeasured: 14,
+          formOverlapPairs: 1,
+          formFieldSizeAnomalies: 2,
+          kpiCardsMeasured: 4,
+          kpiGroupsMeasured: 1,
+          kpiCardSizeAnomalies: 1,
+          tablesMeasured: 1,
+          clippedTables: 1
+        };
         return report;
       }
     });
     const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
     assert.equal(result.summary.inferredLayoutsMeasured, 3);
     assert.equal(result.viewports[0].inferredLayoutsMeasured, 3);
+    assert.equal(result.summary.filterToolbarsMeasured, 2);
+    assert.equal(result.summary.filterToolbarSizeAnomalies, 1);
+    assert.equal(result.summary.clippedFilterToolbars, 1);
+    assert.equal(result.viewports[0].filterToolbarAudit.alignmentAnomalies, 1);
+    assert.equal(result.summary.erpFormsMeasured, 2);
+    assert.equal(result.summary.erpFormOverlapPairs, 1);
+    assert.equal(result.summary.erpFormFieldSizeAnomalies, 2);
+    assert.equal(result.summary.erpKpiCardSizeAnomalies, 1);
+    assert.equal(result.summary.erpClippedTables, 1);
+    assert.equal(result.viewports[0].erpAdminAudit.status, "measured");
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }

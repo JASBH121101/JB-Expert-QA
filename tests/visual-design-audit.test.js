@@ -220,7 +220,8 @@ test("the new design rules are registered in the UI UX specialist", async () => 
     "ui-ux.component-column-alignment",
     "ui-ux.oversized-control",
     "ui-ux.overlay-geometry",
-    "ui-ux.visual-design-scan-completeness"
+    "ui-ux.visual-design-scan-completeness",
+    "ui-ux.filter-toolbar-layout"
   ]) assert.equal(registered.has(id), true, id + " must be registered");
 });
 
@@ -322,6 +323,229 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     assert.ok(clippedMenuMetrics.overlayMetrics.some((item) =>
       item.selector === "#clipped-menu" && item.outsideViewportEdges.includes("bottom")
     ));
+  } finally {
+    await browser.close();
+  }
+});
+
+
+test("two same-purpose filters are compared even when the toolbar has only two controls", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 390, height: 844 },
+    filterToolbars: [{
+      selector: ".filters",
+      groupKind: "inferred-toolbar",
+      clipped: false,
+      sizeAnomalies: [{
+        selector: "#status-b",
+        semanticType: "select-filter",
+        widthPx: 230,
+        heightPx: 42,
+        medianWidthPx: 90,
+        medianHeightPx: 42,
+        widthRatio: 2.56,
+        heightRatio: 1,
+        reason: "width-outlier",
+        peerCount: 1
+      }],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-028-1-1");
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].evidence.peerCount, 1);
+  assert.match(findings[0].recommendation, /same-purpose/);
+});
+
+test("search and select filters are not compared as equivalent controls", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 1440, height: 900 },
+    filterToolbars: [{
+      selector: ".filters",
+      clipped: false,
+      sizeAnomalies: [],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.deepEqual(findings, []);
+});
+
+test("filter toolbar scan limit is exposed as an inconclusive visual-design result", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const controls = Array.from({ length: 41 }, (_, index) =>
+      '<select aria-label="Status ' + index + '"><option>All</option></select>'
+    ).join("");
+    await page.setContent('<div class="many-filters" style="display:flex">' + controls + '</div>');
+    const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
+    const metrics = await collectVisualDesignMetrics(page);
+    assert.equal(metrics.status, "truncated");
+    assert.equal(metrics.filterToolbarScan.status, "truncated");
+    assert.equal(metrics.filterToolbarScan.controlsTruncated, true);
+    assert.equal(metrics.filterToolbarScan.controlsMeasured, 40);
+    const findings = visualDesignRules.find((item) =>
+      item.id === "ui-ux.visual-design-scan-completeness"
+    ).evaluate({ viewport: metrics.viewport, visualDesignMetrics: metrics });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0].classification, "inconclusive");
+    assert.equal(findings[0].evidence.filterToolbarScan.controlsTruncated, true);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("filter toolbar clipping is a measured layout failure", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 390, height: 844 },
+    filterToolbars: [{
+      selector: ".filters",
+      scrollWidthPx: 520,
+      clientWidthPx: 360,
+      overflowX: "hidden",
+      clipped: true,
+      outOfBoundsControls: [{ selector: "#date-filter", leftPx: 250, rightPx: 470 }],
+      sizeAnomalies: [],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-030-1");
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].evidence.scrollWidthPx, 520);
+});
+
+test("Playwright collector inspects two-control filter toolbars without conflating search and select widths", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(String.raw`
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 12px; }
+        .filters { width: 340px; display: flex; gap: 8px; align-items: center; }
+        .filters select { height: 42px; min-width: 0; flex-shrink: 0; }
+        #status-a { width: 160px; }
+        #status-b { width: 240px; }
+        .wrapped-filters { width: 300px; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+        .wrapped-filters select { height: 42px; }
+        #wrapped-a { width: 140px; }
+        #wrapped-b { width: 220px; }
+        .misaligned-filters { width: 340px; display: flex; gap: 8px; align-items: flex-start; margin-top: 20px; }
+        .misaligned-filters select { width: 100px; height: 40px; }
+        #misaligned-b { transform: translateY(22px); }
+        .search-filters { width: 340px; display: flex; gap: 8px; margin-top: 20px; }
+        .search-filters input { height: 42px; }
+        .search-filters input[type="search"] { width: 240px; }
+        .search-filters select { width: 92px; height: 42px; }
+        .clipped-filters { width: 300px; display: flex; gap: 8px; overflow: hidden; margin-top: 20px; }
+        .clipped-filters select { flex: 0 0 220px; height: 42px; }
+      </style>
+      <div class="filters">
+        <select id="status-a" aria-label="Status one"><option>One</option></select>
+        <select id="status-b" aria-label="Status two"><option>Two</option></select>
+      </div>
+      <div class="search-filters">
+        <input type="search" aria-label="Search records">
+        <select aria-label="Category filter"><option>All</option></select>
+      </div>
+      <div class="clipped-filters">
+        <select aria-label="First clipped filter"><option>One</option></select>
+        <select aria-label="Second clipped filter"><option>Two</option></select>
+      </div>
+      <div class="wrapped-filters">
+        <select id="wrapped-a" aria-label="Wrapped status one"><option>One</option></select>
+        <select id="wrapped-b" aria-label="Wrapped status two"><option>Two</option></select>
+      </div>
+      <div class="misaligned-filters">
+        <select id="misaligned-a" aria-label="Aligned status one"><option>One</option></select>
+        <select id="misaligned-b" aria-label="Misaligned status two"><option>Two</option></select>
+      </div>
+    `);
+    const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
+    const metrics = await collectVisualDesignMetrics(page);
+    const twoFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.filters");
+    assert.ok(twoFilters, "two-control filter toolbar should be collected");
+    assert.equal(twoFilters.controls.find((item) => item.selector === "#status-a")?.widthPx, 160);
+    assert.equal(twoFilters.controls.find((item) => item.selector === "#status-b")?.widthPx, 240);
+    assert.ok(twoFilters.sizeAnomalies.some((item) => item.selector === "#status-b"));
+    const searchFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.search-filters");
+    assert.ok(searchFilters, "search toolbar should be collected");
+    assert.equal(searchFilters.sizeAnomalies.length, 0, "different semantic filter types must not be compared");
+    assert.ok(twoFilters.sizeAnomalies.some((item) =>
+      item.selector === "#status-b" && item.widthRatio >= 1.5
+    ), "a 160px versus 240px same-purpose pair must be detected");
+    const wrapped = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.wrapped-filters");
+    assert.ok(wrapped, "wrapped filter toolbar should be collected");
+    assert.equal(wrapped.rowCount, 2, "controls on separate visual rows should be separated");
+    assert.equal(wrapped.sizeAnomalies.length, 0,
+      "widths of controls on different rows must not be compared");
+    const misaligned = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.misaligned-filters");
+    assert.ok(misaligned, "misaligned filter toolbar should be collected");
+    assert.equal(misaligned.rowCount, 1,
+      "visually offset controls that still overlap must remain in the same row");
+    assert.ok(misaligned.alignmentAnomalies.some((item) => item.selector === "#misaligned-b"),
+      "vertical offset in a single row must be reported");
+    const clipped = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.clipped-filters");
+    assert.ok(clipped?.clipped, "overflow hidden with excess content should be detected");
+    const rule = visualDesignRules.find((item) => item.id === "ui-ux.filter-toolbar-layout");
+    const findings = rule.evaluate({ viewport: metrics.viewport, visualDesignMetrics: metrics });
+    assert.ok(findings.some((item) => item.id.startsWith("UIUX-028-")));
+    assert.ok(findings.some((item) => item.id.startsWith("UIUX-030-")));
+  } finally {
+    await browser.close();
+  }
+});
+
+
+test("responsive filter toolbar wrapping is measured without being treated as a defect", () => {
+  const findings = evaluate("ui-ux.filter-toolbar-layout", {
+    viewport: { width: 390, height: 844 },
+    filterToolbars: [{
+      selector: ".responsive-filters",
+      rowCount: 2,
+      appearsSingleRow: false,
+      clipped: false,
+      sizeAnomalies: [],
+      alignmentAnomalies: []
+    }]
+  });
+  assert.deepEqual(findings, []);
+});
+test("same-purpose filter width boundary is inclusive and values below both limits stay quiet", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(String.raw`
+      <style>
+        .below-filter-toolbar, .boundary-filter-toolbar { display: flex; gap: 8px; }
+        select { box-sizing: border-box; height: 42px; flex: none; }
+        #below-a { width: 100px; } #below-b { width: 149px; }
+        #boundary-a { width: 100px; } #boundary-b { width: 150px; }
+      </style>
+      <div class="below-filter-toolbar">
+        <select id="below-a" aria-label="Status one"><option>One</option></select>
+        <select id="below-b" aria-label="Status two"><option>Two</option></select>
+      </div>
+      <div class="boundary-filter-toolbar">
+        <select id="boundary-a" aria-label="Category one"><option>One</option></select>
+        <select id="boundary-b" aria-label="Category two"><option>Two</option></select>
+      </div>
+    `);
+    const { collectVisualDesignMetrics, FILTER_TOOLBAR_GEOMETRY_THRESHOLDS } =
+      await import("../src/adapters/playwright/visual-design.js");
+    const metrics = await collectVisualDesignMetrics(page);
+    const below = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.below-filter-toolbar");
+    const boundary = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.boundary-filter-toolbar");
+    assert.ok(below);
+    assert.ok(boundary);
+    assert.deepEqual(below.sizeAnomalies, [],
+      "149px versus 100px is below the 1.5 ratio despite exceeding the pixel delta");
+    assert.ok(boundary.sizeAnomalies.some((item) => item.selector === "#boundary-a" || item.selector === "#boundary-b"),
+      "150px versus 100px meets the inclusive 1.5 ratio threshold");
+    assert.equal(FILTER_TOOLBAR_GEOMETRY_THRESHOLDS.minWidthRatio, 1.5);
+    assert.equal(FILTER_TOOLBAR_GEOMETRY_THRESHOLDS.minWidthDeltaPx, 40);
   } finally {
     await browser.close();
   }

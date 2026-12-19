@@ -111,3 +111,19 @@ Reports expose:
 - baselineAssessment: threshold, baseline entry count, and the exact inherited files accepted for delta scoring.
 
 An absolute score below the configured minimum remains visible and must be addressed as project-wide architectural debt. The baseline mechanism does not waive critical findings, incomplete scans, execution errors, dependency findings, security findings, or database findings.
+
+## Change impact and recommended regression tests
+
+For a pull request or a focused local review, pass every changed repository-relative path with a repeated `--changed-file` option:
+
+~~~bash
+npm run audit:project -- . --changed-file=src/inventory.js --changed-file=src/admin/products.js --format=markdown
+~~~
+
+The report exposes `analysisScope.changeImpact`: changed paths found in the current scan, direct and transitive dependents, and test files selected through the reverse import graph. Test files are recognized by common `tests`, `__tests__`, and `spec` directories or `.test.*` / `.spec.*` names. The graph supports static relative imports and re-exports, literal dynamic imports, literal CommonJS `require()`, extensionless JavaScript imports, and `index.js`-style resolution.
+
+This is a **test recommendation**, not test execution. It does not submit forms, run project code, or alter files. Run the recommended test files and then the full certification suite before release. No statically connected test file does not mean no tests are needed.
+
+The graph supports relative `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`, `.mts` and `.cts` modules using Acorn plus Babel ESTree parsing. A common `.js` import specifier can resolve to a scanned `.ts`, `.tsx` or `.jsx` source when appropriate. Changes to CSS, JSON, SQL, other assets or configuration files are reported as partial because their runtime dependencies are not modeled; known JavaScript/TypeScript importers of such files can still be included. Common source aliases such as `@/`, `~/`, `#/` and `src/` are reported as unresolved graph boundaries, while custom aliases and bare package specifiers are not resolved. Non-literal dynamic loading, parse failures, unresolved relative imports, Vue/Svelte component imports and scan omissions are exposed as coverage gaps and change the status to `partial`. Deleted or otherwise absent changed paths appear under `unresolvedChangedFiles`; without the previous file contents or a base-branch graph, dependents of a deleted module cannot be reconstructed. No recommendation is represented as a complete dependency proof.
+
+The scanner reads Vue and Svelte files as text, but their single-file component blocks are not yet parsed into a module graph. Local unused-binding and function/class reference heuristics also remain JavaScript-only; when JSX or TypeScript source is present, the report emits `CODE-DEAD-LOCAL-TYPED-SCOPE` rather than claiming local symbol coverage. See [QA Repository Compatibility](QA-REPOSITORY-COMPATIBILITY.md) for the full format matrix and remaining scope boundaries.
