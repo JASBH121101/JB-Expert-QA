@@ -355,7 +355,7 @@ test("two same-purpose filters are compared even when the toolbar has only two c
   assert.equal(findings[0].id, "UIUX-028-1-1");
   assert.equal(findings[0].classification, "warning");
   assert.equal(findings[0].evidence.peerCount, 1);
-  assert.match(findings[0].recommendation, /same purpose/);
+  assert.match(findings[0].recommendation, /same-purpose/);
 });
 
 test("search and select filters are not compared as equivalent controls", () => {
@@ -425,7 +425,7 @@ test("Playwright collector inspects two-control filter toolbars without conflati
         * { box-sizing: border-box; }
         body { margin: 0; padding: 12px; }
         .filters { width: 340px; display: flex; gap: 8px; align-items: center; }
-        .filters select { height: 42px; min-width: 0; }
+        .filters select { height: 42px; min-width: 0; flex-shrink: 0; }
         #status-a { width: 160px; }
         #status-b { width: 240px; }
         .wrapped-filters { width: 300px; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
@@ -467,6 +467,8 @@ test("Playwright collector inspects two-control filter toolbars without conflati
     const metrics = await collectVisualDesignMetrics(page);
     const twoFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.filters");
     assert.ok(twoFilters, "two-control filter toolbar should be collected");
+    assert.equal(twoFilters.controls.find((item) => item.selector === "#status-a")?.widthPx, 160);
+    assert.equal(twoFilters.controls.find((item) => item.selector === "#status-b")?.widthPx, 240);
     assert.ok(twoFilters.sizeAnomalies.some((item) => item.selector === "#status-b"));
     const searchFilters = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.search-filters");
     assert.ok(searchFilters, "search toolbar should be collected");
