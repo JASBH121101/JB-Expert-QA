@@ -11,6 +11,26 @@ try {
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_CONFIG_FAILED] " + $typeName)
   exit 1
 }
+function Write-AppContainerFailure([string]$label, $record) {
+  $exception = $record.Exception
+  $hrValue = ([int64]$exception.HResult) -band 4294967295L
+  $hrText = '0x{0:X8}' -f $hrValue
+  $lineNumber = if ($record.InvocationInfo) { [int]$record.InvocationInfo.ScriptLineNumber } else { 0 }
+  $innerTypes = @()
+  $nativeCode = "none"
+  $cursor = $exception
+  for ($depth = 0; $depth -lt 4 -and $null -ne $cursor.InnerException; $depth++) {
+    $cursor = $cursor.InnerException
+    $innerTypes += $cursor.GetType().Name
+    if ($cursor -is [System.ComponentModel.Win32Exception]) {
+      $nativeCode = [string]$cursor.NativeErrorCode
+    }
+  }
+  $innerChain = if ($innerTypes.Count) { [string]::Join(">", $innerTypes) } else { "none" }
+  [Console]::Error.WriteLine("[" + $label + "] " + $exception.GetType().Name +
+    " " + $hrText + " line=" + $lineNumber + " inner=" + $innerChain +
+    " win32=" + $nativeCode)
+}
 $source = @'
 using System;
 using System.ComponentModel;
@@ -153,9 +173,7 @@ namespace JBQAAppContainer {
 try {
   Add-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop
 } catch {
-  $typeName = $_.Exception.GetType().Name
-  $hrText = '0x{0:X8}' -f ([uint32](([int64]$_.Exception.HResult) -band 4294967295L))
-  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_COMPILE_FAILED] " + $typeName + " " + $hrText)
+  Write-AppContainerFailure "JBQA_APPCONTAINER_COMPILE_FAILED" $_
   exit 1
 }
 $profileName = [string]$cfg.profileName
@@ -233,9 +251,7 @@ try {
   $threadHandle = [IntPtr]::Zero
   $finalExitCode = [int]$exitCode
 } catch {
-  $typeName = $_.Exception.GetType().Name
-  $hrText = '0x{0:X8}' -f ([uint32](([int64]$_.Exception.HResult) -band 4294967295L))
-  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_FAILURE] " + $typeName + " " + $hrText)
+  Write-AppContainerFailure "JBQA_APPCONTAINER_FAILURE" $_
   $finalExitCode = 1
 } finally {
   if($processHandle -ne [IntPtr]::Zero) { try { [JBQAAppContainer.Native]::WaitAndClose($processHandle,$threadHandle) | Out-Null } catch {} }
