@@ -1,62 +1,48 @@
-# SCCM current-main recertification — 2026-12-19
+# SCCM current-main recertification baseline — 2026-12-18
 
 ## Snapshot identity
 
 - Repository: `JASBH121101/JB-Expert-QA`
 - Ref at capture: `main`
-- Exact source commit: `77c30cbd6fe69dd5081d644934c3e222fb8b146c`
+- Exact source commit: `77352d6fb1758678cb87aa5005ce4d3823cf35aa`
 - Inventory schema: `jb.sccm.inventory/v1`
-- Inventory version: `1.2.9`
-- Current source ID: `jb-expert-qa-main-77c30cb`
+- Inventory version: `1.2.8`
+- Current source ID: `jb-expert-qa-main-77352d6`
 
-This snapshot supersedes the 2026-12-18 baseline for current-main direct engine evidence. The earlier snapshot and its assessments remain in the append-only ledger unchanged.
+This record captures the repository state inspected before this certification-only PR. The PR changes SCCM metadata, documentation and tests; it does not modify engine runtime implementation.
 
 ## Scope
 
 - 145 registered hierarchy nodes.
-- 127 in-scope nodes, including all nine registered engines.
-- 18 explicitly out-of-scope Resilience A2/A3 nodes.
-- Nine engine-level nodes; 118 in-scope descendants across branch, subbranch, module and component levels.
+- 127 in-scope nodes, including the newly registered JB API Testing Engine.
+- 18 explicitly out-of-scope Resilience Engine A2/A3 nodes.
+- Nine registered engine-level nodes.
 
-The approved Resilience A2/A3 exclusions remain scope decisions, not test results or certification claims.
+JB API Testing Engine is registered as a critical engine at version 0.1.0. Its current source is the exact main snapshot above. Its branch/module/component decomposition has not yet been independently established, so no descendants are invented in this baseline.
 
-## Exact-SHA execution evidence
+## Certification decision
 
-All listed workflows ran on the exact source commit above:
+All 127 in-scope nodes first received an append-only `PENDING` assessment bound to the exact source commit. A subsequent evidence-mapping pass appended seven engine-level `PASS` assessments (Expert QA, Security Guard, Malware Engine, Resilience Engine, Threat Lab, Advisor Engine and API Testing Engine), each backed by successful workflow-job URLs whose commit SHA exactly matches the source snapshot. All remaining 120 nodes retain `PENDING` assessments because component-level evidence has not yet been mapped and verified. Localization Engine and Currency Engine also remain `PENDING` because their dedicated internationalization workflow was not part of this snapshot run.
 
-- [JB Engines Certification — 46/46 jobs](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747)
-- [Internationalization Engines Validation — 4/4 jobs](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772)
-- [Security QA](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326782)
-- [Core validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326740)
-- [Database PostgreSQL integration](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326744)
-- [Language QA validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326836)
-- [SCCM hierarchical certification registry](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326851)
+The historical PASS records are preserved unchanged. They continue to document the commits on which they were earned; they are not silently promoted to current-main certification.
 
-The integrated certification matrix includes engine-specific suites across Ubuntu/Windows and Node.js 22/24, plus the Security Guard PHP and Python adapters and live Linux/Windows service-manager labs. The internationalization matrix executes localization and currency tests across the same OS/runtime combinations.
+Therefore:
+- Historical certification evidence remains available and immutable.
+- Current snapshot direct assessments: **7 engine PASS / 2 engine PENDING / 118 lower-level PENDING / 0 FAIL**.
+- Hierarchical SCCM result: **PENDING: 1 node PASS / 126 nodes PENDING / 0 FAIL**. The single fully passing node is API Testing Engine, which has no child hierarchy registered yet. The other six passing engine assessments remain hierarchically PENDING because their critical descendants have not been recertified.
+- No node is marked PASS merely because an older snapshot passed.
+- A future PASS requires successful evidence URLs and evidence commit SHAs that exactly match the assessed source snapshot.
+- A future FAIL requires explicit failure evidence; missing evidence remains PENDING.
 
-## Direct assessment
+## Version reconciliation
 
-The append-only ledger now contains one new assessment per in-scope node for this snapshot:
+The inventory's engine versions remain unchanged in this baseline so historical assessment records continue to validate against their original node versions. Known package-version mismatches (Expert QA and Advisor Engine) are tracked for a separate, evidence-backed version-history/schema change. They are not silently rewritten here.
 
-- **9 engine-level ownStatus PASS**, each supported by successful exact-SHA workflow job evidence.
-- **118 lower-level PENDING**, because individual branch, subbranch, module and component evidence has not yet been mapped and independently verified for this commit.
-- **0 FAIL**.
+## Next recertification work
 
-A direct engine PASS does not bypass the hierarchy. The effective SCCM report is therefore expected to show:
-
-- **1 effective PASS**: JB API Testing Engine, which currently has no child hierarchy registered.
-- **126 effective PENDING**: the ecosystem root, the other eight engines and all lower-level nodes whose critical descendants remain pending.
-- **18 OUT_OF_SCOPE**, excluded from the denominator.
-
-No lower-level node is promoted based only on a broad engine workflow. Historical PASS records remain immutable and do not substitute for exact-SHA evidence on this snapshot.
-
-## Remaining certification work
-
-1. Map each in-scope branch and subbranch to its owning test suite and successful exact-SHA jobs.
-2. Map modules and components to dedicated tests or add missing tests where no independent coverage exists.
-3. Include security, regression, compatibility and edge-case evidence for each relevant component.
-4. Append new PASS/FAIL/PENDING assessments without rewriting previous records.
-5. Decompose API Testing Engine only when supported by actual source and tests.
-6. Keep Resilience A2/A3 OUT_OF_SCOPE until the capabilities and required controls are implemented and independently available.
-
-CI green remains evidence for the scopes actually executed; it is not a substitute for hierarchical certification.
+1. Map the 120 remaining in-scope branch, subbranch, module and component nodes to their owning tests and workflow jobs.
+2. Run the dedicated internationalization workflow to collect exact-SHA evidence for Localization Engine and Currency Engine.
+3. Generate or collect exact-SHA evidence for every remaining node.
+4. Append new PASS/FAIL/PENDING assessments without editing historical entries.
+5. Decompose API Testing Engine only where source and tests support the hierarchy.
+6. Keep A2/A3 excluded until their capabilities and required external controls are independently available.
