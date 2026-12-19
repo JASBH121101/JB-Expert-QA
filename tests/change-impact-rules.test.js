@@ -236,3 +236,24 @@ test("traverses mixed TypeScript, TSX React modules and TypeScript regression te
   assert.equal(summary.unresolvedRelativeImports.length, 0);
   assert.equal(summary.unsupportedSourceFiles.length, 0);
 });
+test("traverses TypeScript import-equals CommonJS edges", () => {
+  const result = evaluate({
+    changedFiles: ["src/core.cjs"],
+    projectFiles: [
+      file("src/core.cjs", "module.exports = { ready: true };", ".cjs"),
+      file("src/legacy.cts", [
+        'import core = require("./core.cjs");',
+        "export = core;"
+      ].join("\n"), ".cts"),
+      file("tests/legacy.test.ts", [
+        'import legacy = require("../src/legacy.cts");',
+        "export const result = legacy.ready;"
+      ].join("\n"), ".ts")
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  assert.ok(summary.impactedModules.includes("src/legacy.cts"));
+  assert.deepEqual(summary.recommendedTests, ["tests/legacy.test.ts"]);
+  assert.equal(summary.dynamicImportBoundaries, 0);
+});
