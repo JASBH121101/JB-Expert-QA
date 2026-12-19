@@ -1,8 +1,16 @@
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$cfg = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:JBQA_APPCONTAINER_CONFIG_B64)) | ConvertFrom-Json
 [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] SCRIPT_START")
+try {
+  $configJson = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:JBQA_APPCONTAINER_CONFIG_B64))
+  $cfg = $configJson | ConvertFrom-Json
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] CONFIG_PARSED")
+} catch {
+  $typeName = $_.Exception.GetType().Name
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_CONFIG_FAILED] " + $typeName)
+  exit 1
+}
 $source = @'
 using System;
 using System.ComponentModel;
