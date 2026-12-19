@@ -1,0 +1,133 @@
+name: JB Expert QA — Consumer Project
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node.js version used for the consumer project
+        required: false
+        type: string
+        default: '22'
+      engine-ref:
+        description: JB Expert QA repository ref to execute
+        required: false
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Project audit / Node ${{ inputs.node-version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout consumer project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: consumer
+          persist-credentials: false
+
+      - name: Checkout JB Expert QA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: JASBH121101/JB-Expert-QA
+          ref: ${{ inputs.engine-ref }}
+          path: jb-expert-qa
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: ${{ inputs.node-version }}
+          package-manager-cache: false
+
+      - name: Install JB Expert QA runtime dependencies
+        working-directory: jb-expert-qa
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install consumer project dependencies
+        working-directory: consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f package-lock.json ]]; then
+            npm ci --include=dev
+          elif [[ -f package.json ]]; then
+            npm install --include=dev --no-audit --no-fund
+          else
+            echo 'No package.json found; dependency installation is not applicable.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run static project audit
+        run: >-
+          node "$GITHUB_WORKSPACE/jb-expert-qa/packages/expert-qa/cli/package-cli.js"
+          audit "$GITHUB_WORKSPACE/consumer"
+          --format markdown
+          --output "$GITHUB_WORKSPACE/consumer/artifacts/jb-expert-qa/project-audit.md"
+
+      - name: Run static security audit
+        run: >-
+          node "$GITHUB_WORKSPACE/jb-expert-qa/packages/expert-qa/src/security-cli.js"
+          "$GITHUB_WORKSPACE/consumer"
+          --production-only
+          --format=markdown
+          --output="$GITHUB_WORKSPACE/consumer/artifacts/jb-expert-qa/security-audit.md"
+
+      - name: Run database audit when database evidence exists
+        working-directory: consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find . -path './.git' -prune -o -path './node_modules' -prune -o -type f \( -iname '*.sql' -o -iname '*.prisma' \) -print -quit | grep -q . ||
+             find . \( -path './.git' -o -path './node_modules' \) -prune -o -type d \( -iname 'migrations' -o -iname 'database' -o -iname 'db' \) -print -quit | grep -q .; then
+            node "$GITHUB_WORKSPACE/jb-expert-qa/packages/expert-qa/src/database-cli.js" "$GITHUB_WORKSPACE/consumer" --format=markdown --output="$GITHUB_WORKSPACE/consumer/artifacts/jb-expert-qa/database-audit.md"
+          else
+            echo 'Database audit: not applicable; no SQL, Prisma, migration or database evidence was found.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run the consumer project test suite when configured
+        working-directory: consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f package.json ]] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo 'Project tests: not run; package.json has no test script.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Install Chromium for optional browser audit
+        if: vars.JB_QA_TARGET_URL != ''
+        working-directory: jb-expert-qa
+        run: npx playwright install chromium
+
+      - name: Run optional browser, accessibility and responsive audit
+        if: vars.JB_QA_TARGET_URL != ''
+        env:
+          JB_QA_TARGET_URL: ${{ vars.JB_QA_TARGET_URL }}
+        run: >-
+          node "$GITHUB_WORKSPACE/jb-expert-qa/packages/expert-qa/src/cli.js"
+          "$${{JB_QA_TARGET_URL"
+          --matrix --themes=light,dark --format=markdown
+          --output="$GITHUB_WORKSPACE/consumer/artifacts/jb-expert-qa/website-audit.md"
+
+      - name: Run optional passive runtime security audit
+        if: vars.JB_QA_TARGET_URL != ''
+        env:
+          JB_QA_TARGET_URL: ${{ vars.JB_QA_TARGET_URL }}
+        run: >-
+          node "$GITHUB_WORKSPACE/jb-expert-qa/packages/expert-qa/src/security-url-cli.js"
+          "$${{JB_QA_TARGET_URL"
+          --format=markdown
+          --output="$GITHUB_WORKSPACE/consumer/artifacts/jb-expert-qa/runtime-security-audit.md"
+
+      - name: Upload QA reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: jb-expert-qa-reports-${{ github.run_number }}
+          path: consumer/artifacts/jb-expert-qa/
+          if-no-files-found: warn
+          retention-days: 7
