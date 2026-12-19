@@ -270,6 +270,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let interactionActions = 0;
   let interactionStates = 0;
   let interactionOverlaps = 0;
+  let inferredLayoutsMeasured = 0;
   let axeViolations = 0;
 
   const viewports = report.viewports.map((item) => {
@@ -283,6 +284,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       throw new VisualQaAdapterError("UNSAFE_AUDIT_RESULT", "Visual QA returned unsafe viewport dimensions");
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
+    inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
 
     if (typeof item.screenshotPath === "string" && item.screenshotPath) screenshotsCaptured += 1;
     const comparison = safeVisualComparison(item.visualComparison);
@@ -336,6 +338,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       score: typeof item.score === "number" && Number.isFinite(item.score)
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
+      inferredLayoutsMeasured: finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200),
       screenshotCaptured: typeof item.screenshotPath === "string" && item.screenshotPath.length > 0,
       visualComparison: comparison,
       interaction: Object.freeze({
@@ -396,6 +399,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       interactionActions,
       interactionStates,
       interactionOverlaps,
+      inferredLayoutsMeasured,
       axeScanComplete,
       axeViolations,
       bySeverity: Object.freeze({ ...severityCounts }),
