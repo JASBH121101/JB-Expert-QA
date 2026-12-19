@@ -336,13 +336,15 @@ test("comment-only lines do not satisfy the duplicate executable-line minimum", 
   });
   assert.deepEqual(findings, [],
     "token-identical bodies with fewer than six executable-token lines must not qualify by comment padding");
-});\ntest("TypeScript and React TSX functions receive AST complexity and maintainability metrics", () => {
+});
+
+test("TypeScript and React TSX functions receive AST complexity and maintainability metrics", () => {
   const ts = [
     "export function calculate(value: number): number {",
     "  if (value > 10) return value * 2;",
     "  return value + 1;",
     "}"
-  ].join("\\n");
+  ].join("\n");
   const tsx = [
     "type Props = { enabled: boolean; label: string };",
     "export function StatusCard(props: Props) {",
@@ -351,7 +353,7 @@ test("comment-only lines do not satisfy the duplicate executable-line minimum", 
     "  }",
     "  return <section>Disabled</section>;",
     "}"
-  ].join("\\n");
+  ].join("\n");
   const findings = evaluateComplexity({
     projectFiles: [
       file("src/math.ts", ts, ".ts"),
@@ -375,7 +377,7 @@ test("token-identical TypeScript function bodies can be grouped for duplicate re
     "  const result = text.trim();",
     "  return result;",
     "}"
-  ].join("\\n");
+  ].join("\n");
   const findings = evaluateDuplicates({
     projectFiles: [
       file("src/one.ts", makeTyped("one"), ".ts"),
@@ -385,4 +387,4 @@ test("token-identical TypeScript function bodies can be grouped for duplicate re
   assert.equal(findings.length, 1);
   assert.equal(findings[0].evidence.occurrenceCount, 2);
   assert.equal(findings[0].metadata.detector, "exact-estree-token-fingerprint");
-});\n
+});
