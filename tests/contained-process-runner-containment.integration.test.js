@@ -246,6 +246,11 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
     assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_USED"), false);
     assert.equal(JSON.stringify(lifecycle).includes(hostSentinelPath), false);
     assert.equal(JSON.stringify(lifecycle).includes("must-not-enter-sandbox"), false);
+    const closed = await runner.close();
+    assert.equal(closed.containmentDispatcher.state, "closed");
+    assert.equal(closed.containmentDispatcher.activeScopes, 0);
+    assert.equal(closed.osSecurityBoundary.activeExecutions, 0);
+    assert.equal(closed.eventJournal.emissionFailures, 0);
 
     const evidencePath = process.env.JBQA_OS_SECURITY_BOUNDARY_ADAPTER_REPORT_PATH;
     if (evidencePath) {
@@ -263,7 +268,7 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
         processIsolation: status.securityBoundary.processIsolation ? "pass" : "fail",
         resourceEnforcement: status.enforced && status.resourceControllerReady ? "pass" : "fail",
         descendantTermination: resourceSnapshot.processCount >= 1 && status.activeScopes === 0 ? "pass" : "pending",
-        scratchCleanup: status.securityBoundary.activeExecutions === 0 ? "pass" : "pending",
+        scratchCleanup: closed.osSecurityBoundary.activeExecutions === 0 ? "pass" : "pending",
         fallbackEvents: lifecycle.filter((event) =>
           event.eventType === "CONTAINMENT_FALLBACK_ACTIVE" ||
           event.eventType === "CONTAINMENT_FALLBACK_USED"
@@ -271,8 +276,9 @@ test("Linux strict OS boundary launches adapter only after namespace, filesystem
         journalRedaction: !JSON.stringify(lifecycle).includes(hostSentinelPath) &&
           !JSON.stringify(lifecycle).includes("must-not-enter-sandbox") ? "pass" : "fail",
         scopeCountAfterRun: status.activeScopes,
-        scopeCountAfterClose: 0,
-        scopeCleanup: "pass",
+        scopeCountAfterClose: closed.containmentDispatcher.activeScopes,
+        scopeCleanup: closed.containmentDispatcher.state === "closed" &&
+          closed.containmentDispatcher.activeScopes === 0 ? "pass" : "pending",
         scope: {
           syntheticFixturesOnly: true,
           malwareSamplesExecuted: false,
