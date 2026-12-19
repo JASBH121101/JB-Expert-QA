@@ -555,6 +555,35 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     function maybeFinishAfterExit() {
       if (!exitInfo || finished || finishing) return;
+      if (boundaryExecution && terminationReason === "CGROUP_ATTACH_VERIFY_FAILED") {
+        const diagnostic = boundaryStderrTail.toLowerCase();
+        let classified = "BUBBLEWRAP_EXITED_BEFORE_CGROUP_ATTACH";
+        if (/permission denied|operation not permitted/u.test(diagnostic)) {
+          classified = "BUBBLEWRAP_PERMISSION_DENIED";
+        } else if (/no such file|not found/u.test(diagnostic)) {
+          classified = "BUBBLEWRAP_RUNTIME_PATH_UNAVAILABLE";
+        } else if (/invalid argument|unknown option/u.test(diagnostic)) {
+          classified = "BUBBLEWRAP_ARGUMENT_REJECTED";
+        } else if (/namespace|unshare/u.test(diagnostic)) {
+          classified = "BUBBLEWRAP_NAMESPACE_SETUP_FAILED";
+        } else if (/mount|bind/u.test(diagnostic)) {
+          classified = "BUBBLEWRAP_MOUNT_SETUP_FAILED";
+        }
+        terminationReason = classified;
+        failureCode = classified;
+        if (process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1") {
+          const safeDiagnostic = boundaryStderrTail
+            ? boundaryStderrTail
+              .replace(/\\/(?:[^\\s:"]+)/gu, "<path>")
+              .replace(/[\\r\\n]+/gu, " ")
+              .slice(0, 512)
+            : "<empty stderr>";
+          process.stderr.write(
+            "[jbqa-os-boundary] " + safeDiagnostic +
+            " [exit=" + String(exitInfo.code) + ", signal=" + String(exitInfo.signal) + "]\\n"
+          );
+        }
+      }
       if (terminationReason) {
         if (terminationReason === "EXECUTION_TIMEOUT") {
           timedOutProcesses += 1;
@@ -671,34 +700,10 @@ export function createLocalProcessEngineRunner(options = {}) {
           // generic runner error remains sanitized, while CI evidence can
           // distinguish cgroup attachment from a launcher/namespace failure.
           const candidateCode = error?.nativeCode ?? error?.code;
-          let nativeCode = typeof candidateCode === "string" &&
+          const nativeCode = typeof candidateCode === "string" &&
             /^[A-Z][A-Z0-9_]{0,79}$/u.test(candidateCode)
             ? candidateCode
             : "RESOURCE_ATTACH_FAILED";
-          const launcherExited = child.exitCode !== null || child.signalCode !== null;
-          if (boundaryExecution && launcherExited && nativeCode === "CGROUP_ATTACH_VERIFY_FAILED") {
-            const diagnostic = boundaryStderrTail.toLowerCase();
-            if (/permission denied|operation not permitted/u.test(diagnostic)) {
-              nativeCode = "BUBBLEWRAP_PERMISSION_DENIED";
-            } else if (/no such file|not found/u.test(diagnostic)) {
-              nativeCode = "BUBBLEWRAP_RUNTIME_PATH_UNAVAILABLE";
-            } else if (/invalid argument|unknown option/u.test(diagnostic)) {
-              nativeCode = "BUBBLEWRAP_ARGUMENT_REJECTED";
-            } else if (/namespace|unshare/u.test(diagnostic)) {
-              nativeCode = "BUBBLEWRAP_NAMESPACE_SETUP_FAILED";
-            } else if (/mount|bind/u.test(diagnostic)) {
-              nativeCode = "BUBBLEWRAP_MOUNT_SETUP_FAILED";
-            } else {
-              nativeCode = "BUBBLEWRAP_EXITED_BEFORE_CGROUP_ATTACH";
-            }
-            if (process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1" && boundaryStderrTail) {
-              const safeDiagnostic = boundaryStderrTail
-                .replace(/\/(?:[^\s:"]+)/gu, "<path>")
-                .replace(/[\r\n]+/gu, " ")
-                .slice(0, 512);
-              process.stderr.write("[jbqa-os-boundary] " + safeDiagnostic + "\\n");
-            }
-          }
           failureCode = nativeCode;
           terminationReason = nativeCode;
           try { child.kill("SIGKILL"); } catch {}
