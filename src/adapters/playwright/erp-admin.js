@@ -75,6 +75,50 @@ export async function collectErpAdminMetrics(page) {
       if (actionNodes.length > actions.length) truncated = true;
       const unlabeledActionNodes = actions.filter((action) => !actionName(action));
       const unlabeledActions = unlabeledActionNodes.slice(0, 12).map((action) => selectorFor(action));
+
+      const geometryNodes = fields.filter((field) =>
+        !field.matches("input[type='checkbox'],input[type='radio'],input[type='file'],input[type='color']")
+      ).slice(0, 80);
+      const fieldGeometry = geometryNodes.map((field) => {
+        const rect = field.getBoundingClientRect();
+        return {
+          selector: selectorFor(field),
+          type: field.tagName.toLowerCase() === "input"
+            ? (field.getAttribute("type") || "text").toLowerCase()
+            : field.tagName.toLowerCase(),
+          leftPx: Math.round(rect.left),
+          topPx: Math.round(rect.top),
+          rightPx: Math.round(rect.right),
+          bottomPx: Math.round(rect.bottom),
+          widthPx: Math.round(rect.width),
+          heightPx: Math.round(rect.height)
+        };
+      });
+      const overlapPairs = [];
+      for (let leftIndex = 0; leftIndex < fieldGeometry.length && overlapPairs.length < 20; leftIndex += 1) {
+        for (let rightIndex = leftIndex + 1;
+          rightIndex < fieldGeometry.length && overlapPairs.length < 20; rightIndex += 1) {
+          const left = fieldGeometry[leftIndex];
+          const right = fieldGeometry[rightIndex];
+          const overlapWidth = Math.max(0, Math.min(left.rightPx, right.rightPx) -
+            Math.max(left.leftPx, right.leftPx));
+          const overlapHeight = Math.max(0, Math.min(left.bottomPx, right.bottomPx) -
+            Math.max(left.topPx, right.topPx));
+          const overlapArea = overlapWidth * overlapHeight;
+          const smallerArea = Math.min(left.widthPx * left.heightPx, right.widthPx * right.heightPx);
+          const overlapRatio = smallerArea > 0 ? overlapArea / smallerArea : 0;
+          if (overlapArea >= 24 && overlapRatio >= 0.12) {
+            overlapPairs.push({
+              firstSelector: left.selector,
+              secondSelector: right.selector,
+              overlapWidthPx: overlapWidth,
+              overlapHeightPx: overlapHeight,
+              overlapRatio: Number(overlapRatio.toFixed(3))
+            });
+          }
+        }
+      }
+
       const sections = [...form.querySelectorAll(
         "fieldset,[data-form-section],[data-qa-form-section],[role='group'],legend,h2,h3,h4"
       )].filter(visible);
@@ -86,14 +130,17 @@ export async function collectErpAdminMetrics(page) {
         sectionCount: sections.length,
         actionCount: actions.length,
         unlabeledActionCount: unlabeledActionNodes.length,
-        unlabeledActions
+        unlabeledActions,
+        fieldGeometryCount: fieldGeometry.length,
+        fieldGeometry,
+        overlapPairs
       });
     }
 
     const kpiSelector = "[data-kpi],[data-stat],[data-qa-kpi],[class*='kpi-card'],[class*='metric-card'],[class*='stat-card'],[class*='dashboard-stat']";
     const kpiNodes = [...document.querySelectorAll(kpiSelector)];
     if (kpiNodes.length > limits.maxKpiCards) truncated = true;
-    const kpiCards = kpiNodes.slice(0, limits.maxKpiCards).filter(visible)
+    const kpiCardItems = kpiNodes.slice(0, limits.maxKpiCards).filter(visible)
       .filter((element) => !element.querySelector(kpiSelector))
       .map((element) => {
         const heading = [...element.querySelectorAll(
@@ -108,6 +155,15 @@ export async function collectErpAdminMetrics(page) {
           /\d/.test(value) || /[$€£%]/.test(value)
         ) ?? (/[+-]?\d[\d,.]*(?:\s?%|\s?(?:USD|NIO|C\$|\$))?/i.test(content) ? content : "");
         const hasTrend = /\b(vs\.?|versus|compared|previous|last|mes anterior|semana anterior|año anterior|periodo|últimos|últimas)\b|[+-]\s?\d+(?:[.,]\d+)?\s?%/i.test(content);
+        const rect = element.getBoundingClientRect();
+        let container = element.parentElement;
+        for (let depth = 0; depth < 3 && container; depth += 1) {
+          const containedCards = [...container.querySelectorAll(kpiSelector)]
+            .filter((candidate) => !candidate.querySelector(kpiSelector) && visible(candidate));
+          if (containedCards.length >= 2) break;
+          container = container.parentElement;
+        }
+        const containerRect = container?.getBoundingClientRect();
         return {
           selector: selectorFor(element),
           labelPresent: Boolean(label),
@@ -115,9 +171,68 @@ export async function collectErpAdminMetrics(page) {
           trendContextPresent: hasTrend,
           explicit: element.hasAttribute("data-kpi") ||
             element.hasAttribute("data-stat") || element.hasAttribute("data-qa-kpi"),
-          textLength: content.length
+          textLength: content.length,
+          widthPx: Math.round(rect.width),
+          heightPx: Math.round(rect.height),
+          leftPx: Math.round(rect.left),
+          topPx: Math.round(rect.top),
+          centerYPx: Math.round(rect.top + rect.height / 2),
+          containerSelector: container ? selectorFor(container) : null,
+          containerWidthPx: containerRect ? Math.round(containerRect.width) : null,
+          _containerElement: container
         };
       });
+    const kpiGroupsByContainer = new Map();
+    for (const card of kpiCardItems) {
+      if (!card._containerElement) continue;
+      if (!kpiGroupsByContainer.has(card._containerElement)) {
+        kpiGroupsByContainer.set(card._containerElement, []);
+      }
+      kpiGroupsByContainer.get(card._containerElement).push(card);
+    }
+    const kpiCardGroups = [];
+    for (const [container, cards] of kpiGroupsByContainer) {
+      if (cards.length < 2) continue;
+      const sizeAnomalies = [];
+      for (const card of cards) {
+        const peers = cards.filter((peer) => peer !== card);
+        const sortedWidths = peers.map((peer) => peer.widthPx).sort((a,b) => a-b);
+        const sortedHeights = peers.map((peer) => peer.heightPx).sort((a,b) => a-b);
+        const medianWidthPx = sortedWidths.length % 2
+          ? sortedWidths[Math.floor(sortedWidths.length / 2)]
+          : (sortedWidths[sortedWidths.length / 2 - 1] + sortedWidths[sortedWidths.length / 2]) / 2;
+        const medianHeightPx = sortedHeights.length % 2
+          ? sortedHeights[Math.floor(sortedHeights.length / 2)]
+          : (sortedHeights[sortedHeights.length / 2 - 1] + sortedHeights[sortedHeights.length / 2]) / 2;
+        const widthRatio = medianWidthPx > 0 ? card.widthPx / medianWidthPx : 1;
+        const heightRatio = medianHeightPx > 0 ? card.heightPx / medianHeightPx : 1;
+        const widthOutlier = Math.abs(card.widthPx - medianWidthPx) >= 48 && widthRatio >= 1.8;
+        const heightOutlier = Math.abs(card.heightPx - medianHeightPx) >= 14 && heightRatio >= 1.45;
+        if (widthOutlier || heightOutlier) {
+          sizeAnomalies.push({
+            selector: card.selector,
+            widthPx: card.widthPx,
+            heightPx: card.heightPx,
+            medianWidthPx: Number(medianWidthPx.toFixed(2)),
+            medianHeightPx: Number(medianHeightPx.toFixed(2)),
+            widthRatio: Number(widthRatio.toFixed(2)),
+            heightRatio: Number(heightRatio.toFixed(2)),
+            reason: widthOutlier && heightOutlier ? "combined-size-outlier"
+              : widthOutlier ? "width-outlier" : "height-outlier",
+            peerCount: peers.length
+          });
+        }
+      }
+      const rect = container.getBoundingClientRect();
+      kpiCardGroups.push({
+        selector: selectorFor(container),
+        cardCount: cards.length,
+        widthPx: Math.round(rect.width),
+        heightPx: Math.round(rect.height),
+        sizeAnomalies
+      });
+    }
+    const kpiCards = kpiCardItems.map(({ _containerElement, ...card }) => card);
 
     const tableNodes = [...document.querySelectorAll("table,[role='grid'],[data-table]")];
     if (tableNodes.length > limits.maxTables) truncated = true;
@@ -144,8 +259,21 @@ export async function collectErpAdminMetrics(page) {
         "[aria-current='page'],[aria-label*='pagination' i],[aria-label*='paginación' i],[class*='pagination'],button[aria-label*='next' i],button[aria-label*='siguiente' i]"
       ));
       const rect = table.getBoundingClientRect();
+      const containerRect = scope.getBoundingClientRect();
+      const containerStyle = getComputedStyle(scope);
+      const containerScrollWidthPx = scope.scrollWidth;
+      const containerClientWidthPx = scope.clientWidth;
+      const containerOverflowX = containerStyle.overflowX;
+      const containerClippedHorizontally = containerScrollWidthPx > containerClientWidthPx + 2 &&
+        ["hidden", "clip"].includes(containerOverflowX);
       return {
         selector: selectorFor(table),
+        containerSelector: selectorFor(scope),
+        containerWidthPx: Math.round(containerRect.width),
+        containerScrollWidthPx,
+        containerClientWidthPx,
+        containerOverflowX,
+        containerClippedHorizontally,
         rowCount: rows.length,
         columnCount,
         hasHeader: headerCells.length > 0 || firstRowCells.some((cell) => cell.tagName === "TH"),
@@ -167,6 +295,7 @@ export async function collectErpAdminMetrics(page) {
       actionsMeasured,
       kpiCards,
       kpiCardCount: kpiCards.length,
+      kpiCardGroups,
       tables,
       tableCount: tables.length,
       scanLimits: limits
