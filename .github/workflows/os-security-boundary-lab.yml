@@ -9,6 +9,7 @@ on:
       - "tests/linux-cgroup-v2-resource-controller.test.js"
       - "tests/windows-job-object-resource-controller.test.js"
       - "tests/contained-process-runner-containment.integration.test.js"
+      - "tests/execution-process-runner-child-security-boundary.test.js"
       - "src/agent/containment-controller-dispatch.js"
       - "tests/contained-process-runner-containment.integration.test.js"
       - "tests/containment-controller-dispatch.test.js"
@@ -117,6 +118,7 @@ jobs:
           tests/containment-capability-detection.test.js
           tests/containment-controller-dispatch.test.js
           tests/contained-process-runner-containment.integration.test.js
+          tests/execution-process-runner-child-security-boundary.test.js
       - name: Remove ephemeral delegated cgroup subtree
         if: always()
         shell: bash
