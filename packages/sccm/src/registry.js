@@ -144,7 +144,7 @@ export function validateSccmInventory(inventory) {
       addError(errors, node.id + " must have a " + expectedParent + " parent");
     }
   }
-  if (rootCount < 1) addError(errors, "inventory must contain at least one ecosystem root");
+  if (rootCount !== 1) addError(errors, "inventory must contain exactly one ecosystem root");
 
   const graph = new Map([...nodeById.keys()].map((id) => [id, []]));
   for (const node of nodeById.values()) {
@@ -293,7 +293,7 @@ export function validateSccmHistory(inventory, history) {
   for (const [index, assessment] of history.entries()) {
     const result = validateSccmAssessment(inventory, assessment);
     if (!result.valid) errors.push(...result.errors.map((error) => "history[" + index + "]: " + error));
-    if (!exactKeys(assessment, ASSESSMENT_KEYS)) continue;
+    if (!exactKeys(assessment, ASSESSMENT_KEYS) && !exactKeys(assessment, VERSIONED_ASSESSMENT_KEYS)) continue;
     if (typeof assessment.assessmentId === "string") {
       if (seen.has(assessment.assessmentId)) errors.push("history contains duplicate assessmentId " + assessment.assessmentId);
       seen.add(assessment.assessmentId);
