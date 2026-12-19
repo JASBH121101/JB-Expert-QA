@@ -148,6 +148,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     changedFiles: [],
     matchedChangedFiles: [],
     unresolvedChangedFiles: [],
+    nonModuleChangedFiles: [],
     impactedModuleCount: 0,
     directDependentCount: 0,
     transitiveDependentCount: 0,
@@ -162,6 +163,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     unsupportedImportEdges: [],
     unresolvedRelativeImports: [],
     outsideProjectReferences: [],
+    nonRelativeAliasReferences: [],
     coverageGaps: [],
     execution: "recommendation-only"
   };
