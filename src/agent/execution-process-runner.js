@@ -434,6 +434,7 @@ export function createLocalProcessEngineRunner(options = {}) {
         });
         activeResourceScopes += 1;
       } catch (error) {
+        try { osSecurityBoundary?.recordFailure(); } catch {}
         try { boundaryExecution?.cleanup(); } catch {}
         return Promise.reject(error instanceof LocalProcessEngineRunnerError
           ? error
@@ -485,6 +486,9 @@ export function createLocalProcessEngineRunner(options = {}) {
         try {
           await resourceScope.close();
         } catch {
+          if (boundaryExecution) {
+            try { osSecurityBoundary.recordFailure(); } catch {}
+          }
           if (!finalError) failedProcesses += 1;
           finalError = new LocalProcessEngineRunnerError(
             "RESOURCE_CLEANUP_FAILED",
@@ -499,6 +503,7 @@ export function createLocalProcessEngineRunner(options = {}) {
         try {
           boundaryExecution.cleanup();
         } catch {
+          try { osSecurityBoundary.recordFailure(); } catch {}
           if (!finalError) failedProcesses += 1;
           finalError = new LocalProcessEngineRunnerError(
             "OS_SECURITY_BOUNDARY_CLEANUP_FAILED",
