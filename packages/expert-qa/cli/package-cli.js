@@ -8,6 +8,7 @@ import { auditProject } from "../src/adapters/filesystem/audit-project.js";
 import { formatReport } from "../src/reporters/index.js";
 import { EXPERT_QA_PACKAGE_VERSION } from "../package-version.js";
 import { runUpdateCommand } from "../src/update-manager/cli.js";
+import { installProjectCiWorkflow } from "./ci-workflow.js";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const bundledConfigPath = resolve(packageRoot, "config/project-audit.config.json");
@@ -140,24 +141,10 @@ async function installCiWorkflow(tokens) {
       tokens.some((token) => token !== "--replace")) {
     throw new TypeError("ci accepts only the optional --replace flag");
   }
-
-  const destination = resolve(".github/workflows/jb-expert-qa.yml");
-  if (!replace) {
-    try {
-      await access(destination);
-      throw new Error("A workflow already exists at " + destination +
-        "; inspect it and use --replace only when you intend to overwrite it.");
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw error;
-    }
-  }
-
-  const templatePath = resolve(packageRoot, "templates/ci/jb-expert-qa.yml");
-  const workflow = await readFile(templatePath, "utf8");
-  await mkdir(dirname(destination), { recursive: true });
-  await writeFile(destination, workflow, {
-    encoding: "utf8",
-    flag: replace ? "w" : "wx"
+  const destination = await installProjectCiWorkflow({
+    cwd: process.cwd(),
+    templatePath: resolve(packageRoot, "templates/ci/jb-expert-qa.yml"),
+    replace
   });
   console.log("Installed " + destination);
   console.log("The workflow audits each push and pull request. Commit this file to enable it.");
