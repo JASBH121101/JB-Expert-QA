@@ -148,11 +148,18 @@ jobs:
           stat -c "Node runtime ownership: uid=%u gid=%g mode=%a" "$NODE_ROOT" "$NODE_BIN"
           # A minimal unprivileged-user-namespace mount probe isolates host UID/GID
           # mapping and runtime mount metadata from the production worker launcher.
+          NODE_RELATIVE="${NODE_BIN#"$NODE_ROOT"/}"
+          if [ "$NODE_RELATIVE" = "$NODE_BIN" ]; then
+            echo "The Node executable is outside the resolved runtime root" >&2
+            exit 1
+          fi
           bwrap --die-with-parent --new-session --unshare-user --unshare-pid --unshare-net \
             --unshare-uts --unshare-ipc --uid 0 --gid 0 --cap-drop ALL \
             --dir /runtime --ro-bind "$NODE_ROOT" /runtime \
-            --dev /dev --proc /proc -- /runtime/bin/node -e "process.exit(0)"
-                    CURRENT_CGROUP="$(awk -F: '$1 == "0" { print $3 }' /proc/self/cgroup)"
+            --dir /usr --ro-bind /usr/lib /usr/lib \
+            --dir /lib --ro-bind /lib /lib \
+            --dev /dev --proc /proc -- "/runtime/$NODE_RELATIVE" -e "process.exit(0)"
+          CURRENT_CGROUP="$(awk -F: '$1 == "0" { print $3 }' /proc/self/cgroup)"
           EXPECTED_CGROUP="${JBQA_CGROUP_V2_RUNNER_CGROUP#/sys/fs/cgroup}"
           if [ "$CURRENT_CGROUP" != "$EXPECTED_CGROUP" ]; then
             echo "The native lab runner is outside its delegated manager cgroup" >&2
