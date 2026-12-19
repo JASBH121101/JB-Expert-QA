@@ -116,3 +116,36 @@ test("Windows dispatch initializes its native Job Object adapter on Windows", as
   await dispatcher.close();
   assert.equal(dispatcher.getStatus().activeScopes, 0);
 });
+
+
+test("OS security boundary requirement fails closed before host capability probes", () => {
+  let probeCalls = 0;
+  assert.throws(
+    () => createContainmentControllerDispatcher({
+      policy: { required: true, requireOsSecurityBoundary: true },
+      capabilityProbeOptions: {
+        platform: "linux",
+        exists: () => { probeCalls += 1; return true; },
+        readText: () => { probeCalls += 1; return "cpu memory pids"; }
+      }
+    }),
+    (error) => error instanceof ContainmentControllerDispatchError &&
+      error.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
+  );
+  assert.equal(probeCalls, 0, "unavailable strict policy must reject before host probing");
+});
+
+test("resource controller status explicitly disclaims identity, filesystem and network isolation", () => {
+  const fallback = createContainmentControllerDispatcher({
+    policy: { allowUncontainedFallback: true },
+    capabilityProbeOptions: { platform: "freebsd" }
+  });
+  const status = fallback.getStatus();
+  assert.equal(status.resourceLimitsEnforced, false);
+  assert.deepEqual(status.securityBoundary, {
+    status: "resource-only",
+    identityIsolation: false,
+    filesystemIsolation: false,
+    networkIsolation: false
+  });
+});

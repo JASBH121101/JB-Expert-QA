@@ -48,3 +48,23 @@ Unsupported developer hosts skip only the native-host integration test. The exis
 The Linux job must report `linux-cgroup-v2` with `enforced: true`; the Windows job must report `windows-job-object` with `enforced: true`. Both must complete an adapter execution, record an attached process and correlated lifecycle events, record no fallback event, close all scopes and pass their native adapter lab.
 
 **Block 12.7 is complete only when both host-native jobs and the required general post-merge workflows succeed.**
+
+
+## Security-boundary status (distinct from resource containment)
+
+The Linux cgroup v2 and Windows Job Object adapters in this block enforce resource
+limits and process lifecycle. They do **not** establish a separate OS identity,
+filesystem allowlist, or network-deny boundary. The dispatcher now reports this
+explicitly as `securityBoundary.status = "resource-only"` with identity,
+filesystem and network isolation set to false, independent of
+`resourceLimitsEnforced`.
+
+A policy may set `requireOsSecurityBoundary: true` together with
+`required: true`. Until native namespace/mount/user isolation on Linux and
+restricted AppContainer isolation on Windows are implemented and verified, the
+dispatcher rejects that policy with `OS_SECURITY_BOUNDARY_UNAVAILABLE` before
+capability probing or controller initialization. No fallback is permitted.
+This is a fail-closed guard and an explicit pending state; it is **not** a claim
+that OS-level isolation has been completed. The Threat Lab isolation certification
+must remain PENDING until the native negative tests in issue #359 pass on both
+supported operating systems.
