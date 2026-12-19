@@ -73,7 +73,8 @@
     "package-version.js",
     "README.md",
     "packages/localization-engine/src/**",
-    "packages/api-testing-engine/src/**"
+    "packages/api-testing-engine/src/**",
+    "templates/**"
   ],
   "scripts": {
     "setup:browser": "node cli/package-cli.js setup --browser chromium"
