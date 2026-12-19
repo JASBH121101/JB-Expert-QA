@@ -1,0 +1,141 @@
+name: Native OS security boundary lab
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "tests/os-security-boundary-lab.test.js"
+      - "tests/containment-controller-dispatch.test.js"
+      - "tests/linux-cgroup-v2-resource-controller.test.js"
+      - "tests/windows-job-object-resource-controller.test.js"
+      - "tests/contained-process-runner-containment.integration.test.js"
+      - "src/agent/containment-controller-dispatch.js"
+      - "packages/threat-lab/README.md"
+      - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
+      - ".github/workflows/os-security-boundary-lab.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tests/os-security-boundary-lab.test.js"
+      - "tests/containment-controller-dispatch.test.js"
+      - "tests/linux-cgroup-v2-resource-controller.test.js"
+      - "tests/windows-job-object-resource-controller.test.js"
+      - "tests/contained-process-runner-containment.integration.test.js"
+      - "src/agent/containment-controller-dispatch.js"
+      - "packages/threat-lab/README.md"
+      - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
+      - ".github/workflows/os-security-boundary-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: os-security-boundary-lab-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-native-boundary:
+    name: Linux user/mount/PID/network namespaces / Node \${{ matrix.node-version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: \${{ matrix.node-version }}
+          package-manager-cache: false
+      - name: Install Bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+      - name: Enable unprivileged user namespaces on ephemeral runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -r /proc/sys/kernel/unprivileged_userns_clone ]; then
+            echo "JBQA_ORIGINAL_USERNS=$(cat /proc/sys/kernel/unprivileged_userns_clone)" >> "$GITHUB_ENV"
+            sudo sysctl -w kernel.unprivileged_userns_clone=1
+          fi
+          if [ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            echo "JBQA_ORIGINAL_APPARMOR_USERNS=$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" >> "$GITHUB_ENV"
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --version
+          bwrap --unshare-user --unshare-pid --unshare-net --uid 0 --gid 0 -- true
+      - name: Run native OS boundary and existing Linux containment regressions
+        env:
+          JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
+          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: \${{ runner.temp }}/jbqa-os-boundary-linux-node-\${{ matrix.node-version }}.json
+        run: >-
+          node --test
+          tests/os-security-boundary-lab.test.js
+          tests/linux-cgroup-v2-resource-controller.test.js
+          tests/execution-process-runner.test.js
+          tests/containment-policy.test.js
+          tests/containment-controller-dispatch.test.js
+          tests/contained-process-runner-containment.integration.test.js
+      - name: Upload Linux native evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: os-boundary-linux-node-\${{ matrix.node-version }}
+          path: \${{ runner.temp }}/jbqa-os-boundary-linux-node-\${{ matrix.node-version }}.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Restore ephemeral runner namespace settings
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "\${JBQA_ORIGINAL_APPARMOR_USERNS:-}" ] && [ -w /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w "kernel.apparmor_restrict_unprivileged_userns=$JBQA_ORIGINAL_APPARMOR_USERNS"
+          fi
+          if [ -n "\${JBQA_ORIGINAL_USERNS:-}" ] && [ -w /proc/sys/kernel/unprivileged_userns_clone ]; then
+            sudo sysctl -w "kernel.unprivileged_userns_clone=$JBQA_ORIGINAL_USERNS"
+          fi
+  windows-resource-boundary:
+    name: Windows Job Object regression and strict OS-boundary readiness / Node \${{ matrix.node-version }}
+    runs-on: windows-2022
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444e
+        with:
+          node-version: \${{ matrix.node-version }}
+          package-manager-cache: false
+      - name: Run Windows resource containment regressions and fail-closed policy check
+        env:
+          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: \${{ runner.temp }}\\jbqa-os-boundary-windows-node-\${{ matrix.node-version }}.json
+        run: >-
+          node --test
+          tests/os-security-boundary-lab.test.js
+          tests/windows-job-object-resource-controller.test.js
+          tests/execution-process-runner.test.js
+          tests/containment-policy.test.js
+          tests/containment-controller-dispatch.test.js
+          tests/contained-process-runner-containment.integration.test.js
+      - name: Upload Windows pending/readiness evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: os-boundary-windows-node-\${{ matrix.node-version }}
+          path: \${{ runner.temp }}\\jbqa-os-boundary-windows-node-\${{ matrix.node-version }}.json
+          if-no-files-found: warn
+          retention-days: 30
