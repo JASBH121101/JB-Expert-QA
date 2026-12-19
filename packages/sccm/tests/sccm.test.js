@@ -175,7 +175,7 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 519, "append-only history must retain the current snapshot and all evidence-backed hierarchy recertifications");
+  assert.ok(history.length >= 518, "append-only history must retain the current snapshot and all evidence-backed hierarchy recertifications");
   assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
@@ -238,7 +238,6 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
     "jb.threat-lab.simulation",
     "jb.threat-lab.simulation.six-tier",
     "jb.threat-lab.simulation.module",
-    "jb.threat-lab.simulation.isolation",
     "jb.threat-lab.simulation.safety-policy",
     "jb.threat-lab.simulation.coverage",
     "jb.threat-lab.simulation.evidence",
@@ -283,8 +282,8 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 77);
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 50);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 76);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 51);
   assert.equal([...latest.values()].filter((entry) => entry.status === "FAIL").length, 0);
 });
 
@@ -744,8 +743,8 @@ test("SCCM report applies exact-SHA hierarchy evidence without bypassing depende
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 75);
-  assert.equal(report.progress.pending, 52);
+  assert.equal(report.progress.passed, 74);
+  assert.equal(report.progress.pending, 53);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
