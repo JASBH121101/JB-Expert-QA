@@ -70,3 +70,16 @@ Evidence is based on four successful Language QA regression jobs from the exact 
 Each job passed source syntax checks, the complete Language QA regression suite (`npm run test:language-qa`) and the deterministic Language QA performance baseline. The suite explicitly runs seven test files covering locale and catalog behavior, ICU placeholders, glossary matching, translation-memory snapshots and suggestions, linguistic/regional/register signals, and semantic corruption signals.
 
 The new ledger records retain one evidence set per assessed node; no historic assessment was rewritten. On this snapshot the direct assessment counts are 24 PASS, 103 PENDING and 0 FAIL. The effective hierarchical report is 16 PASS, 111 PENDING and 0 FAIL (18 OUT_OF_SCOPE). JB Expert QA remains effectively PENDING because its other critical branches have not yet been independently recertified.
+
+
+## Localization Engine dependency closeout — 2026-12-19
+
+The Language QA CLDR catalog audit component depends on `jb.localization-engine.runtime.plurals`. Its own test suite had passed, but SCCM correctly kept that dependent component and its Language QA ancestors PENDING while the dependency lacked an exact-SHA assessment. This follow-up appends seven Localization Engine assessments on the same source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: runtime branch, Intl subbranch, module and all four runtime components (canonicalization, fallback, plurals and date/number/RTL formatting).
+
+Evidence comes from four successful exact-SHA jobs that ran localization tests, currency tests and workspace checks:
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678)
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825)
+
+This closes the required CLDR dependency, allowing the previously assessed Language QA branch, subbranch, module and CLDR component to pass their effective dependency gates. The resulting latest direct per-node totals on snapshot 77c30cb are 31 PASS, 96 PENDING and 0 FAIL. The effective hierarchy is 24 PASS, 103 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE nodes excluded.
