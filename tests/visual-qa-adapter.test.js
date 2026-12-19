@@ -52,10 +52,8 @@ function reportFor(options, overrides = {}) {
       },
       axeScanCompleted: options.runAxe === true,
       axeViolations: 0,
-      layoutIntegrity: {
-        inferredLayoutPairsMeasured: 0,
-        viewportOverflow: { hasHorizontalOverflow: false, horizontalOverflowPx: 0, offenderCount: 0 }
-      },
+      layoutIntegrity: { inferredLayoutPairsMeasured: 0 },
+      viewportOverflow: { hasHorizontalOverflow: false, horizontalOverflowPx: 0, offenderCount: 0 },
       visualReadiness: {
         status: "ready", timedOut: false, fontsReady: true,
         visibleImages: 0, measuredImages: 0, loadedImages: 0,
@@ -783,7 +781,7 @@ test("Visual QA exposes page-level overflow metrics in the per-viewport and aggr
       tempDirectory: () => tempRoot,
       audit: async (_url, options) => {
         const report = reportFor(options);
-        report.viewports[0].evidence.layoutIntegrity.viewportOverflow = {
+        report.viewports[0].evidence.viewportOverflow = {
           hasHorizontalOverflow: true,
           horizontalOverflowPx: 120,
           offenderCount: 2

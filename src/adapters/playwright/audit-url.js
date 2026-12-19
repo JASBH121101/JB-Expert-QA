@@ -485,6 +485,7 @@ export async function auditUrl(url, {
         themeTransitionAudit: context.themeTransitionAudit,
         visualReadiness,
         layoutIntegrity: context.layoutIntegrity?.summary ?? null,
+        viewportOverflow: context.layoutIntegrity?.viewportOverflow ?? null,
         containerMetrics: context.layoutIntegrity?.containerMetrics ?? [],
         typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],

@@ -461,7 +461,7 @@ test("detects a genuine mobile document overflow and identifies the wide element
       runAxe: false, interactionExploration: false,
       allowPrivateNetworks: true, specialist: "ui-ux", targetLanguage: "en"
     });
-    const overflow = report.evidence.layoutIntegrity.viewportOverflow;
+    const overflow = report.evidence.viewportOverflow;
     assert.equal(overflow.hasHorizontalOverflow, true);
     assert.equal(overflow.horizontalOverflowPx, 170);
     assert.ok(overflow.offenders.some((item) => item.selector === "#wide-panel"));

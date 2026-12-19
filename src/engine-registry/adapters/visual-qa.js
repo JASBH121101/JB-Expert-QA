@@ -296,7 +296,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
-    const viewportOverflow = item.evidence?.layoutIntegrity?.viewportOverflow;
+    const viewportOverflow = item.evidence?.viewportOverflow;
     if (viewportOverflow?.hasHorizontalOverflow === true) {
       horizontalOverflowViewports += 1;
       maxHorizontalOverflowPx = Math.max(maxHorizontalOverflowPx,
