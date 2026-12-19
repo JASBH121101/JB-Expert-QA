@@ -16167,5 +16167,437 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.ecosystem-77c30cb.jb.ecosystem",
+    "nodeId": "jb.ecosystem",
+    "version": "1.0.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:49:08.788Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326851/job/155555164492",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "SCCM hierarchy, evidence and gates / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326851/job/155555164371",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "SCCM hierarchy, evidence and gates / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine tests / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164259",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resilience Engine tests / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine tests / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326744/job/155555164234",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Real pg driver and CLI (Node.js 22): successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164190",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA tests / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164160",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resilience Engine tests / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164141",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resilience Engine tests / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164106",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "SCCM hierarchy and evidence gates / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164102",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Five-package distribution boundary / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164088",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA generated host service profile / windows-2022: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine tests / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164075",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "JB Engine integration contracts / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164074",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA tests / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164071",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Resilience Engine tests / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine tests / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164049",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA generated host service profile / ubuntu-24.04: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard tests / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Malware Engine tests / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab safety and six-tier certification / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab safety and six-tier certification / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164018",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA tests / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164011",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "JB Engine integration contracts / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164002",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "API Testing Engine / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163990",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "API Testing Engine / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163989",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "API Testing Engine / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard tests / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine tests / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163954",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Real service manager lab / windows-2022: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab safety and six-tier certification / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163947",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard Python FastAPI adapter / Python 3.11: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine tests / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163931",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA regression / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163903",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA package / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163890",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "API Testing Engine / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Threat Lab safety and six-tier certification / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Advisor Engine tests / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326836/job/155555163871",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA unit tests (Node.js 22): successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard tests / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163843",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Real service manager lab / ubuntu-24.04: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163842",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA package / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Intl and exact money / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Intl and exact money / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326744/job/155555163779",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Real pg driver and CLI (Node.js 24): successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163758",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Language QA tests / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard tests / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Intl and exact money / ubuntu-24.04 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163722",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA package / windows-2022 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163706",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "SCCM hierarchy and evidence gates / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163702",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA regression / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163693",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Five-package distribution boundary / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163691",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Expert QA package / windows-2022 / Node 22: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Intl and exact money / ubuntu-24.04 / Node 24: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326782/job/155555163665",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Deterministic security-profile tests (24): successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326740/job/155555163604",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js tests (24): successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163478",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Security Guard PHP adapter / PHP 8.2: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326782/job/155555163405",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Deterministic security-profile tests (22): successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326724/job/155555163253",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Unified engine performance baseline: successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326740/job/155555163208",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Node.js tests (22): successful CI check attached to the exact ecosystem source commit 77c30cbd6fe69dd5081d644934c3e222fb8b146c."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
