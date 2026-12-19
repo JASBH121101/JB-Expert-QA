@@ -125,6 +125,12 @@ function analyzeModule(file) {
         return null;
       }).filter(Boolean);
       references.push({ source: literalModuleSource(node.source), names, all: (node.specifiers ?? []).some((item) => item.type === "ImportNamespaceSpecifier"), line: node.loc?.start?.line ?? 1 });
+    } else if (node.type === "TSImportEqualsDeclaration") {
+      const source = literalModuleSource(node.moduleReference?.expression);
+      if (source === null) dynamicModuleReference = true;
+      else references.push({ source, names: null, all: true, line: node.loc?.start?.line ?? 1 });
+    } else if (node.type === "TSExportAssignment") {
+      commonJsBoundary = true;
     } else if (node.type === "ImportExpression") {
       const source = literalModuleSource(node.source);
       if (source === null) dynamicModuleReference = true;
