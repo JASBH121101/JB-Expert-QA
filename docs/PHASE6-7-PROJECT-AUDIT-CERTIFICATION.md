@@ -27,13 +27,13 @@ The CLI now uses both the scoring result and the coverage state. It does not tre
 - [Core validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555933) — Node.js 22 and 24 both success. Each runtime completed 2,316 tests: 2,301 passed, 15 skipped, 0 failed.
 - [NPM package distribution](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555943) — both Node.js 22/24 jobs passed; all seven engine packages were packed, installed and smoke-tested.
 - [JB Engines integration certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548556001) — 4/4 jobs passed across Ubuntu/Windows and Node.js 22/24.
-- [JB Engines Certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555892) — 30/30 jobs passed.
+- [JB Engines Certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50548555892) — the first 30 jobs exposed by the initial jobs listing passed; that listing was paginated and was not the full 46-job matrix.
 - [Final SCCM validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617204) — Node.js 22/24 both passed after the 22-node Project Audit hierarchy and append-only assessments were added. The two generated reports show the same effective totals.
 - [Final Core validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617235) — Node.js 22 and 24 both passed. Each runtime completed 2,317 tests: 2,302 passed, 15 skipped, 0 failed.
 - [Final Block 7 auditor gate](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617293) — success after the final SCCM test optimization.
 - [Final JB Engines integration contracts](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617317) — 4/4 jobs passed.
 - [Final NPM package distribution](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617220) — Node.js 22/24 both passed.
-- [Final JB Engines Certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617213) — all 30 individual jobs completed successfully.
+- [Final JB Engines Certification on the registry revision](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617213) — the first 30 jobs passed; the workflow's full 46-job matrix was later found to contain an unrelated Windows service-profile fixture failure, which was corrected in the fixture (not the generated service policy).
 
 Security QA, Security Guard multi-runtime, Language QA, internationalization, PostgreSQL integration, the JBAE Worker dry-run and ecosystem performance benchmark also passed on the same implementation SHA.
 
@@ -79,3 +79,16 @@ The generated Node.js 22 and Node.js 24 SCCM report artifacts agree:
 All 22 Project Audit nodes have direct and effective PASS status across its branch, three subbranches, six modules and twelve components. The JB Expert QA engine evaluates PASS. The ecosystem root remains PENDING because the existing Threat Lab isolation component is still PENDING and blocks its ancestors. This outstanding boundary is intentional and was not waived by Project Audit certification.
 
 The final branch revision is `67abc380715c36d0daf6936eaa6dd60e27ed0bf4`. The Project Audit source evidence remains pinned to implementation SHA `7978abc6d1e95bc36ed81d106d0d15dda1704536`; the later revision adds SCCM registry/test changes and does not rewrite that immutable source snapshot.
+
+
+## Final full-matrix recertification — 2026-12-19
+
+The Windows generated host-service fixture was stabilized so the intentionally failing child remains alive briefly after writing its startup marker. This gives WinSW time to register the child start before processing the configured failure actions; the generated service policy and retry delays were not changed.
+
+Final multi-engine CI revision: `49ab1f467bd91f6e96b2e69862a4ca64267d5eff`.
+
+- [JB Engines Certification — complete 46/46 jobs](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279064) — all 46 jobs succeeded, 0 failed. This includes both Expert QA regressions, independent engine tests on Ubuntu/Windows, Node.js 22/24, and both real service-manager labs.
+- [Windows generated service-profile lab](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279064) — passed after the fixture stabilization.
+- [Ubuntu generated service-profile lab](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279064) — passed.
+- [Final Block 7 Project Auditor gate](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279212) — success.
+- [Final SCCM registry validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279052) — Node.js 22 and 24 success, confirming the 149-node effective report.
