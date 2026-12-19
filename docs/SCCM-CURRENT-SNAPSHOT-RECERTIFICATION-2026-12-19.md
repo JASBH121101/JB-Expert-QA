@@ -215,4 +215,13 @@ Disposable operating-system service-manager evidence:
 
 These are disposable CI runner exercises, not customer-host or production certification. This assessment covers the A1 orchestration branch only. A2 containment and A3 distributed failover remain OUT_OF_SCOPE and disabled; the read-only A2 reconciliation subtree also remains excluded. No claim of autonomous-advanced execution or production provider readiness is made.
 
-After this follow-up, the snapshot contains **125 direct PASS, 2 direct PENDING and 0 FAIL**. The effective hierarchy is **121 PASS, 6 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE. The Resilience Engine root now evaluates PASS. The only remaining direct pending nodes are the ecosystem root and Threat Lab's unsupported disposable-isolation component; the latter continues to block its ancestors because the lab is not an operating-system sandbox.
+After this follow-up, the snapshot contains **126 direct PASS, 1 direct PENDING and 0 FAIL**. The effective hierarchy is **121 PASS, 6 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE. The Resilience Engine root evaluates PASS. The ecosystem root's own assessment is PASS, but its effective status remains PENDING because the critical Threat Lab disposable-isolation component is unresolved and blocks its ancestors.
+
+
+## Ecosystem root own assessment — 2026-12-19
+
+The root node `jb.ecosystem` now has a direct PASS assessment backed by **60 successful, relevant CI checks** attached to exact source commit `77c30cbd6fe69dd5081d644934c3e222fb8b146c`. The references cover the engine certification matrix, cross-engine integration contracts, full regression suites, Node.js 22/24 checks, SCCM hierarchy validation, package distribution, database CLI integration, Language QA, Security QA and the six-tier Threat Lab safety matrix. Three unrelated/ancillary successful checks (optional development E2E, Wrangler dry-run and artifact pruning) were not used as certification evidence.
+
+This PASS records only the ecosystem root's own integration and validation evidence. The effective root remains **PENDING** because the critical descendant `jb.threat-lab.simulation.isolation` is still PENDING. The Threat Lab README explicitly says its adapter metadata gate and trusted adapter code do not form an operating-system sandbox; the existing child-process runner, Linux cgroup and Windows Job Object controls provide process/resource containment but do not isolate OS identity or file/network permissions. Therefore the root PASS must not be read as whole-ecosystem completion.
+
+Current direct status: **126 PASS, 1 PENDING, 0 FAIL**. Current effective hierarchy: **121 PASS, 6 PENDING, 0 FAIL**. The only remaining direct PENDING node is the Threat Lab disposable-isolation component; the ecosystem root and Threat Lab ancestors remain effectively PENDING until this critical boundary is implemented and independently tested.
