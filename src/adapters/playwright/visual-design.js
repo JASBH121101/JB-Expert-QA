@@ -7,7 +7,20 @@
 export const VISUAL_DESIGN_LIMITS = Object.freeze({
   maxCandidates: 2400,
   maxComponents: 900,
-  maxGroups: 160
+  maxGroups: 160,
+  maxFilterToolbarCandidates: 180,
+  maxFilterToolbars: 100,
+  maxFilterToolbarControls: 40
+});
+
+export const FILTER_TOOLBAR_GEOMETRY_THRESHOLDS = Object.freeze({
+  minWidthDeltaPx: 40,
+  minWidthRatio: 1.5,
+  minHeightDeltaPx: 8,
+  minHeightRatio: 1.25,
+  rowOverlapRatio: 0.5,
+  minAlignmentTolerancePx: 7,
+  alignmentToleranceRatio: 0.18
 });
 
 export async function collectVisualDesignMetrics(page) {
@@ -15,7 +28,7 @@ export async function collectVisualDesignMetrics(page) {
     throw new TypeError("Visual design metrics require a Playwright page");
   }
 
-  return page.evaluate((limits) => {
+  return page.evaluate(({ limits, geometryThresholds }) => {
     const selector = [
       "button", "input", "select", "textarea",
       "[role='button']", "[role='combobox']", "[role='tab']", "[role='menuitem']",
@@ -315,13 +328,16 @@ export async function collectVisualDesignMetrics(page) {
       "input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color'])",
       "select", "textarea", "[role='combobox']", "button", "[role='button']"
     ].join(",");
-    const toolbarCandidates = [...document.querySelectorAll(filterToolbarSelector)].slice(0, 180);
+    const allToolbarCandidates = [...document.querySelectorAll(filterToolbarSelector)];
+    const toolbarCandidates = allToolbarCandidates.slice(0, limits.maxFilterToolbarCandidates);
+    const filterToolbarCandidateLimitReached =
+      allToolbarCandidates.length > toolbarCandidates.length;
     const toolbarControlsFor = (root) => [...root.querySelectorAll(filterToolbarControlSelector)]
       .filter((element) =>
         !element.closest("[data-qa-design-ignore],[aria-hidden='true'],[inert]") &&
         visible(element)
       );
-    const toolbarRoots = toolbarCandidates.filter((root) => {
+    const discoveredToolbarRoots = toolbarCandidates.filter((root) => {
       if (!visible(root) || root.closest("[aria-hidden='true'],[inert]")) return false;
       const hint = [
         root.className?.baseVal ?? root.className ?? "",
@@ -347,10 +363,20 @@ export async function collectVisualDesignMetrics(page) {
           /filter|filters|search|buscar/.test(childHint) &&
           toolbarControlsFor(child).length >= 2;
       });
-    }).slice(0, 100);
+    });
+    const toolbarRoots = discoveredToolbarRoots.slice(0, limits.maxFilterToolbars);
+    const filterToolbarRootLimitReached =
+      discoveredToolbarRoots.length > toolbarRoots.length;
+    let filterToolbarControlLimitReached = false;
+    let filterToolbarControlsFound = 0;
+    let filterToolbarControlsMeasured = 0;
     const filterToolbars = [];
     for (const root of toolbarRoots) {
-      const controls = toolbarControlsFor(root).slice(0, 40);
+      const allControls = toolbarControlsFor(root);
+      const controls = allControls.slice(0, limits.maxFilterToolbarControls);
+      filterToolbarControlsFound += allControls.length;
+      filterToolbarControlsMeasured += controls.length;
+      if (allControls.length > controls.length) filterToolbarControlLimitReached = true;
       if (controls.length < 2) continue;
       const rootRect = root.getBoundingClientRect();
       const rootStyle = getComputedStyle(root);
@@ -387,15 +413,30 @@ export async function collectVisualDesignMetrics(page) {
           labelHint: label.slice(0, 80)
         };
       });
-      const medianToolbarHeight = median(toolbarItems.map((item) => item.heightPx));
-      const rowTolerance = Math.max(12, medianToolbarHeight * 0.45);
-      const rowCenters = [];
-      for (const item of [...toolbarItems].sort((a, b) => a.centerYPx - b.centerYPx)) {
-        if (!rowCenters.some((center) => Math.abs(center - item.centerYPx) <= rowTolerance)) {
-          rowCenters.push(item.centerYPx);
+      const toolbarRows = [];
+      for (const item of [...toolbarItems].sort((a, b) => a.topPx - b.topPx || a.leftPx - b.leftPx)) {
+        const row = toolbarRows.find((candidate) => {
+          const overlap = Math.max(0, Math.min(candidate.bottomPx, item.bottomPx) -
+            Math.max(candidate.topPx, item.topPx));
+          const smallerHeight = Math.min(candidate.bottomPx - candidate.topPx, item.heightPx);
+          return smallerHeight > 0 &&
+            overlap / smallerHeight >= geometryThresholds.rowOverlapRatio;
+        });
+        if (!row) {
+          toolbarRows.push({ topPx: item.topPx, bottomPx: item.bottomPx, items: [item] });
+        } else {
+          row.topPx = Math.min(row.topPx, item.topPx);
+          row.bottomPx = Math.max(row.bottomPx, item.bottomPx);
+          row.items.push(item);
         }
       }
-      const appearsSingleRow = rowCenters.length === 1;
+      toolbarRows.sort((a, b) => a.topPx - b.topPx);
+      toolbarRows.forEach((row, rowIndex) => {
+        for (const item of row.items) item.rowIndex = rowIndex;
+      });
+      const rowCenters = toolbarRows.map((row) => median(row.items.map((item) => item.centerYPx)));
+      const medianToolbarHeight = median(toolbarItems.map((item) => item.heightPx));
+      const appearsSingleRow = toolbarRows.length === 1;
       const sizeAnomalies = [];
       const semanticGroups = new Map();
       for (const item of toolbarItems) {
@@ -407,36 +448,48 @@ export async function collectVisualDesignMetrics(page) {
         if (members.length < 2) continue;
         for (const item of members) {
           const peers = members.filter((peer) => peer !== item);
-          const medianWidth = median(peers.map((peer) => peer.widthPx));
+          const sameRowPeers = peers.filter((peer) => peer.rowIndex === item.rowIndex);
           const medianHeight = median(peers.map((peer) => peer.heightPx));
-          const widthRatio = medianWidth > 0 ? item.widthPx / medianWidth : 1;
+          const medianWidth = sameRowPeers.length
+            ? median(sameRowPeers.map((peer) => peer.widthPx))
+            : null;
+          const widthRatio = medianWidth > 0 ? item.widthPx / medianWidth : null;
           const heightRatio = medianHeight > 0 ? item.heightPx / medianHeight : 1;
-          const widthOutlier = Math.abs(item.widthPx - medianWidth) >= 48 &&
-            (widthRatio >= 1.85 || widthRatio <= 0.54);
-          const heightOutlier = Math.abs(item.heightPx - medianHeight) >= 12 &&
-            (heightRatio >= 1.45 || heightRatio <= 0.69);
+          const widthOutlier = medianWidth !== null &&
+            Math.abs(item.widthPx - medianWidth) >= geometryThresholds.minWidthDeltaPx &&
+            (widthRatio >= geometryThresholds.minWidthRatio ||
+              widthRatio <= 1 / geometryThresholds.minWidthRatio);
+          const heightOutlier = Math.abs(item.heightPx - medianHeight) >= geometryThresholds.minHeightDeltaPx &&
+            (heightRatio >= geometryThresholds.minHeightRatio ||
+              heightRatio <= 1 / geometryThresholds.minHeightRatio);
           if (widthOutlier || heightOutlier) {
             sizeAnomalies.push({
               selector: item.selector,
               semanticType,
               widthPx: item.widthPx,
               heightPx: item.heightPx,
-              medianWidthPx: round(medianWidth),
+              medianWidthPx: medianWidth === null ? null : round(medianWidth),
               medianHeightPx: round(medianHeight),
-              widthRatio: round(widthRatio),
+              widthRatio: widthRatio === null ? null : round(widthRatio),
               heightRatio: round(heightRatio),
+              rowIndex: item.rowIndex,
               reason: widthOutlier && heightOutlier ? "combined-size-outlier"
                 : widthOutlier ? "width-outlier" : "height-outlier",
-              peerCount: peers.length
+              peerCount: peers.length,
+              sameRowPeerCount: sameRowPeers.length
             });
           }
         }
       }
       const alignmentAnomalies = [];
-      if (appearsSingleRow && toolbarItems.length >= 2) {
-        const peerCenter = median(toolbarItems.map((item) => item.centerYPx));
-        const tolerancePx = Math.max(7, medianToolbarHeight * 0.18);
-        for (const item of toolbarItems) {
+      for (const row of toolbarRows) {
+        if (row.items.length < 2) continue;
+        const peerCenter = median(row.items.map((item) => item.centerYPx));
+        const tolerancePx = Math.max(
+          geometryThresholds.minAlignmentTolerancePx,
+          median(row.items.map((item) => item.heightPx)) * geometryThresholds.alignmentToleranceRatio
+        );
+        for (const item of row.items) {
           const deltaPx = Math.abs(item.centerYPx - peerCenter);
           if (deltaPx > tolerancePx) {
             alignmentAnomalies.push({
@@ -445,7 +498,8 @@ export async function collectVisualDesignMetrics(page) {
               peerCenterYPx: round(peerCenter),
               deltaPx: round(deltaPx),
               tolerancePx: round(tolerancePx),
-              peerCount: toolbarItems.length - 1
+              rowIndex: item.rowIndex,
+              peerCount: row.items.length - 1
             });
           }
         }
@@ -474,8 +528,10 @@ export async function collectVisualDesignMetrics(page) {
         overflowX,
         hasHorizontalOverflow,
         clipped: hasHorizontalOverflow && ["hidden", "clip"].includes(overflowX),
-        controlCount: toolbarItems.length,
-        rowCount: rowCenters.length,
+        controlCount: allControls.length,
+        measuredControlCount: toolbarItems.length,
+        controlsTruncated: allControls.length > controls.length,
+        rowCount: toolbarRows.length,
         appearsSingleRow,
         controls: toolbarItems,
         sizeAnomalies,
@@ -484,9 +540,28 @@ export async function collectVisualDesignMetrics(page) {
       });
     }
 
+    const filterToolbarScanTruncated = filterToolbarCandidateLimitReached ||
+      filterToolbarRootLimitReached || filterToolbarControlLimitReached;
+    const filterToolbarScan = {
+      status: filterToolbarScanTruncated ? "truncated" : "measured",
+      candidatesFound: allToolbarCandidates.length,
+      candidatesMeasured: toolbarCandidates.length,
+      candidatesTruncated: filterToolbarCandidateLimitReached,
+      toolbarsFound: discoveredToolbarRoots.length,
+      toolbarsMeasured: filterToolbars.length,
+      toolbarsTruncated: filterToolbarRootLimitReached,
+      controlsFound: filterToolbarControlsFound,
+      controlsMeasured: filterToolbarControlsMeasured,
+      controlsTruncated: filterToolbarControlLimitReached,
+      limits: {
+        maxFilterToolbarCandidates: limits.maxFilterToolbarCandidates,
+        maxFilterToolbars: limits.maxFilterToolbars,
+        maxFilterToolbarControls: limits.maxFilterToolbarControls
+      }
+    };
     return {
-      status: allCandidates.length > limits.maxCandidates || componentLimitReached || groupLimitReached
-        ? "truncated" : "measured",
+      status: allCandidates.length > limits.maxCandidates || componentLimitReached ||
+        groupLimitReached || filterToolbarScanTruncated ? "truncated" : "measured",
       viewport: { width: window.innerWidth, height: window.innerHeight },
       candidatesFound: allCandidates.length,
       componentsMeasured,
@@ -494,9 +569,10 @@ export async function collectVisualDesignMetrics(page) {
       groupsMeasured: groups.length,
       oversizedControls: oversizedControls.slice(0, 80),
       overlayMetrics: overlayMetrics.slice(0, 80),
-      filterToolbars: filterToolbars.slice(0, 100),
+      filterToolbars,
+      filterToolbarScan,
       groups: groups.slice(0, limits.maxGroups),
       scanLimits: limits
     };
-  }, VISUAL_DESIGN_LIMITS);
+  }, { limits: VISUAL_DESIGN_LIMITS, geometryThresholds: FILTER_TOOLBAR_GEOMETRY_THRESHOLDS });
 }
