@@ -101,7 +101,7 @@ test("the versioned hierarchy inventory validates with all six certification lev
     [...new Set(inventory.nodes.map((node) => node.level))].sort(),
     ["branch", "component", "ecosystem", "engine", "module", "subbranch"]
   );
-  assert.equal(inventory.nodes.length, 145);
+  assert.equal(inventory.nodes.length, 167);
   assert.equal(inventory.nodes.filter((node) => node.level === "engine").length, 9);
 });
 
@@ -175,7 +175,7 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 568, "append-only history must retain the current snapshot and all targeted hierarchy recertifications");
+  assert.ok(history.length >= 604, "append-only history must retain the current snapshot, Phase 6 and all targeted hierarchy recertifications");
   assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
@@ -190,7 +190,9 @@ test("current snapshot assessments use exact-SHA evidence and keep unassessed no
   const current = history.filter((entry) => entry.sourceId === currentSnapshotSourceId);
   const latest = new Map();
   for (const entry of current) latest.set(entry.nodeId, entry);
-  const inScope = inventory.nodes.filter((node) => node.inScope !== false);
+  const inScope = inventory.nodes.filter((node) =>
+    node.inScope !== false && node.sourceId !== "jb-expert-qa-pr378-phase6"
+  );
   const source = inventory.sources.find((item) => item.id === currentSnapshotSourceId);
   const passedNodes = new Set([
     "jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine",
@@ -1005,4 +1007,74 @@ test("historical module PASS evidence is preserved while A2/A3 remain excluded",
   assert.equal(report.progress.pending, 6);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
+});
+
+test("Project Audit hierarchy has six-level exact-SHA PASS evidence and does not over-certify the ecosystem", () => {
+  const snapshotId = "jb-expert-qa-pr378-phase6";
+  const snapshotSha = "7978abc6d1e95bc36ed81d106d0d15dda1704536";
+  const projectNodes = inventory.nodes.filter((node) =>
+    node.id === "jb.expert-qa.project-audit" ||
+    node.id.startsWith("jb.expert-qa.project-audit.")
+  );
+  const projectHistory = history.filter((entry) => entry.sourceId === snapshotId);
+
+  assert.equal(inventory.inventoryVersion, "1.2.11");
+  assert.equal(inventory.nodes.length, 167);
+  assert.equal(projectNodes.length, 22);
+  assert.equal(projectHistory.length, 22);
+  assert.equal(validateSccmInventory(inventory).valid, true);
+  assert.equal(validateSccmHistory(inventory, history).valid, true);
+
+  const source = inventory.sources.find((item) => item.id === snapshotId);
+  assert.ok(source);
+  assert.equal(source.commitSha, snapshotSha);
+  assert.equal(source.ref, "refs/pull/378/head");
+
+  const latestByNode = new Map(projectHistory.map((entry) => [entry.nodeId, entry]));
+  for (const node of projectNodes) {
+    const entry = latestByNode.get(node.id);
+    assert.ok(entry, node.id);
+    assert.equal(entry.status, "PASS", node.id);
+    assert.equal(entry.commitSha, snapshotSha, node.id);
+    assert.ok(entry.evidence.length > 0, node.id);
+    assert.ok(entry.evidence.every((item) =>
+      item.outcome === "success" &&
+      item.commitSha === snapshotSha &&
+      item.reference.startsWith("https://github.com/JASBH121101/JB-Expert-QA/actions/runs/")
+    ), node.id);
+    assert.deepEqual(entry.findings, [], node.id);
+    const effective = evaluateSccmNode(inventory, history, node.id);
+    assert.equal(effective.ownStatus, "PASS", node.id);
+    assert.equal(effective.status, "PASS", node.id);
+  }
+
+  const branch = evaluateSccmNode(inventory, history, "jb.expert-qa.project-audit");
+  assert.equal(branch.level, "branch");
+  assert.equal(branch.children.length, 3);
+  assert.ok(branch.children.every((subbranch) =>
+    subbranch.level === "subbranch" &&
+    subbranch.ownStatus === "PASS" &&
+    subbranch.status === "PASS" &&
+    subbranch.children.length === 2
+  ));
+  for (const subbranch of branch.children) {
+    for (const module of subbranch.children) {
+      assert.equal(module.level, "module", module.id);
+      assert.equal(module.ownStatus, "PASS", module.id);
+      assert.equal(module.status, "PASS", module.id);
+      assert.equal(module.children.length, 2, module.id);
+      assert.ok(module.children.every((component) =>
+        component.level === "component" &&
+        component.ownStatus === "PASS" &&
+        component.status === "PASS"
+      ), module.id);
+    }
+  }
+
+  assert.equal(evaluateSccmNode(inventory, history, "jb.expert-qa").status, "PASS");
+  const report = buildSccmReport(inventory, history);
+  assert.equal(report.status, "PENDING",
+    "the ecosystem must remain pending while the unrelated Threat Lab isolation component is unresolved");
+  assert.equal(report.progress.failed, 0);
+  assert.ok(report.progress.pending > 0);
 });
