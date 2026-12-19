@@ -359,4 +359,43 @@ export const erpAdminRules = [
       );
     }
   },
+
+  {
+    id: "ui-ux.erp-form-action-layout",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.erpAdminMetrics;
+      if (!metrics || !Array.isArray(metrics.forms)) return [];
+      return metrics.forms.flatMap((form, formIndex) =>
+        (form.actionLayoutAnomalies ?? []).map((item, itemIndex) => ({
+          id: "UIERP-013-" + (formIndex + 1) + "-" + (itemIndex + 1),
+          title: item.heightOutlier
+            ? "Form action buttons have inconsistent heights"
+            : "Form action buttons are vertically misaligned",
+          description: item.selector + " measures " + item.widthPx + "×" + item.heightPx +
+            "px and differs from comparable form actions in " + form.selector +
+            (item.heightOutlier ? " (peer median height " + item.medianHeightPx + "px)." :
+              " (vertical-center offset " + item.alignmentDeltaPx + "px)."),
+          severity: item.heightOutlier && item.heightRatio >= 2 ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "erp-form-action-layout",
+            formSelector: form.selector,
+            measuredWidthPx: item.widthPx,
+            measuredHeightPx: item.heightPx,
+            medianHeightPx: item.medianHeightPx,
+            heightRatio: item.heightRatio,
+            heightOutlier: item.heightOutlier,
+            alignmentDeltaPx: item.alignmentDeltaPx,
+            peerCenterYPx: item.peerCenterYPx,
+            sameRowPeerCount: item.sameRowPeerCount,
+            peerCount: item.peerCount,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Align form actions to a consistent control height and shared visual axis. Inspect button padding, min-height, line-height, icon alignment and wrapper alignment. Keep intentionally emphasized actions distinct through color or weight rather than accidental size differences."
+        }))
+      );
+    }
+  },
 ]; 
