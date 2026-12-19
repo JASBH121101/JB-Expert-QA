@@ -112,6 +112,26 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     item.id.startsWith("CODE-DEAD-EXPORT-") &&
     !deadCodeWarnings.includes(item)
   );
+  const codeMetricsSummaryFinding = report.diagnostics.find((item) =>
+    item.ruleId === "code-quality.code-metrics-summary"
+  );
+  const codeMetricsSummary = codeMetricsSummaryFinding?.evidence?.summary ?? {
+    parser: "Acorn",
+    supportedExtensions: [".js", ".mjs", ".cjs"],
+    filesFound: 0,
+    filesAnalyzed: 0,
+    functionsAnalyzed: 0,
+    parseSkippedFiles: 0,
+    unsupportedSourceFiles: 0,
+    duplicateGroups: 0,
+    truncated: false
+  };
+  const codeMetricsCoverageWarnings = report.diagnostics.filter((item) =>
+    item.ruleId === "code-quality.code-metrics-coverage" &&
+    item.metadata?.confidence === "coverage-warning"
+  );
+  const codeMetricsStatus = codeMetricsCoverageWarnings.length || !scanComplete
+    ? "partial" : "heuristic-complete";
 
   return Object.freeze({
     ...report,
@@ -142,7 +162,8 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
         ".cs", ".graphql", ".gql"
       ].includes(file.extension)).length,
       scannedExtensions: Object.freeze(Object.keys(scan.summary.languageCounts).sort()),
-      assessmentStatus: !hasSourceFiles ? "insufficient-source" : (!scanComplete || deadCodeWarnings.length ? "partial" : "scanned"),
+      assessmentStatus: !hasSourceFiles ? "insufficient-source" :
+        (!scanComplete || deadCodeWarnings.length || codeMetricsCoverageWarnings.length ? "partial" : "scanned"),
       languageCoverage: Object.freeze({
         javascriptModuleGraph: Object.freeze({
           supportedExtensions: Object.freeze([".js", ".mjs", ".cjs"]),
@@ -166,6 +187,25 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
           supportedLockfiles: Object.freeze(["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"]),
           scannedLockfiles: scan.summary.lockFiles
         })
+      }),
+      codeMetrics: Object.freeze({
+        status: codeMetricsStatus,
+        parser: codeMetricsSummary.parser,
+        supportedExtensions: Object.freeze(codeMetricsSummary.supportedExtensions),
+        filesFound: codeMetricsSummary.filesFound,
+        filesAnalyzed: codeMetricsSummary.filesAnalyzed,
+        functionsAnalyzed: codeMetricsSummary.functionsAnalyzed,
+        parseSkippedFiles: codeMetricsSummary.parseSkippedFiles,
+        unsupportedSourceFiles: codeMetricsSummary.unsupportedSourceFiles,
+        duplicateGroups: codeMetricsSummary.duplicateGroups,
+        truncated: codeMetricsSummary.truncated,
+        complexityFindings: report.diagnostics.filter((item) =>
+          item.ruleId === "code-quality.cyclomatic-complexity"
+        ).length,
+        maintainabilityFindings: report.diagnostics.filter((item) =>
+          item.ruleId === "code-quality.function-maintainability"
+        ).length,
+        coverageWarnings: codeMetricsCoverageWarnings.length
       }),
       deadCodeAnalysis: Object.freeze({
         status: deadCodeWarnings.length || !scanComplete ? "partial" : "heuristic-complete",
@@ -195,6 +235,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       limitations: Object.freeze([
         "Static pattern checks require manual review and can produce false positives.",
         "Unused-export reachability is a conservative review heuristic over statically resolvable JavaScript module imports; external consumers, dynamic loading, reflection, and framework entrypoints may be invisible.",
+        "Advanced cyclomatic-complexity, function-maintainability and duplicate-body metrics use Acorn on .js/.mjs/.cjs production files. JSX, TypeScript and framework component files are explicitly excluded from this parser profile.",
         "Dependency CVEs and current package versions are not checked because no advisory service is queried.",
         "The scanner does not execute project code, install dependencies, or connect to the database.",
         ...(dependencyAdvisories.enabled ? [
