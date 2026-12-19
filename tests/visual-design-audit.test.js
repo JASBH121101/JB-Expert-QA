@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { chromium } from "playwright";
 import { visualDesignRules } from "../src/specialists/ui-ux/visual-design.js";
 
 function evaluate(ruleId, visualDesignMetrics, viewport = { width: 1365, height: 900 }) {
@@ -124,4 +125,50 @@ test("collector rejects an invalid Playwright page before evaluating it", async 
     collectVisualDesignMetrics(null),
     /require a Playwright page/
   );
+});
+
+
+test("Playwright collector measures filter dimensions, row alignment and oversized controls", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(\`
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 20px; font: 16px sans-serif; }
+        [data-qa-design-group] { display: flex; gap: 8px; }
+        #filter-group { align-items: center; }
+        #action-group { align-items: flex-start; margin-top: 80px; }
+        input, button { width: 110px; min-width: 0; }
+        input { height: 40px; }
+        button { height: 40px; }
+        #filter-c { height: 92px; }
+        #action-c { margin-top: 14px; }
+        #oversized { height: 150px; width: 260px; margin-top: 80px; }
+      </style>
+      <form id="filter-group" data-qa-design-group="filters">
+        <input id="filter-a" aria-label="Filter A">
+        <input id="filter-b" aria-label="Filter B">
+        <input id="filter-c" aria-label="Filter C">
+      </form>
+      <div id="action-group" data-qa-design-group="actions">
+        <button id="action-a">One</button>
+        <button id="action-b">Two</button>
+        <button id="action-c">Three</button>
+      </div>
+      <section><button id="oversized">Oversized action</button></section>
+    \`);
+    const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
+    const metrics = await collectVisualDesignMetrics(page);
+    const filterGroup = metrics.groups.find((group) => group.selector === "#filter-group");
+    const actionGroup = metrics.groups.find((group) => group.selector === "#action-group");
+    assert.ok(filterGroup, "filter group should be collected");
+    assert.ok(filterGroup.sizeOutliers.some((item) => item.selector === "#filter-c"));
+    assert.ok(actionGroup, "action group should be collected");
+    assert.ok(actionGroup.alignmentOutliers.some((item) => item.selector === "#action-c"));
+    assert.ok(metrics.oversizedControls.some((item) => item.selector === "#oversized"));
+    assert.equal(metrics.status, "measured");
+  } finally {
+    await browser.close();
+  }
 });
