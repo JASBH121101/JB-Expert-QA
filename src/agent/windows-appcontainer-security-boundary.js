@@ -8,7 +8,6 @@ import {
   realpathSync,
   rmSync
 } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -129,6 +128,100 @@ function deleteProfile(profileName) {
   }
 }
 
+function createProfileAndResolveFolder(profileName) {
+  const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
+  if (!systemRoot) throw new WindowsAppContainerSecurityBoundaryError("SYSTEM_ROOT_UNAVAILABLE", "Windows system root is unavailable");
+  const powershell = path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const source = String.raw`using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class JBQAProfileBootstrap {
+  [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+  static extern int CreateAppContainerProfile(string name,string display,string description,IntPtr capabilities,uint count,out IntPtr sid);
+  [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+  static extern int DeriveAppContainerSidFromAppContainerName(string name,out IntPtr sid);
+  [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+  static extern int GetAppContainerFolderPath(string sid,out IntPtr folder);
+  [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+  static extern bool ConvertSidToStringSid(IntPtr sid,out IntPtr text);
+  [DllImport("advapi32.dll", ExactSpelling=true, SetLastError=true)]
+  static extern IntPtr FreeSid(IntPtr sid);
+  [DllImport("kernel32.dll", SetLastError=true)]
+  static extern IntPtr LocalFree(IntPtr value);
+  [DllImport("ole32.dll", ExactSpelling=true)]
+  static extern void CoTaskMemFree(IntPtr value);
+  static string SidToText(IntPtr sid) {
+    IntPtr text;
+    if(!ConvertSidToStringSid(sid,out text)) throw new InvalidOperationException("APPCONTAINER_SID_TEXT_FAILED");
+    try { return Marshal.PtrToStringUni(text); }
+    finally { LocalFree(text); }
+  }
+  public static string CreateAndResolve(string name) {
+    IntPtr sid=IntPtr.Zero, folder=IntPtr.Zero;
+    int hr=CreateAppContainerProfile(name,name,name,IntPtr.Zero,0,out sid);
+    if(hr==unchecked((int)0x800700B7)) hr=DeriveAppContainerSidFromAppContainerName(name,out sid);
+    if(hr<0 || sid==IntPtr.Zero) throw new InvalidOperationException("CREATE_APPCONTAINER_PROFILE_FAILED");
+    try {
+      string sidText=SidToText(sid);
+      hr=GetAppContainerFolderPath(sidText,out folder);
+      if(hr<0 || folder==IntPtr.Zero) throw new InvalidOperationException("APPCONTAINER_PROFILE_FOLDER_UNAVAILABLE");
+      try {
+        string folderText=Marshal.PtrToStringUni(folder);
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(sidText+"\\n"+folderText));
+      } finally { CoTaskMemFree(folder); }
+    } finally { FreeSid(sid); }
+  }
+}`;
+  const script = "$ErrorActionPreference = 'Stop'\\n$source = @'\\n" + source +
+    "\\n'@\\nAdd-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop\\n" +
+    "[JBQAProfileBootstrap]::CreateAndResolve($env:JBQA_PROFILE_NAME)\\n";
+  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  try {
+    const output = execFileSync(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], {
+      encoding: "utf8",
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 30000,
+      env: {
+        SystemRoot: systemRoot,
+        WINDIR: systemRoot,
+        TEMP: process.env.TEMP ?? process.env.TMP ?? "",
+        TMP: process.env.TMP ?? process.env.TEMP ?? "",
+        PATH: process.env.PATH ?? "",
+        JBQA_PROFILE_NAME: profileName
+      }
+    }).trim();
+    const decoded = Buffer.from(output, "base64").toString("utf8");
+    const separator = decoded.indexOf("\\n");
+    if (separator < 1) throw new Error("profile bootstrap returned an invalid record");
+    const sid = decoded.slice(0, separator);
+    const profileRoot = decoded.slice(separator + 2);
+    if (!/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) || !path.isAbsolute(profileRoot) || profileRoot.includes("\\0")) {
+      throw new Error("profile bootstrap returned an invalid identity or folder path");
+    }
+    const info = lstatSync(profileRoot);
+    if (info.isSymbolicLink() || !info.isDirectory()) {
+      throw new Error("AppContainer profile folder is not a regular directory");
+    }
+    return Object.freeze({ sid, profileRoot: realpathSync(profileRoot) });
+  } catch (error) {
+    try {
+      deleteProfile(profileName);
+    } catch (cleanupError) {
+      throw new WindowsAppContainerSecurityBoundaryError(
+        "APPCONTAINER_PROFILE_CREATE_AND_CLEANUP_FAILED",
+        "AppContainer profile creation failed and its partial profile could not be removed",
+        new AggregateError([error, cleanupError])
+      );
+    }
+    throw new WindowsAppContainerSecurityBoundaryError(
+      "APPCONTAINER_PROFILE_CREATE_FAILED",
+      "the AppContainer profile and its managed data folder could not be prepared",
+      error
+    );
+  }
+}
+
 export function createWindowsAppContainerSecurityBoundary(options = {}) {
   if (process.platform !== "win32") throw new WindowsAppContainerSecurityBoundaryError("UNSUPPORTED_PLATFORM", "AppContainer is available only on Windows");
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
@@ -161,12 +254,24 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
       throw new WindowsAppContainerSecurityBoundaryError("UNTRUSTED_EXECUTION_PATH", "execution paths are not a trusted module workspace");
     }
 
-    const executionRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-appcontainer-"));
-    const workspaceRoot = path.join(executionRoot, "workspace");
-    const nodeRoot = path.join(executionRoot, "runtime");
-    const bootstrapRoot = path.join(executionRoot, "bootstrap");
-    const scratchRoot = path.join(executionRoot, "scratch");
+    const profileName = "JBQA-" + randomUUID().replaceAll("-", "");
+    const profile = createProfileAndResolveFolder(profileName);
+    const profileRoot = profile.profileRoot;
+    let executionRoot = null;
     try {
+      executionRoot = mkdtempSync(path.join(profileRoot, "jbqa-execution-"));
+      const executionInfo = lstatSync(executionRoot);
+      if (executionInfo.isSymbolicLink() || !executionInfo.isDirectory() ||
+          !isWithin(profileRoot, realpathSync(executionRoot))) {
+        throw new WindowsAppContainerSecurityBoundaryError(
+          "EXECUTION_ROOT_UNSAFE",
+          "AppContainer staging must remain inside its managed profile folder"
+        );
+      }
+      const workspaceRoot = path.join(executionRoot, "workspace");
+      const nodeRoot = path.join(executionRoot, "runtime");
+      const bootstrapRoot = path.join(executionRoot, "bootstrap");
+      const scratchRoot = path.join(executionRoot, "scratch");
       mkdirSync(scratchRoot);
       const snapshot = copyReadOnlyWorkspace(originalRoot, workspaceRoot);
       const runtime = copyNodeRuntime(path.dirname(nodeExecutableSource), nodeRoot, nodeExecutableSource);
@@ -179,10 +284,9 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
       copyFileSync(launcherScriptSource, launcherScript);
       const modulePath = path.join(workspaceRoot, path.relative(originalRoot, originalModule));
       const workspaceCwd = path.join(workspaceRoot, path.relative(originalRoot, originalCwd));
-      const profileName = "JBQA-" + randomUUID().replaceAll("-", "");
       const nodeExecutable = runtime.executable;
       const config = {
-        profileName, nodeExecutable, workerScript, launcherScript, workspaceRoot, workspaceCwd,
+        profileName, profileRoot, nodeExecutable, workerScript, launcherScript, workspaceRoot, workspaceCwd,
         executionRoot, scratchRoot, nodeRoot, bootstrapRoot, originalModuleRoot: originalRoot,
         originalModulePath: originalModule, hostPid: process.pid,
         networkProbePort: networkProbePort ?? 0,
@@ -206,6 +310,7 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
           workspaceRoot,
           originalModuleRoot: originalRoot,
           originalModulePath: originalModule,
+          profileRoot,
           scratchRoot,
           appContainerProfile: profileName,
           networkProbePort
@@ -214,8 +319,10 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
           SystemRoot: systemRoot,
           WINDIR: systemRoot,
           PATH: [nodeRoot, path.join(systemRoot, "System32")].join(path.delimiter),
+          LOCALAPPDATA: profileRoot,
           TEMP: scratchRoot,
           TMP: scratchRoot,
+          USERPROFILE: profileRoot,
           JBQA_WINDOWS_APPCONTAINER_BROKER: "1",
           JBQA_APPCONTAINER_CONFIG_B64: configBase64
         }),
@@ -224,16 +331,16 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
           cleaned = true;
           const failures = [];
           try {
-            deleteProfile(profileName);
-          } catch (error) {
-            failures.push(error);
-          }
-          try {
             const info = lstatSync(executionRoot);
             if (info.isSymbolicLink() || !info.isDirectory()) {
               throw new WindowsAppContainerSecurityBoundaryError("SCRATCH_CLEANUP_UNSAFE", "AppContainer execution root changed type");
             }
             rmSync(executionRoot, { recursive: true, force: false });
+          } catch (error) {
+            if (error?.code !== "ENOENT") failures.push(error);
+          }
+          try {
+            deleteProfile(profileName);
           } catch (error) {
             failures.push(error);
           } finally {
@@ -249,7 +356,20 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
         }
       });
     } catch (error) {
-      try { rmSync(executionRoot, { recursive: true, force: true }); } catch {}
+      const cleanupFailures = [];
+      if (executionRoot) {
+        try { rmSync(executionRoot, { recursive: true, force: true }); }
+        catch (cleanupError) { if (cleanupError?.code !== "ENOENT") cleanupFailures.push(cleanupError); }
+      }
+      try { deleteProfile(profileName); }
+      catch (cleanupError) { cleanupFailures.push(cleanupError); }
+      if (cleanupFailures.length) {
+        throw new WindowsAppContainerSecurityBoundaryError(
+          "APPCONTAINER_STAGING_AND_CLEANUP_FAILED",
+          "AppContainer staging failed and its temporary resources could not be fully removed",
+          new AggregateError([error, ...cleanupFailures])
+        );
+      }
       throw error;
     }
   }
