@@ -8947,5 +8947,355 @@
       "Current-main recertification evidence has not yet been mapped and independently verified for this exact commit."
     ],
     "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.engine-20261218.jb.expert-qa",
+    "nodeId": "jb.expert-qa",
+    "version": "0.2.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:03:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533749993",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Expert QA full regression on Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750104",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Expert QA full regression on Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533749679",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Standalone Expert QA package on Ubuntu and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533749983",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Standalone Expert QA package on Ubuntu and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750225",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Standalone Expert QA package on Windows and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750375",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Standalone Expert QA package on Windows and Node.js 22"
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.engine-20261218.jb.security-guard",
+    "nodeId": "jb.security-guard",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:03:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750254",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard regression on Ubuntu and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750261",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard regression on Ubuntu and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533749958",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard regression on Windows and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750361",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard regression on Windows and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410002999/job/155533748890",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard PHP core and Laravel adapter on PHP 8.2"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410002999/job/155533749333",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard PHP Composer distribution and clean consumer"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410002999/job/155533749355",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard Python core and FastAPI ASGI adapter"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410002999/job/155533749254",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security Guard Python wheel and source distribution clean consumers"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003056/job/155533749719",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security QA deterministic security profile on Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003056/job/155533750193",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Security QA deterministic security profile on Node.js 24"
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.engine-20261218.jb.malware-engine",
+    "nodeId": "jb.malware-engine",
+    "version": "0.6.2",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:03:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750231",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Malware Engine suite on Ubuntu and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750195",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Malware Engine suite on Ubuntu and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750472",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Malware Engine suite on Windows and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750283",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Malware Engine suite on Windows and Node.js 24"
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.engine-20261218.jb.resilience-engine",
+    "nodeId": "jb.resilience-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:03:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750117",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Resilience Engine suite on Ubuntu and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750099",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Resilience Engine suite on Ubuntu and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750178",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Resilience Engine suite on Windows and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750403",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Resilience Engine suite on Windows and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750313",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Live Linux systemd service-manager lab"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750148",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Live Windows Service Control Manager lab"
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.engine-20261218.jb.threat-lab",
+    "nodeId": "jb.threat-lab",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:03:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533749991",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Threat Lab six-tier certification on Ubuntu and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750177",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Threat Lab six-tier certification on Ubuntu and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533749977",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Threat Lab six-tier certification on Windows and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750035",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Threat Lab six-tier certification on Windows and Node.js 24"
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.engine-20261218.jb.advisor-engine",
+    "nodeId": "jb.advisor-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:03:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750214",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Advisor Engine tests on Ubuntu and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533749913",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Advisor Engine tests on Ubuntu and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750221",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Advisor Engine tests on Windows and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750265",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "Advisor Engine tests on Windows and Node.js 24"
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77352d6"
+  },
+  {
+    "assessmentId": "asmt.engine-20261218.jb.api-testing-engine",
+    "nodeId": "jb.api-testing-engine",
+    "version": "0.1.0",
+    "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T00:03:00Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750180",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "API Testing Engine tests on Ubuntu and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750328",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "API Testing Engine tests on Ubuntu and Node.js 24"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750209",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "API Testing Engine tests on Windows and Node.js 22"
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50410003070/job/155533750368",
+        "commitSha": "77352d6fb1758678cb87aa5005ce4d3823cf35aa",
+        "outcome": "success",
+        "summary": "API Testing Engine tests on Windows and Node.js 24"
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77352d6"
   }
 ]
