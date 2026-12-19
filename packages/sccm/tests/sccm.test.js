@@ -853,7 +853,7 @@ test("a critical component failure propagates through every ancestor", () => {
   assert.equal(evaluateSccmNode(inventory, changed, "jb.ecosystem").status, "FAIL");
 });
 
-test("non-critical component failure is visible but does not block its parent", () => {
+test("non-critical in-scope component failure blocks every parent", () => {
   const fixture = fixtureInventory({ optionalComponent: true });
   const ids = fixture.nodes.map((node) => node.id);
   const allPass = passHistory(fixture, ids);
@@ -865,14 +865,30 @@ test("non-critical component failure is visible but does not block its parent", 
     status: "FAIL",
     assessedAt: "2026-11-18T19:12:00Z",
     evidence: evidence("failure"),
-    findings: ["Optional component failure"]
+    findings: ["Non-critical component failure"]
   };
   const updated = appendSccmAssessment(fixture, allPass, failure);
   const root = evaluateSccmNode(fixture, updated, "fixture.ecosystem");
-  assert.equal(root.status, "PASS");
+  assert.equal(root.status, "FAIL");
   const module = evaluateSccmNode(fixture, updated, "fixture.module");
-  assert.equal(module.status, "PASS");
+  assert.equal(module.status, "FAIL");
+  assert.equal(module.blockingChildren[0].status, "FAIL");
   assert.equal(module.warnings[0].status, "FAIL");
+
+  const pending = passHistory(fixture, ids.filter((id) => id !== "fixture.component"));
+  assert.equal(evaluateSccmNode(fixture, pending, "fixture.ecosystem").status, "PENDING");
+  assert.equal(evaluateSccmNode(fixture, pending, "fixture.module").blockingChildren[0].status, "PENDING");
+});
+
+test("out-of-scope component does not block its parent", () => {
+  const fixture = fixtureInventory({ optionalComponent: true });
+  fixture.nodes.find((node) => node.id === "fixture.component").inScope = false;
+  const ids = fixture.nodes.map((node) => node.id).filter((id) => id !== "fixture.component");
+  const report = evaluateSccmNode(fixture, passHistory(fixture, ids), "fixture.ecosystem");
+  assert.equal(report.status, "PASS");
+  const module = evaluateSccmNode(fixture, passHistory(fixture, ids), "fixture.module");
+  assert.equal(module.children.find((node) => node.id === "fixture.component").status, "OUT_OF_SCOPE");
+  assert.equal(module.blockingChildren.length, 0);
 });
 
 test("required dependencies block certification until the dependency is PASS", () => {
