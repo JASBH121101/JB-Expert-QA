@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { snapshotImmutableValue } from "../src/core/safe-record.js";
 import { ENGINE_VERSION } from "../src/core/version.js";
 import {
   ExpertQAEngine,
@@ -614,11 +615,12 @@ test("each rule receives one deeply immutable context snapshot isolated from cal
     }
   });
 
-  const report = await new ExpertQAEngine({ registry, config }).audit(original);
+  const auditPromise = new ExpertQAEngine({ registry, config }).audit(original);
+  original.nested.labels[0] = "caller mutation";
+  const report = await auditPromise;
   assert.equal(report.summary.rulesWithErrors, 0);
   assert.strictEqual(firstRuleContext, secondRuleContext);
-  assert.deepEqual(original.nested.labels, ["first", "second"]);
-  original.nested.labels[0] = "caller mutation";
+  assert.deepEqual(original.nested.labels, ["caller mutation", "second"]);
   assert.deepEqual(firstRuleContext.nested.labels, ["first", "second"]);
 });
 
@@ -703,4 +705,16 @@ test("a rule's findings are committed atomically when one returned finding is in
   assert.equal(report.diagnostics.length, 0);
   assert.equal(report.scoring.blockedByExecutionErrors, true);
   assert.equal(report.scoring.passed, false);
+});
+
+
+test("immutable snapshots preserve shared references and enforce a node budget for primitive values", () => {
+  const shared = { value: "stable" };
+  const snapshot = snapshotImmutableValue({ left: shared, right: shared }, "fixture");
+  assert.strictEqual(snapshot.left, snapshot.right);
+  assert.equal(Object.isFrozen(snapshot.left), true);
+  assert.throws(
+    () => snapshotImmutableValue({ values: [1, 2, 3] }, "bounded fixture", { maxNodes: 3 }),
+    /node limit/
+  );
 });
