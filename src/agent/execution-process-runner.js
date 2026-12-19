@@ -398,7 +398,9 @@ export function createLocalProcessEngineRunner(options = {}) {
             typeof boundaryExecution.cleanup !== "function" ||
             typeof boundaryExecution.moduleRoot !== "string" ||
             typeof boundaryExecution.modulePath !== "string" ||
-            !boundaryExecution.expectation || typeof boundaryExecution.expectation !== "object") {
+            !boundaryExecution.expectation || typeof boundaryExecution.expectation !== "object" ||
+            (boundaryExecution.userNamespaceGate !== undefined &&
+              typeof boundaryExecution.userNamespaceGate !== "boolean")) {
           throw new LocalProcessEngineRunnerError(
             "OS_SECURITY_BOUNDARY_LAUNCH_SPEC_INVALID",
             "OS security-boundary launcher returned an invalid execution specification"
@@ -552,6 +554,7 @@ export function createLocalProcessEngineRunner(options = {}) {
     function terminate(reason) {
       if (terminationReason || exitInfo || !child) return;
       terminationReason = reason;
+      closeUserNamespaceGate();
       try {
         if (child.connected) {
           child.send({
@@ -684,7 +687,11 @@ export function createLocalProcessEngineRunner(options = {}) {
         env: childEnv,
         execPath: boundaryExecution ? boundaryExecution.execPath : process.execPath,
         execArgv: boundaryExecution ? [...boundaryExecution.execArgv] : [],
-        stdio: ["ignore", "pipe", "pipe", "ipc"],
+        // Keep Bubblewrap in the host identity until cgroup attachment succeeds.
+        // fd 4 is the release gate; fd 5 drains Bubblewrap setup metadata.
+        stdio: boundaryExecution?.userNamespaceGate === true
+          ? ["ignore", "pipe", "pipe", "ipc", "pipe", "pipe"]
+          : ["ignore", "pipe", "pipe", "ipc"],
         serialization: "json",
         windowsHide: true,
         detached: false
@@ -706,6 +713,22 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
     child.stdout?.on("data", (chunk) => countLogs(chunk));
     child.stderr?.on("data", (chunk) => countLogs(chunk, "stderr"));
+    if (boundaryExecution?.userNamespaceGate === true) {
+      // Drain --info-fd so Bubblewrap cannot block on its metadata pipe.
+      child.stdio[5]?.resume();
+    }
+
+    let userNamespaceGateReleased = false;
+    function releaseUserNamespaceGate() {
+      if (userNamespaceGateReleased) return;
+      userNamespaceGateReleased = true;
+      child.stdio[4]?.end();
+    }
+    function closeUserNamespaceGate() {
+      if (userNamespaceGateReleased) return;
+      userNamespaceGateReleased = true;
+      child.stdio[4]?.destroy();
+    }
 
     child.on("spawn", () => {
       if (terminationReason || finished) return;
@@ -743,8 +766,13 @@ export function createLocalProcessEngineRunner(options = {}) {
       // the OS confirms that the process belongs to its resource scope.
       Promise.resolve()
         .then(() => resourceScope.attachProcess(child.pid))
-        .then(() => sendInitialize())
+        .then(() => {
+          // Release Bubblewrap only after the host has attached its PID.
+          releaseUserNamespaceGate();
+          sendInitialize();
+        })
         .catch((error) => {
+          closeUserNamespaceGate();
           // Preserve only a bounded, machine-readable native error code. The
           // generic runner error remains sanitized, while CI evidence can
           // distinguish cgroup attachment from a launcher/namespace failure.
