@@ -198,7 +198,7 @@ function validBoundaryAttestation(value) {
   ]);
   return messageShape(value, keys) &&
     value.schemaVersion === 1 &&
-    value.platform === "linux" &&
+    (value.platform === "linux" || value.platform === "win32") &&
     value.identityIsolation === true &&
     value.filesystemIsolation === true &&
     value.networkIsolation === true &&
@@ -627,8 +627,12 @@ export function createLocalProcessEngineRunner(options = {}) {
       const childEnv = boundaryExecution
         ? { ...boundaryExecution.environment }
         : env;
+      const windowsAppContainer = boundaryExecution?.launchMode === "windows-appcontainer";
+      const childEntrypoint = boundaryExecution && !windowsAppContainer
+        ? "/runtime/worker.js"
+        : CHILD_BOOTSTRAP;
       child = fork(
-        boundaryExecution ? "/runtime/worker.js" : CHILD_BOOTSTRAP,
+        childEntrypoint,
         [],
         {
         cwd: paths.cwd,
