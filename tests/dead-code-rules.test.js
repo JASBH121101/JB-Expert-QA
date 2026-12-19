@@ -417,7 +417,7 @@ test("unused-export analysis follows React TSX importers and still abstains on s
       file("src/library.js", "export const publicCandidate = true;"),
       { path: "src/view.tsx", extension: ".tsx", content: [
         'import { publicCandidate } from "./library.js";',
-        "export default function View() { return <span>{publicCandidate}</span>; }"
+        "function View() { return <span>{publicCandidate}</span>; }"
       ].join("\n") }
     ],
     packageManifests: []
@@ -566,7 +566,7 @@ test("unused-export analysis follows extension-mapped TypeScript imports from TS
         extension: ".tsx",
         content: [
           'import type { CatalogProps } from "./types.js";',
-          "export default function Catalog(props: CatalogProps) {",
+          "function Catalog(props: CatalogProps) {",
           "  return <h1>{props.title}</h1>;",
           "}"
         ].join("\n")
