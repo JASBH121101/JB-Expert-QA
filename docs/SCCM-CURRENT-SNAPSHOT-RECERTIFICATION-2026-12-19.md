@@ -132,7 +132,7 @@ The newly assessed nodes are:
 
 Threat Lab's **Disposable isolated test environment** component remains PENDING: its own README explicitly states that the lab is not an operating-system sandbox and that adapter code is trusted code. Safe/offline scenario metadata and inert fixtures do not prove OS-level isolation, so this component and its parent module/subbranch/branch are not promoted.
 
-The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core and Currency QA hierarchies; both Malware Engine analysis and safe-processing hierarchies; and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
+The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Core and Currency QA hierarchies;  and the Resilience Engine orchestration branch. These scopes require their own mapped evidence or implementation before certification.
 
 ### Evidence links
 
@@ -144,4 +144,23 @@ The other remaining in-scope PENDING nodes are: the ecosystem root; Expert QA Co
 - Resilience Engine A1: [Windows/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164071), [Ubuntu/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164141), [Windows/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164160), [Ubuntu/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164259).
 - Threat Lab: [Windows/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883), [Windows/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952), [Ubuntu/Node 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033), [Ubuntu/Node 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034).
 
-All evidence references above are successful and bound to the exact tested SHA. The effective SCCM report after this batch is **93 PASS, 34 PENDING, 0 FAIL**, with **18 OUT_OF_SCOPE** excluded from the denominator. The ecosystem remains PENDING.
+All evidence references above are successful and bound to the exact tested SHA. The effective SCCM report after the targeted batch is **93 PASS, 34 PENDING, 0 FAIL**, with **18 OUT_OF_SCOPE** excluded from the denominator. The ecosystem remains PENDING.
+
+
+## Malware Engine branch recertification and Threat Lab parent evidence — 2026-12-19
+
+This follow-up appends 15 direct PASS assessments to the same immutable source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`:
+
+- **Malware Engine analysis (6 nodes):** analysis branch, static-inspection subbranch, module, archive analysis, pattern/heuristics classification and calibration components.
+- **Malware Engine safety (6 nodes):** safety branch, resource-bounds subbranch, module, size-limit, object/parser-safety and temporary-file lifecycle components.
+- **Threat Lab (3 nodes):** simulation branch, six-tier subbranch and simulation module. Their direct assessments are PASS, but their effective statuses remain PENDING because the critical disposable-isolation component is still PENDING.
+
+Malware Engine evidence is the complete package suite on the exact tested source SHA across Windows/Ubuntu and Node.js 22/24:
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044)
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240)
+
+The mapped suite covers archive parsing and traversal limits, threat classification and benign false-positive controls, inert calibration fixtures, parser/resource budgets, malformed inputs and temporary-file cleanup on success and early rejection. This is static and fixture-based analysis, not dynamic malware execution or an operating-system sandbox.
+
+After this follow-up, the snapshot has **112 direct PASS, 15 direct PENDING and 0 FAIL**. The effective hierarchy is **106 PASS, 21 PENDING and 0 FAIL**, with 18 OUT_OF_SCOPE. The Malware Engine root evaluates PASS because its direct engine assessment and both fully assessed branches are present; Threat Lab's isolation component and ancestors remain effectively PENDING.
