@@ -111,3 +111,44 @@ These jobs execute the dedicated authentication, distributed rate-limit, CSRF/or
 PHP and Python tests include shared contract/conformance vectors and adapter upload inspection. All evidence references are successful and bound to exact source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`.
 
 With both Security Guard branches now closed, the latest direct per-node totals are 51 PASS, 76 PENDING and 0 FAIL; the effective hierarchy is 46 PASS, 81 PENDING and 0 FAIL (18 OUT_OF_SCOPE). The ecosystem remains PENDING because other critical engines and branches have not yet been independently recertified.
+
+
+## Threat Lab hierarchy recertification — 2026-12-19
+
+All seven registered descendants of Threat Lab now have direct PASS assessments on source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`: simulation branch, six-tier subbranch, module and four components for isolation, safety policy, coverage and evidence.
+
+Evidence is from the complete safe-local Threat Lab matrix and unified certification report generation on Windows/Ubuntu × Node.js 22/24:
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163952)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163883)
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164034)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164033)
+
+The mapped suites cover explicit offline/non-destructive scenario requirements, independent target isolation, fixture-only inputs, six-tier difficulty completeness, missing/failed/skip handling, unified report schema checks and atomic bounded report persistence. CI is not being interpreted as production attack simulation.
+
+## Advisor Engine hierarchy recertification — 2026-12-19
+
+All seven registered descendants of Advisor Engine now have direct PASS assessments on the same exact source SHA: recommendation branch, fragrance subbranch, module and four components for product identity, ranking, customer explanation and domain adapters.
+
+Evidence is from the four full Advisor Engine package-check matrix jobs (Windows/Ubuntu × Node.js 22/24):
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163877)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164050)
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163938)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163967)
+
+The mapped suites verify model/variant identity, barcode validity, evidence-aware ranking and hard exclusions, explanations constrained to sourced performance ranges, abstention when evidence is missing and separation of fragrance/technology domains.
+
+## Malware Engine partial hierarchy recertification — 2026-12-19
+
+Eleven descendant nodes receive direct PASS assessments on the exact source SHA:
+- The full analysis branch, static-inspection subbranch, module, archive component, pattern/heuristics component and calibration component.
+- The safety branch, resource-bounds subbranch and safety module receive direct PASS assessments; size-limits and object/parser-safety components also receive direct PASS assessments.
+
+Evidence is from the four complete Malware Engine package-check jobs on Windows/Ubuntu × Node.js 22/24:
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164338)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164044)
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164082)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164240)
+
+The mapped tests cover archive integrity and traversal, threat classification and heuristic false-positive controls, inert calibration corpus behavior, bounded scans and parser budgets, and malformed-input robustness across PE/ZIP/OLE/PDF/RTF/LNK/ISO formats.
+
+**The temporary-file lifecycle component remains PENDING.** The inspected tests confirm bounded calibration refuses oversized data before creating temporary files, but that alone does not prove temporary-file cleanup and lifecycle behavior comprehensively. Consequently, the Malware Engine safety module's effective status remains PENDING, as do the safety branch and the full Malware Engine. No parent status is promoted past that unresolved critical component.
