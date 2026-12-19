@@ -139,7 +139,7 @@ test("marks changed assets/configuration files as partial while retaining known 
   assert.deepEqual(summary.nonModuleChangedFiles, ["src/theme.css"]);
   assert.ok(summary.impactedModules.includes("src/app.js"));
   assert.deepEqual(summary.recommendedTests, ["tests/app.test.js"]);
-  assert.ok(summary.coverageGaps.some((gap) => gap.includes("not supported JavaScript modules")));
+  assert.ok(summary.coverageGaps.some((gap) => gap.includes("not supported source modules")));
 });
 
 test("reports common source alias imports as unresolved graph boundaries", () => {
