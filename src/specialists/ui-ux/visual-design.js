@@ -1,0 +1,126 @@
+export const visualDesignRules = [
+  {
+    id: "ui-ux.component-size-consistency",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.visualDesignMetrics;
+      if (!metrics || !Array.isArray(metrics.groups)) return [];
+      return metrics.groups.flatMap((group, groupIndex) =>
+        (group.sizeOutliers ?? []).map((item, itemIndex) => ({
+          id: "UIUX-022-" + (groupIndex + 1) + "-" + (itemIndex + 1),
+          title: "Interface components have inconsistent dimensions",
+          description: item.selector + " measures " + item.widthPx + "×" + item.heightPx +
+            "px, while comparable " + group.category + " components in " + group.selector +
+            " have a median size of " + group.medianWidthPx + "×" + group.medianHeightPx + "px.",
+          severity: Math.max(Number(item.widthRatio) || 1, Number(item.heightRatio) || 1) >= 2.1
+            ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "same-group-component-size-outlier",
+            groupSelector: group.selector,
+            groupKind: group.groupKind,
+            category: group.category,
+            componentCount: group.componentCount,
+            measuredWidthPx: item.widthPx,
+            measuredHeightPx: item.heightPx,
+            medianWidthPx: item.medianWidthPx,
+            medianHeightPx: item.medianHeightPx,
+            widthRatio: item.widthRatio,
+            heightRatio: item.heightRatio,
+            reason: item.reason,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Compare this control with its peers in the same form, filter bar or action group. Check height, padding, line-height, min-height, width constraints and flex/grid stretching. Keep intentional primary actions or full-width fields, but make the size difference explicit and consistent."
+        }))
+      );
+    }
+  },
+  {
+    id: "ui-ux.component-row-alignment",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.visualDesignMetrics;
+      if (!metrics || !Array.isArray(metrics.groups)) return [];
+      return metrics.groups.flatMap((group, groupIndex) =>
+        (group.alignmentOutliers ?? []).map((item, itemIndex) => ({
+          id: "UIUX-023-" + (groupIndex + 1) + "-" + (itemIndex + 1),
+          title: "Interface controls are vertically misaligned",
+          description: item.selector + " is offset by " + item.deltaPx +
+            "px from the median vertical center of comparable controls in " + group.selector + ".",
+          severity: item.deltaPx >= 24 ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "same-row-control-alignment",
+            groupSelector: group.selector,
+            groupKind: group.groupKind,
+            category: group.category,
+            centerYPx: item.centerYPx,
+            peerCenterYPx: item.peerCenterYPx,
+            deltaPx: item.deltaPx,
+            tolerancePx: item.tolerancePx,
+            peerCount: item.peerCount,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Align equivalent controls on the same visual axis. Inspect flex/grid align-items, margins, line-height, intrinsic control styles and wrapper heights at the affected viewport. Check the rendered row before changing shared styles."
+        }))
+      );
+    }
+  },
+  {
+    id: "ui-ux.oversized-control",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.visualDesignMetrics;
+      if (!metrics || !Array.isArray(metrics.oversizedControls)) return [];
+      return metrics.oversizedControls.map((item, index) => ({
+        id: "UIUX-024-" + (index + 1),
+        title: "Interactive control is unusually tall",
+        description: item.selector + " is " + item.heightPx +
+          "px tall, exceeding the viewport-relative advisory threshold of " + item.thresholdPx + "px.",
+        severity: item.viewportHeightRatio >= 0.18 ? "high" : "medium",
+        classification: "warning",
+        location: item.selector,
+        evidence: {
+          kind: "oversized-interactive-control",
+          category: item.category,
+          widthPx: item.widthPx,
+          heightPx: item.heightPx,
+          thresholdPx: item.thresholdPx,
+          viewportHeightPx: item.viewportHeightPx,
+          viewportHeightRatio: item.viewportHeightRatio,
+          groupSelector: item.groupSelector,
+          viewport: metrics.viewport ?? context.viewport ?? null
+        },
+        recommendation: "Review the control's rendered height, padding, min-height, line-height and parent alignment. Compare it with other controls in the same task area. Do not shrink intentional large touch targets or primary actions without checking usability."
+      }));
+    }
+  },
+  {
+    id: "ui-ux.visual-design-scan-completeness",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.visualDesignMetrics;
+      if (!metrics || metrics.status !== "truncated") return [];
+      return [{
+        id: "UIUX-025",
+        title: "Visual design scan reached its collection limit",
+        description: "The audit measured " + Number(metrics.componentsMeasured || 0) +
+          " components from " + Number(metrics.candidatesFound || 0) +
+          " candidates before reaching a configured collection limit. Unmeasured controls may remain.",
+        severity: "low",
+        classification: "inconclusive",
+        location: null,
+        evidence: {
+          kind: "visual-design-scan-truncated",
+          candidatesFound: metrics.candidatesFound,
+          componentsMeasured: metrics.componentsMeasured,
+          groupsMeasured: metrics.groupsMeasured,
+          scanLimits: metrics.scanLimits
+        },
+        recommendation: "Reduce the number of controls in the audited document or increase the bounded scan limits deliberately, then repeat the audit. Do not treat this partial measurement as a complete visual-design pass."
+      }];
+    }
+  }
+];
