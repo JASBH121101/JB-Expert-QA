@@ -20,6 +20,7 @@ import {
 import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
+import { collectVisualDesignMetrics } from "./visual-design.js";
 import { collectVisualReadiness } from "./visual-readiness.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 import { analyzeContrastSamples, summarizeContrastResults } from "../visual/contrast.js";
@@ -314,6 +315,7 @@ export async function auditUrl(url, {
       const themeContext = await collectThemeContext(page);
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
+      context.visualDesignMetrics = await collectVisualDesignMetrics(page);
       const themeTransition = themeTransitionAudit
         ? await auditThemeRoundTrip(page, {
             initialContext: themeContext,
@@ -491,6 +493,18 @@ export async function auditUrl(url, {
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
         inferredLayoutPairs: context.layoutIntegrity?.inferredLayoutPairs ?? [],
         carouselMetrics: context.layoutIntegrity?.carouselMetrics ?? [],
+        visualDesignAudit: context.visualDesignMetrics ? {
+          status: context.visualDesignMetrics.status,
+          viewport: context.visualDesignMetrics.viewport,
+          candidatesFound: context.visualDesignMetrics.candidatesFound,
+          componentsMeasured: context.visualDesignMetrics.componentsMeasured,
+          ignoredComponents: context.visualDesignMetrics.ignoredComponents,
+          groupsMeasured: context.visualDesignMetrics.groupsMeasured,
+          oversizedControls: context.visualDesignMetrics.oversizedControls?.length ?? 0,
+          sizeOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.sizeOutliers?.length ?? 0), 0),
+          alignmentOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.alignmentOutliers?.length ?? 0), 0),
+          scanLimits: context.visualDesignMetrics.scanLimits
+        } : null,
         localizationAudit: context.localizationAudit,
         contrastSummary: context.contrastSummary,
         contrastSamplesTruncated: context.interactionExploration?.contrastSamplesTruncated ?? false,
