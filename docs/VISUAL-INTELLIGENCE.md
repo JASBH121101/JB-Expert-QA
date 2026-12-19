@@ -19,6 +19,7 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 
 - Semantic responsive typography thresholds are measured in the rendered browser for headings, body copy, controls and supporting labels; below-threshold visible copy produces explicit findings.
 - Marked media/copy layout pairs are measured for desktop column order, mobile stack order, width ratio and alignment; a layout with missing, overlapping or badly unbalanced sides is not certified.
+- Unannotated full-width section/article media-and-copy sibling pairs are inferred from rendered DOM geometry. The conservative heuristic warns about materially overlapping regions and cramped mobile copy columns without requiring `data-qa-*` attributes; inferred issues remain warnings until explicitly verified.
 - Marked carousels are measured by actual rendered geometry, not only the hidden attribute. Hidden slides that remain in layout, and slides left visible but marked inert/aria-hidden, produce a high-severity finding.
 - Visual evidence includes measured typography counts, composition-pair metrics, and active/hidden slide counts so a missing audit surface is distinguishable from a successful empty result.
 

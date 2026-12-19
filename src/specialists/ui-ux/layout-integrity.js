@@ -294,6 +294,65 @@ export const layoutIntegrityRules = [
     }
   },
   {
+    id: "ui-ux.inferred-media-copy-integrity",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const viewportWidth = Number(context.viewport?.width ?? 0);
+      return (context.layoutIntegrity?.inferredLayoutPairs ?? [])
+        .flatMap((pair, index) => {
+          const issues = [];
+          const overlapRatio = Number(pair.overlapRatio);
+          if (pair.actualDirection === "overlap" && Number.isFinite(overlapRatio) &&
+              overlapRatio >= 0.12 && pair.mediaPosition !== "absolute" &&
+              pair.copyPosition !== "absolute") {
+            issues.push({
+              reason: "media-copy-overlap",
+              message: "The inferred media and text regions overlap by " +
+                Math.round(overlapRatio * 100) + "% of the smaller region."
+            });
+          }
+          if (pair.narrowCopyLikely === true && viewportWidth <= 650) {
+            issues.push({
+              reason: "mobile-copy-column-too-narrow",
+              message: "A text region containing " + Number(pair.copyTextLength || 0) +
+                " characters is only " + Number(pair.copyWidthPx || 0) +
+                "px wide beside its media region on a narrow viewport."
+            });
+          }
+          return issues.map((issue, issueIndex) => ({
+            id: "UIUX-017-" + (index + 1) + "-" + (issueIndex + 1),
+            title: issue.reason === "media-copy-overlap"
+              ? "Inferred media and text regions overlap"
+              : "Inferred mobile text column is unusually narrow",
+            description: pair.selector + ": " + issue.message,
+            severity: issue.reason === "media-copy-overlap" ? "medium" : "low",
+            classification: "warning",
+            location: pair.selector,
+            evidence: {
+              kind: "inferred-media-copy-layout",
+              reason: issue.reason,
+              inferenceMode: pair.inferenceMode,
+              confidence: pair.confidence,
+              actualDirection: pair.actualDirection,
+              viewportWidth,
+              rootWidthPx: pair.rootWidthPx,
+              rootHeightPx: pair.rootHeightPx,
+              mediaWidthPx: pair.mediaWidthPx,
+              copyWidthPx: pair.copyWidthPx,
+              mediaCopyWidthRatio: pair.mediaCopyWidthRatio,
+              overlapRatio: pair.overlapRatio,
+              copyTextLength: pair.copyTextLength,
+              mediaSelector: pair.mediaSelector,
+              copySelector: pair.copySelector
+            },
+            recommendation: issue.reason === "media-copy-overlap"
+              ? "Inspect the section at this viewport and separate the media and copy regions unless the overlap is an intentional, reviewed overlay. This is an inferred warning, not an automatic failure."
+              : "Give the text region enough width to wrap naturally or switch the composition to a stacked layout at this breakpoint. Review the rendered result before changing the design."
+          }));
+        });
+    }
+  },
+  {
     id: "ui-ux.carousel-single-active-slide",
     specialist: "ui-ux",
     evaluate(context) {

@@ -355,6 +355,102 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         };
       });
 
+    // Infer high-level media/copy pairs without requiring project-specific data-qa attributes.
+    // The heuristic is deliberately conservative: full-width section-like roots, exactly
+    // two visible sibling regions, one rendered media region and one substantial heading/copy region.
+    const inferredLayoutPairs = [];
+    const inferredRoots = [...document.querySelectorAll("main section, main article, main > div, [role='region']")]
+      .filter((element) => visible(element) && !element.matches("[data-qa-layout-pair]"))
+      .slice(0, 120);
+    for (const root of inferredRoots) {
+      if (root.querySelector("[data-qa-layout-pair]")) continue;
+      const rootRect = root.getBoundingClientRect();
+      if (rootRect.width < Math.max(320, window.innerWidth * 0.68) || rootRect.height < 150) continue;
+      const children = [...root.children].filter((child) => visible(child));
+      if (children.length !== 2) continue;
+
+      const mediaSelector = "img,picture,video,canvas,svg,[role='img']";
+      const hasRenderedMedia = (child) => {
+        const candidates = [
+          ...(child.matches(mediaSelector) ? [child] : []),
+          ...[...child.querySelectorAll(mediaSelector)].slice(0, 40)
+        ];
+        const hasElementMedia = candidates.some((media) => {
+          if (!visible(media)) return false;
+          const rect = media.getBoundingClientRect();
+          if (rect.width < 64 || rect.height < 64) return false;
+          if (media.tagName === "IMG") return media.complete && media.naturalWidth > 0;
+          if (media.tagName === "VIDEO") return media.videoWidth > 0 || Boolean(media.poster);
+          return true;
+        });
+        if (hasElementMedia) return true;
+        return [child, ...[...child.querySelectorAll("*")].slice(0, 120)].some((element) => {
+          if (!visible(element)) return false;
+          const rect = element.getBoundingClientRect();
+          return rect.width >= 64 && rect.height >= 64 &&
+            getComputedStyle(element).backgroundImage !== "none";
+        });
+      };
+      const copyTextFor = (child) =>
+        (child.innerText ?? child.textContent ?? "").replace(/\s+/g, " ").trim();
+      const hasSubstantialCopy = (child) => {
+        const text = copyTextFor(child);
+        return text.length >= 36 && Boolean(child.querySelector("h1,h2,h3,h4,h5,h6"));
+      };
+
+      const mediaChildren = children.filter(hasRenderedMedia);
+      const copyChildren = children.filter(hasSubstantialCopy);
+      if (mediaChildren.length !== 1 || copyChildren.length !== 1 ||
+          mediaChildren[0] === copyChildren[0]) continue;
+
+      const media = mediaChildren[0];
+      const copy = copyChildren[0];
+      const mediaRect = media.getBoundingClientRect();
+      const copyRect = copy.getBoundingClientRect();
+      const mediaStyle = getComputedStyle(media);
+      const copyStyle = getComputedStyle(copy);
+      const horizontalOverlap = Math.max(0,
+        Math.min(mediaRect.right, copyRect.right) - Math.max(mediaRect.left, copyRect.left));
+      const verticalOverlap = Math.max(0,
+        Math.min(mediaRect.bottom, copyRect.bottom) - Math.max(mediaRect.top, copyRect.top));
+      const mediaArea = Math.max(0, mediaRect.width * mediaRect.height);
+      const copyArea = Math.max(0, copyRect.width * copyRect.height);
+      const smallerArea = Math.min(mediaArea, copyArea);
+      const overlapArea = horizontalOverlap * verticalOverlap;
+      const overlapRatio = smallerArea > 0 ? Number((overlapArea / smallerArea).toFixed(3)) : 0;
+      const columns = horizontalOverlap <= 2 && verticalOverlap > 2;
+      const stack = verticalOverlap <= 2 && horizontalOverlap > 2;
+      const actualDirection = columns ? "columns" : stack ? "stack" :
+        overlapRatio >= 0.08 ? "overlap" : "disjoint";
+      const copyTextLength = copyTextFor(copy).length;
+      const narrowCopyLikely = window.innerWidth <= 650 && columns &&
+        copyRect.width < Math.max(170, rootRect.width * 0.38) && copyTextLength >= 60;
+
+      inferredLayoutPairs.push({
+        selector: selectorFor(root),
+        mediaSelector: selectorFor(media),
+        copySelector: selectorFor(copy),
+        inferenceMode: "semantic-sibling-geometry",
+        confidence: 0.78,
+        viewportWidth: window.innerWidth,
+        rootWidthPx: Math.round(rootRect.width),
+        rootHeightPx: Math.round(rootRect.height),
+        mediaWidthPx: Math.round(mediaRect.width),
+        copyWidthPx: Math.round(copyRect.width),
+        mediaHeightPx: Math.round(mediaRect.height),
+        copyHeightPx: Math.round(copyRect.height),
+        mediaCopyWidthRatio: copyRect.width > 0
+          ? Number((mediaRect.width / copyRect.width).toFixed(3)) : null,
+        actualDirection,
+        overlapRatio,
+        narrowCopyLikely,
+        copyTextLength,
+        mediaPosition: mediaStyle.position,
+        copyPosition: copyStyle.position,
+        rootDisplay: getComputedStyle(root).display
+      });
+    }
+
     const carouselMetrics = [...document.querySelectorAll("[data-qa-carousel]")]
       .filter((element) => visible(element))
       .slice(0, 80)
@@ -417,7 +513,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       },
       layoutIntegrity: {
         clippedText, clippedByAncestor, containerMetrics,
-        typographyMetrics, layoutPairs, carouselMetrics,
+        typographyMetrics, layoutPairs, inferredLayoutPairs, carouselMetrics,
         summary: {
           clippedTextCount: clippedText.length,
           clippedByAncestorCount: clippedByAncestor.length,
@@ -425,6 +521,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           typographyElementsMeasured: typographyMetrics.length,
           typographyBelowMinimumCount: typographyMetrics.filter((item) => item.fontSizePx < item.minimumFontSizePx).length,
           layoutPairsMeasured: layoutPairs.length,
+          inferredLayoutPairsMeasured: inferredLayoutPairs.length,
           carouselRootsAudited: carouselMetrics.length,
           carouselSlidesMeasured: carouselMetrics.reduce((sum, item) => sum + item.slidesDeclared, 0),
           carouselsWithSingleActiveSlide: carouselMetrics.filter((item) =>

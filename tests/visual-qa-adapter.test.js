@@ -666,3 +666,25 @@ test("Visual QA never passes an assessment containing inconclusive findings", as
     await rm(tempRoot, { recursive: true, force: true });
   }
 });
+
+
+test("Visual QA exposes inferred layout measurement counts in its bounded summary", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-inferred-layouts-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const report = reportFor(options);
+        report.viewports[0].evidence.layoutIntegrity = {
+          inferredLayoutPairsMeasured: 3
+        };
+        return report;
+      }
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.summary.inferredLayoutsMeasured, 3);
+    assert.equal(result.viewports[0].inferredLayoutsMeasured, 3);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});

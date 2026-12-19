@@ -483,6 +483,7 @@ export async function auditUrl(url, {
         containerMetrics: context.layoutIntegrity?.containerMetrics ?? [],
         typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
+        inferredLayoutPairs: context.layoutIntegrity?.inferredLayoutPairs ?? [],
         carouselMetrics: context.layoutIntegrity?.carouselMetrics ?? [],
         localizationAudit: context.localizationAudit,
         contrastSummary: context.contrastSummary,

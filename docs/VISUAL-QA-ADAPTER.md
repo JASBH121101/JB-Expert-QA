@@ -16,7 +16,7 @@ Expose the canonical visual/layout browser audit through the versioned JB QA eng
 
 ## Responsive visual gates
 
-The full matrix includes small phones, phones, 650px and 651px breakpoint edges, tablets, laptops, desktops and wide monitors. Browser evidence measures semantic text sizes, paired media/copy composition and carousel visibility. An inactive slide that remains rendered is a high-severity failure; a composition that uses the wrong layout direction or materially unbalanced columns is not treated as an acceptable responsive result.
+The full matrix includes small phones, phones, 650px and 651px breakpoint edges, tablets, laptops, desktops and wide monitors. Browser evidence measures semantic text sizes, paired media/copy composition and carousel visibility. Unannotated full-width media/copy sections are also inferred from DOM structure and geometry; low-confidence heuristics remain warnings, not certification failures. An inactive slide that remains rendered is a high-severity failure; a composition that uses the wrong layout direction or materially unbalanced columns is not treated as an acceptable responsive result.
 
 ## Baseline policy
 
