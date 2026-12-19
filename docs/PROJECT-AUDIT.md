@@ -111,3 +111,17 @@ Reports expose:
 - baselineAssessment: threshold, baseline entry count, and the exact inherited files accepted for delta scoring.
 
 An absolute score below the configured minimum remains visible and must be addressed as project-wide architectural debt. The baseline mechanism does not waive critical findings, incomplete scans, execution errors, dependency findings, security findings, or database findings.
+
+## Change impact and recommended regression tests
+
+For a pull request or a focused local review, pass every changed repository-relative path with a repeated `--changed-file` option:
+
+~~~bash
+npm run audit:project -- . --changed-file=src/inventory.js --changed-file=src/admin/products.js --format=markdown
+~~~
+
+The report exposes `analysisScope.changeImpact`: changed paths found in the current scan, direct and transitive dependents, and test files selected through the reverse import graph. Test files are recognized by common `tests`, `__tests__`, and `spec` directories or `.test.*` / `.spec.*` names. The graph supports static relative imports and re-exports, literal dynamic imports, literal CommonJS `require()`, extensionless JavaScript imports, and `index.js`-style resolution.
+
+This is a **test recommendation**, not test execution. It does not submit forms, run project code, or alter files. Run the recommended test files and then the full certification suite before release. No statically connected test file does not mean no tests are needed.
+
+The graph is deliberately scoped to relative `.js`, `.mjs`, and `.cjs` modules. Non-literal dynamic loading, parse failures, unresolved relative imports, scan omissions, and import edges into TypeScript/JSX/framework files are exposed as coverage gaps and change the status to `partial`. Known JavaScript importers of an unsupported changed file can still be included, but import relationships originating inside unsupported files cannot be fully traversed. Deleted or otherwise absent changed paths appear under `unresolvedChangedFiles`; without the previous file contents or a base-branch graph, dependents of a deleted module cannot be reconstructed. No recommendation is represented as a complete dependency proof.
