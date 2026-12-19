@@ -225,8 +225,7 @@ export const erpAdminRules = [
         recommendation: "Treat this report as partial. Run the audit against a focused screen or deliberately adjust the bounded limits after profiling; do not interpret an incomplete scan as a clean result."
       }];
     }
-  }
-
+  },
   {
     id: "ui-ux.erp-form-field-overlap",
     specialist: "ui-ux",
