@@ -63,7 +63,7 @@ The `ci` command creates `.github/workflows/jb-expert-qa.yml` and does not overw
 
 To replace the generated workflow after reviewing your existing file, run `npx jb-qa ci --replace`. The workflow uses read-only repository permissions and does not enable AI features or send source code to an AI provider.
 
-For an additional browser/visual check, set the repository Actions variable `JB_QA_TARGET_URL` to an authorized preview or staging URL. The workflow then installs Chromium and runs the responsive/browser matrix against that URL. Do not point it at a site you do not own or have permission to test.
+For additional checks, set the repository Actions variable `JB_QA_TARGET_URL` to an authorized preview or staging URL. The workflow installs Chromium, runs the responsive/browser and accessibility matrix, and performs passive runtime security observations of response headers, cookies and mixed content. The runtime security check does not authenticate, submit forms or send exploit payloads. Do not point it at a site you do not own or have permission to test.
 
 This is continuous **project QA**, not automatic proof that a project is defect-free. Static findings are heuristic; tests cover only the scenarios the project actually defines; browser exploration is bounded. A green run means the configured checks passed for that commit and recorded scope. It is not a third-party security certification or a production-readiness guarantee. The generated workflow currently targets npm-based projects and Node.js 22 or the version selected by the repository's `JB_QA_NODE_VERSION` variable.
 
