@@ -309,3 +309,25 @@ test("advisory metric findings do not change the score or quality-gate result", 
   assert.equal(withAdvisoryMetrics.blockedByInconclusive, false);
   assert.equal(withAdvisoryMetrics.classificationCounts.observation, 1);
 });
+test("comment-only lines do not satisfy the duplicate executable-line minimum", () => {
+  const denseLine = "  const " + Array.from({ length: 10 }, (_, index) =>
+    "part" + index + " = value + " + index
+  ).join(", ") + "; return part9;";
+  const makeFunction = (name) => [
+    "function " + name + "(value) {",
+    denseLine,
+    "  // comment-only line",
+    "",
+    "  /* another comment-only line */",
+    "  /* another comment-only line */",
+    "}"
+  ].join("\n");
+  const findings = evaluateDuplicates({
+    projectFiles: [
+      file("src/dense-one.js", makeFunction("first")),
+      file("src/dense-two.js", makeFunction("second"))
+    ]
+  });
+  assert.deepEqual(findings, [],
+    "token-identical bodies with fewer than six executable-token lines must not qualify by comment padding");
+});
