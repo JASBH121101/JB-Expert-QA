@@ -73,6 +73,15 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
 
   const uidMap = readFileSync("/proc/self/uid_map", "utf8").trim().split(/\s+/u).map(Number);
   const gidMap = readFileSync("/proc/self/gid_map", "utf8").trim().split(/\s+/u).map(Number);
+  const identityIsolation =
+    process.platform === "linux" &&
+    readlinkSync("/proc/self/ns/user") !== expectation.hostUserNamespace &&
+    process.getuid() === 0 &&
+    uidMap.length === 3 && uidMap[0] === 0 && uidMap[1] === expectation.hostUid && uidMap[2] === 1 &&
+    gidMap.length === 3 && gidMap[0] === 0 && gidMap[1] === expectation.hostGid && gidMap[2] === 1;
+  if (!identityIsolation) {
+    throw codedError("OS_SECURITY_BOUNDARY_IDENTITY_FAILED");
+  }
   const routes = readFileSync("/proc/net/route", "utf8").trim().split("\n").slice(1);
   const marker = ".jbqa-boundary-probe-" + process.pid + "-" + Date.now();
   const moduleWritePath = path.join(moduleRoot, marker);
@@ -114,12 +123,6 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
     hostProcessHidden = error?.code === "ESRCH" || error?.code === "EPERM";
   }
 
-  const identityIsolation =
-    process.platform === "linux" &&
-    readlinkSync("/proc/self/ns/user") !== expectation.hostUserNamespace &&
-    process.getuid() === 0 &&
-    uidMap.length === 3 && uidMap[0] === 0 && uidMap[1] === expectation.hostUid && uidMap[2] === 1 &&
-    gidMap.length === 3 && gidMap[0] === 0 && gidMap[1] === expectation.hostGid && gidMap[2] === 1;
   const filesystemIsolation =
     readlinkSync("/proc/self/ns/mnt") !== expectation.hostMountNamespace &&
     moduleWriteDenied && rootWriteDenied && tmpWriteDenied &&
