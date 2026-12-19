@@ -18,7 +18,7 @@ export const FILTER_TOOLBAR_GEOMETRY_THRESHOLDS = Object.freeze({
   minWidthRatio: 1.5,
   minHeightDeltaPx: 8,
   minHeightRatio: 1.25,
-  rowOverlapRatio: 0.5,
+  rowOverlapRatio: 0.25,
   minAlignmentTolerancePx: 7,
   alignmentToleranceRatio: 0.18
 });
