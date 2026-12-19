@@ -432,6 +432,9 @@ test("Playwright collector inspects two-control filter toolbars without conflati
         .wrapped-filters select { height: 42px; }
         #wrapped-a { width: 140px; }
         #wrapped-b { width: 220px; }
+        .misaligned-filters { width: 340px; display: flex; gap: 8px; align-items: flex-start; margin-top: 20px; }
+        .misaligned-filters select { width: 100px; height: 40px; }
+        #misaligned-b { transform: translateY(22px); }
         .search-filters { width: 340px; display: flex; gap: 8px; margin-top: 20px; }
         .search-filters input { height: 42px; }
         .search-filters input[type="search"] { width: 240px; }
@@ -455,6 +458,10 @@ test("Playwright collector inspects two-control filter toolbars without conflati
         <select id="wrapped-a" aria-label="Wrapped status one"><option>One</option></select>
         <select id="wrapped-b" aria-label="Wrapped status two"><option>Two</option></select>
       </div>
+      <div class="misaligned-filters">
+        <select id="misaligned-a" aria-label="Aligned status one"><option>One</option></select>
+        <select id="misaligned-b" aria-label="Misaligned status two"><option>Two</option></select>
+      </div>
     `);
     const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
     const metrics = await collectVisualDesignMetrics(page);
@@ -472,6 +479,12 @@ test("Playwright collector inspects two-control filter toolbars without conflati
     assert.equal(wrapped.rowCount, 2, "controls on separate visual rows should be separated");
     assert.equal(wrapped.sizeAnomalies.length, 0,
       "widths of controls on different rows must not be compared");
+    const misaligned = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.misaligned-filters");
+    assert.ok(misaligned, "misaligned filter toolbar should be collected");
+    assert.equal(misaligned.rowCount, 1,
+      "visually offset controls that still overlap must remain in the same row");
+    assert.ok(misaligned.alignmentAnomalies.some((item) => item.selector === "#misaligned-b"),
+      "vertical offset in a single row must be reported");
     const clipped = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.clipped-filters");
     assert.ok(clipped?.clipped, "overflow hidden with excess content should be detected");
     const rule = visualDesignRules.find((item) => item.id === "ui-ux.filter-toolbar-layout");
