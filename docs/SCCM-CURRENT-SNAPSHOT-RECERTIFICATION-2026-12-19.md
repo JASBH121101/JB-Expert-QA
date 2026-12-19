@@ -92,3 +92,22 @@ The Currency Engine branch, precision/conversion subbranch, runtime module and a
 The four exact-SHA internationalization jobs listed in the Localization Engine section above also ran `packages/currency-engine/tests/currency-engine.test.js` on Ubuntu and Windows with Node.js 22 and 24. They verify canonical currency identifiers and registry metadata, exact integer minor units and BigInt arithmetic, FX source provenance and stale/expired/malformed rate rejection, bounded timeout behavior, explicit rounding modes and locale-sensitive formatting. No live external FX provider is certified by these tests.
 
 With this subtree closed, the latest direct per-node totals are 38 PASS, 89 PENDING and 0 FAIL; the effective hierarchy is 32 PASS, 95 PENDING and 0 FAIL, with 18 OUT_OF_SCOPE nodes excluded.
+
+
+## Security Guard hierarchy recertification — 2026-12-19
+
+The Security Guard engine now has direct PASS evidence for both in-scope branches and their descendants: runtime protection / request defense / request inspection module (four components), and runtime adapters / PHP-Python adapters / cross-runtime adapter module (three components).
+
+Evidence for the four runtime components is the successful Node.js Security Guard suite across Windows/Ubuntu and Node.js 22/24:
+- [Windows / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163849)
+- [Windows / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163732)
+- [Ubuntu / Node.js 22](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555164047)
+- [Ubuntu / Node.js 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163968)
+
+These jobs execute the dedicated authentication, distributed rate-limit, CSRF/origin, and upload inspection/quarantine regression files. The cross-runtime branch is additionally supported by:
+- [PHP 8.2 shared HMAC and adapter tests](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163478)
+- [Python 3.11 shared HMAC, API client and ASGI middleware tests](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326747/job/155555163947)
+
+PHP and Python tests include shared contract/conformance vectors and adapter upload inspection. All evidence references are successful and bound to exact source snapshot `77c30cbd6fe69dd5081d644934c3e222fb8b146c`.
+
+With both Security Guard branches now closed, the latest direct per-node totals are 51 PASS, 76 PENDING and 0 FAIL; the effective hierarchy is 46 PASS, 81 PENDING and 0 FAIL (18 OUT_OF_SCOPE). The ecosystem remains PENDING because other critical engines and branches have not yet been independently recertified.

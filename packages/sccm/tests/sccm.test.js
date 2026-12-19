@@ -186,7 +186,7 @@ test("the append-only evidence ledger contains valid per-source exact-SHA assess
   }));
 });
 
-test("current-main engine assessments use successful exact-SHA evidence; all other nodes remain PENDING", () => {
+test("current snapshot assessments use exact-SHA evidence and keep unassessed nodes PENDING", () => {
   const current = history.filter((entry) => entry.sourceId === currentSnapshotSourceId);
   const latest = new Map();
   for (const entry of current) latest.set(entry.nodeId, entry);
@@ -210,6 +210,19 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
     "jb.currency-engine.money.minor-units",
     "jb.currency-engine.money.fx",
     "jb.currency-engine.money.formatting",
+    "jb.security-guard.runtime",
+    "jb.security-guard.runtime.request-defense",
+    "jb.security-guard.runtime.module",
+    "jb.security-guard.runtime.authentication",
+    "jb.security-guard.runtime.rate-limit",
+    "jb.security-guard.runtime.csrf",
+    "jb.security-guard.runtime.upload",
+    "jb.security-guard.adapters",
+    "jb.security-guard.adapters.php-python",
+    "jb.security-guard.adapters.module",
+    "jb.security-guard.adapters.php",
+    "jb.security-guard.adapters.python",
+    "jb.security-guard.adapters.contracts",
     "jb.expert-qa.language",
     "jb.expert-qa.language.translation-integrity",
     "jb.expert-qa.language.module",
@@ -244,8 +257,8 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 38);
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 89);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 51);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 76);
   assert.equal([...latest.values()].filter((entry) => entry.status === "FAIL").length, 0);
 });
 
@@ -304,6 +317,39 @@ test("Currency Engine hierarchy has exact-SHA evidence at branch, subbranch, mod
     component.evidenceCount === 4 &&
     component.commitSha === "77c30cbd6fe69dd5081d644934c3e222fb8b146c"
   ));
+});
+
+test("Security Guard runtime and adapter hierarchies have exact-SHA component evidence", () => {
+  const runtimeIds = [
+    "jb.security-guard.runtime",
+    "jb.security-guard.runtime.request-defense",
+    "jb.security-guard.runtime.module"
+  ];
+  const adapterIds = [
+    "jb.security-guard.adapters",
+    "jb.security-guard.adapters.php-python",
+    "jb.security-guard.adapters.module"
+  ];
+  for (const id of [...runtimeIds, ...adapterIds, "jb.security-guard"]) {
+    const result = evaluateSccmNode(inventory, history, id);
+    assert.equal(result.ownStatus, "PASS", id);
+    assert.equal(result.status, "PASS", id);
+  }
+  const runtime = evaluateSccmNode(inventory, history, "jb.security-guard.runtime.module");
+  const adapters = evaluateSccmNode(inventory, history, "jb.security-guard.adapters.module");
+  assert.equal(runtime.children.length, 4);
+  assert.ok(runtime.children.every((component) =>
+    component.ownStatus === "PASS" &&
+    component.status === "PASS" &&
+    component.evidenceCount === 4 &&
+    component.commitSha === "77c30cbd6fe69dd5081d644934c3e222fb8b146c"
+  ));
+  assert.equal(adapters.children.length, 3);
+  assert.equal(adapters.children.find((n) => n.id.endsWith(".php")).evidenceCount, 5);
+  assert.equal(adapters.children.find((n) => n.id.endsWith(".python")).evidenceCount, 5);
+  assert.equal(adapters.children.find((n) => n.id.endsWith(".contracts")).evidenceCount, 6);
+  assert.ok(adapters.children.every((component) => component.status === "PASS" && component.ownStatus === "PASS"));
+  assert.equal(evaluateSccmNode(inventory, history, "jb.ecosystem").status, "PENDING");
 });
 
 test("PASS requires success evidence bound to the exact source commit", () => {
@@ -594,7 +640,7 @@ test("required dependencies block certification until the dependency is PASS", (
   assert.deepEqual(module.blockingDependencies, [{ id: "fixture.dependency-component", status: "PENDING" }]);
 });
 
-test("SCCM report applies exact-SHA Language QA evidence without bypassing other gates", () => {
+test("SCCM report applies exact-SHA hierarchy evidence without bypassing dependencies", () => {
   const report = buildSccmReport(inventory, history);
   assert.equal(report.schema, "jb.sccm.report/v1");
   assert.equal(report.status, "PENDING");
@@ -602,8 +648,8 @@ test("SCCM report applies exact-SHA Language QA evidence without bypassing other
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 32);
-  assert.equal(report.progress.pending, 95);
+  assert.equal(report.progress.passed, 46);
+  assert.equal(report.progress.pending, 81);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
@@ -680,7 +726,7 @@ test("historical module PASS evidence is preserved while A2/A3 remain excluded",
   assert.equal(report.status, "PENDING");
   assert.equal(report.historyEntries, history.length);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.pending, 95);
+  assert.equal(report.progress.pending, 81);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
