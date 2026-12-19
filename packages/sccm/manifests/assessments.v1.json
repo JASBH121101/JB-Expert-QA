@@ -15717,5 +15717,245 @@
     ],
     "findings": [],
     "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-qa-77c30cb.jb.expert-qa.currency",
+    "nodeId": "jb.expert-qa.currency",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:25:00.000Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA branch: complete exact-money and locale-aware currency test suite on the immutable source snapshot. Successful ubuntu-24.04 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA branch: complete exact-money and locale-aware currency test suite on the immutable source snapshot. Successful ubuntu-24.04 / Node 22 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA branch: complete exact-money and locale-aware currency test suite on the immutable source snapshot. Successful windows-2022 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA branch: complete exact-money and locale-aware currency test suite on the immutable source snapshot. Successful windows-2022 / Node 22 workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-qa-77c30cb.jb.expert-qa.currency.locale-validation",
+    "nodeId": "jb.expert-qa.currency.locale-validation",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:25:00.000Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and locale validation subbranch: ISO registry, minor-unit precision, locale formatting and bounded conversion tests. Successful ubuntu-24.04 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and locale validation subbranch: ISO registry, minor-unit precision, locale formatting and bounded conversion tests. Successful ubuntu-24.04 / Node 22 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and locale validation subbranch: ISO registry, minor-unit precision, locale formatting and bounded conversion tests. Successful windows-2022 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency and locale validation subbranch: ISO registry, minor-unit precision, locale formatting and bounded conversion tests. Successful windows-2022 / Node 22 workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-qa-77c30cb.jb.expert-qa.currency.module",
+    "nodeId": "jb.expert-qa.currency.module",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:25:00.000Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA module: full currency registry, decimal arithmetic, serialization, formatting and FX provenance suite. Successful ubuntu-24.04 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA module: full currency registry, decimal arithmetic, serialization, formatting and FX provenance suite. Successful ubuntu-24.04 / Node 22 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA module: full currency registry, decimal arithmetic, serialization, formatting and FX provenance suite. Successful windows-2022 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Currency QA module: full currency registry, decimal arithmetic, serialization, formatting and FX provenance suite. Successful windows-2022 / Node 22 workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-qa-77c30cb.jb.expert-qa.currency.iso-registry",
+    "nodeId": "jb.expert-qa.currency.iso-registry",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:25:00.000Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "ISO currency registry component: canonical codes, regional currencies, metadata and malformed/prototype-sensitive registry rejection. Successful ubuntu-24.04 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "ISO currency registry component: canonical codes, regional currencies, metadata and malformed/prototype-sensitive registry rejection. Successful ubuntu-24.04 / Node 22 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "ISO currency registry component: canonical codes, regional currencies, metadata and malformed/prototype-sensitive registry rejection. Successful windows-2022 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "ISO currency registry component: canonical codes, regional currencies, metadata and malformed/prototype-sensitive registry rejection. Successful windows-2022 / Node 22 workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-qa-77c30cb.jb.expert-qa.currency.decimal-precision",
+    "nodeId": "jb.expert-qa.currency.decimal-precision",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:25:00.000Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Minor-unit precision component: BigInt arithmetic, ISO minor units, canonical decimal parsing and explicit rounding boundaries. Successful ubuntu-24.04 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Minor-unit precision component: BigInt arithmetic, ISO minor units, canonical decimal parsing and explicit rounding boundaries. Successful ubuntu-24.04 / Node 22 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Minor-unit precision component: BigInt arithmetic, ISO minor units, canonical decimal parsing and explicit rounding boundaries. Successful windows-2022 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Minor-unit precision component: BigInt arithmetic, ISO minor units, canonical decimal parsing and explicit rounding boundaries. Successful windows-2022 / Node 22 workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
+  },
+  {
+    "assessmentId": "asmt.currency-qa-77c30cb.jb.expert-qa.currency.formatting",
+    "nodeId": "jb.expert-qa.currency.formatting",
+    "version": "0.8.0",
+    "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+    "status": "PASS",
+    "assessedAt": "2026-12-19T01:25:00.000Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163678",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Locale-aware formatting component: locale-specific output preserves exact currency precision and stored minor units. Successful ubuntu-24.04 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163727",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Locale-aware formatting component: locale-specific output preserves exact currency precision and stored minor units. Successful ubuntu-24.04 / Node 22 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163825",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Locale-aware formatting component: locale-specific output preserves exact currency precision and stored minor units. Successful windows-2022 / Node 24 workflow job on exact source commit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50416326772/job/155555163834",
+        "commitSha": "77c30cbd6fe69dd5081d644934c3e222fb8b146c",
+        "outcome": "success",
+        "summary": "Locale-aware formatting component: locale-specific output preserves exact currency precision and stored minor units. Successful windows-2022 / Node 22 workflow job on exact source commit."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-main-77c30cb"
   }
 ]
