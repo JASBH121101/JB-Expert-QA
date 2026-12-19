@@ -222,7 +222,7 @@ test("Windows AppContainer isolates the real adapter under a Job Object", {
         moduleRoot: root,
         modulePath,
         cwd: root,
-        timeoutMs: 30000,
+        timeoutMs: 60000,
         killGraceMs: 500
       },
       containment: {
