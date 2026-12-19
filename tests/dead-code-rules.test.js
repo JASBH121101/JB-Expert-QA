@@ -576,3 +576,39 @@ test("unused-export analysis follows extension-mapped TypeScript imports from TS
   });
   assert.deepEqual(findings, []);
 });
+test("TypeScript import-equals references are traversed and export-equals modules remain public boundaries", () => {
+  const imported = evaluateImports({
+    projectFiles: [
+      {
+        path: "src/core.cjs",
+        extension: ".cjs",
+        content: "module.exports = { ready: true };"
+      },
+      {
+        path: "src/legacy.cts",
+        extension: ".cts",
+        content: [
+          'import core = require("./core.cjs");',
+          "export = core;"
+        ].join("\n")
+      }
+    ],
+    packageManifests: []
+  });
+  assert.deepEqual(imported, []);
+
+  const exports = evaluate({
+    projectFiles: [
+      {
+        path: "src/legacy.cts",
+        extension: ".cts",
+        content: [
+          "const hidden = { ready: true };",
+          "export = hidden;"
+        ].join("\n")
+      }
+    ],
+    packageManifests: []
+  });
+  assert.deepEqual(exports, []);
+});
