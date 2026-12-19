@@ -765,7 +765,7 @@ export const deadCodeRules = Object.freeze([
         evidence: { skippedFiles: skipped.length, paths: skipped.slice(0, 20) },
         metadata: { detector: "conservative-identifier-reference-count", confidence: "coverage-warning" }
       });
-          const typedFiles = (context.projectFiles ?? []).filter((file) =>
+      const typedFiles = (context.projectFiles ?? []).filter((file) =>
         MODULE_EXTENSIONS.has(file.extension) && !JS_EXTENSIONS.has(file.extension)
       );
       if (typedFiles.length) findings.push({
