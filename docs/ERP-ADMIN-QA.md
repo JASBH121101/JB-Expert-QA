@@ -48,7 +48,9 @@ The visual-design collector measures complete filter bars (including two-control
 - `UIUX-029`: controls in a single filter row with a measured vertical-center offset (warning).
 - `UIUX-030`: filter toolbar content clipped by horizontal overflow constraints (failure).
 
-Width/height comparisons are relative to same-purpose controls within the same toolbar. Responsive wrapping is measured as a row count, not automatically treated as a defect. The audit remains DOM/CSSOM-based and does not replace human review of visual hierarchy or intentional design decisions.
+Width comparisons are made only between same-purpose controls on the same rendered row; height comparisons use same-purpose peers across the toolbar. The deterministic review thresholds flag width differences of at least 40px and a 1.5× ratio, or height differences of at least 8px and a 1.25× ratio. Search, date, numeric, text and select controls remain separate semantic groups. Responsive wrapping is measured as a row count and is not automatically treated as a defect.
+
+The collector exposes its filter-toolbar candidate, toolbar and per-toolbar control limits. Reaching any limit marks the visual-design scan as truncated and emits the inconclusive UIUX-025 result; partial collection must not be interpreted as a complete pass. These thresholds are conservative review signals, not universal design-system rules, and intentional exceptions still require human review. The audit remains DOM/CSSOM-based and does not replace human review of visual hierarchy or intentional design decisions.
 
 
 ## Form, dashboard and table geometry
