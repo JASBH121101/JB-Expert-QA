@@ -106,7 +106,7 @@ test("end-to-end project audit produces consistent JSON, Markdown and HTML witho
     assert.match(markdown, /JB Expert QA report/);
     assert.match(markdown, /Analysis coverage/);
     assert.ok(markdown.includes("consumer\\-fixture"));
-    assert.match(markdown, /Acorn/);
+    assert.match(markdown, /\\.ts, \\\.tsx/);
 
     const htmlRun = runCli([
       project, "--format=html", "--output=" + htmlPath
@@ -218,9 +218,14 @@ test("CLI failures are explicit and a subsequent valid audit recovers cleanly", 
 
     const cleanProject = join(root, "clean-js-project");
     await mkdir(join(cleanProject, "src"), { recursive: true });
-    await writeFile(join(cleanProject, "package.json"), JSON.stringify({ name: "clean-js-project", version: "1.0.0" }));
+    await mkdir(join(cleanProject, "tests"), { recursive: true });
+    await writeFile(join(cleanProject, "package.json"), JSON.stringify({
+      name: "clean-js-project", version: "1.0.0", scripts: { test: "node --test" }
+    }));
     await writeFile(join(cleanProject, "package-lock.json"), "{}");
     await writeFile(join(cleanProject, "src", "index.js"), "export const healthy = true;\\n");
+    await writeFile(join(cleanProject, "tests", "index.test.js"),
+      'import { healthy } from "../src/index.js";\\nvoid healthy;\\n');
 
     const recovered = runCli([cleanProject, "--format=json"]);
     assert.equal(recovered.status, 0, recovered.stderr || recovered.stdout);
