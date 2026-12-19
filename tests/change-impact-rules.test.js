@@ -109,6 +109,21 @@ test("uses known JavaScript importers of unsupported changed modules but marks s
   assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === "src/component.tsx"));
 });
 
+
+test("marks relative imports outside the project root as incomplete coverage", () => {
+  const result = evaluate({
+    changedFiles: ["src/app.js"],
+    projectFiles: [
+      file("src/app.js", 'import "../../shared/common.js";'),
+      file("tests/app.test.js", 'import "../src/app.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.ok(summary.outsideProjectReferences.some((edge) => edge.specifier === "../../shared/common.js"));
+  assert.ok(summary.recommendedTests.includes("tests/app.test.js"));
+});
+
 test("does not analyze when no changed paths are supplied", () => {
   assert.deepEqual(evaluate({ projectFiles: [file("src/index.js", "export const ok = true;")] }), []);
 });
@@ -117,6 +132,7 @@ test("normalizes safe relative paths and rejects traversal or absolute paths", (
   assert.equal(normalizeChangedPath("./src\\app.js"), "src/app.js");
   assert.throws(() => normalizeChangedPath("../../outside.js"), /inside the project root/);
   assert.throws(() => normalizeChangedPath("/tmp/outside.js"), /inside the project root/);
+  assert.throws(() => normalizeChangedPath("C:\\\\outside.js"), /inside the project root/);
   assert.throws(() => normalizeChangedPath(" "), /non-empty relative path/);
 });
 
