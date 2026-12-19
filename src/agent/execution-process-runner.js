@@ -574,13 +574,13 @@ export function createLocalProcessEngineRunner(options = {}) {
         if (process.env.JBQA_OS_BOUNDARY_DIAGNOSTICS === "1") {
           const safeDiagnostic = boundaryStderrTail
             ? boundaryStderrTail
-              .replace(/\\/(?:[^\\s:"]+)/gu, "<path>")
-              .replace(/[\\r\\n]+/gu, " ")
+              .replace(/\/(?:[^\s:"]+)/gu, "<path>")
+              .replace(/[\r\n]+/gu, " ")
               .slice(0, 512)
             : "<empty stderr>";
           process.stderr.write(
             "[jbqa-os-boundary] " + safeDiagnostic +
-            " [exit=" + String(exitInfo.code) + ", signal=" + String(exitInfo.signal) + "]\\n"
+            " [exit=" + String(exitInfo.code) + ", signal=" + String(exitInfo.signal) + "]\n"
           );
         }
       }
