@@ -71,7 +71,7 @@ function namespaceId(name) {
   return readlinkSync("/proc/self/ns/" + name);
 }
 
-function mountReadOnly(args, source, destination, createdDirectories) {
+function mountReadOnly(args, source, destination, createdDirectories, required = false) {
   try {
     const resolved = realpathSync(source);
     const info = statSync(resolved);
@@ -89,8 +89,15 @@ function mountReadOnly(args, source, destination, createdDirectories) {
       }
     }
     args.push("--ro-bind", resolved, destination);
-  } catch {
-    // Optional runtime support paths are skipped only when absent on the host.
+  } catch (error) {
+    if (required) {
+      throw new LinuxBubblewrapSecurityBoundaryError(
+        "RUNTIME_ALLOWLIST_PATH_UNAVAILABLE",
+        "a host-configured read-only runtime path is unavailable",
+        error
+      );
+    }
+    // Optional operating-system runtime paths are skipped only when absent.
   }
 }
 
@@ -119,6 +126,16 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
     );
   }
   const executable = resolveExecutable(options.executablePath ?? "/usr/bin/bwrap");
+  const runtimeReadOnlyPaths = options.runtimeReadOnlyPaths ?? [];
+  if (!Array.isArray(runtimeReadOnlyPaths) || runtimeReadOnlyPaths.length > 32 ||
+      runtimeReadOnlyPaths.some((value) => typeof value !== "string" ||
+        !path.isAbsolute(value) || value === "/" || value.includes("\0") ||
+        value.split(path.sep).includes(".."))) {
+    throw new LinuxBubblewrapSecurityBoundaryError(
+      "INVALID_RUNTIME_ALLOWLIST",
+      "runtime read-only paths must be a bounded list of explicit absolute paths"
+    );
+  }
   let closed = false;
   let activeExecutions = 0;
   let attestedExecutions = 0;
@@ -176,16 +193,30 @@ export function createLinuxBubblewrapSecurityBoundary(options = {}) {
         "--unshare-ipc",
         "--uid", "0",
         "--gid", "0",
-        "--cap-drop", "ALL",
-        "--ro-bind", "/usr", "/usr"
+        "--cap-drop", "ALL"
       ];
 
-      const createdDirectories = new Set(["/usr"]);
+      const createdDirectories = new Set();
+      mountReadOnly(args, "/usr/lib", "/usr/lib", createdDirectories);
+      mountReadOnly(args, "/usr/lib64", "/usr/lib64", createdDirectories);
+      mountReadOnly(args, "/usr/share/zoneinfo", "/usr/share/zoneinfo", createdDirectories);
       mountReadOnly(args, "/lib", "/lib", createdDirectories);
       mountReadOnly(args, "/lib64", "/lib64", createdDirectories);
       mountReadOnly(args, "/etc/ld.so.cache", "/etc/ld.so.cache", createdDirectories);
       mountReadOnly(args, "/etc/localtime", "/etc/localtime", createdDirectories);
       mountReadOnly(args, "/etc/ssl/certs", "/etc/ssl/certs", createdDirectories);
+      for (const runtimePath of runtimeReadOnlyPaths) {
+        const resolvedRuntimePath = realpathSync(runtimePath);
+        const relativeToModuleRoot = path.relative(resolvedRuntimePath, root);
+        if (relativeToModuleRoot === "" ||
+            (!relativeToModuleRoot.startsWith("..") && !path.isAbsolute(relativeToModuleRoot))) {
+          throw new LinuxBubblewrapSecurityBoundaryError(
+            "RUNTIME_ALLOWLIST_OVERLAPS_MODULE_ROOT",
+            "runtime allowlist paths cannot expose or contain the adapter module root"
+          );
+        }
+        mountReadOnly(args, resolvedRuntimePath, runtimePath, createdDirectories, true);
+      }
 
       args.push(
         "--dev", "/dev",
