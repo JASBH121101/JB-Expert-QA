@@ -1,0 +1,40 @@
+# ERP & Administration Quality Audit
+
+JB Expert QA includes a deterministic ERP/admin structure scan that complements the existing UI/UX, accessibility, responsive and functional specialists. It uses Playwright DOM inspection and local rules; it does not require a paid AI model or an external API.
+
+## Coverage
+
+| Rule | Purpose | Result type |
+| --- | --- | --- |
+| `UIERP-001` | Persistent labels missing from form fields | Warning |
+| `UIERP-002` | Long form with little section structure | Improvement opportunity |
+| `UIERP-003` | Visible form action without a clear name | Warning |
+| `UIERP-004` | KPI card missing a label or value | Warning |
+| `UIERP-005` | KPI cards have no visible period/trend context | Improvement opportunity |
+| `UIERP-006` | Large table without detected search or pagination | Improvement opportunity |
+| `UIERP-007` | High column density in an administrative table | Improvement opportunity |
+| `UIERP-008` | Collection limit reached | Inconclusive |
+
+Improvement opportunities use severity `info` and classification `observation`; they do not automatically lower the quality score. Warnings are evidence-based findings. The audit does not infer business policy, rewrite forms or submit data.
+
+## Run profiles
+
+Fast smoke/design check (one desktop viewport, light theme, no axe scan or interaction exploration):
+
+```bash
+npm run audit -- https://your-authorized-preview.example --profile=fast
+```
+
+Quick responsive check (mobile and desktop):
+
+```bash
+npm run audit -- https://your-authorized-preview.example --profile=quick
+```
+
+Standard and full profiles retain their broader coverage. Fast is intended for rapid feedback, not final certification.
+
+## Interpretation
+
+The scanner only reports elements it can identify in the rendered DOM. KPI and metric card discovery uses semantic markers and conservative class-name hints. If a dashboard uses custom components, add clear accessible names and semantic markup. A lack of detected search/pagination is an opportunity to review, not proof that a table is unusable; controls outside the nearby table region may not be associated.
+
+The scanner is read-only. It does not change the target application, click destructive actions, create records, submit forms, or expose field values in the report. It records selectors and structural measurements, not the contents entered by users.
