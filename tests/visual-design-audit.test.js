@@ -513,3 +513,40 @@ test("responsive filter toolbar wrapping is measured without being treated as a 
   });
   assert.deepEqual(findings, []);
 });
+test("same-purpose filter width boundary is inclusive and values below both limits stay quiet", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await page.setContent(String.raw`
+      <style>
+        .below-filter-toolbar, .boundary-filter-toolbar { display: flex; gap: 8px; }
+        select { box-sizing: border-box; height: 42px; flex: none; }
+        #below-a { width: 100px; } #below-b { width: 149px; }
+        #boundary-a { width: 100px; } #boundary-b { width: 150px; }
+      </style>
+      <div class="below-filter-toolbar">
+        <select id="below-a" aria-label="Status one"><option>One</option></select>
+        <select id="below-b" aria-label="Status two"><option>Two</option></select>
+      </div>
+      <div class="boundary-filter-toolbar">
+        <select id="boundary-a" aria-label="Category one"><option>One</option></select>
+        <select id="boundary-b" aria-label="Category two"><option>Two</option></select>
+      </div>
+    `);
+    const { collectVisualDesignMetrics, FILTER_TOOLBAR_GEOMETRY_THRESHOLDS } =
+      await import("../src/adapters/playwright/visual-design.js");
+    const metrics = await collectVisualDesignMetrics(page);
+    const below = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.below-filter-toolbar");
+    const boundary = metrics.filterToolbars.find((toolbar) => toolbar.selector === "div.boundary-filter-toolbar");
+    assert.ok(below);
+    assert.ok(boundary);
+    assert.deepEqual(below.sizeAnomalies, [],
+      "149px versus 100px is below the 1.5 ratio despite exceeding the pixel delta");
+    assert.ok(boundary.sizeAnomalies.some((item) => item.selector === "#boundary-a" || item.selector === "#boundary-b"),
+      "150px versus 100px meets the inclusive 1.5 ratio threshold");
+    assert.equal(FILTER_TOOLBAR_GEOMETRY_THRESHOLDS.minWidthRatio, 1.5);
+    assert.equal(FILTER_TOOLBAR_GEOMETRY_THRESHOLDS.minWidthDeltaPx, 40);
+  } finally {
+    await browser.close();
+  }
+});
