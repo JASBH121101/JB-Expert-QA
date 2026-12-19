@@ -200,7 +200,7 @@ function buildImpact(context, changedFiles) {
   if ((scanSummary.oversizedFiles ?? 0) > 0) coverageGaps.push("One or more oversized files were not read.");
   if ((scanSummary.unreadableFiles ?? 0) > 0) coverageGaps.push("One or more files could not be read.");
   if ((scanSummary.skippedSymlinks ?? 0) > 0) coverageGaps.push("Symbolic links were skipped and may hide dependent modules.");
-  if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript, TypeScript or JSX modules could not be parsed.");
+  if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript, JSX or TypeScript modules could not be parsed.");
   if (dynamicImportBoundaries > 0) coverageGaps.push("Non-literal import() or require() calls create unresolved runtime boundaries.");
   if (unsupportedSourceFiles.length || unsupportedImportEdges.length) {
     coverageGaps.push("Some imported targets use Vue or Svelte component syntax outside the supported module profile.");
@@ -208,8 +208,8 @@ function buildImpact(context, changedFiles) {
   if (unresolvedRelativeImports.length) coverageGaps.push("Some relative module specifiers could not be resolved within the scan.");
   if (outsideProjectReferences.length) coverageGaps.push("Some relative imports resolve outside the scanned project root.");
   if (unresolvedChangedFiles.length) coverageGaps.push("One or more changed paths are not present in the current scan.");
-  if (unsupportedTestFiles.length) coverageGaps.push("Some test files use syntax outside the supported JavaScript module profile.");
-  if (nonModuleChangedFiles.length) coverageGaps.push("Some changed files are not supported JavaScript modules, so asset/configuration/data dependencies are not selected.");
+  if (unsupportedTestFiles.length) coverageGaps.push("Some test files use Vue or Svelte component syntax outside the supported module profile.");
+  if (nonModuleChangedFiles.length) coverageGaps.push("Some changed files are not supported source modules, so asset/configuration/data dependencies are not selected.");
   if (nonRelativeAliasReferences.length) coverageGaps.push("Some common source aliases or package-import specifiers could not be resolved as relative module paths.");
 
   return {
