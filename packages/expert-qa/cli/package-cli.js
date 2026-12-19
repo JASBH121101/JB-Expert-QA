@@ -8,6 +8,7 @@ import { auditProject } from "../src/adapters/filesystem/audit-project.js";
 import { formatReport } from "../src/reporters/index.js";
 import { EXPERT_QA_PACKAGE_VERSION } from "../package-version.js";
 import { runUpdateCommand } from "../src/update-manager/cli.js";
+import { installProjectCiWorkflow } from "./ci-workflow.js";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const bundledConfigPath = resolve(packageRoot, "config/project-audit.config.json");
@@ -21,6 +22,7 @@ function help() {
     "  jb-qa --version",
     "  jb-qa setup --browser chromium [--with-deps]",
     "  jb-qa init [--force]",
+    "  jb-qa ci [--replace]       Install per-change GitHub Actions audits",
     "  jb-qa audit [project-path] [--format html|json|markdown] [--output file] [--config file]",
     "  jb-qa update --check --manifest <file-or-HTTPS-URL> [--signature file] [--public-key file]",
     "  jb-qa update --apply <@jb/package> --manifest <source> [--approve] [--public-key file]",
@@ -133,6 +135,21 @@ async function audit(tokens) {
   if (!report.scoring.passed) process.exitCode = 1;
 }
 
+async function installCiWorkflow(tokens) {
+  const replace = tokens.includes("--replace");
+  if (tokens.filter((token) => token === "--replace").length > 1 ||
+      tokens.some((token) => token !== "--replace")) {
+    throw new TypeError("ci accepts only the optional --replace flag");
+  }
+  const destination = await installProjectCiWorkflow({
+    cwd: process.cwd(),
+    templatePath: resolve(packageRoot, "templates/ci/jb-expert-qa.yml"),
+    replace
+  });
+  console.log("Installed " + destination);
+  console.log("The workflow audits each push and pull request. Commit this file to enable it.");
+}
+
 function setup(tokens) {
   const withDeps = tokens.includes("--with-deps");
   const filteredTokens = tokens.filter((token) => token !== "--with-deps");
@@ -160,6 +177,8 @@ try {
     setup(args);
   } else if (command === "init") {
     await initialize(args);
+  } else if (command === "ci") {
+    await installCiWorkflow(args);
   } else if (command === "audit") {
     await audit(args);
   } else if (command === "update") {

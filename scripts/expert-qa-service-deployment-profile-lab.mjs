@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -81,7 +81,7 @@ function readJson(path) {
 
 function startupFiles(directory) {
   return readdirSync(directory)
-    .filter(name => /^started-\d+\.json$/u.test(name))
+    .filter(name => /^started-[0-9a-f-]{36}\.json$/u.test(name))
     .sort()
     .map(name => join(directory, name));
 }
@@ -329,6 +329,7 @@ async function certifyWindowsScm() {
 
   const fixture = [
     'import { existsSync, writeFileSync } from "node:fs";',
+    'import { randomUUID } from "node:crypto";',
     'import { execFileSync } from "node:child_process";',
     'import { join } from "node:path";',
     'import { readWindowsStorageSecurityReport } from "./windows-storage-security-native.js";',
@@ -341,7 +342,7 @@ async function certifyWindowsScm() {
     'const account = execFileSync(whoami, [], { encoding: "utf8" }).trim();',
     'const failing = existsSync(join(storage, "fail-on-start"));',
     'const record = { pid: process.pid, account, storage, node: process.version, failing, storageAclVerified: storageSecurity.permissionsVerified && storageSecurity.daclProtected, storageOwnerVerified: storageSecurity.ownerVerified, storageIdentityVerified: storageSecurity.identityVerified }',
-    'writeFileSync(join(storage, "started-" + process.pid + ".json"), JSON.stringify(record));',
+    'writeFileSync(join(storage, "started-" + randomUUID() + ".json"), JSON.stringify(record));',
     "if (failing) process.exit(23);",
     'function close(signal) {',
     '  writeFileSync(join(storage, "shutdown-" + process.pid + ".txt"), signal);',

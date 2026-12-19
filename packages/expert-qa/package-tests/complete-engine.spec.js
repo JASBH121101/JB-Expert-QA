@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
 import * as engine from "../src/index.js";
 import { EXPERT_QA_PACKAGE_VERSION } from "../package-version.js";
 
@@ -174,7 +175,7 @@ test("the npm package exposes the complete canonical JB Expert QA API", () => {
   assert.equal(engine.VISUAL_QA_ADAPTER_ID, "jb.visual-qa-engine");
   assert.equal(typeof engine.createReportCertificationEngineAdapter, "function");
   assert.equal(engine.REPORT_CERTIFICATION_ADAPTER_ID, "jb.report-certification-engine");
-  assert.equal(EXPERT_QA_PACKAGE_VERSION, "0.3.0");
+  assert.equal(EXPERT_QA_PACKAGE_VERSION, "0.4.0");
 });
 
 test("the bundled engine keeps the default configuration and every specialist group", async () => {
@@ -509,4 +510,12 @@ test("standalone package exposes the autonomous polling scheduler through its pu
   const standalone = await import("@jb/expert-qa/execution-polling-scheduler");
   assert.equal(standalone.createAutonomousExecutionPollingScheduler, engine.createAutonomousExecutionPollingScheduler);
   assert.equal(standalone.AutonomousExecutionPollingSchedulerError, engine.AutonomousExecutionPollingSchedulerError);
+});
+
+
+test("standalone package distribution includes the per-change CI bootstrap template", async () => {
+  const template = await readFile(new URL("../templates/ci/jb-expert-qa.yml", import.meta.url), "utf8");
+  assert.match(template, /pull_request:/);
+  assert.match(template, /push:/);
+  assert.ok(template.includes("JASBH121101/JB-Expert-QA/.github/workflows/consumer-project-audit.yml@main"));
 });

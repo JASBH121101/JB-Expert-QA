@@ -1,0 +1,20 @@
+name: JB Expert QA
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jb-expert-qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    uses: JASBH121101/JB-Expert-QA/.github/workflows/consumer-project-audit.yml@main
+    with:
+      node-version: ${{ vars.JB_QA_NODE_VERSION || '22' }}
+      engine-ref: main

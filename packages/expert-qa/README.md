@@ -2,13 +2,11 @@
 
 Complete local-first quality assurance for web projects: static code and project checks, browser-based URL audits, responsive and interaction exploration, accessibility checks, visual regression, security review, and optional AI-assisted remediation.
 
-## Install
+## Distribution and install
 
-```bash
-npm install --save-dev @jb/expert-qa
-```
+Node.js 22 or newer is required. The source package is maintained in the JB Expert QA repository workspace and is **not published to the public npm registry**. Do not use `npm install @jb/expert-qa` unless your organization has configured an approved private registry or a local package artifact.
 
-Node.js 22 or newer is required. The package is independently installable and does not require JB Security Guard or JB Malware Engine.
+For an external project, the continuous-audit workflow below calls the public JB Expert QA reusable workflow directly; it does not require publishing or installing the package in the consumer repository. The workflow checks out this repository at the selected ref and runs the package CLI from source.
 
 ## QA Control Center — local dashboard
 
@@ -48,6 +46,23 @@ npx jb-qa-url http://localhost:5173 --matrix
 ```
 
 The browser auditor can capture screenshots, inspect accessibility findings with axe-core, explore a bounded set of safe interactive states, and compare PNG screenshots. It blocks service workers and applies URL safety checks. For local development targets, explicitly configure the local/private-network allowance in the API or approved CLI configuration; do not disable URL safety checks for untrusted targets.
+
+## Audit every project change
+
+Create the workflow file in your project without installing an unpublished npm package:
+
+```bash
+mkdir -p .github/workflows
+curl -fsSL https://raw.githubusercontent.com/JASBH121101/JB-Expert-QA/main/packages/expert-qa/templates/ci/jb-expert-qa.yml -o .github/workflows/jb-expert-qa.yml
+```
+
+Review and commit `.github/workflows/jb-expert-qa.yml`. It calls the reusable workflow hosted in this repository. Each push and pull request then runs the static project audit, static security audit, the project's `npm test` script when one exists, and database checks when relevant files are present. Reports are uploaded as a seven-day GitHub Actions artifact. The reusable workflow has read-only repository permissions and does not enable AI features or send source code to an AI provider.
+
+The workflow checks out the JB Expert QA source at `main` by default. For reproducible engine versions, pin both the reusable-workflow reference and `engine-ref` to a reviewed commit SHA instead of `main`.
+
+For additional checks, set the repository Actions variable `JB_QA_TARGET_URL` to an authorized preview or staging URL. The workflow installs Chromium, runs the responsive/browser and accessibility matrix, and performs passive runtime security observations of response headers, cookies and mixed content. The runtime security check does not authenticate, submit forms or send exploit payloads. Do not point it at a site you do not own or have permission to test.
+
+This is continuous **project QA**, not automatic proof that a project is defect-free. Static findings are heuristic; tests cover only the scenarios the project actually defines; browser exploration is bounded. A green run means the configured checks passed for that commit and recorded scope. It is not a third-party security certification or a production-readiness guarantee. The generated workflow currently targets npm-based projects and Node.js 22 or the version selected by the repository's `JB_QA_NODE_VERSION` variable.
 
 ## Additional commands
 
