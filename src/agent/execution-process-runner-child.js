@@ -469,6 +469,10 @@ async function execute(message) {
 }
 
 function handleInboundMessage(message) {
+  if (stdioControl) {
+    process.stderr.write("[jbqa-appcontainer-worker] CONTROL_MESSAGE_" +
+      (typeof message?.type === "string" ? message.type.toUpperCase() : "INVALID") + "\\n");
+  }
   if (initialization === "waiting") {
     initialization = "loading";
     void initialize(message);
@@ -496,6 +500,7 @@ if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
   let inputBuffer = "";
   process.stdin.setEncoding("utf8");
   process.stdin.on("data", (chunk) => {
+    process.stderr.write("[jbqa-appcontainer-worker] STDIN_DATA_" + String(Buffer.byteLength(chunk, "utf8")) + "\\n");
     inputBuffer += chunk;
     if (Buffer.byteLength(inputBuffer, "utf8") > MAX_CONTROL_LINE_BYTES) {
       sendAndExit({ protocol: PROTOCOL, type: "failure", requestId: requestId ?? "", code: "APPCONTAINER_CONTROL_INPUT_LIMIT" }, 1);
