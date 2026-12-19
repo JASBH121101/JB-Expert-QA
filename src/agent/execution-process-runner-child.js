@@ -1,12 +1,12 @@
 import {
   lstatSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   unlinkSync,
   writeFileSync
 } from "node:fs";
 import path from "node:path";
-import { readlinkSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const PROTOCOL = "jb-expert-qa.local-process/v1";
@@ -120,6 +120,7 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
     uidMap.length === 3 && uidMap[0] === 0 && uidMap[1] === expectation.hostUid && uidMap[2] === 1 &&
     gidMap.length === 3 && gidMap[0] === 0 && gidMap[1] === expectation.hostGid && gidMap[2] === 1;
   const filesystemIsolation =
+    readlinkSync("/proc/self/ns/mnt") !== expectation.hostMountNamespace &&
     moduleWriteDenied && rootWriteDenied && tmpWriteDenied &&
     scratchWriteAllowed && credentialReadDenied && sensitiveEnvironmentAbsent;
   const networkIsolation =
@@ -127,8 +128,7 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
     !routes.some((line) => line.trim().split(/\s+/u)[1] === "00000000");
   const processIsolation =
     readlinkSync("/proc/self/ns/pid") !== expectation.hostPidNamespace &&
-    hostProcessHidden &&
-    readlinkSync("/proc/self/ns/mnt") !== expectation.hostMountNamespace;
+    hostProcessHidden;
 
   if (!identityIsolation || !filesystemIsolation || !networkIsolation || !processIsolation) {
     throw codedError("OS_SECURITY_BOUNDARY_VERIFICATION_FAILED");
