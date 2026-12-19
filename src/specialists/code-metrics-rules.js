@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
-import { parse, tokenizer } from "acorn";
+import { parseSourceFile, SUPPORTED_MODULE_EXTENSIONS } from "../adapters/ast/parse-source.js";
 
-const JAVASCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
+const AST_SOURCE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
 const OTHER_SOURCE_EXTENSIONS = new Set([
-  ".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte",
-  ".py", ".rb", ".php", ".java", ".kt", ".go", ".rs", ".cs"
+  ".vue", ".svelte", ".py", ".rb", ".php", ".java", ".kt", ".go", ".rs", ".cs"
 ]);
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|package-tests?|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
@@ -42,57 +41,6 @@ function walkAst(node, visit, parent = null, grandparent = null) {
       walkAst(value, visit, node, parent);
     }
   }
-}
-
-function parseJavaScript(source) {
-  const common = {
-    ecmaVersion: "latest",
-    locations: true,
-    allowHashBang: true
-  };
-  try {
-    return parse(source, { ...common, sourceType: "module" });
-  } catch (moduleError) {
-    try {
-      return parse(source, {
-        ...common,
-        sourceType: "script",
-        allowReturnOutsideFunction: true
-      });
-    } catch {
-      throw moduleError;
-    }
-  }
-}
-
-function tokenValue(token) {
-  if (token.value === undefined) return "";
-  if (typeof token.value === "string" || typeof token.value === "number" ||
-      typeof token.value === "boolean") return String(token.value);
-  try { return JSON.stringify(token.value); } catch { return "[value]"; }
-}
-
-function tokenizeSource(source, maximum) {
-  const input = tokenizer(source, {
-    ecmaVersion: "latest",
-    sourceType: "module",
-    locations: true,
-    allowHashBang: true
-  });
-  const tokens = [];
-  while (true) {
-    const token = input.getToken();
-    if (token.type.label === "eof") break;
-    if (tokens.length >= maximum) return { tokens, truncated: true };
-    tokens.push({
-      label: token.type.label,
-      value: tokenValue(token),
-      start: token.start,
-      end: token.end,
-      line: token.loc?.start?.line ?? 1,
-    });
-  }
-  return { tokens, truncated: false };
 }
 
 function functionName(node, parent, grandparent) {
@@ -221,7 +169,7 @@ function analyzeProject(context) {
 
   const limits = DEFAULT_LIMITS;
   const sourceFiles = (context.projectFiles ?? []).filter((file) =>
-    isProductionFile(file) && JAVASCRIPT_EXTENSIONS.has(file.extension)
+    isProductionFile(file) && AST_SOURCE_EXTENSIONS.has(file.extension)
   );
   const excludedFiles = (context.projectFiles ?? []).filter((file) =>
     isProductionFile(file) && OTHER_SOURCE_EXTENSIONS.has(file.extension)
@@ -236,19 +184,21 @@ function analyzeProject(context) {
 
   for (const file of selectedFiles) {
     let ast;
+    let tokenResult;
     try {
-      ast = parseJavaScript(file.content);
+      const parsed = parseSourceFile(file, {
+        includeTokens: true,
+        maxTokens: limits.maxTokensPerFile
+      });
+      ast = parsed.ast;
+      tokenResult = parsed.tokens;
+      if (tokenResult?.truncated) tokensTruncated = true;
     } catch (error) {
       parseSkipped.push({
         path: file.path,
-        message: String(error?.message ?? "JavaScript parse failed").slice(0, 180)
+        message: String(error?.message ?? "Source parse failed").slice(0, 180)
       });
       continue;
-    }
-
-    const tokenResult = tokenizeSource(file.content, limits.maxTokensPerFile);
-    if (tokenResult.truncated) {
-      tokensTruncated = true;
     }
     walkAst(ast, (node, parent, grandparent) => {
       if (!isFunction(node)) return;
@@ -266,7 +216,7 @@ function analyzeProject(context) {
       const item = { path: file.path, ...metrics };
       functions.push(item);
 
-      if (node.body?.type !== "BlockStatement" || tokenResult.truncated) return;
+      if (node.body?.type !== "BlockStatement" || !tokenResult || tokenResult.truncated) return;
       const duplicate = duplicateFingerprint(
         tokenResult.tokens,
         node.body.start,
@@ -297,8 +247,8 @@ function analyzeProject(context) {
     .sort((left, right) => right.occurrences.length - left.occurrences.length ||
       left.fingerprint.localeCompare(right.fingerprint));
   const summary = Object.freeze({
-    parser: "Acorn",
-    supportedExtensions: [".js", ".mjs", ".cjs"],
+    parser: "Acorn + Babel (ESTree)",
+    supportedExtensions: [...AST_SOURCE_EXTENSIONS],
     filesFound: sourceFiles.length,
     filesAnalyzed: selectedFiles.length - parseSkipped.length,
     functionsAnalyzed: functions.length,
@@ -353,7 +303,7 @@ export const codeMetricsRules = Object.freeze([
             branchCount: item.branchCount,
             cognitiveComplexity: item.cognitiveComplexity
           },
-          metadata: { confidence: "review-only", detector: "acorn-ast-cyclomatic-complexity" }
+          metadata: { confidence: "review-only", detector: "estree-ast-cyclomatic-complexity" }
         }));
     }
   },
@@ -406,7 +356,7 @@ export const codeMetricsRules = Object.freeze([
           metadata: {
             confidence: "review-only",
             scoreKind: "heuristic-not-standardized-maintainability-index",
-            detector: "acorn-ast-function-maintainability"
+            detector: "estree-ast-function-maintainability"
           }
         }];
       });
@@ -438,7 +388,7 @@ export const codeMetricsRules = Object.freeze([
           },
           metadata: {
             confidence: "review-only",
-            detector: "exact-acorn-token-fingerprint",
+            detector: "exact-estree-token-fingerprint",
             automaticRefactoringAllowed: false
           }
         };
@@ -455,27 +405,27 @@ export const codeMetricsRules = Object.freeze([
       if (!parserIncomplete && !scopeLimited) return [];
       const reasons = [];
       if (summary.parseSkippedFiles) reasons.push(summary.parseSkippedFiles + " JavaScript file(s) could not be parsed");
-      if (summary.unsupportedSourceFiles) reasons.push(summary.unsupportedSourceFiles + " source file(s) use syntax or languages outside this Acorn profile");
+      if (summary.unsupportedSourceFiles) reasons.push(summary.unsupportedSourceFiles + " source file(s) use syntax or languages outside this parser profile");
       if (summary.truncated) reasons.push("one or more analysis limits were reached");
       return [{
         id: parserIncomplete ? "CODE-METRICS-COVERAGE-PARTIAL" : "CODE-METRICS-SCOPE-LIMITED",
         title: parserIncomplete
-          ? "Advanced code metrics have incomplete JavaScript analysis coverage"
-          : "Advanced code metrics have a declared JavaScript-only scope",
+          ? "Advanced code metrics have incomplete source analysis coverage"
+          : "Advanced code metrics have a declared parser-scope limitation",
         description: (parserIncomplete
-          ? "AST-based metrics could not fully analyze the supported JavaScript scope: "
-          : "AST-based metrics analyze standard JavaScript only; other source files are handled by their applicable specialists: ") +
+          ? "AST-based metrics could not fully analyze the supported source scope: "
+          : "AST-based metrics parse JavaScript, JSX, TypeScript and TSX; other source files are handled by their applicable specialists: ") +
           reasons.join("; ") + ".",
         severity: "info",
         classification: parserIncomplete ? "inconclusive" : "observation",
         location: ".",
         recommendation: parserIncomplete
-          ? "Resolve JavaScript parse omissions or analysis limits and rerun before treating the JavaScript metrics as complete."
-          : "Use the language-appropriate specialists for excluded source files. Add a TypeScript/JSX parser only when its coverage and regression fixtures are ready.",
+          ? "Resolve source parse omissions or analysis limits and rerun before treating the metrics as complete."
+          : "Use the language-appropriate specialists for excluded source files; Vue and Svelte single-file components remain outside this parser profile.",
         evidence: { summary, parserIncomplete, scopeLimited },
         metadata: {
           confidence: parserIncomplete ? "coverage-warning" : "scope-limitation",
-          detector: "acorn-ast-code-metrics"
+          detector: "estree-ast-code-metrics"
         }
       }];
     }
@@ -488,7 +438,7 @@ export const codeMetricsRules = Object.freeze([
       return [{
         id: "CODE-METRICS-SUMMARY",
         title: "Advanced source-code metrics collected",
-        description: analysis.summary.functionsAnalyzed + " JavaScript function(s) analyzed across " +
+        description: analysis.summary.functionsAnalyzed + " supported-source function(s) analyzed across " +
           analysis.summary.filesAnalyzed + " file(s); " + analysis.summary.duplicateGroups +
           " exact duplicate function-body group(s) detected.",
         severity: "info",
