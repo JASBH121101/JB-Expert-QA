@@ -274,7 +274,7 @@ test("short repeated bodies and test-only code are excluded from duplicate findi
     "  const seventh = sixth.trim();",
     "  return seventh;",
     "}"
-  ].join("\\n");
+  ].join("\n");
   const findings = evaluateDuplicates({
     projectFiles: [
       file("src/first.js", shortBody),
