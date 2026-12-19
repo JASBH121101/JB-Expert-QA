@@ -81,7 +81,7 @@ test("end-to-end project audit produces consistent JSON, Markdown and HTML witho
     assert.equal(jsonRun.status, 0, jsonRun.stderr || jsonRun.stdout);
     const report = JSON.parse(await readFile(jsonPath, "utf8"));
 
-    assert.equal(report.engine, "JB Expert QA");
+    assert.equal(report.engine, "JB Expert QA — Project Auditor");
     assert.equal(report.target.project, "consumer-fixture");
     assert.equal(report.analysisScope.complete, true);
     assert.ok(report.analysisScope.languageCoverage.staticModuleGraph.supportedExtensions.includes(".tsx"));
@@ -231,7 +231,7 @@ test("rule execution errors fail closed, redact evidence, and do not poison the 
     specialist: "code-quality",
     evaluate() {
       calls += 1;
-      if (calls === 1) throw new Error("Injected failure with credential " + TOKEN);
+      if (calls === 1) throw new Error("Injected failure with API_KEY=" + TOKEN);
       return [];
     }
   });
