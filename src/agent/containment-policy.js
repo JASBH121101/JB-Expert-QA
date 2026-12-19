@@ -2,6 +2,7 @@ const MIB = 1024 ** 2;
 const MAX_MEMORY_BYTES = 1024 ** 4;
 const MIN_MEMORY_BYTES = 16 * MIB;
 const DEFAULT_MEMORY_BYTES = 512 * MIB;
+const OS_SECURITY_BOUNDARY_SCHEMA_VERSION = 1;
 
 const MEMORY_UNITS = Object.freeze({
   B: 1,
@@ -91,6 +92,7 @@ export function createContainmentPolicy(options = {}) {
     "required",
     "allowUncontainedFallback",
     "requireOsSecurityBoundary",
+    "osSecurityBoundaryVersion",
     "memoryLimit",
     "cpuLimit",
     "processLimit"
@@ -105,6 +107,7 @@ export function createContainmentPolicy(options = {}) {
   const required = config.required ?? false;
   const allowUncontainedFallback = config.allowUncontainedFallback ?? false;
   const requireOsSecurityBoundary = config.requireOsSecurityBoundary ?? false;
+  const osSecurityBoundaryVersion = config.osSecurityBoundaryVersion ?? OS_SECURITY_BOUNDARY_SCHEMA_VERSION;
   const memoryBytes = normalizeMemoryLimit(config.memoryLimit ?? DEFAULT_MEMORY_BYTES);
   const cpuPercent = config.cpuLimit ?? 50;
   const processCount = config.processLimit ?? 32;
@@ -122,6 +125,14 @@ export function createContainmentPolicy(options = {}) {
     throw new ContainmentPolicyError(
       "OS_SECURITY_BOUNDARY_REQUIRES_REQUIRED_POLICY",
       "an OS security boundary can only be required when resource containment is also required"
+    );
+  }
+  if (requireOsSecurityBoundary &&
+      (!Number.isSafeInteger(osSecurityBoundaryVersion) ||
+       osSecurityBoundaryVersion !== OS_SECURITY_BOUNDARY_SCHEMA_VERSION)) {
+    throw new ContainmentPolicyError(
+      "UNSUPPORTED_OS_SECURITY_BOUNDARY_VERSION",
+      "the requested OS security-boundary policy version is not supported"
     );
   }
   if (required && allowUncontainedFallback) {
@@ -142,6 +153,16 @@ export function createContainmentPolicy(options = {}) {
     required,
     allowUncontainedFallback,
     requireOsSecurityBoundary,
+    ...(requireOsSecurityBoundary ? {
+      osSecurityBoundary: Object.freeze({
+        schema: "jb.expert-qa.os-security-boundary/v1",
+        version: OS_SECURITY_BOUNDARY_SCHEMA_VERSION,
+        identity: "unprivileged-user-namespace",
+        filesystem: "read-only-runtime-and-module-root-with-private-scratch",
+        network: "default-deny",
+        process: "isolated-pid-namespace"
+      })
+    } : {}),
     limits: Object.freeze({
       memoryBytes,
       cpuPercent,
