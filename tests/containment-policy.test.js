@@ -146,4 +146,20 @@ test("OS security boundary cannot be required without fail-closed resource conta
   });
   assert.equal(strict.requireOsSecurityBoundary, true);
   assert.equal(strict.allowUncontainedFallback, false);
+  assert.deepEqual(strict.osSecurityBoundary, {
+    schema: "jb.expert-qa.os-security-boundary/v1",
+    version: 1,
+    identity: "unprivileged-user-namespace",
+    filesystem: "read-only-runtime-and-module-root-with-private-scratch",
+    network: "default-deny",
+    process: "isolated-pid-namespace"
+  });
+  assert.throws(
+    () => createContainmentPolicy({
+      required: true,
+      requireOsSecurityBoundary: true,
+      osSecurityBoundaryVersion: 2
+    }),
+    (error) => error.code === "UNSUPPORTED_OS_SECURITY_BOUNDARY_VERSION"
+  );
 });
