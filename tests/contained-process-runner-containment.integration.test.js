@@ -119,7 +119,7 @@ test("native containment dispatcher integrates with the contained runner and lif
     assert.equal(serialized.includes("payload-redaction-probe-84c2"), false);
     assert.equal(journal.listEvents().some((event) => Object.hasOwn(event, "pid")), false);
   } finally {
-    await runner.close().catch(() => undefined);
+    await runner?.close().catch(() => undefined);
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -153,29 +153,30 @@ test("Linux strict OS boundary launches adapter only after namespace and filesys
 
   const previousSecret = process.env.JBQA_BOUNDARY_TEST_SECRET;
   process.env.JBQA_BOUNDARY_TEST_SECRET = "must-not-enter-sandbox";
-  const runner = createContainedLocalProcessEngineRunner({
-    runner: {
-      engineId: "jb.test.linux-os-boundary",
-      moduleRoot: root,
-      modulePath,
-      cwd: root,
-      timeoutMs: 15000,
-      killGraceMs: 500
-    },
-    containment: {
-      cgroupRoot: linuxCgroupRoot,
-      policy: {
-        required: true,
-        allowUncontainedFallback: false,
-        requireOsSecurityBoundary: true,
-        memoryLimit: "256MiB",
-        cpuLimit: 50,
-        processLimit: 16
-      }
-    }
-  });
-
+  let runner;
   try {
+    runner = createContainedLocalProcessEngineRunner({
+      runner: {
+        engineId: "jb.test.linux-os-boundary",
+        moduleRoot: root,
+        modulePath,
+        cwd: root,
+        timeoutMs: 15000,
+        killGraceMs: 500
+      },
+      containment: {
+        cgroupRoot: linuxCgroupRoot,
+        policy: {
+          required: true,
+          allowUncontainedFallback: false,
+          requireOsSecurityBoundary: true,
+          memoryLimit: "256MiB",
+          cpuLimit: 50,
+          processLimit: 16
+        }
+      }
+    });
+
     const result = await runner.run({ probe: "strict-os-boundary" });
     assert.deepEqual(result, {
       uid: 0,
