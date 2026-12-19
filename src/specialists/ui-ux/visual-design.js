@@ -69,6 +69,37 @@ export const visualDesignRules = [
     }
   },
   {
+    id: "ui-ux.component-column-alignment",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.visualDesignMetrics;
+      if (!metrics || !Array.isArray(metrics.groups)) return [];
+      return metrics.groups.flatMap((group, groupIndex) =>
+        (group.columnAlignmentOutliers ?? []).map((item, itemIndex) => ({
+          id: "UIUX-026-" + (groupIndex + 1) + "-" + (itemIndex + 1),
+          title: "Form controls are horizontally misaligned",
+          description: item.selector + " begins " + item.deltaPx +
+            "px away from the repeated left edge of comparable fields in " + group.selector + ".",
+          severity: item.deltaPx >= 24 ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "same-column-field-alignment",
+            groupSelector: group.selector,
+            groupKind: group.groupKind,
+            leftPx: item.leftPx,
+            peerLeftPx: item.peerLeftPx,
+            deltaPx: item.deltaPx,
+            tolerancePx: item.tolerancePx,
+            peerCount: item.peerCount,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Check the form grid, wrapper padding, margins, grid-column placement and width constraints. Compare fields that belong to the same vertical column; do not force distinct form columns onto one alignment line."
+        }))
+      );
+    }
+  },
+  {
     id: "ui-ux.oversized-control",
     specialist: "ui-ux",
     evaluate(context) {
