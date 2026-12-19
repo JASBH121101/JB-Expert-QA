@@ -21,17 +21,20 @@ export function startWindowsAppContainerProcessBroker() {
   let closed = false;
   let output = "";
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
-  if (!systemRoot) { process.exit(1); return; }
+  if (!systemRoot) { fail("SYSTEM_ROOT_MISSING"); return; }
   const powershell = path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  function fail() {
+  function fail(code = "BROKER_FAILED") {
     if (closed) return;
     closed = true;
+    const safeCode = typeof code === "string" && /^[A-Z0-9_]{1,64}$/u.test(code)
+      ? code
+      : "BROKER_FAILED";
     try { launcher?.kill(); } catch {}
-    process.exit(1);
+    process.stderr.write("[jbqa-appcontainer-broker] " + safeCode + "\n", () => process.exit(1));
   }
   function consume(chunk) {
     output += chunk.toString("utf8");
-    if (Buffer.byteLength(output, "utf8") > MAX_LINE_BYTES) { fail(); return; }
+    if (Buffer.byteLength(output, "utf8") > MAX_LINE_BYTES) { fail("PROTOCOL_LIMIT"); return; }
     while (true) {
       const at = output.indexOf("\n");
       if (at < 0) break;
@@ -39,8 +42,8 @@ export function startWindowsAppContainerProcessBroker() {
       output = output.slice(at + 1);
       if (!line) continue;
       let message;
-      try { message = JSON.parse(line); } catch { fail(); return; }
-      if (!validMessage(message) || !["ready", "result", "failure"].includes(message.type)) { fail(); return; }
+      try { message = JSON.parse(line); } catch { fail("PROTOCOL_INVALID_JSON"); return; }
+      if (!validMessage(message) || !["ready", "result", "failure"].includes(message.type)) { fail("PROTOCOL_INVALID_MESSAGE"); return; }
       send(message);
     }
   }
@@ -51,38 +54,55 @@ export function startWindowsAppContainerProcessBroker() {
       const value = process.env[key];
       if (typeof value === "string" && !/[\0\r\n]/u.test(value)) env[key] = value;
     }
-    if (!env.JBQA_APPCONTAINER_CONFIG_B64) { fail(); return; }
+    if (!env.JBQA_APPCONTAINER_CONFIG_B64) { fail("CONFIG_MISSING"); return; }
     try {
       launcher = spawn(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], {
         windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env
       });
-    } catch { fail(); return; }
+    } catch (error) {
+      const code = typeof error?.code === "string" && /^[A-Z0-9_]{1,64}$/u.test(error.code)
+        ? error.code : "POWERSHELL_SPAWN_FAILED";
+      fail(code);
+      return;
+    }
     launcher.stdout.on("data", consume);
     launcher.stderr.on("data", (chunk) => {
       const text = chunk.toString("utf8");
       if (!text.includes("[JBQA_APPCONTAINER_READY]")) process.stderr.write(text);
     });
-    launcher.on("error", fail);
+    launcher.on("error", (error) => {
+      const code = typeof error?.code === "string" && /^[A-Z0-9_]{1,64}$/u.test(error.code)
+        ? error.code : "POWERSHELL_PROCESS_ERROR";
+      fail(code);
+    });
     launcher.on("close", (code) => {
       if (closed) return;
       closed = true;
       if (output.trim()) {
-        try { send(JSON.parse(output.trim())); } catch { process.exit(1); return; }
+        try { send(JSON.parse(output.trim())); } catch {
+          process.stderr.write("[jbqa-appcontainer-broker] FINAL_PROTOCOL_INVALID\\n", () => process.exit(1));
+          return;
+        }
       }
-      process.exit(Number.isInteger(code) ? code : 1);
+      if (code !== 0) {
+        process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_EXIT_" +
+          String(Number.isInteger(code) ? code : "UNKNOWN") + "\\n", () => process.exit(1));
+        return;
+      }
+      process.exit(0);
     });
   }
   process.on("message", (message) => {
-    if (closed || !validMessage(message)) { fail(); return; }
+    if (closed || !validMessage(message)) { fail("PARENT_PROTOCOL_INVALID"); return; }
     if (message.type === "initialize") {
-      if (initialized) { fail(); return; }
+      if (initialized) { fail("ALREADY_INITIALIZED"); return; }
       initialized = true;
       start();
     }
     if (launcher && !launcher.killed) {
       try { launcher.stdin.write(JSON.stringify(message) + "\n"); }
       catch { fail(); }
-    } else if (message.type !== "initialize") fail();
+    } else if (message.type !== "initialize") fail("POWERSHELL_NOT_READY");
   });
   process.on("disconnect", () => {
     closed = true;
