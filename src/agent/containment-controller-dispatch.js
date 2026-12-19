@@ -252,7 +252,7 @@ export function createContainmentControllerDispatcher(options = {}) {
       mode: nativeController ? nativeStatus.mode : "uncontained-fallback",
       available: nativeController !== null,
       enforced: nativeController !== null,
-      resourceLimitsEnforced: nativeController !== null,
+      resourceControllerReady: nativeController !== null,
       securityBoundary: Object.freeze({
         status: nativeController ? "resource-limits-only" : "uncontained",
         identityIsolation: false,

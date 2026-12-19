@@ -58,7 +58,7 @@ filesystem allowlist, or network-deny boundary. The dispatcher now reports this
 explicitly as `securityBoundary.status = "resource-limits-only"` when a native
 resource controller is active, or `"uncontained"` when fallback is active.
 Identity, filesystem and network isolation remain false in both states and are
-reported independently of `resourceLimitsEnforced`.
+reported independently of `resourceControllerReady`.
 
 A policy may set `requireOsSecurityBoundary: true` together with
 `required: true`. Until native namespace/mount/user isolation on Linux and

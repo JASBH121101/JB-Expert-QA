@@ -55,7 +55,7 @@ test("native containment dispatcher integrates with the contained runner and lif
     assert.equal(before.containmentDispatcher.mode, expectedMode);
     assert.equal(before.containmentDispatcher.available, true);
     assert.equal(before.containmentDispatcher.enforced, true);
-    assert.equal(before.containmentDispatcher.resourceLimitsEnforced, true);
+    assert.equal(before.containmentDispatcher.resourceControllerReady, true);
     assert.equal(before.containmentDispatcher.securityBoundary.status, "resource-limits-only");
     assert.equal(before.containmentDispatcher.securityBoundary.identityIsolation, false);
     assert.equal(before.containmentDispatcher.securityBoundary.filesystemIsolation, false);

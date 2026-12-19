@@ -141,7 +141,7 @@ test("resource controller status explicitly disclaims identity, filesystem and n
     capabilityProbeOptions: { platform: "freebsd" }
   });
   const status = fallback.getStatus();
-  assert.equal(status.resourceLimitsEnforced, false);
+  assert.equal(status.resourceControllerReady, false);
   assert.deepEqual(status.securityBoundary, {
     status: "uncontained",
     identityIsolation: false,
