@@ -52,8 +52,8 @@ Consequently:
 Linux requires Bubblewrap and host support for unprivileged user namespaces:
 
 ```bash
-JBQA_REQUIRE_OS_BOUNDARY_LAB=1 \\
-JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH=/tmp/jbqa-os-boundary.json \\
+JBQA_REQUIRE_OS_BOUNDARY_LAB=1 \
+JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH=/tmp/jbqa-os-boundary.json \
 node --test tests/os-security-boundary-lab.test.js
 ```
 
@@ -62,7 +62,7 @@ Unsupported developer hosts may skip the Linux probe. The CI Linux lane sets `JB
 Windows runs the policy regression plus existing Job Object tests:
 
 ```powershell
-$env:JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH = "$env:TEMP\\jbqa-os-boundary.json"
+$env:JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH = "$env:TEMP\jbqa-os-boundary.json"
 node --test tests/os-security-boundary-lab.test.js
 ```
 
