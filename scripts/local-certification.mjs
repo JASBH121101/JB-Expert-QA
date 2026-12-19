@@ -162,7 +162,8 @@ export function validateCertificationProfiles(profiles = LOCAL_CERTIFICATION_PRO
     for (const task of profiles.core) {
       if (!isPlainRecord(task) || typeof task.id !== "string") continue;
       const fullTask = fullById.get(task.id);
-      if (!fullTask || fullTask.npmScript !== task.npmScript) {
+      if (!fullTask || fullTask.title !== task.title ||
+          fullTask.npmScript !== task.npmScript || fullTask.timeoutMs !== task.timeoutMs) {
         errors.push("full profile must include the core task unchanged: " + task.id);
       }
     }
