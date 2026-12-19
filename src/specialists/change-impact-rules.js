@@ -201,7 +201,7 @@ function buildImpact(context, changedFiles) {
   if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript modules could not be parsed.");
   if (dynamicImportBoundaries > 0) coverageGaps.push("Non-literal import() or require() calls create unresolved runtime boundaries.");
   if (unsupportedSourceFiles.length || unsupportedImportEdges.length) {
-    coverageGaps.push("TypeScript, JSX or framework modules are outside the supported static graph.");
+    coverageGaps.push("Some imported targets use syntax or extensions outside the supported JavaScript module profile.");
   }
   if (unresolvedRelativeImports.length) coverageGaps.push("Some relative module specifiers could not be resolved within the scan.");
   if (outsideProjectReferences.length) coverageGaps.push("Some relative imports resolve outside the scanned project root.");
