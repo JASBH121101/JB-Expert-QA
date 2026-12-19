@@ -152,7 +152,8 @@ test("OS security boundary cannot be required without fail-closed resource conta
     identity: "unprivileged-user-namespace",
     filesystem: "read-only-runtime-and-module-root-with-private-scratch",
     network: "default-deny",
-    process: "isolated-pid-namespace"
+    process: "isolated-pid-namespace",
+    runtimeReadOnlyPaths: []
   });
   assert.throws(
     () => createContainmentPolicy({
