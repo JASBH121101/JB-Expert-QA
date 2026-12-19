@@ -64,8 +64,8 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
       typeof expectation.hostMountNamespace !== "string" ||
       typeof expectation.hostPidNamespace !== "string" ||
       typeof expectation.hostNetworkNamespace !== "string" ||
-      !Number.isSafeInteger(expectation.hostUid) || expectation.hostUid < 0 ||
-      !Number.isSafeInteger(expectation.hostGid) || expectation.hostGid < 0 ||
+      !Number.isSafeInteger(expectation.hostUid) || expectation.hostUid < 1 ||
+      !Number.isSafeInteger(expectation.hostGid) || expectation.hostGid < 1 ||
       !Number.isSafeInteger(expectation.hostPid) || expectation.hostPid < 1 ||
       expectation.moduleRoot !== moduleRoot || expectation.scratchRoot !== "/scratch") {
     throw codedError("OS_SECURITY_BOUNDARY_EXPECTATION_INVALID");
