@@ -142,7 +142,7 @@ test("inventory rejects accessor properties without executing them", () => {
 test("the append-only evidence ledger contains valid per-source exact-SHA assessments", () => {
   const result = validateSccmHistory(inventory, history);
   assert.equal(result.valid, true, result.errors.join("; "));
-  assert.ok(history.length >= 466, "append-only history must retain the current snapshot and Language QA hierarchy recertification");
+  assert.ok(history.length >= 473, "append-only history must retain the current snapshot and Language QA hierarchy recertification");
   assert.equal(new Set(history.filter((entry) => entry.sourceId === currentSnapshotSourceId).map((entry) => entry.nodeId)).size, 127);
   assert.equal(history.filter((entry) => entry.sourceId === "jb-expert-qa-main-0c3bef31").length, 4);
   assert.ok(history.every((entry) => {
@@ -163,6 +163,13 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
     "jb.expert-qa", "jb.security-guard", "jb.malware-engine", "jb.resilience-engine",
     "jb.threat-lab", "jb.advisor-engine", "jb.localization-engine", "jb.currency-engine",
     "jb.api-testing-engine",
+    "jb.localization-engine.runtime",
+    "jb.localization-engine.runtime.intl",
+    "jb.localization-engine.runtime.module",
+    "jb.localization-engine.runtime.canonicalization",
+    "jb.localization-engine.runtime.fallback",
+    "jb.localization-engine.runtime.plurals",
+    "jb.localization-engine.runtime.dates-numbers",
     "jb.expert-qa.language",
     "jb.expert-qa.language.translation-integrity",
     "jb.expert-qa.language.module",
@@ -197,8 +204,8 @@ test("current-main engine assessments use successful exact-SHA evidence; all oth
   }
   assert.equal(latest.get("jb.localization-engine").status, "PASS");
   assert.equal(latest.get("jb.currency-engine").status, "PASS");
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 24);
-  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 103);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PASS").length, 31);
+  assert.equal([...latest.values()].filter((entry) => entry.status === "PENDING").length, 96);
   assert.equal([...latest.values()].filter((entry) => entry.status === "FAIL").length, 0);
 });
 
@@ -220,6 +227,25 @@ test("Language QA hierarchy has exact-SHA evidence for branch, subbranch, module
     component.commitSha === "77c30cbd6fe69dd5081d644934c3e222fb8b146c"
   ));
   assert.equal(evaluateSccmNode(inventory, history, "jb.expert-qa").status, "PENDING");
+  assert.equal(evaluateSccmNode(inventory, history, "jb.localization-engine").status, "PASS");
+});
+
+test("Localization Engine hierarchy has exact-SHA evidence at branch, subbranch, module and component levels", () => {
+  const branch = evaluateSccmNode(inventory, history, "jb.localization-engine.runtime");
+  const subbranch = evaluateSccmNode(inventory, history, "jb.localization-engine.runtime.intl");
+  const module = evaluateSccmNode(inventory, history, "jb.localization-engine.runtime.module");
+  const engine = evaluateSccmNode(inventory, history, "jb.localization-engine");
+  for (const node of [branch, subbranch, module, engine]) {
+    assert.equal(node.ownStatus, "PASS", node.id);
+    assert.equal(node.status, "PASS", node.id);
+  }
+  assert.equal(module.children.length, 4);
+  assert.ok(module.children.every((component) =>
+    component.ownStatus === "PASS" &&
+    component.status === "PASS" &&
+    component.evidenceCount === 4 &&
+    component.commitSha === "77c30cbd6fe69dd5081d644934c3e222fb8b146c"
+  ));
 });
 
 test("PASS requires success evidence bound to the exact source commit", () => {
@@ -518,8 +544,8 @@ test("SCCM report applies exact-SHA Language QA evidence without bypassing other
   assert.equal(report.counts.component.OUT_OF_SCOPE, 10);
   assert.equal(report.counts.component.inScope, 65);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.passed, 16);
-  assert.equal(report.progress.pending, 111);
+  assert.equal(report.progress.passed, 24);
+  assert.equal(report.progress.pending, 103);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
@@ -596,7 +622,7 @@ test("historical module PASS evidence is preserved while A2/A3 remain excluded",
   assert.equal(report.status, "PENDING");
   assert.equal(report.historyEntries, history.length);
   assert.equal(report.progress.total, 127);
-  assert.equal(report.progress.pending, 111);
+  assert.equal(report.progress.pending, 103);
   assert.equal(report.progress.failed, 0);
   assert.equal(report.progress.outOfScope, 18);
 });
