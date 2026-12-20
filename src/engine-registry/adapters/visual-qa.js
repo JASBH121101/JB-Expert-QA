@@ -782,7 +782,7 @@ function summarizeReport(report, {
     designReview,
     viewports,
     findings,
-    matrixComplete: complete && viewports.length === expectedViewports.length * themes.length
+    matrixComplete: executionComplete && matrixComplete && visualReadinessComplete
   });
   const visualCertification = assessVisualQaLevels({ ...summary, designIntelligence });
   return Object.freeze({ ...summary, designIntelligence, visualCertification });
