@@ -214,6 +214,7 @@ try {
   $allowRead = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::ReadAndExecute,$inherit,$propagation,[System.Security.AccessControl.AccessControlType]::Allow)
   $denyWrite = [System.Security.AccessControl.FileSystemRights]::Write -bor [System.Security.AccessControl.FileSystemRights]::Delete -bor [System.Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor [System.Security.AccessControl.FileSystemRights]::ChangePermissions -bor [System.Security.AccessControl.FileSystemRights]::TakeOwnership
   $denyModule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,$denyWrite,$inherit,$propagation,[System.Security.AccessControl.AccessControlType]::Deny)
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_ROOT_START")
   $rootAcl = Get-Acl -LiteralPath ([string]$cfg.executionRoot)
   $denyRootWrite = [System.Security.AccessControl.FileSystemAccessRule]::new(
     $sid,
@@ -228,18 +229,25 @@ try {
   )
   $rootAcl.AddAccessRule($denyRootWrite)
   Set-Acl -LiteralPath ([string]$cfg.executionRoot) -AclObject $rootAcl
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_ROOT_READY")
+  $readOnlyIndex = 0
   foreach($readOnlyPath in @([string]$cfg.workspaceRoot,[string]$cfg.nodeRoot,[string]$cfg.bootstrapRoot)) {
+    $readOnlyIndex++
+    [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_READONLY_START_" + [string]$readOnlyIndex)
     $acl = Get-Acl -LiteralPath $readOnlyPath
     $acl.AddAccessRule($allowRead)
     $acl.AddAccessRule($denyModule)
     Set-Acl -LiteralPath $readOnlyPath -AclObject $acl
+    [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_READONLY_READY_" + [string]$readOnlyIndex)
   }
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_SCRATCH_START")
   $scratchAcl = Get-Acl -LiteralPath ([string]$cfg.scratchRoot)
   $allowScratch = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Modify,$inherit,$propagation,[System.Security.AccessControl.AccessControlType]::Allow)
   $scratchAcl.AddAccessRule($allowScratch)
   Set-Acl -LiteralPath ([string]$cfg.scratchRoot) -AclObject $scratchAcl
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_READY")
 
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_SCRATCH_READY")
   $pairs = @(
     "APPDATA=$($cfg.scratchRoot)","HOME=$($cfg.scratchRoot)","LOCALAPPDATA=$($cfg.profileRoot)",
     "PATH=$($cfg.nodeRoot)","SystemDrive=$([System.IO.Path]::GetPathRoot($env:SystemRoot).TrimEnd('\'))",
@@ -255,6 +263,7 @@ try {
     "JBQA_APP_CONTAINER_NETWORK_PROBE_PORT=$($cfg.networkProbePort)"
   ) | Sort-Object
   $environmentBlock = [string]::Join([char]0,$pairs) + [char]0 + [char]0
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] WORKER_CREATE_REQUESTED")
   $sidText = [JBQAAppContainer.Native]::Launch(
     $profileName,[string]$cfg.nodeExecutable,[string]$cfg.workerScript,
     [string]$cfg.workspaceCwd,$environmentBlock,
