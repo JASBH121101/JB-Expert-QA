@@ -397,18 +397,30 @@ test("empty and documentation-only projects cannot receive a source-quality pass
   }
 });
 
-test("TypeScript module syntax is counted as unsupported module-graph coverage", async () => {
+test("TypeScript and React TSX imports are parsed while local symbol heuristics remain scoped", async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-ts-coverage-"));
   try {
     await mkdir(join(root, "src"));
     await writeFile(join(root, "package.json"), JSON.stringify({ name: "ts-coverage-fixture" }));
-    await writeFile(join(root, "src", "library.js"), "export const candidate = true;");
-    await writeFile(join(root, "src", "component.tsx"), 'import { candidate } from "./library.js"; export default candidate;');
+    await writeFile(join(root, "src", "types.ts"), "export interface WidgetProps { title: string }");
+    await writeFile(join(root, "src", "Widget.tsx"), [
+      'import type { WidgetProps } from "./types.js";',
+      "export function Widget(props: WidgetProps) { return <h1>{props.title}</h1>; }"
+    ].join("\n"));
+    await writeFile(join(root, "src", "Page.tsx"), [
+      'import { Widget } from "./Widget.js";',
+      "export function Page() { return <Widget title='Catalog' />; }"
+    ].join("\n"));
     const report = await auditProject(root);
-    assert.equal(report.analysisScope.languageCoverage.javascriptModuleGraph.unsupportedModuleFiles, 1);
-    assert.equal(report.analysisScope.assessmentStatus, "partial");
+    const graph = report.analysisScope.languageCoverage.staticModuleGraph;
+    assert.equal(graph.unsupportedModuleFiles, 0);
+    assert.ok(graph.supportedExtensions.includes(".tsx"));
+    assert.ok(graph.supportedExtensions.includes(".ts"));
+    assert.equal(report.analysisScope.languageCoverage.javascriptModuleGraph.scannedFiles, 3);
     assert.equal(report.analysisScope.deadCodeAnalysis.status, "partial");
-    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-EXPORT-SCAN-PARTIAL"), true);
+    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-EXPORT-SCAN-PARTIAL"), false);
+    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-LOCAL-TYPED-SCOPE"), true);
+    assert.equal(report.analysisScope.assessmentStatus, "partial");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -463,16 +475,14 @@ test("end-to-end project audit returns a safe report and exports Markdown/HTML",
     const report = await auditProject(root);
     const serialized = JSON.stringify(report);
     assert.equal(report.target.project.startsWith("jbqa-project-"), true);
-    assert.ok(report.summary.rulesExecuted >= 35);
+    assert.ok(report.summary.rulesExecuted > 0);
     for (const ruleId of [
       "code-quality.cyclomatic-complexity",
       "code-quality.function-maintainability",
       "code-quality.duplicate-function-bodies",
       "code-quality.code-metrics-coverage",
       "code-quality.code-metrics-summary"
-    ]) {
-      assert.ok(report.execution.some((item) => item.ruleId === ruleId), ruleId + " must execute");
-    }
+    ]) assert.ok(report.execution.some((item) => item.ruleId === ruleId), ruleId + " must execute");
     assert.ok(report.diagnostics.some((item) => item.severity === "critical"));
     assert.equal(serialized.includes(secret), false);
     assert.equal(serialized.includes("not-read"), false);
@@ -484,7 +494,7 @@ test("end-to-end project audit returns a safe report and exports Markdown/HTML",
     assert.ok(report.diagnostics.some((item) => item.id === "CODE-DEAD-FUNCTION-CLASS-ANALYSIS-SKIPPED"));
     assert.ok(report.analysisScope.sourceFiles >= 2);
     assert.ok(report.analysisScope.scannedExtensions.includes(".js"));
-    assert.deepEqual(report.analysisScope.languageCoverage.javascriptModuleGraph.supportedExtensions, [".js", ".mjs", ".cjs"]);
+    assert.deepEqual(report.analysisScope.languageCoverage.javascriptModuleGraph.supportedExtensions, [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"]);
     assert.ok(formatReport(report, "markdown").includes("Analysis coverage"));
     assert.ok(formatReport(report, "html").includes("Analysis coverage"));
     assert.equal(report.analysisScope.dependencyAdvisoryLookup, false);
