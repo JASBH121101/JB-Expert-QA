@@ -59,7 +59,7 @@ try {
   try { [IO.File]::WriteAllText($ResultPath, 'CHILD_ERROR stage=' + $stage + [Environment]::NewLine + $diagnostic) } catch {}
   exit 88
 }
-'@'@
+'@
 [IO.File]::WriteAllText($env:JBQA_CHILD_SCRIPT, $childWorker)
 
 $nativeSource = @'
