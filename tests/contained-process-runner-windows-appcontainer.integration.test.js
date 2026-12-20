@@ -1,0 +1,137 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { createContainedLocalProcessEngineRunner } from "../src/agent/contained-process-runner.js";
+
+function isDenied(operation) {
+  try {
+    operation();
+    return false;
+  } catch (error) {
+    return ["EACCES", "EPERM", "ENOENT", "EROFS"].includes(error?.code);
+  }
+}
+
+test("production contained runner launches the real adapter in AppContainer and keeps descendants in its Job Object", {
+  skip: process.platform !== "win32"
+}, async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-windows-appcontainer-runner-"));
+  const privateRoot = await mkdtemp(join(tmpdir(), "jbqa-windows-appcontainer-private-"));
+  const modulePath = join(root, "runner.mjs");
+  const hostSentinel = join(privateRoot, "host-only-sentinel.txt");
+  await writeFile(hostSentinel, "host-only", "utf8");
+  await writeFile(modulePath, `
+    import { readFileSync, writeFileSync } from "node:fs";
+    import { join } from "node:path";
+    import { spawn } from "node:child_process";
+
+    export async function run(input) {
+      const scratchRoot = process.env.TEMP;
+      const scratchProbe = join(scratchRoot, "jbqa-appcontainer-" + process.pid + ".txt");
+      writeFileSync(scratchProbe, "scratch-ok");
+      const scratchWriteAllowed = readFileSync(scratchProbe, "utf8") === "scratch-ok";
+
+      const descendant = spawn(process.execPath, [
+        "-e",
+        "setInterval(() => {}, 1000)"
+      ], { stdio: "ignore", windowsHide: true });
+      descendant.unref();
+
+      await new Promise((resolve) => setTimeout(resolve, input.holdMs));
+      return {
+        appContainerTokenVerified: process.env.JBQA_APP_CONTAINER_TOKEN_VERIFIED === "1",
+        appContainerCapabilityCount: process.env.JBQA_APP_CONTAINER_CAPABILITY_COUNT,
+        appContainerSidValid: /^S-1-15-2-(?:[0-9]+-)*[0-9]+$/.test(process.env.JBQA_APP_CONTAINER_SID || ""),
+        hostSentinelReadDenied: isDenied(() => readFileSync(input.hostSentinel, "utf8")),
+        originalHostModuleReadDenied: isDenied(() => readFileSync(input.hostModulePath, "utf8")),
+        stagedWorkspaceWriteDenied: isDenied(() => writeFileSync(input.stagedModuleRoot + "/must-not-write.txt", "x")),
+        scratchWriteAllowed,
+        descendantPid: descendant.pid,
+        processId: process.pid
+      };
+    }
+
+    function isDenied(operation) {
+      try { operation(); return false; }
+      catch (error) { return ["EACCES", "EPERM", "ENOENT", "EROFS"].includes(error && error.code); }
+    }
+  `, "utf8");
+
+  const runner = createContainedLocalProcessEngineRunner({
+    runner: {
+      engineId: "jb.test.windows-appcontainer-production",
+      moduleRoot: root,
+      modulePath,
+      cwd: root,
+      timeoutMs: 90000,
+      killGraceMs: 250
+    },
+    containment: {
+      policy: {
+        required: true,
+        allowUncontainedFallback: false,
+        requireOsSecurityBoundary: true,
+        memoryLimit: "512MiB",
+        cpuLimit: 50,
+        processLimit: 16
+      }
+    }
+  });
+
+  try {
+    const before = runner.getStatus();
+    assert.equal(before.containmentDispatcher.mode, "windows-job-object");
+    assert.equal(before.containmentDispatcher.enforced, true);
+    assert.equal(before.containmentDispatcher.securityBoundary.mode, "windows-appcontainer");
+    assert.equal(before.containmentDispatcher.securityBoundary.required, true);
+
+    const active = runner.run({
+      hostSentinel,
+      hostModulePath: modulePath,
+      stagedModuleRoot: root,
+      holdMs: 4000
+    });
+
+    const deadline = Date.now() + 75000;
+    let processCount = 0;
+    while (Date.now() < deadline) {
+      processCount = runner.getStatus().resourceContainment.activeUsage?.processCount ?? 0;
+      if (processCount >= 4) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.ok(
+      processCount >= 4,
+      "the Job Object must account for the host broker, PowerShell launcher, AppContainer adapter and its child process"
+    );
+
+    const result = await active;
+    assert.equal(result.appContainerTokenVerified, true);
+    assert.equal(result.appContainerCapabilityCount, "0");
+    assert.equal(result.appContainerSidValid, true);
+    assert.equal(result.hostSentinelReadDenied, true);
+    assert.equal(result.originalHostModuleReadDenied, true);
+    assert.equal(result.stagedWorkspaceWriteDenied, true);
+    assert.equal(result.scratchWriteAllowed, true);
+    assert.ok(Number.isSafeInteger(result.descendantPid) && result.descendantPid > 0);
+    assert.ok(Number.isSafeInteger(result.processId) && result.processId > 0);
+
+    const boundary = runner.getStatus().securityBoundary;
+    assert.equal(boundary.launcher.attestedExecutions, 1);
+    assert.equal(boundary.launcher.lastExecutionStatus, "pass");
+    assert.equal(runner.getStatus().activeResourceScopes, 0);
+    assert.equal(runner.getStatus().containmentDispatcher.activeScopes, 0);
+
+    const closed = await runner.close();
+    assert.equal(closed.containmentDispatcher.activeScopes, 0);
+    assert.equal(closed.securityBoundary.launcher.activeExecutions, 0);
+    assert.equal(closed.securityBoundary.launcher.state, "closed");
+    assert.equal(closed.eventJournal.emissionFailures, 0);
+  } finally {
+    await runner.close().catch(() => undefined);
+    await rm(root, { recursive: true, force: true });
+    await rm(privateRoot, { recursive: true, force: true });
+  }
+});
