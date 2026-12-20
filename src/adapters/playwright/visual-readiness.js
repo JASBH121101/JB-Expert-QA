@@ -101,8 +101,10 @@ export async function collectVisualReadiness(page, {
       window.innerHeight
     );
     const maxScroll = Math.max(0, documentHeight - window.innerHeight);
-    const checkpointCount = maxScroll <= 0 ? 1 :
-      Math.min(scrollLimit, Math.max(2, Math.ceil(documentHeight / Math.max(1, window.innerHeight))));
+    const requiredScrollCheckpoints = maxScroll <= 0 ? 1 :
+      Math.max(2, Math.ceil(documentHeight / Math.max(1, window.innerHeight)));
+    const checkpointCount = Math.min(scrollLimit, requiredScrollCheckpoints);
+    const scrollCoverageTruncated = requiredScrollCheckpoints > scrollLimit;
     const checkpoints = [];
     for (let index = 0; index < checkpointCount; index += 1) {
       const position = checkpointCount === 1 ? 0 : Math.round(maxScroll * index / (checkpointCount - 1));
@@ -191,13 +193,16 @@ export async function collectVisualReadiness(page, {
     const brokenImages = images.filter((image) => image.status === "broken").length;
     const pendingImages = images.filter((image) => image.status === "pending").length;
     const loadedImages = images.filter((image) => image.status === "loaded").length;
-    const incomplete = timedOut === true || !fontsReady || pendingImages > 0 || truncated;
+    const incomplete = timedOut === true || !fontsReady || pendingImages > 0 ||
+      truncated || scrollCoverageTruncated;
     return {
       status: incomplete ? "incomplete" : "ready",
       timedOut: timedOut === true,
       fontsReady,
       pageImagesFound: allImages.length,
       verticalCheckpoints: checkpoints.length,
+      requiredScrollCheckpoints,
+      scrollCoverageTruncated,
       initialViewportImages: selected.filter((image) => {
         const rect = image.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 &&
