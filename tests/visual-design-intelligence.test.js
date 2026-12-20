@@ -62,6 +62,7 @@ function viewport(name, theme = "dark") {
     },
     visualAssets: [{
       selector: ".product-image",
+      photographyRole: "product-photography",
       status: "loaded",
       naturalWidth: 1600,
       naturalHeight: 1200,
@@ -213,6 +214,7 @@ test("matching brand tokens, typography, photography and composition plus approv
   assert.equal(result.evidence.compositionStatus, "PASS");
   assert.equal(result.evidence.paletteTokensMeasured, 4);
   assert.equal(result.evidence.visibleImagesMeasured, 2);
+  assert.equal(result.evidence.productPhotographsMeasured, 2);
   assert.equal(result.evidence.compositionPairsMeasured, 4);
   assert.equal(result.evidence.reviewChecklist.aestheticCoherence, true);
 });
@@ -305,6 +307,63 @@ test("unapproved references remain PENDING even when measured signals match", ()
   });
   assert.equal(result.automatedStatus, "PENDING");
   assert.equal(result.status, "PENDING");
+});
+
+test("logos and product thumbnails are measured but exempt from main-photo resolution floors", () => {
+  const mobile = viewport("mobile");
+  mobile.visualAssets = [
+    {
+      selector: ".product-image",
+      photographyRole: "product-photography",
+      status: "loaded",
+      naturalWidth: 1600,
+      naturalHeight: 1200,
+      renderedWidth: 420,
+      renderedHeight: 315,
+      objectFit: "cover",
+      aspectRatioScale: 1,
+      upscaleRatio: 1,
+      distorted: false
+    },
+    {
+      selector: ".maison-logo",
+      photographyRole: "interface-asset",
+      status: "loaded",
+      naturalWidth: 180,
+      naturalHeight: 80,
+      renderedWidth: 90,
+      renderedHeight: 40,
+      objectFit: "contain",
+      aspectRatioScale: 1,
+      upscaleRatio: 0.5,
+      distorted: false
+    },
+    {
+      selector: ".detail-gallery-thumb",
+      photographyRole: "product-thumbnail",
+      status: "loaded",
+      naturalWidth: 180,
+      naturalHeight: 180,
+      renderedWidth: 64,
+      renderedHeight: 64,
+      objectFit: "cover",
+      aspectRatioScale: 1,
+      upscaleRatio: 0.356,
+      distorted: false
+    }
+  ];
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.evidence.photographyStatus, "PASS");
+  assert.equal(result.evidence.productPhotographsMeasured, 1);
+  assert.equal(result.evidence.productThumbnailsMeasured, 1);
+  assert.equal(result.evidence.interfaceAssetsMeasured, 1);
+  assert.equal(result.evidence.photographyIssues.length, 0);
 });
 
 test("actual image upscaling and aspect-ratio distortion are separate photography failures", () => {
