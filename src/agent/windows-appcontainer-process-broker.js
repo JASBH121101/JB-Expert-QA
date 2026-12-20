@@ -74,7 +74,7 @@ export function startWindowsAppContainerProcessBroker() {
 function recordLauncherDiagnostics(chunk) {
   const text = chunk.toString("utf8");
   const marker = "[JBQA_APPCONTAINER_PHASE] ";
-  for (const line of text.split(/\r?\n/u)) {
+  for (const line of text.split(/\r?\n|\\n/u)) {
     const at = line.indexOf(marker);
     if (at >= 0) {
       const candidate = line.slice(at + marker.length).trim().split(/\s/u)[0];
