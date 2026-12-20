@@ -3,7 +3,7 @@ const PROFILE_KEYS = new Set([
   "referenceApprovedAt", "colorTokens", "typography", "photography"
 ]);
 const TYPOGRAPHY_KEYS = new Set([
-  "fontFamilies", "minimumBodyFontPx", "minimumHeadingFontPx", "minimumSubheadingFontPx", "allowedWeights"
+  "fontFamilies", "minimumBodyFontPx", "minimumCaptionFontPx", "minimumHeadingFontPx", "minimumSubheadingFontPx", "allowedWeights"
 ]);
 const PHOTOGRAPHY_KEYS = new Set([
   "minimumNaturalWidth", "minimumNaturalHeight", "maximumUpscaleRatio"
@@ -137,10 +137,12 @@ export function validateVisualDesignProfile(value) {
       return item;
     });
   const minimumBodyFontPx = typography.minimumBodyFontPx;
+  const minimumCaptionFontPx = typography.minimumCaptionFontPx ?? 12;
   const minimumHeadingFontPx = typography.minimumHeadingFontPx;
   const minimumSubheadingFontPx = typography.minimumSubheadingFontPx;
   for (const [label, value] of [
     ["minimumBodyFontPx", minimumBodyFontPx],
+    ["minimumCaptionFontPx", minimumCaptionFontPx],
     ["minimumHeadingFontPx", minimumHeadingFontPx],
     ["minimumSubheadingFontPx", minimumSubheadingFontPx]
   ]) {
@@ -175,6 +177,7 @@ export function validateVisualDesignProfile(value) {
     typography: Object.freeze({
       fontFamilies: Object.freeze([...new Set(fontFamilies)]),
       minimumBodyFontPx,
+      minimumCaptionFontPx,
       minimumHeadingFontPx,
       minimumSubheadingFontPx,
       allowedWeights: Object.freeze([...new Set(allowedWeights)])
@@ -319,7 +322,8 @@ export function assessVisualDesignIntelligence({
       typographySamplesMeasured += 1;
       const family = firstFontFamily(sample.fontFamily);
       const semanticKind = sample.semanticKind === "heading" ? "heading" :
-        sample.semanticKind === "body" ? "body" : "ui";
+        sample.semanticKind === "caption" ? "caption" :
+          sample.semanticKind === "body" ? "body" : "ui";
       const headingLevel = sample.headingLevel;
       const fontSizePx = Number(sample.fontSizePx);
       const fontWeight = Number(sample.fontWeight);
@@ -351,7 +355,8 @@ export function assessVisualDesignIntelligence({
         ? (headingLevel <= 2
           ? designProfile.typography.minimumHeadingFontPx
           : designProfile.typography.minimumSubheadingFontPx)
-        : semanticKind === "body" ? designProfile.typography.minimumBodyFontPx : null;
+        : semanticKind === "body" ? designProfile.typography.minimumBodyFontPx
+          : semanticKind === "caption" ? designProfile.typography.minimumCaptionFontPx : null;
       if (minimum !== null && fontSizePx < minimum) {
         if (typographyMismatches.length < 60) typographyMismatches.push({
           kind: "font-size",
@@ -425,12 +430,18 @@ export function assessVisualDesignIntelligence({
     typographyMismatches.length > 0 || photographyIssues.some((issue) => issue.kind === "broken-image") ||
     photographyIssues.some((issue) => issue.kind === "insufficient-source-resolution-or-distorted-render") ||
     compositionFailures > 0;
-  const automatedComplete = paletteComplete && typographyComplete &&
-    photographyComplete && compositionComplete && designProfile.referenceApproved;
   const referenceApproved = designProfile.referenceApproved === true;
+  const candidateStatuses = Object.freeze({
+    palette: paletteMismatches.length > 0 ? "FAIL" : paletteComplete ? "PASS" : "PENDING",
+    typography: typographyMismatches.length > 0 ? "FAIL" : typographyComplete ? "PASS" : "PENDING",
+    photography: photographyIssues.length > 0 ? "FAIL" : photographyComplete ? "PASS" : "PENDING",
+    composition: compositionFailures > 0 ? "FAIL" : compositionComplete ? "PASS" : "PENDING"
+  });
+  const candidateComplete = Object.values(candidateStatuses).every((value) => value === "PASS");
+  const candidateStatus = automatedFailure ? "FAIL" : candidateComplete ? "PASS" : "PENDING";
   const automatedStatus = !referenceApproved
     ? "PENDING"
-    : automatedFailure ? "FAIL" : automatedComplete ? "PASS" : "PENDING";
+    : automatedFailure ? "FAIL" : candidateComplete ? "PASS" : "PENDING";
   const status = !referenceApproved
     ? "PENDING"
     : automatedStatus === "FAIL" || designReview?.approved === false
@@ -454,6 +465,10 @@ export function assessVisualDesignIntelligence({
       profileId: designProfile.id,
       brandName: designProfile.brandName,
       referenceId: designProfile.referenceId,
+      assessmentMode: referenceApproved ? "approved-reference" : "provisional-advisory",
+      candidateStatus,
+      candidateComplete,
+      candidateStatuses,
       paletteTokensExpected: designProfile.colorTokens.reduce((sum, token) =>
         sum + viewports.filter((viewport) => !token.theme || token.theme === viewport.theme).length, 0),
       paletteTokensMeasured,
@@ -473,10 +488,10 @@ export function assessVisualDesignIntelligence({
       compositionPairsMeasured,
       compositionFailures,
       compositionWarnings,
-      paletteStatus: !referenceApproved ? "PENDING" : paletteMismatches.length ? "FAIL" : !paletteComplete ? "PENDING" : "PASS",
-      typographyStatus: !referenceApproved ? "PENDING" : typographyMismatches.length ? "FAIL" : !typographyComplete ? "PENDING" : "PASS",
-      photographyStatus: !referenceApproved ? "PENDING" : photographyIssues.length ? "FAIL" : !photographyComplete ? "PENDING" : "PASS",
-      compositionStatus: !referenceApproved ? "PENDING" : compositionFailures ? "FAIL" : !compositionComplete ? "PENDING" : "PASS",
+      paletteStatus: candidateStatuses.palette,
+      typographyStatus: candidateStatuses.typography,
+      photographyStatus: candidateStatuses.photography,
+      compositionStatus: candidateStatuses.composition,
       referenceApprovedAt: designProfile.referenceApprovedAt,
       referenceApprovedBy: designProfile.referenceApprovedBy,
       profileApprovalRequired: !referenceApproved,
