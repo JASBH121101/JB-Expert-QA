@@ -37,6 +37,32 @@ export async function collectVisualReadiness(page, {
       const classes = [...element.classList].slice(0, 2);
       return "img" + (classes.length ? "." + classes.map((name) => CSS.escape(name)).join(".") : "");
     };
+    const photographyRoleFor = (image) => {
+      const identityParts = [];
+      for (let current = image, depth = 0; current && depth < 6; current = current.parentElement, depth += 1) {
+        identityParts.push(
+          current.id || "",
+          typeof current.className === "string" ? current.className : "",
+          current.getAttribute?.("role") || "",
+          current.getAttribute?.("data-product-image-frame") !== null ? "product-image-frame" : "",
+          current.getAttribute?.("data-aromatic-scene") !== null ? "aromatic-scene" : ""
+        );
+      }
+      const identity = identityParts.join(" ").toLowerCase();
+      if (/(?:^|[\s_-])(?:logo|wordmark|brand-mark|icon|avatar|badge|sprite|favicon|payment|social|qrcode|qr-code)(?:$|[\s_-])/u.test(identity)) {
+        return "interface-asset";
+      }
+      if (/(?:detail-gallery-thumb|related-product-image|product-thumbnail|thumbnail)/u.test(identity)) {
+        return "product-thumbnail";
+      }
+      if (/(?:product-visual|product-image-frame|product-detail-media|detail-gallery-main|product-main-image|data-product-image-frame|product-image)/u.test(identity)) {
+        return "product-photography";
+      }
+      if (/(?:editorial-photo|occasion-slide|campaign-art|hero-photograph)/u.test(identity)) {
+        return "editorial-photography";
+      }
+      return "unclassified";
+    };
     const visibleInViewport = (image) => {
       const rect = image.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0 || rect.right <= 0 || rect.bottom <= 0 ||
@@ -148,7 +174,10 @@ export async function collectVisualReadiness(page, {
         complete && naturalWidth > 0 && naturalHeight > 0 ? "loaded" :
           complete ? "broken" : "pending";
       return {
-        selector: selectorFor(image), status, sourcePresent,
+        selector: selectorFor(image),
+        photographyRole: photographyRoleFor(image),
+        status,
+        sourcePresent,
         loading: image.loading || "eager",
         naturalWidth, naturalHeight, renderedWidth, renderedHeight,
         objectFit, aspectRatioScale, upscaleRatio,
