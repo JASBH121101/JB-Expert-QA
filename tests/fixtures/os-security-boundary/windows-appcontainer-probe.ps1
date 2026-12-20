@@ -8,7 +8,7 @@ try {
   [IO.File]::WriteAllText($ResultPath, 'CHILD_STARTED')
 
   $stage = 'read_fixture'
-  $fixtureContent = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'fixture-marker.txt'))
+  $fixtureContent = [IO.File]::ReadAllText(([IO.Path]::Combine($PSScriptRoot, 'fixture-marker.txt')))
 
   $stage = 'negative_filesystem_probes'
   $hostReadDenied = $false
@@ -18,7 +18,7 @@ try {
   try { [IO.File]::WriteAllText($DeniedWritePath, 'must-not-write') } catch { $hostWriteDenied = $true }
 
   $fixtureWriteDenied = $false
-  try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'must-not-write.txt'), 'must-not-write') } catch { $fixtureWriteDenied = $true }
+  try { [IO.File]::WriteAllText(([IO.Path]::Combine($PSScriptRoot, 'must-not-write.txt')), 'must-not-write') } catch { $fixtureWriteDenied = $true }
 
   $stage = 'scratch_write_probe'
   $scratchFile = Join-Path $ScratchPath 'scratch-probe.txt'
