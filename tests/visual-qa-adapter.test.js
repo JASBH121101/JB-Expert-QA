@@ -270,6 +270,7 @@ test("Visual Design Intelligence accepts only reviewed design profiles and targe
       fontFamilies: ["Inter"],
       minimumBodyFontPx: 14,
       minimumHeadingFontPx: 22,
+      minimumSubheadingFontPx: 16,
       allowedWeights: [400, 500, 600, 700]
     },
     photography: {
@@ -303,7 +304,7 @@ test("Visual Design Intelligence accepts only reviewed design profiles and targe
             ],
             typographySamples: [
               { selector: "p", fontFamily: "Inter, sans-serif", fontSizePx: 16, fontWeight: 400, semanticKind: "body" },
-              { selector: "h1", fontFamily: "Inter, sans-serif", fontSizePx: 32, fontWeight: 700, semanticKind: "heading" }
+              { selector: "h1", fontFamily: "Inter, sans-serif", fontSizePx: 32, fontWeight: 700, semanticKind: "heading", headingLevel: 1 }
             ]
           };
           item.evidence.visualReadiness.images = [{
