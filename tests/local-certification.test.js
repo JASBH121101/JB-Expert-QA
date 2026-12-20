@@ -184,7 +184,7 @@ test("process runner retains TAP counters even when the bounded output tail is t
   assert.equal(result.outputTail.length <= 6000, true);
   assert.deepEqual(result.testSummary, {
     found: true, complete: true, summaryCount: 1,
-    tests: 3, passed: 3, failed: 0, skipped: 0, cancelled: 0
+    tests: 3, passed: 3, failed: 0, skipped: 0, cancelled: 0, todo: 0
   });
 });
 
@@ -263,7 +263,7 @@ test("local certification report keeps selected profile scope and preserves fail
           ...(evidenceMode === "tap" ? {
             testSummary: {
               found: true, complete: true, summaryCount: 1,
-              tests: 2, passed: 2, failed: 0, skipped: 0, cancelled: 0
+              tests: 2, passed: 2, failed: 0, skipped: 0, cancelled: 0, todo: 0
             }
           } : {})
         };
