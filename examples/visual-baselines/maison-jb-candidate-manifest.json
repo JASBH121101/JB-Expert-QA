@@ -14,7 +14,7 @@
     "approvedForCertification": false
   },
   "notes": [
-    "This manifest points to the first complete, source-controlled candidate capture run, not an approved golden baseline.",
+    "This manifest points to the first complete candidate capture run, preserved as an immutable GitHub Actions artifact; it is not an approved golden baseline.",
     "The candidate PNGs are downloaded from the immutable GitHub Actions artifact for comparison during this PR validation.",
     "Visual Regression QA remains PENDING until the brand owner reviews and explicitly approves this reference set.",
     "The live storefront rendered identical pixel captures for the light and dark media preferences in the source run because MAISON JB intentionally enforces its permanent dark brand theme."
