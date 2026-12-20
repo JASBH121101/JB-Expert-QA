@@ -482,7 +482,7 @@ function handleInboundMessage(message) {
     void initialize(message);
     return;
   }
-  if (initialization === "ready") {
+  if (stdioControl && initialization === "ready") {
     // The AppContainer worker is launched with a line-delimited stdio control
     // channel rather than Node's fork IPC channel. Route execute through the
     // same validator/runner as the IPC path before accepting cancellation.
