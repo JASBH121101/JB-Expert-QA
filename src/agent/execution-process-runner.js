@@ -450,6 +450,7 @@ export function createLocalProcessEngineRunner(options = {}) {
     let resultValue;
     let failureCode = null;
     let terminationReason = null;
+    let resourceAttachFailureCode = null;
     let finished = false;
     let finishing = false;
     let phase = "starting";
@@ -552,6 +553,11 @@ export function createLocalProcessEngineRunner(options = {}) {
           finish(new LocalProcessEngineRunnerError("EXECUTION_CANCELLED", "isolated engine process was cancelled"));
         } else if (terminationReason === "RUNNER_CLOSED") {
           finish(new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner closed during execution"));
+        } else if (terminationReason === "RESOURCE_ATTACH_FAILED") {
+          finish(new LocalProcessEngineRunnerError(
+            "RESOURCE_ATTACH_FAILED",
+            "OS resource scope attachment failed (" + (resourceAttachFailureCode ?? "UNKNOWN") + ")"
+          ));
         } else {
           failedProcesses += 1;
           finish(new LocalProcessEngineRunnerError(terminationReason, "isolated engine process was terminated"));
@@ -660,7 +666,11 @@ export function createLocalProcessEngineRunner(options = {}) {
       Promise.resolve()
         .then(() => resourceScope.attachProcess(child.pid))
         .then(() => sendInitialize())
-        .catch(() => {
+        .catch((error) => {
+          resourceAttachFailureCode = normalizeCode(
+            error?.systemErrorCode ?? error?.code,
+            "RESOURCE_ATTACH_FAILED"
+          );
           failureCode = "RESOURCE_ATTACH_FAILED";
           terminationReason = "RESOURCE_ATTACH_FAILED";
           try { child.kill("SIGKILL"); } catch {}
