@@ -316,6 +316,7 @@ test("Visual Design Intelligence accepts only reviewed design profiles and targe
           };
           item.evidence.visualReadiness.images = [{
             selector: ".product-image",
+            photographyRole: "product-photography",
             status: "loaded",
             naturalWidth: 1600,
             naturalHeight: 1200,
