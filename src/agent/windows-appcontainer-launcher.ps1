@@ -64,6 +64,7 @@ namespace JBQAAppContainer {
     [DllImport("userenv.dll", CharSet=CharSet.Unicode, ExactSpelling=true)] static extern int GetAppContainerFolderPath(string sid,out IntPtr folder);
     [DllImport("ole32.dll", ExactSpelling=true)] static extern void CoTaskMemFree(IntPtr value);
     [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr GetStdHandle(int n);
+    [DllImport("kernel32.dll", SetLastError=true)] static extern uint GetFileType(IntPtr h);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool InitializeProcThreadAttributeList(IntPtr p,int c,int f,ref IntPtr s);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool UpdateProcThreadAttribute(IntPtr p,uint f,IntPtr a,IntPtr v,UIntPtr s,IntPtr old,IntPtr ret);
     [DllImport("kernel32.dll")] static extern void DeleteProcThreadAttributeList(IntPtr p);
@@ -124,6 +125,9 @@ namespace JBQAAppContainer {
         if(stdin==IntPtr.Zero || stdout==IntPtr.Zero || stderr==IntPtr.Zero ||
            stdin==new IntPtr(-1) || stdout==new IntPtr(-1) || stderr==new IntPtr(-1))
           throw new InvalidOperationException("APPCONTAINER_CONTROL_HANDLES_UNAVAILABLE");
+        uint stdinType=GetFileType(stdin), stdoutType=GetFileType(stdout), stderrType=GetFileType(stderr);
+        Console.Error.WriteLine("[JBQA_APPCONTAINER_PHASE] STDIO_TYPES_" +
+          stdinType.ToString() + "_" + stdoutType.ToString() + "_" + stderrType.ToString());
         IntPtr size=IntPtr.Zero; InitializeProcThreadAttributeList(IntPtr.Zero,2,0,ref size);
         if(size==IntPtr.Zero) throw Fail("InitializeProcThreadAttributeList(size)");
         attrs=Marshal.AllocHGlobal(size);
