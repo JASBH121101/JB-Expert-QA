@@ -681,6 +681,8 @@ function summarizeReport(report, {
       visualAssets: visualReadiness && Array.isArray(visualReadiness.images)
         ? Object.freeze(visualReadiness.images.slice(0, VISUAL_QA_LIMITS.maxVisualImages).map((image) => Object.freeze({
           selector: safeText(image?.selector, 120),
+          photographyRole: ["product-photography", "editorial-photography", "product-thumbnail", "interface-asset", "unclassified"].includes(image?.photographyRole)
+            ? image.photographyRole : "unclassified",
           status: ["loaded", "broken", "pending", "empty"].includes(image?.status) ? image.status : "unknown",
           naturalWidth: finiteInteger(image?.naturalWidth, 100000),
           naturalHeight: finiteInteger(image?.naturalHeight, 100000),
