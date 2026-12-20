@@ -266,9 +266,19 @@ test("Windows native AppContainer identity, filesystem and network boundary", as
 test("strict OS security boundary policy never falls back when complete prerequisites are missing", () => {
   assert.throws(
     () => createContainmentControllerDispatcher({
-      policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true }
+      policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true },
+      capabilityProbeOptions: {
+        platform: process.platform,
+        exists: () => false,
+        readText: () => ""
+      }
     }),
-    (error) => ["OS_SECURITY_BOUNDARY_UNAVAILABLE", "LINUX_DELEGATED_ROOT_REQUIRED", "LINUX_CGROUP_CAPABILITIES_INCOMPLETE"].includes(error?.code)
+    (error) => [
+      "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+      "LINUX_DELEGATED_ROOT_REQUIRED",
+      "LINUX_CGROUP_CAPABILITIES_INCOMPLETE",
+      "WINDOWS_JOB_OBJECT_CAPABILITIES_INCOMPLETE"
+    ].includes(error?.code)
   );
   if (process.platform === "win32" && windowsHostBoundaryStatus !== "pass") {
     writeReport({
