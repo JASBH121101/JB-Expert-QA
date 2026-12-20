@@ -13,6 +13,20 @@ const bwrapAvailable = process.platform === "linux" &&
     try { return existsSync(file) && realpathSync(file) === file; } catch { return false; }
   });
 
+function withTimeout(promise, timeoutMs, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function waitForClose(child, timeoutMs, label) {
+  return withTimeout(new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (code, signal) => resolve({ code, signal }));
+  }), timeoutMs, label);
+}
 function listenLoopback() {
   return new Promise((resolve, reject) => {
     const server = createServer();
@@ -115,7 +129,11 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
       modulePath: adapterMarker,
       cwd: moduleRoot
     });
-    const sandboxProcess = await launch.ready;
+    const sandboxProcess = await withTimeout(
+      launch.ready,
+      10000,
+      "Bubblewrap did not produce its bounded --info-fd startup report"
+    );
     assert.ok(Number.isSafeInteger(sandboxProcess.pid) && sandboxProcess.pid > 0);
     const processStatus = await readFile("/proc/" + sandboxProcess.pid + "/status", "utf8");
     assert.match(processStatus, /^NSpid:\\s+/mu);
@@ -128,10 +146,11 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
     launch.child.stdout.on("data", (chunk) => { stdout += chunk; });
     launch.child.stderr.on("data", (chunk) => { stderr += chunk; });
 
-    const exit = await new Promise((resolve, reject) => {
-      launch.child.once("error", reject);
-      launch.child.once("close", (code, signal) => resolve({ code, signal }));
-    });
+    const exit = await waitForClose(
+      launch.child,
+      15000,
+      "Bubblewrap did not terminate the native boundary probe after worker exit"
+    );
     assert.equal(exit.code, 0, "Bubblewrap worker exited unsuccessfully: " + stderr.slice(0, 2000));
     const report = JSON.parse(stdout);
     assert.equal(report.uid, 0);
@@ -159,7 +178,7 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
   } finally {
     if (launch && launch.child.exitCode === null && launch.child.signalCode === null) {
       launch.child.kill("SIGKILL");
-      await new Promise((resolve) => launch.child.once("close", resolve));
+      await waitForClose(launch.child, 3000, "Bubblewrap probe could not be killed during test cleanup").catch(() => undefined);
     }
     try { launch?.cleanup(); } catch {}
     server.close();
@@ -267,7 +286,11 @@ test("production local process runner imports and executes the adapter only afte
   });
 
   try {
-    const result = await runner.run({ probe: "production-worker" });
+    const result = await withTimeout(
+      runner.run({ probe: "production-worker" }),
+      20000,
+      "production contained worker did not finish within its bounded execution deadline"
+    );
     assert.equal(result.uid, 0);
     assert.equal(result.gid, 0);
     assert.equal(result.readDenied, true);
@@ -283,7 +306,7 @@ test("production local process runner imports and executes the adapter only afte
     assert.equal(runner.getStatus().securityBoundary.status, "launcher-configured");
     assert.equal(runner.getStatus().activeResourceScopes, 0);
   } finally {
-    await runner.close();
+    await withTimeout(runner.close(), 5000, "runner shutdown did not complete during integration cleanup");
     launcher.close();
     await rm(root, { recursive: true, force: true });
   }
