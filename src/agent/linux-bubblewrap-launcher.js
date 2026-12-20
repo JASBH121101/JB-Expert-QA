@@ -81,17 +81,25 @@ function resolveBubblewrap(configuredPath) {
   );
 }
 
-function addReadOnlyDirectory(args, source, target, required = false) {
+function ensureSandboxDirectory(args, directory, createdDirectories) {
+  const normalized = path.posix.normalize(directory);
+  if (normalized === "/" || createdDirectories.has(normalized)) return;
+  const parent = path.posix.dirname(normalized);
+  ensureSandboxDirectory(args, parent, createdDirectories);
+  args.push("--dir", normalized);
+  createdDirectories.add(normalized);
+}
+
+function addReadOnlyDirectory(args, source, target, createdDirectories, required = false) {
   try {
     const sourceInfo = statSync(source);
     if (!sourceInfo.isDirectory()) {
-      if (required) throw new Error("not a regular directory");
+      if (required) throw new Error("not a directory");
       return false;
     }
     const resolved = realpathSync(source);
-    const targetParent = path.posix.dirname(target);
-    if (targetParent !== "/") args.push("--dir", targetParent);
-    args.push("--dir", target, "--ro-bind", resolved, target);
+    ensureSandboxDirectory(args, target, createdDirectories);
+    args.push("--ro-bind", resolved, target);
     return true;
   } catch (error) {
     if (required) {
@@ -104,7 +112,6 @@ function addReadOnlyDirectory(args, source, target, required = false) {
     return false;
   }
 }
-
 function relativeSandboxPath(root, target) {
   const relative = path.relative(root, target);
   if (!relative || relative === "." ) return "/workspace";
@@ -166,25 +173,25 @@ function buildArguments({
     "--unshare-ipc",
     "--uid", "0",
     "--gid", "0",
-    "--cap-drop", "ALL",
-    "--dir", "/usr"
+    "--cap-drop", "ALL"
   ];
+  const createdDirectories = new Set(["/"]);
 
-  addReadOnlyDirectory(args, "/usr/lib", "/usr/lib", true);
-  addReadOnlyDirectory(args, "/lib", "/lib", true);
-  addReadOnlyDirectory(args, "/lib64", "/lib64", false);
+  addReadOnlyDirectory(args, "/usr/lib", "/usr/lib", createdDirectories, true);
+  addReadOnlyDirectory(args, "/lib", "/lib", createdDirectories, true);
+  addReadOnlyDirectory(args, "/lib64", "/lib64", createdDirectories, false);
 
+  ensureSandboxDirectory(args, "/runtime", createdDirectories);
+  ensureSandboxDirectory(args, "/workspace", createdDirectories);
+  ensureSandboxDirectory(args, "/scratch", createdDirectories);
+  ensureSandboxDirectory(args, "/tmp", createdDirectories);
   args.push(
     "--dev", "/dev",
     "--proc", "/proc",
-    "--dir", "/runtime",
     "--ro-bind", nodePath, "/runtime/node",
     "--ro-bind", workerPath, "/runtime/worker.mjs",
-    "--dir", "/workspace",
     "--ro-bind", moduleRoot, "/workspace",
-    "--dir", "/scratch",
     "--bind", scratchPath, "/scratch",
-    "--dir", "/tmp",
     "--chmod", "555", "/tmp",
     "--chdir", relativeSandboxPath(moduleRoot, cwd),
     "--clearenv",
