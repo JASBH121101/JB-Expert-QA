@@ -195,7 +195,7 @@ public static class JBQAProfileBootstrap {
     const separator = decoded.indexOf("\n");
     if (separator < 1) throw new Error("profile bootstrap returned an invalid record");
     const sid = decoded.slice(0, separator);
-    const profileRoot = decoded.slice(separator + 2);
+    const profileRoot = decoded.slice(separator + 1);
     if (!/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) || !path.isAbsolute(profileRoot) || profileRoot.includes("\0")) {
       throw new Error("profile bootstrap returned an invalid identity or folder path");
     }
