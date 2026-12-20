@@ -239,7 +239,7 @@ try {
   & $icacls $env:JBQA_WORK_ROOT /grant "$($principal):(X)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal to the disposable root' }
 
-  & $icacls $env:JBQA_FIXTURE /grant "$($principal):(OI)(CI)(RX)" | Out-Null
+  & $icacls $env:JBQA_FIXTURE /grant "$($principal):(RX)(OI)(CI)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer read access to the fixture directory' }
 
   & $icacls $env:JBQA_CHILD_SCRIPT /grant "$($principal):(RX)" | Out-Null
