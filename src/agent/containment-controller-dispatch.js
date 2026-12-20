@@ -6,6 +6,7 @@ import { detectContainmentCapabilities } from "./containment-capability-detectio
 import { createLinuxCgroupV2ResourceController } from "./linux-cgroup-v2-resource-controller.js";
 import { createWindowsJobObjectResourceController } from "./windows-job-object-resource-controller.js";
 import { createLinuxBubblewrapSecurityBoundaryLauncher } from "./linux-bubblewrap-security-boundary-launcher.js";
+import { createWindowsAppContainerSecurityBoundaryLauncher } from "./windows-appcontainer-security-boundary-launcher.js";
 
 const PROBE_KEYS = new Set(["platform", "exists", "readText", "cgroupRoot", "powershellCandidates"]);
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
@@ -159,18 +160,22 @@ export function createContainmentControllerDispatcher(options = {}) {
   let fallbackReason = null;
 
   if (policy.requireOsSecurityBoundary) {
-    if (capabilities.platform !== "linux") {
-      throw new ContainmentControllerDispatchError(
-        "OS_SECURITY_BOUNDARY_UNAVAILABLE",
-        "a production AppContainer launcher is not available for this platform"
-      );
-    }
     try {
-      securityBoundaryLauncher = createLinuxBubblewrapSecurityBoundaryLauncher();
+      if (capabilities.platform === "linux") {
+        securityBoundaryLauncher = createLinuxBubblewrapSecurityBoundaryLauncher();
+      } else if (capabilities.platform === "win32") {
+        securityBoundaryLauncher = createWindowsAppContainerSecurityBoundaryLauncher();
+      } else {
+        throw new ContainmentControllerDispatchError(
+          "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+          "no production OS security-boundary launcher is available for this platform"
+        );
+      }
     } catch (error) {
+      if (error instanceof ContainmentControllerDispatchError) throw error;
       throw new ContainmentControllerDispatchError(
         "OS_SECURITY_BOUNDARY_UNAVAILABLE",
-        "the required Linux Bubblewrap security-boundary launcher is not ready",
+        "the required native OS security-boundary launcher is not ready",
         error
       );
     }
