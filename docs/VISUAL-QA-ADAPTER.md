@@ -164,3 +164,36 @@ Visual Responsive QA requires non-empty computed typography samples for each req
 
 
 The repository includes a source-grounded but explicitly unapproved starting profile at `examples/visual-design-profiles/maison-jb.provisional.json`. Its color values and font families were copied from the referenced MAISON JB stylesheet blob; it is intentionally marked `referenceApproved: false`. It is for the first comparison run only. A brand owner must approve the final design reference, confirm theme-specific overrides and photography floors, and record the contextual review before Visual Design Intelligence can become PASS.
+
+
+## Reproducible CLI run and screenshot candidates
+
+The standalone package exposes `jb-qa-visual`. A full MAISON JB candidate audit can be started against the public storefront without credentials, database writes or a deployment:
+
+```bash
+jb-qa-visual https://perfumeria-jb.pages.dev/ \
+  --profile=full \
+  --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
+  --capture-dir=.jb-expert-qa/visual-candidates/maison-jb-2026-12-20 \
+  --output=.jb-expert-qa/reports/maison-jb-visual-qa.json
+```
+
+The full profile requests 16 viewport widths in light and dark themes (32 captures), axe scanning and bounded interaction exploration. The capture destination must be new; its parent directories may be created automatically. The adapter copies the top-level viewport PNG screenshots to this folder before deleting its ephemeral work directory. Interaction-state screenshots remain ephemeral.
+
+Candidate screenshots are **not approved baselines**. The CLI never writes the baseline directory. Review the report and candidate gallery, choose which captures are valid references, and promote them only through a separate, explicit, reviewed repository change. Then rerun with `--baseline-dir=ABSOLUTE_PATH` to compare the live result against those read-only PNG files.
+
+Example with an already approved baseline set:
+
+```bash
+jb-qa-visual https://perfumeria-jb.pages.dev/ \
+  --profile=full \
+  --baseline-dir=/absolute/path/to/approved-maison-jb-baselines \
+  --design-profile=/absolute/path/to/approved-maison-jb-profile.json \
+  --design-review=/absolute/path/to/target-audit-review.json \
+  --output=.jb-expert-qa/reports/maison-jb-visual-certification.json \
+  --require-pass
+```
+
+A pending level is recorded in the JSON report. The process exits with code 2 only when `--require-pass` is supplied and aggregate certification is still `PENDING`; a measured `FAIL` exits 1. `--capture-dir` and `--baseline-dir` must be separate, non-overlapping paths. Existing capture directories are never overwritten.
+
+The checked-in MAISON JB profile is intentionally provisional. It records values copied from the referenced public stylesheet, but has `referenceApproved: false`; therefore Visual Design Intelligence cannot report PASS until the brand owner approves the final profile and supplies the contextual review checklist for the exact target audit.
