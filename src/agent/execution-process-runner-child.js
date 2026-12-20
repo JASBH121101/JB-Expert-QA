@@ -1,5 +1,6 @@
-import { createReadStream, createWriteStream, lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
+import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
 import { EventEmitter } from "node:events";
+import net from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -17,7 +18,7 @@ let maxInputBytes = 32768;
 let maxOutputBytes = 32768;
 
 const MAX_CONTROL_FRAME_BYTES = 2097152;
-const pipeMode = process.env.JBQA_WORKER_IPC_FD === "3";
+const socketMode = typeof process.env.JBQA_WORKER_IPC_SOCKET === "string";
 const controlEvents = new EventEmitter();
 let controlInput = null;
 let controlOutput = null;
@@ -33,7 +34,7 @@ function encodeControlFrame(message) {
 }
 
 function sendControl(message, callback = () => undefined) {
-  if (pipeMode) {
+  if (socketMode) {
     let frame;
     try {
       frame = encodeControlFrame(message);
@@ -60,7 +61,7 @@ function sendControl(message, callback = () => undefined) {
 }
 
 function endControlAndExit(message, exitCode = 0) {
-  if (!pipeMode) {
+  if (!socketMode) {
     if (!process.connected) {
       process.exit(exitCode);
       return;
@@ -95,18 +96,26 @@ function addControlMessageListener(listener, once = false) {
   else controlEvents.on("message", listener);
 }
 
-function initializeControlChannel() {
-  if (!pipeMode) {
+async function initializeControlChannel() {
+  if (!socketMode) {
     process.on("message", (message) => controlEvents.emit("message", message));
     process.on("disconnect", () => controlEvents.emit("disconnect"));
     return;
   }
 
-  controlInput = createReadStream(null, { fd: 3, autoClose: false });
-  controlOutput = createWriteStream(null, { fd: 3, autoClose: false });
+  const socketPath = process.env.JBQA_WORKER_IPC_SOCKET;
+  delete process.env.JBQA_WORKER_IPC_SOCKET;
+  if (socketPath !== "/scratch/.jbqa-control.sock") {
+    throw codedError("PROCESS_IPC_UNAVAILABLE");
+  }
+
+  const socket = net.createConnection({ path: socketPath });
+  controlInput = socket;
+  controlOutput = socket;
   let pending = Buffer.alloc(0);
   controlInput.on("data", (chunk) => {
-    if (chunk.length > MAX_CONTROL_FRAME_BYTES + 4 ||
+    if (!Buffer.isBuffer(chunk) ||
+        chunk.length > MAX_CONTROL_FRAME_BYTES + 4 ||
         pending.length + chunk.length > MAX_CONTROL_FRAME_BYTES + 4) {
       controlEvents.emit("protocolError");
       return;
@@ -134,9 +143,14 @@ function initializeControlChannel() {
   controlInput.once("error", () => controlEvents.emit("disconnect"));
   controlOutput.once("error", () => controlEvents.emit("disconnect"));
   controlEvents.once("protocolError", () => process.exit(1));
+
+  await new Promise((resolve, reject) => {
+    socket.once("connect", resolve);
+    socket.once("error", reject);
+  });
 }
 
-initializeControlChannel();
+await initializeControlChannel();
 
 function validRecord(value, allowedKeys) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
@@ -177,8 +191,8 @@ function verifyLinuxBubblewrapBoundary(boundary) {
     throw codedError("PROCESS_BOUNDARY_VERIFICATION_FAILED");
   }
 
-  const uidMap = readFileSync("/proc/self/uid_map", "utf8").trim().split(/\\s+/u);
-  const gidMap = readFileSync("/proc/self/gid_map", "utf8").trim().split(/\\s+/u);
+  const uidMap = readFileSync("/proc/self/uid_map", "utf8").trim().split(/\s+/u);
+  const gidMap = readFileSync("/proc/self/gid_map", "utf8").trim().split(/\s+/u);
   if (process.getuid?.() !== 0 || process.getgid?.() !== 0 ||
       uidMap.length !== 3 || uidMap[0] !== "0" ||
       uidMap[1] !== String(boundary.hostUid) || uidMap[2] !== "1" ||
@@ -194,14 +208,14 @@ function verifyLinuxBubblewrapBoundary(boundary) {
   }
 
   const ipv4Routes = readFileSync("/proc/net/route", "utf8")
-    .trim().split(/\\r?\\n/u).slice(1);
+    .trim().split(/\r?\n/u).slice(1);
   const hasIpv4Default = ipv4Routes.some((line) =>
-    line.trim().split(/\\s+/u)[1] === "00000000");
+    line.trim().split(/\s+/u)[1] === "00000000");
   let hasIpv6Default = false;
   try {
     hasIpv6Default = readFileSync("/proc/net/ipv6_route", "utf8")
-      .trim().split(/\\r?\\n/u).filter(Boolean).some((line) => {
-        const fields = line.trim().split(/\\s+/u);
+      .trim().split(/\r?\n/u).filter(Boolean).some((line) => {
+        const fields = line.trim().split(/\s+/u);
         return fields[0] === "0".repeat(32) && fields[1] === "00";
       });
   } catch {
