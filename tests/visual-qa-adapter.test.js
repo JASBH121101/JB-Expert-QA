@@ -847,6 +847,7 @@ test("Visual QA adapter attaches independent five-level certification without up
     assert.equal(result.visualCertification.status, "PENDING");
     assert.equal(result.visualCertification.levels.length, 5);
     assert.equal(result.visualCertification.levels[2].status, "PENDING");
+    assert.equal(result.visualCertification.levels[3].status, "PENDING");
     assert.equal(result.visualCertification.levels[4].status, "PENDING");
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
