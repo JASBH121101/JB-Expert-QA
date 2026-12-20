@@ -2,7 +2,7 @@
   "designProfile": {
     "id": "maison-jb-provisional-dark-luxury-2026-12",
     "brandName": "MAISON JB",
-    "referenceId": "Perfumer-a-JB-main-public-assets-maison-jb-dark-luxury-css-7d73a0b7a675231cc22ee2ca09485ad3129904b4-and-luxury-hybrid-phase1-css-7d768372294bef62b55f3a891d4fec1df2147adb",
+    "referenceId": "maison-jb-dark-luxury-approved-source-candidate-2026-12",
     "referenceApproved": false,
     "colorTokens": [
       { "name": "--ink", "value": "#F3EEE9" },
