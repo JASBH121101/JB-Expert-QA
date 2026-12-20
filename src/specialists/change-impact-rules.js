@@ -1,0 +1,279 @@
+import path from "node:path";
+import { parseSourceFile, SUPPORTED_MODULE_EXTENSIONS } from "../adapters/ast/parse-source.js";
+
+const MODULE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
+const UNSUPPORTED_MODULE_EXTENSIONS = new Set([".vue", ".svelte"]);
+const MODULE_LIKE_EXTENSIONS = new Set([...MODULE_EXTENSIONS, ...UNSUPPORTED_MODULE_EXTENSIONS]);
+const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
+
+function isTestFile(filePath) {
+  return TEST_PATH.test(filePath);
+}
+
+function isInsideProject(filePath) {
+  return filePath !== ".." && !filePath.startsWith("../") && !path.posix.isAbsolute(filePath);
+}
+
+function normalizeChangedPath(value) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new TypeError("Each changed file must be a non-empty relative path");
+  }
+  const rawPath = value.trim().replace(/\\/g, "/");
+  if (/^[a-z]:\//i.test(rawPath)) {
+    throw new TypeError("Changed file paths must stay inside the project root");
+  }
+  const normalized = path.posix.normalize(rawPath.replace(/^\.\//, ""));
+  if (!isInsideProject(normalized) || normalized === ".") {
+    throw new TypeError("Changed file paths must stay inside the project root");
+  }
+  return normalized;
+}
+
+function walk(node, visit) {
+  if (!node || typeof node !== "object") return;
+  if (typeof node.type === "string") visit(node);
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "loc" || key === "start" || key === "end") continue;
+    if (Array.isArray(value)) {
+      for (const child of value) walk(child, visit);
+    } else if (value && typeof value === "object") {
+      walk(value, visit);
+    }
+  }
+}
+
+function literalSource(node) {
+  return ["Literal", "StringLiteral"].includes(node?.type) && typeof node.value === "string"
+    ? node.value : null;
+}
+
+function moduleCandidates(importerPath, specifier) {
+  const joined = path.posix.normalize(path.posix.join(path.posix.dirname(importerPath), specifier));
+  if (!isInsideProject(joined)) return [];
+  const candidates = [joined];
+  const requestedExtension = path.posix.extname(joined).toLowerCase();
+  if (requestedExtension) {
+    const stem = joined.slice(0, -requestedExtension.length);
+    const typedReplacements = requestedExtension === ".js" ? [".ts", ".tsx", ".jsx"]
+      : requestedExtension === ".mjs" ? [".mts"]
+        : requestedExtension === ".cjs" ? [".cts"] : [];
+    for (const extension of typedReplacements) candidates.push(stem + extension);
+  } else {
+    for (const extension of MODULE_EXTENSIONS) candidates.push(joined + extension);
+    for (const extension of UNSUPPORTED_MODULE_EXTENSIONS) candidates.push(joined + extension);
+    for (const extension of MODULE_EXTENSIONS) candidates.push(path.posix.join(joined, "index" + extension));
+    for (const extension of UNSUPPORTED_MODULE_EXTENSIONS) candidates.push(path.posix.join(joined, "index" + extension));
+  }
+  return candidates;
+}
+
+function analyzeModuleImports(file) {
+  const ast = parseSourceFile(file).ast;
+  const references = [];
+  let dynamicBoundaries = 0;
+
+  walk(ast, (node) => {
+    if (node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" ||
+        node.type === "ExportAllDeclaration") {
+      const source = literalSource(node.source);
+      if (source !== null) references.push(source);
+    } else if (node.type === "TSImportEqualsDeclaration") {
+      const source = literalSource(node.moduleReference?.expression);
+      if (source === null) dynamicBoundaries += 1;
+      else references.push(source);
+    } else if (node.type === "ImportExpression") {
+      const source = literalSource(node.source);
+      if (source === null) dynamicBoundaries += 1;
+      else references.push(source);
+    } else if (node.type === "CallExpression" && node.callee?.type === "Identifier" &&
+        node.callee.name === "require") {
+      const source = literalSource(node.arguments?.[0]);
+      if (source === null) dynamicBoundaries += 1;
+      else references.push(source);
+    }
+  });
+
+  return { references, dynamicBoundaries };
+}
+
+function buildImpact(context, changedFiles) {
+  const files = context.projectFiles ?? [];
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const moduleFiles = files.filter((file) => MODULE_EXTENSIONS.has(file.extension));
+  const reverseDependencies = new Map();
+  const parseSkippedFiles = [];
+  const unresolvedRelativeImports = [];
+  const unsupportedImportEdges = [];
+  const outsideProjectReferences = [];
+  const nonRelativeAliasReferences = [];
+  let dynamicImportBoundaries = 0;
+
+  for (const file of moduleFiles) {
+    let analysis;
+    try {
+      analysis = analyzeModuleImports(file);
+    } catch {
+      parseSkippedFiles.push(file.path);
+      continue;
+    }
+    dynamicImportBoundaries += analysis.dynamicBoundaries;
+
+    for (const specifier of analysis.references) {
+      if (!specifier.startsWith(".")) {
+        if (/^(?:@\/|~\/|#|src\/)/.test(specifier)) {
+          nonRelativeAliasReferences.push({ importer: file.path, specifier });
+        }
+        continue;
+      }
+      const joinedTarget = path.posix.normalize(path.posix.join(path.posix.dirname(file.path), specifier));
+      if (!isInsideProject(joinedTarget)) {
+        outsideProjectReferences.push({ importer: file.path, specifier });
+        continue;
+      }
+      const candidates = moduleCandidates(file.path, specifier);
+      if (!candidates.length) continue;
+      const resolvedPath = candidates.find((candidate) => byPath.has(candidate));
+      if (!resolvedPath) {
+        const expectedModule = candidates.some((candidate) =>
+          MODULE_LIKE_EXTENSIONS.has(path.posix.extname(candidate)));
+        if (expectedModule) unresolvedRelativeImports.push({
+          importer: file.path,
+          specifier
+        });
+        continue;
+      }
+      const extension = byPath.get(resolvedPath).extension;
+      if (!MODULE_EXTENSIONS.has(extension)) {
+        unsupportedImportEdges.push({
+          importer: file.path,
+          target: resolvedPath
+        });
+        // The importer is still a known dependent even when the target parser is unsupported.
+        const importers = reverseDependencies.get(resolvedPath) ?? new Set();
+        importers.add(file.path);
+        reverseDependencies.set(resolvedPath, importers);
+        continue;
+      }
+      const importers = reverseDependencies.get(resolvedPath) ?? new Set();
+      importers.add(file.path);
+      reverseDependencies.set(resolvedPath, importers);
+    }
+  }
+
+  const unsupportedSourceFiles = files
+    .filter((file) => UNSUPPORTED_MODULE_EXTENSIONS.has(file.extension) &&
+      /\b(?:import|export)\b/.test(file.content))
+    .map((file) => file.path);
+
+  const matchedChangedFiles = [];
+  const unresolvedChangedFiles = [];
+  for (const changedPath of changedFiles) {
+    if (byPath.has(changedPath)) matchedChangedFiles.push(changedPath);
+    else unresolvedChangedFiles.push(changedPath);
+  }
+
+  const distances = new Map();
+  const queue = [];
+  for (const changedPath of matchedChangedFiles) {
+    distances.set(changedPath, 0);
+    queue.push(changedPath);
+  }
+
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const target = queue[cursor];
+    const nextDistance = distances.get(target) + 1;
+    for (const importer of reverseDependencies.get(target) ?? []) {
+      if (distances.has(importer)) continue;
+      distances.set(importer, nextDistance);
+      queue.push(importer);
+    }
+  }
+
+  const nonModuleChangedFiles = matchedChangedFiles.filter((filePath) =>
+    !MODULE_EXTENSIONS.has(byPath.get(filePath).extension)
+  );
+  const impactedModules = [...distances.keys()].sort();
+  const directDependents = impactedModules.filter((filePath) => distances.get(filePath) === 1);
+  const transitiveDependents = impactedModules.filter((filePath) => distances.get(filePath) > 1);
+  const recommendedTests = impactedModules.filter((filePath) => isTestFile(filePath)).sort();
+  const unsupportedTestFiles = unsupportedSourceFiles.filter((filePath) => isTestFile(filePath));
+
+  const scanSummary = context.projectScan?.summary ?? {};
+  const coverageGaps = [];
+  if (scanSummary.truncated) coverageGaps.push("The project file scan reached a configured limit.");
+  if ((scanSummary.oversizedFiles ?? 0) > 0) coverageGaps.push("One or more oversized files were not read.");
+  if ((scanSummary.unreadableFiles ?? 0) > 0) coverageGaps.push("One or more files could not be read.");
+  if ((scanSummary.skippedSymlinks ?? 0) > 0) coverageGaps.push("Symbolic links were skipped and may hide dependent modules.");
+  if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript, JSX or TypeScript modules could not be parsed.");
+  if (dynamicImportBoundaries > 0) coverageGaps.push("Non-literal import() or require() calls create unresolved runtime boundaries.");
+  if (unsupportedSourceFiles.length || unsupportedImportEdges.length) {
+    coverageGaps.push("Some imported targets use Vue or Svelte component syntax outside the supported module profile.");
+  }
+  if (unresolvedRelativeImports.length) coverageGaps.push("Some relative module specifiers could not be resolved within the scan.");
+  if (outsideProjectReferences.length) coverageGaps.push("Some relative imports resolve outside the scanned project root.");
+  if (unresolvedChangedFiles.length) coverageGaps.push("One or more changed paths are not present in the current scan.");
+  if (unsupportedTestFiles.length) coverageGaps.push("Some test files use Vue or Svelte component syntax outside the supported module profile.");
+  if (nonModuleChangedFiles.length) coverageGaps.push("Some changed files are not supported source modules, so asset/configuration/data dependencies are not selected.");
+  if (nonRelativeAliasReferences.length) coverageGaps.push("Some common source aliases or package-import specifiers could not be resolved as relative module paths.");
+
+  return {
+    status: coverageGaps.length ? "partial" : "complete",
+    scope: "static-relative-import-graph",
+    changedFiles,
+    matchedChangedFiles: matchedChangedFiles.sort(),
+    unresolvedChangedFiles: unresolvedChangedFiles.sort(),
+    nonModuleChangedFiles: nonModuleChangedFiles.sort(),
+    impactedModuleCount: impactedModules.length,
+    directDependentCount: directDependents.length,
+    transitiveDependentCount: transitiveDependents.length,
+    recommendedTestCount: recommendedTests.length,
+    impactedModules: impactedModules.slice(0, 100),
+    impactedModulesTruncated: impactedModules.length > 100,
+    directDependents: directDependents.slice(0, 100),
+    transitiveDependents: transitiveDependents.slice(0, 100),
+    recommendedTests: recommendedTests.slice(0, 100),
+    recommendedTestsTruncated: recommendedTests.length > 100,
+    parseSkippedFiles: parseSkippedFiles.sort(),
+    dynamicImportBoundaries,
+    unsupportedSourceFiles: unsupportedSourceFiles.slice(0, 100),
+    unsupportedImportEdges: unsupportedImportEdges.slice(0, 100),
+    unresolvedRelativeImports: unresolvedRelativeImports.slice(0, 100),
+    outsideProjectReferences: outsideProjectReferences.slice(0, 100),
+    nonRelativeAliasReferences: nonRelativeAliasReferences.slice(0, 100),
+    coverageGaps,
+    execution: "recommendation-only"
+  };
+}
+
+export const changeImpactRules = Object.freeze([
+  {
+    id: "code-quality.change-impact",
+    specialist: "code-quality",
+    evaluate(context) {
+      const changedFiles = context.changedFiles ?? [];
+      if (!changedFiles.length) return [];
+      const summary = buildImpact(context, changedFiles);
+      const severity = "info";
+      return [{
+        id: "CODE-IMPACT-SUMMARY",
+        title: "Change impact and recommended regression tests",
+        description: summary.recommendedTestCount +
+          " test file(s) are statically connected to the changed modules. This is a recommendation only; no tests were executed.",
+        severity,
+        location: summary.matchedChangedFiles.join(", ") || summary.changedFiles.join(", "),
+        recommendation: summary.recommendedTestCount
+          ? "Run the recommended test files and retain the full regression suite for final certification."
+          : "No statically connected test file was identified. Run the project's full regression suite before certification.",
+        evidence: { summary },
+        metadata: {
+          detector: "bounded-static-reverse-dependency-graph",
+          confidence: summary.status === "complete" ? "review-only" : "coverage-warning",
+          classification: "observation",
+          execution: "recommendation-only"
+        }
+      }];
+    }
+  }
+]);
+
+export { normalizeChangedPath };
