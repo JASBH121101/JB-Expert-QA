@@ -87,6 +87,10 @@ test("production contained runner launches the real adapter in AppContainer and 
     assert.equal(before.containmentDispatcher.enforced, true);
     assert.equal(before.containmentDispatcher.securityBoundary.mode, "windows-appcontainer");
     assert.equal(before.containmentDispatcher.securityBoundary.required, true);
+    assert.equal(before.containmentDispatcher.securityBoundary.identityIsolation, false);
+    assert.equal(before.containmentDispatcher.securityBoundary.filesystemIsolation, false);
+    assert.equal(before.containmentDispatcher.securityBoundary.networkIsolation, false);
+    assert.equal(before.containmentDispatcher.securityBoundary.processIsolation, false);
 
     const active = runner.run({
       hostSentinel,
@@ -132,6 +136,12 @@ test("production contained runner launches the real adapter in AppContainer and 
     assert.ok(Number.isSafeInteger(result.descendantPid) && result.descendantPid > 0);
     assert.ok(Number.isSafeInteger(result.processId) && result.processId > 0);
 
+    const dispatchBoundary = runner.getStatus().containmentDispatcher.securityBoundary;
+    assert.equal(dispatchBoundary.status, "verified-for-last-execution");
+    assert.equal(dispatchBoundary.identityIsolation, true);
+    assert.equal(dispatchBoundary.filesystemIsolation, true);
+    assert.equal(dispatchBoundary.networkIsolation, true);
+    assert.equal(dispatchBoundary.processIsolation, true);
     const boundary = runner.getStatus().securityBoundary;
     assert.equal(boundary.launcher.attestedExecutions, 1);
     assert.equal(boundary.launcher.lastExecutionStatus, "pass");
