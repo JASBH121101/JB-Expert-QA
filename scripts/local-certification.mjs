@@ -13,7 +13,7 @@ const MAX_OUTPUT_TAIL = 6000;
 const CORE_TASKS = [
   {
     id: "root-regression",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
     title: "Syntax and root regression suite",
     npmScript: "check",
     timeoutMs: 20 * 60 * 1000
@@ -27,21 +27,21 @@ const CORE_TASKS = [
   },
   {
     id: "engine-contracts",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
     title: "Shared engine contract tests",
     npmScript: "test:engine-contracts",
     timeoutMs: 5 * 60 * 1000
   },
   {
     id: "autonomous-execution",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
     title: "Policy-bounded autonomous execution and audit ledger tests",
     npmScript: "test:autonomous-execution",
     timeoutMs: 5 * 60 * 1000
   },
   {
     id: "threat-lab",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
     title: "Threat Lab safe integration tests",
     npmScript: "test:threat-lab",
     timeoutMs: 10 * 60 * 1000
@@ -51,14 +51,14 @@ const CORE_TASKS = [
 const QUICK_TASKS = [
   {
     id: "qa-flow-contracts",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
     title: "Focused Visual QA, orchestration and certification contracts",
     npmScript: "test:qa-flow",
     timeoutMs: 5 * 60 * 1000
   },
   {
     id: "package-build-smoke",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
     title: "Standalone Expert QA package build and API smoke test",
     npmScript: "test:expert-qa-package-smoke",
     timeoutMs: 8 * 60 * 1000
@@ -72,28 +72,28 @@ export const LOCAL_CERTIFICATION_PROFILES = Object.freeze({
     ...CORE_TASKS,
     {
       id: "security-guard",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
       title: "Security Guard regression suite",
       npmScript: "test:security-guard",
       timeoutMs: 15 * 60 * 1000
     },
     {
       id: "resilience-engine",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
       title: "Resilience Engine regression suite",
       npmScript: "test:resilience-engine",
       timeoutMs: 10 * 60 * 1000
     },
     {
       id: "internationalization",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
       title: "Language, Localization and Currency regression suites",
       npmScript: "test:internationalization",
       timeoutMs: 15 * 60 * 1000
     },
     {
       id: "dead-code-analysis",
-    evidenceMode: "tap",
+      evidenceMode: "tap",
       title: "Static dead-code analysis regression tests",
       npmScript: "test:dead-code",
       timeoutMs: 5 * 60 * 1000
@@ -325,10 +325,7 @@ function createNodeTestSummaryCollector() {
     const lines = (state.pending + chunk.toString("utf8")).split(/\r?\n/u);
     state.pending = lines.pop() ?? "";
     for (const line of lines) appendLine(state, line);
-    if (state.pending.length > 4096) {
-      state.pending = state.pending.slice(-512);
-      state.truncated = true;
-    }
+    if (state.pending.length > 4096) state.pending = "";
   }
   function result() {
     const parsed = [];
@@ -480,7 +477,7 @@ function npmInvocation(npmScript) {
 
 export function parseNodeTestSkips(output = "") {
   if (typeof output !== "string") throw new TypeError("output must be a string");
-  const matches = [...output.matchAll(/^# skipped (\d+)\s*$/gm)];
+  const matches = [...output.matchAll(/^\s*(?:#|ℹ)\s+skipped\s+(\d+)\s*$/gm)];
   return matches.reduce((total, match) => total + Number(match[1]), 0);
 }
 
@@ -556,7 +553,8 @@ export function renderMarkdownReport(report) {
   for (const check of report.checks) {
     const evidence = check.evidenceMode === "tap"
       ? (check.testSummary?.found
-        ? check.testSummary.tests + " tests / " + check.testSummary.skipped + " skipped"
+        ? check.testSummary.tests + " tests / " + check.testSummary.skipped + " skipped" +
+          (check.outputTruncated ? " (output tail truncated; TAP counters tracked separately)" : "")
         : "TAP summary missing")
       : "exit code";
     lines.push("| " + check.title + " | **" + check.status + "** | " + evidence + " | " + check.durationMs + " ms | " + (check.exitCode ?? "—") + " |");
