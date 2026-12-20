@@ -218,8 +218,11 @@ function getTokenValue(themeAudit, tokenName) {
   const tokens = Array.isArray(themeAudit?.colorTokens) ? themeAudit.colorTokens : [];
   const matches = tokens.filter((token) => token?.name === tokenName);
   if (!matches.length) return null;
+  // The computed body scope represents the effective storefront theme when
+  // brand tokens are applied to body[data-storefront-template][data-storefront-campaign].
+  const body = matches.find((token) => token.scope === "body");
   const root = matches.find((token) => token.scope === "root");
-  const selected = root ?? matches[0];
+  const selected = body ?? root ?? matches[0];
   return typeof selected.value === "string" ? selected.value : null;
 }
 
