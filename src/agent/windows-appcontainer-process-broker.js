@@ -78,7 +78,15 @@ function recordLauncherDiagnostics(chunk) {
     const at = line.indexOf(marker);
     if (at >= 0) {
       const candidate = line.slice(at + marker.length).trim().split(/\s/u)[0];
-      if (/^[A-Z_]{1,40}$/u.test(candidate)) lastLauncherPhase = candidate;
+      if (/^[A-Z0-9_]{1,40}$/u.test(candidate)) lastLauncherPhase = candidate;
+    }
+    const workerMarker = "[jbqa-appcontainer-worker] ";
+    const workerAt = line.indexOf(workerMarker);
+    if (workerAt >= 0) {
+      const workerStage = line.slice(workerAt + workerMarker.length).trim().split(/\s/u)[0];
+      if (/^[A-Z0-9_]{1,40}$/u.test(workerStage)) {
+        lastLauncherPhase = "WORKER_" + workerStage;
+      }
     }
   }
   if (text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) lastLauncherPhase = "COMPILE_FAILED";
@@ -199,7 +207,7 @@ function recordLauncherDiagnostics(chunk) {
       if (code !== 0) {
         if (!terminalMessageSent) {
           const phase = typeof lastLauncherPhase === "string" &&
-            /^[A-Z_]{1,40}$/u.test(lastLauncherPhase)
+            /^[A-Z0-9_]{1,40}$/u.test(lastLauncherPhase)
             ? lastLauncherPhase
             : "UNKNOWN_PHASE";
           sendFailure("APPCONTAINER_EXIT_AFTER_" + phase);
