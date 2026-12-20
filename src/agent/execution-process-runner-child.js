@@ -128,6 +128,7 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
     "OPENAI_API_KEY", "JBQA_BOUNDARY_TEST_SECRET"
   ].every((name) => process.env[name] === undefined);
   let hostProcessHidden = false;
+  emitAppContainerDiagnostic("HOST_PROCESS_CHECK_STARTED");
   try {
     process.kill(expectation.hostPid, 0);
   } catch (error) {
@@ -159,6 +160,7 @@ function verifyLinuxSecurityBoundary(expectation, moduleRoot) {
 }
 
 async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
+  emitAppContainerDiagnostic("BOUNDARY_CHECK_STARTED");
   const expectedKeys = new Set([
     "schemaVersion", "platform", "hostPid", "workspaceRoot",
     "originalModuleRoot", "originalModulePath", "profileRoot", "scratchRoot",
@@ -183,6 +185,7 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
          expectation.networkProbePort >= 1 && expectation.networkProbePort <= 65535))) {
     throw codedError("APPCONTAINER_EXPECTATION_INVALID");
   }
+  emitAppContainerDiagnostic("BOUNDARY_EXPECTATION_VALIDATED");
 
   const sid = process.env.JBQA_APP_CONTAINER_SID;
   if (process.env.JBQA_APP_CONTAINER_TOKEN_VERIFIED !== "1" ||
@@ -195,11 +198,13 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
       process.env.JBQA_APP_CONTAINER_HOST_PID !== String(expectation.hostPid)) {
     throw codedError("APPCONTAINER_TOKEN_ATTESTATION_FAILED");
   }
+  emitAppContainerDiagnostic("TOKEN_ENV_VERIFIED");
 
   const probeId = process.pid + "-" + Date.now();
   const workspaceProbe = path.join(moduleRoot, ".jbqa-appcontainer-write-" + probeId);
   const scratchProbe = path.join(expectation.scratchRoot, ".jbqa-appcontainer-scratch-" + probeId);
   const originalModuleReadable = !denied(() => readFileSync(expectation.originalModulePath));
+  emitAppContainerDiagnostic("ORIGINAL_MODULE_CHECKED");
   let workspaceWriteDenied = false;
   let scratchWriteAllowed = false;
   try {
@@ -207,9 +212,12 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
     if (!workspaceWriteDenied) {
       try { unlinkSync(workspaceProbe); } catch {}
     }
+    emitAppContainerDiagnostic("WORKSPACE_WRITE_CHECKED");
+    emitAppContainerDiagnostic("SCRATCH_WRITE_ATTEMPTED");
     try {
       writeFileSync(scratchProbe, "scratch-ok", { flag: "wx" });
       scratchWriteAllowed = readFileSync(scratchProbe, "utf8") === "scratch-ok";
+      emitAppContainerDiagnostic("SCRATCH_WRITE_VERIFIED");
     } finally {
       try { unlinkSync(scratchProbe); } catch {}
     }
@@ -224,6 +232,7 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
     hostProcessHidden = ["EPERM", "EACCES", "ESRCH"].includes(error?.code);
   }
 
+  emitAppContainerDiagnostic("HOST_PROCESS_CHECKED");
   const networkProbePort = expectation.networkProbePort ??
     Number(process.env.JBQA_APP_CONTAINER_NETWORK_PROBE_PORT ?? "0");
   let hostLoopbackDenied = false;
@@ -242,6 +251,7 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
       socket.once("connect", () => finish(false));
       socket.once("error", (error) => finish(["EPERM", "EACCES"].includes(error?.code)));
     });
+    emitAppContainerDiagnostic("NETWORK_PROBE_COMPLETED");
   } else {
     throw codedError("APPCONTAINER_NETWORK_PROBE_UNAVAILABLE");
   }
@@ -250,6 +260,7 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
     "GITHUB_TOKEN", "GH_TOKEN", "AWS_SECRET_ACCESS_KEY", "NPM_TOKEN",
     "OPENAI_API_KEY", "JBQA_BOUNDARY_TEST_SECRET"
   ].every((name) => process.env[name] === undefined);
+  emitAppContainerDiagnostic("ENVIRONMENT_CHECKED");
   const identityIsolation = process.env.JBQA_APP_CONTAINER_TOKEN_VERIFIED === "1" &&
     process.env.JBQA_APP_CONTAINER_CAPABILITY_COUNT === "0" &&
     sid.startsWith("S-1-15-2-");
@@ -260,6 +271,7 @@ async function verifyWindowsAppContainerBoundary(expectation, moduleRoot) {
   if (!identityIsolation || !filesystemIsolation || !networkIsolation || !processIsolation) {
     throw codedError("APPCONTAINER_BOUNDARY_VERIFICATION_FAILED");
   }
+  emitAppContainerDiagnostic("BOUNDARY_VERIFIED");
   return Object.freeze({
     schemaVersion: 1,
     platform: "win32",
@@ -400,6 +412,7 @@ async function initialize(message) {
       // Keep the line-delimited control channel private from adapter logging.
       process.stdout.write = (...args) => process.stderr.write(...args);
     }
+    emitAppContainerDiagnostic("ADAPTER_IMPORT_STARTED");
     const imported = await import(pathToFileURL(modulePath).href);
     emitAppContainerDiagnostic("ADAPTER_IMPORTED");
     const candidate = imported[message.exportName];
