@@ -125,8 +125,8 @@ function buildBubblewrapArguments(message, boundary) {
     "--unshare-net",
     "--unshare-uts",
     "--unshare-ipc",
-    "--uid", "0",
-    "--gid", "0",
+    "--uid", "65534",
+    "--gid", "65534",
     "--cap-drop", "ALL",
     "--dir", "/usr",
     "--ro-bind", "/usr", "/usr"
@@ -141,7 +141,7 @@ function buildBubblewrapArguments(message, boundary) {
     }
   }
 
-  args.push("--dev", "/dev", "--proc", "/proc");
+  args.push("--dev", "/dev", "--tmpfs", "/dev/shm", "--chmod", "0555", "/dev/shm", "--proc", "/proc");
   args.push("--dir", "/runtime", "--ro-bind", runtimeDirectory, "/runtime");
   args.push("--dir", "/runner", "--ro-bind", boundary.bootstrapDirectory, "/runner");
   args.push("--dir", "/scratch", "--bind", boundary.workDirectory, "/scratch");
