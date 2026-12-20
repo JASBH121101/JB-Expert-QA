@@ -12,6 +12,7 @@ const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
 const EXPORT_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/u;
 const MAX_LOG_BYTES = 16 * 1024;
 const CHILD_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-child.js", import.meta.url));
+const SUPERVISOR_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-supervisor.js", import.meta.url));
 
 export class LocalProcessEngineRunnerError extends Error {
   constructor(code, message) {
@@ -190,6 +191,42 @@ function readResourceScope(value) {
   });
 }
 
+function readSecurityBoundaryLauncher(value) {
+  if (value === undefined || value === null) return null;
+  return Object.freeze({
+    createExecution: readTrustedMethod(value, "createExecution", "securityBoundaryLauncher"),
+    getStatus: readTrustedMethod(value, "getStatus", "securityBoundaryLauncher"),
+    close: readTrustedMethod(value, "close", "securityBoundaryLauncher")
+  });
+}
+
+function readSecurityBoundaryExecution(value) {
+  const config = readRecord(value, "security boundary execution", new Set([
+    "mode", "bwrapPath", "bootstrapDirectory", "bootstrapPath",
+    "scratchRoot", "workDirectory", "cleanup"
+  ]));
+  if (config.mode !== "linux-bubblewrap") {
+    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "security boundary mode is unsupported");
+  }
+  for (const key of ["bwrapPath", "bootstrapDirectory", "bootstrapPath", "scratchRoot", "workDirectory"]) {
+    if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
+      throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "security boundary paths must be absolute host-controlled paths");
+    }
+  }
+  if (typeof config.cleanup !== "function") {
+    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "security boundary execution must expose cleanup()");
+  }
+  return Object.freeze({
+    mode: config.mode,
+    bwrapPath: config.bwrapPath,
+    bootstrapDirectory: config.bootstrapDirectory,
+    bootstrapPath: config.bootstrapPath,
+    scratchRoot: config.scratchRoot,
+    workDirectory: config.workDirectory,
+    cleanup: config.cleanup
+  });
+}
+
 function normalizeSignal(signal) {
   if (signal === undefined) return null;
   if (!signal || typeof signal.aborted !== "boolean" ||
@@ -244,7 +281,7 @@ export function createLocalProcessEngineRunner(options = {}) {
   const config = readRecord(options, "options", new Set([
     "engineId", "moduleRoot", "modulePath", "exportName", "cwd",
     "timeoutMs", "killGraceMs", "maxInputBytes", "maxOutputBytes",
-    "resourceController", "requireResourceContainment"
+    "resourceController", "requireResourceContainment", "securityBoundaryLauncher"
   ]));
 
   if (typeof config.engineId !== "string" || !ENGINE_ID_PATTERN.test(config.engineId)) {
@@ -275,6 +312,7 @@ export function createLocalProcessEngineRunner(options = {}) {
     throw new LocalProcessEngineRunnerError("INVALID_RESOURCE_REQUIREMENT", "requireResourceContainment must be boolean");
   }
   const resourceController = readResourceController(config.resourceController);
+  const securityBoundaryLauncher = readSecurityBoundaryLauncher(config.securityBoundaryLauncher);
   if (requireResourceContainment && resourceController === null) {
     throw new LocalProcessEngineRunnerError("RESOURCE_CONTAINMENT_REQUIRED", "resource containment was required but no trusted OS resource controller was supplied");
   }
@@ -307,6 +345,11 @@ export function createLocalProcessEngineRunner(options = {}) {
       maxInputBytes,
       maxOutputBytes,
       activeResourceScopes,
+      securityBoundary: Object.freeze({
+        required: securityBoundaryLauncher !== null,
+        active: active?.securityBoundaryExecution !== null && active?.securityBoundaryExecution !== undefined,
+        launcher: securityBoundaryLauncher ? securityBoundaryLauncher.getStatus() : Object.freeze({ mode: "none", available: false })
+      }),
       resourceContainment: Object.freeze({
         required: requireResourceContainment,
         configured: resourceController !== null,
@@ -348,6 +391,17 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
 
     const requestId = randomUUID();
+    let securityBoundaryExecution = null;
+    if (securityBoundaryLauncher) {
+      try {
+        securityBoundaryExecution = readSecurityBoundaryExecution(securityBoundaryLauncher.createExecution());
+      } catch {
+        return Promise.reject(new LocalProcessEngineRunnerError(
+          "SECURITY_BOUNDARY_PREPARE_FAILED",
+          "the required OS security boundary could not be prepared"
+        ));
+      }
+    }
     let resourceScope = null;
     if (resourceController) {
       try {
@@ -370,6 +424,9 @@ export function createLocalProcessEngineRunner(options = {}) {
         });
         activeResourceScopes += 1;
       } catch (error) {
+        if (securityBoundaryExecution) {
+          Promise.resolve(securityBoundaryExecution.cleanup()).catch(() => undefined);
+        }
         return Promise.reject(error instanceof LocalProcessEngineRunnerError
           ? error
           : new LocalProcessEngineRunnerError("RESOURCE_SCOPE_CREATE_FAILED", "OS resource scope could not be created"));
@@ -398,6 +455,7 @@ export function createLocalProcessEngineRunner(options = {}) {
       requestId,
       child: null,
       resourceScope,
+      securityBoundaryExecution,
       completion,
       terminate: null
     };
@@ -422,6 +480,17 @@ export function createLocalProcessEngineRunner(options = {}) {
           finalError = new LocalProcessEngineRunnerError(
             "RESOURCE_CLEANUP_FAILED",
             "OS resource scope could not be fully cleaned up; execution is not reported as successful"
+          );
+        }
+      }
+      if (securityBoundaryExecution) {
+        try {
+          await securityBoundaryExecution.cleanup();
+        } catch {
+          if (!finalError) failedProcesses += 1;
+          finalError = new LocalProcessEngineRunnerError(
+            "SECURITY_BOUNDARY_CLEANUP_FAILED",
+            "OS security-boundary scratch and staging resources could not be fully cleaned up"
           );
         }
       }
@@ -508,7 +577,10 @@ export function createLocalProcessEngineRunner(options = {}) {
     timeoutHandle = setTimeout(() => terminate("EXECUTION_TIMEOUT"), timeoutMs);
 
     try {
-      child = fork(CHILD_BOOTSTRAP, [], {
+      child = fork(
+        securityBoundaryExecution ? SUPERVISOR_BOOTSTRAP : CHILD_BOOTSTRAP,
+        [],
+        {
         cwd: paths.cwd,
         env,
         execPath: process.execPath,
@@ -547,7 +619,17 @@ export function createLocalProcessEngineRunner(options = {}) {
             modulePath: paths.modulePath,
             exportName,
             maxInputBytes,
-            maxOutputBytes
+            maxOutputBytes,
+            ...(securityBoundaryExecution ? {
+              securityBoundary: {
+                mode: securityBoundaryExecution.mode,
+                bwrapPath: securityBoundaryExecution.bwrapPath,
+                bootstrapDirectory: securityBoundaryExecution.bootstrapDirectory,
+                bootstrapPath: securityBoundaryExecution.bootstrapPath,
+                scratchRoot: securityBoundaryExecution.scratchRoot,
+                workDirectory: securityBoundaryExecution.workDirectory
+              }
+            } : {})
           }, (error) => {
             if (error) {
               failureCode = "PROCESS_IPC_FAILED";
