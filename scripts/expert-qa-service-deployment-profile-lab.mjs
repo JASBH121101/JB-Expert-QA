@@ -473,7 +473,27 @@ async function certifyWindowsScm() {
         return failedCount === expectedFailureStarts && serviceState === "STOPPED";
       }, "WinSW generated failure-action exhaustion", 90_000, 500);
     } catch (error) {
-      throw new Error(error.message + "; last observation: " + JSON.stringify(lastFailureActionObservation));
+      let serviceFailureActions = "unavailable";
+      try {
+        const query = await command("sc.exe", ["qfailure", serviceId]);
+        serviceFailureActions = query.stdout.replace(/\\r?\\n/gu, " ").slice(0, 4000);
+      } catch (queryError) {
+        serviceFailureActions = "query-failed:" +
+          (typeof queryError?.code === "string" ? queryError.code : "UNKNOWN");
+      }
+      const observedFailureStarts = startupFiles(storageDirectory)
+        .map(readJson)
+        .filter(item => item.failing)
+        .map(item => ({ account: item.account, node: item.node, storageAclVerified: item.storageAclVerified }));
+      throw new Error(error.message + "; last observation: " + JSON.stringify({
+        ...lastFailureActionObservation,
+        configuredFailureActions: [
+          ...profile.restartDelaysSeconds.map(delay => ({ action: "restart", delaySeconds: delay })),
+          { action: "none" }
+        ],
+        serviceFailureActions,
+        observedFailureStarts
+      }));
     }
     const failedAttempts = startupFiles(storageDirectory).map(readJson).filter(item => item.failing);
     assert(failedAttempts.every(item => item.storageAclVerified === true && item.storageOwnerVerified === true && item.storageIdentityVerified === true),
