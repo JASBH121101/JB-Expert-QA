@@ -403,6 +403,9 @@ export function createLocalProcessEngineRunner(options = {}) {
   let cancelledProcesses = 0;
   let forcedTerminations = 0;
   let activeResourceScopes = 0;
+  let setupInProgress = false;
+  let setupBarrier = null;
+  let releaseSetupBarrier = null;
 
   function safeResourceUsage(scope) {
     try { return scope.getUsage(); } catch { return Object.freeze({ state: "unavailable" }); }
@@ -411,9 +414,9 @@ export function createLocalProcessEngineRunner(options = {}) {
   function getStatus() {
     return Object.freeze({
       engineId: config.engineId,
-      state: closed ? "closed" : active ? "busy" : "ready",
+      state: closed ? "closed" : active ? "busy" : setupInProgress ? "starting" : "ready",
       accepting: !closed,
-      active: active !== null,
+      active: active !== null || setupInProgress,
       activePid: active?.child?.pid ?? null,
       timeoutMs,
       killGraceMs,
@@ -440,12 +443,12 @@ export function createLocalProcessEngineRunner(options = {}) {
     });
   }
 
-  function run(input, executionOptions = {}) {
+  async function run(input, executionOptions = {}) {
     if (closed) {
-      return Promise.reject(new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner is closed"));
+      throw new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner is closed");
     }
-    if (active !== null) {
-      return Promise.reject(new LocalProcessEngineRunnerError("RUNNER_BUSY", "isolated engine runner already has an active process"));
+    if (active !== null || setupInProgress) {
+      throw new LocalProcessEngineRunnerError("RUNNER_BUSY", "isolated engine runner already has an active process");
     }
 
     let runConfig;
@@ -466,15 +469,33 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
 
     const requestId = randomUUID();
+    setupInProgress = true;
+    setupBarrier = new Promise((resolve) => { releaseSetupBarrier = resolve; });
     let securityBoundaryExecution = null;
     if (securityBoundaryLauncher) {
       try {
-        securityBoundaryExecution = readSecurityBoundaryExecution(securityBoundaryLauncher.createExecution());
-      } catch {
-        return Promise.reject(new LocalProcessEngineRunnerError(
+        securityBoundaryExecution = readSecurityBoundaryExecution(await securityBoundaryLauncher.createExecution({
+          moduleRoot: paths.moduleRoot,
+          modulePath: paths.modulePath,
+          cwd: paths.cwd,
+          bootstrapPath: CHILD_BOOTSTRAP,
+          nodeExecutable: process.execPath
+        }));
+        if (closed) {
+          await securityBoundaryExecution.cleanup();
+          throw new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner closed during boundary preparation");
+        }
+      } catch (error) {
+        try { securityBoundaryLauncher.recordFailure?.(); } catch {}
+        setupInProgress = false;
+        releaseSetupBarrier?.();
+        releaseSetupBarrier = null;
+        setupBarrier = null;
+        if (error instanceof LocalProcessEngineRunnerError && error.code === "RUNNER_CLOSED") throw error;
+        throw new LocalProcessEngineRunnerError(
           "SECURITY_BOUNDARY_PREPARE_FAILED",
           "the required OS security boundary could not be prepared"
-        ));
+        );
       }
     }
     let resourceScope = null;
@@ -500,11 +521,15 @@ export function createLocalProcessEngineRunner(options = {}) {
         activeResourceScopes += 1;
       } catch (error) {
         if (securityBoundaryExecution) {
-          Promise.resolve(securityBoundaryExecution.cleanup()).catch(() => undefined);
+          try { await securityBoundaryExecution.cleanup(); } catch { securityBoundaryLauncher?.recordFailure?.(); }
         }
-        return Promise.reject(error instanceof LocalProcessEngineRunnerError
+        setupInProgress = false;
+        releaseSetupBarrier?.();
+        releaseSetupBarrier = null;
+        setupBarrier = null;
+        throw error instanceof LocalProcessEngineRunnerError
           ? error
-          : new LocalProcessEngineRunnerError("RESOURCE_SCOPE_CREATE_FAILED", "OS resource scope could not be created"));
+          : new LocalProcessEngineRunnerError("RESOURCE_SCOPE_CREATE_FAILED", "OS resource scope could not be created");
       }
     }
     let resolveCompletion;
@@ -536,6 +561,10 @@ export function createLocalProcessEngineRunner(options = {}) {
       terminate: null
     };
     active = execution;
+    setupInProgress = false;
+    releaseSetupBarrier?.();
+    releaseSetupBarrier = null;
+    setupBarrier = null;
 
     function clearTimersAndListeners() {
       if (timeoutHandle !== null) clearTimeout(timeoutHandle);
@@ -560,9 +589,13 @@ export function createLocalProcessEngineRunner(options = {}) {
         }
       }
       if (securityBoundaryExecution) {
+        if (securityBoundaryExecution.launchMode === "windows-appcontainer" && !execution.boundaryAttested) {
+          try { securityBoundaryLauncher.recordFailure?.(); } catch {}
+        }
         try {
           await securityBoundaryExecution.cleanup();
         } catch {
+          try { securityBoundaryLauncher.recordFailure?.(); } catch {}
           if (!finalError) failedProcesses += 1;
           finalError = new LocalProcessEngineRunnerError(
             "SECURITY_BOUNDARY_CLEANUP_FAILED",
@@ -658,12 +691,18 @@ export function createLocalProcessEngineRunner(options = {}) {
     timeoutHandle = setTimeout(() => terminate("EXECUTION_TIMEOUT"), timeoutMs);
 
     try {
+      const windowsAppContainer = securityBoundaryExecution?.launchMode === "windows-appcontainer";
+      const childEntrypoint = windowsAppContainer
+        ? securityBoundaryExecution.brokerScript
+        : securityBoundaryExecution
+          ? SUPERVISOR_BOOTSTRAP
+          : CHILD_BOOTSTRAP;
       child = fork(
-        securityBoundaryExecution ? SUPERVISOR_BOOTSTRAP : CHILD_BOOTSTRAP,
+        childEntrypoint,
         [],
         {
         cwd: paths.cwd,
-        env,
+        env: windowsAppContainer ? { ...securityBoundaryExecution.environment } : env,
         execPath: process.execPath,
         execArgv: [],
         stdio: ["ignore", "pipe", "pipe", "ipc"],
@@ -696,20 +735,24 @@ export function createLocalProcessEngineRunner(options = {}) {
             type: "initialize",
             requestId,
             engineId: config.engineId,
-            moduleRoot: paths.moduleRoot,
-            modulePath: paths.modulePath,
+            moduleRoot: securityBoundaryExecution?.launchMode === "windows-appcontainer"
+              ? securityBoundaryExecution.moduleRoot : paths.moduleRoot,
+            modulePath: securityBoundaryExecution?.launchMode === "windows-appcontainer"
+              ? securityBoundaryExecution.modulePath : paths.modulePath,
             exportName,
             maxInputBytes,
             maxOutputBytes,
             ...(securityBoundaryExecution ? {
-              securityBoundary: {
-                mode: securityBoundaryExecution.mode,
-                bwrapPath: securityBoundaryExecution.bwrapPath,
-                bootstrapDirectory: securityBoundaryExecution.bootstrapDirectory,
-                bootstrapPath: securityBoundaryExecution.bootstrapPath,
-                scratchRoot: securityBoundaryExecution.scratchRoot,
-                workDirectory: securityBoundaryExecution.workDirectory
-              }
+              securityBoundary: securityBoundaryExecution.launchMode === "windows-appcontainer"
+                ? securityBoundaryExecution.expectation
+                : {
+                    mode: securityBoundaryExecution.mode,
+                    bwrapPath: securityBoundaryExecution.bwrapPath,
+                    bootstrapDirectory: securityBoundaryExecution.bootstrapDirectory,
+                    bootstrapPath: securityBoundaryExecution.bootstrapPath,
+                    scratchRoot: securityBoundaryExecution.scratchRoot,
+                    workDirectory: securityBoundaryExecution.workDirectory
+                  }
             } : {})
           }, (error) => {
             if (error) {
@@ -744,8 +787,11 @@ export function createLocalProcessEngineRunner(options = {}) {
     });
 
     child.on("message", (message) => {
+      const windowsAppContainer = securityBoundaryExecution?.launchMode === "windows-appcontainer";
       const exactSchema = message?.type === "ready"
-        ? new Set(["protocol", "type", "requestId", "engineId"])
+        ? new Set(windowsAppContainer
+          ? ["protocol", "type", "requestId", "engineId", "securityBoundary"]
+          : ["protocol", "type", "requestId", "engineId"])
         : message?.type === "result"
           ? new Set(["protocol", "type", "requestId", "output"])
           : message?.type === "failure"
@@ -762,6 +808,22 @@ export function createLocalProcessEngineRunner(options = {}) {
           failureCode = "PROCESS_PROTOCOL_INVALID";
           terminate("PROCESS_PROTOCOL_INVALID");
           return;
+        }
+        if (windowsAppContainer) {
+          let attested = false;
+          try {
+            attested = validBoundaryAttestation(message.securityBoundary, "win32") &&
+              securityBoundaryLauncher.recordAttestation?.(message.securityBoundary) === true;
+          } catch {
+            attested = false;
+          }
+          if (!attested) {
+            try { securityBoundaryLauncher.recordFailure?.(); } catch {}
+            failureCode = "OS_SECURITY_BOUNDARY_ATTESTATION_FAILED";
+            terminate("OS_SECURITY_BOUNDARY_ATTESTATION_FAILED");
+            return;
+          }
+          execution.boundaryAttested = true;
         }
         phase = "running";
         try {
@@ -829,6 +891,7 @@ export function createLocalProcessEngineRunner(options = {}) {
     if (closePromise) return closePromise;
     closed = true;
     closePromise = (async () => {
+      if (setupBarrier) await setupBarrier;
       const pending = active;
       if (pending) {
         pending.terminate?.("RUNNER_CLOSED");
@@ -839,6 +902,15 @@ export function createLocalProcessEngineRunner(options = {}) {
           "RESOURCE_CLEANUP_FAILED",
           "one or more OS resource scopes remain active after runner shutdown"
         );
+      }
+      if (securityBoundaryLauncher) {
+        try { await securityBoundaryLauncher.close(); }
+        catch {
+          throw new LocalProcessEngineRunnerError(
+            "SECURITY_BOUNDARY_CLEANUP_FAILED",
+            "OS security-boundary launcher could not be closed cleanly"
+          );
+        }
       }
       return getStatus();
     })();
