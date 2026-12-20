@@ -23,7 +23,7 @@ export async function collectAdminInterfaceMetrics(page) {
     const safeSelectorIdentifier = (value) =>
       typeof value === "string" &&
       /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(value) &&
-      !/\\d{5,}/.test(value) &&
+      !/\d{5,}/.test(value) &&
       !/^(?:user|customer|client|account|order|invoice|record|token|session|auth|email|phone|secret|password)(?:[-_]|$)/i.test(value);
     const selectorFor = (element) => {
       if (safeSelectorIdentifier(element.id)) return "#" + CSS.escape(element.id);
