@@ -90,6 +90,47 @@ test("Visual certification does not pass regression without an approved baseline
   assert.equal(result.pendingLevels, 2);
 });
 
+test("candidate screenshot comparisons cannot self-approve Visual Regression QA", () => {
+  const source = report();
+  source.summary.visualComparisons = 2;
+  source.summary.visualFailures = 0;
+  source.viewports.forEach((viewport) => {
+    viewport.visualComparison = { status: "compared", passed: true };
+  });
+  source.baselineApproval = {
+    approved: false,
+    referenceId: "maison-jb-candidate-baseline-v1",
+    sourceRunId: 50663951697,
+    sourceCommit: "42f819a08e21151d4dd899e8a17c74f5ec26dc2d"
+  };
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[2].status, "PENDING");
+  assert.equal(result.levels[2].evidence.comparedViewports, 2);
+  assert.equal(result.levels[2].evidence.candidateComparisonStatus, "PASS");
+  assert.equal(result.levels[2].evidence.baselineReferenceApproved, false);
+});
+
+test("approved baseline metadata permits Visual Regression QA to certify clean comparisons", () => {
+  const source = report();
+  source.summary.visualComparisons = 2;
+  source.summary.visualFailures = 0;
+  source.viewports.forEach((viewport) => {
+    viewport.visualComparison = { status: "compared", passed: true };
+  });
+  source.baselineApproval = {
+    approved: true,
+    referenceId: "maison-jb-approved-baseline-v1",
+    sourceRunId: 50663951697,
+    sourceCommit: "42f819a08e21151d4dd899e8a17c74f5ec26dc2d",
+    reviewer: "brand-owner",
+    approvedAt: "2026-12-20T19:00:00.000Z"
+  };
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[2].status, "PASS");
+  assert.equal(result.levels[2].evidence.baselineReferenceApproved, true);
+  assert.equal(result.status, "PENDING");
+});
+
 test("Visual certification marks measured responsive defects as FAIL", () => {
   const result = assessVisualQaLevels(report({
     findings: [{
