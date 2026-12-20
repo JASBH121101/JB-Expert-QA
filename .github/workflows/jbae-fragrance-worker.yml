@@ -43,7 +43,7 @@ jobs:
         run: npx --yes wrangler@4.162.0 deploy --dry-run --minify --outdir "$RUNNER_TEMP/jbae-fragrance-worker" --config packages/advisor-engine/workers/fragrance-api/wrangler.toml
 
       - name: Upload tested private Worker bundle for controlled staging deployment
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jbae-fragrance-worker-bundle
           path: ${{ runner.temp }}/jbae-fragrance-worker/
