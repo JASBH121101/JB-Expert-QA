@@ -7,9 +7,16 @@ import { formatReport } from "./reporters/index.js";
 const [projectPath = ".", ...args] = process.argv.slice(2);
 try {
   const options = new Map();
+  const changedFiles = [];
   const supportedOptions = ["--config=", "--format=", "--output="];
 
   for (const arg of args) {
+    if (arg.startsWith("--changed-file=")) {
+      const changedFile = arg.slice("--changed-file=".length);
+      if (!changedFile.trim()) throw new TypeError("--changed-file requires a non-empty relative path");
+      changedFiles.push(changedFile);
+      continue;
+    }
     const prefix = supportedOptions.find((item) => arg.startsWith(item));
     if (!prefix) {
       throw new TypeError("Unknown project audit option: " + arg);
@@ -47,7 +54,9 @@ try {
     }
   }
 
-  const report = await auditProject(projectPath, config === undefined ? {} : { config });
+  const auditOptions = config === undefined ? {} : { config };
+  auditOptions.changedFiles = changedFiles;
+  const report = await auditProject(projectPath, auditOptions);
   const rendered = formatReport(report, format);
   if (outputPath) {
     const absoluteOutputPath = resolve(outputPath);
