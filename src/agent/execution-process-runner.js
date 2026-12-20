@@ -274,7 +274,7 @@ function readSecurityBoundaryExecution(value) {
   ]);
   const environment = readRecord(config.environment, "Windows AppContainer environment", environmentKeys);
   for (const key of ["SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
-    "USERPROFILE", "JBQA_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"]) {
+    "USERPROFILE", "JBQA_WINDOWS_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"]) {
     const value = environment[key];
     const invalidReason = typeof value !== "string"
       ? "TYPE"
