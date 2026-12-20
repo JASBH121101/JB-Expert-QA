@@ -290,13 +290,13 @@ test("visual readiness finds below-the-fold lazy images and restores the exact s
       response.end("<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' viewBox='0 0 1200 900'><rect width='1200' height='900' fill='#321b25'/><circle cx='600' cy='450' r='230' fill='#D4AF37'/></svg>");
       return;
     }
-    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     if (request.url === "/brand-logo.svg") {
       requestedImages += 1;
       response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8" });
       response.end("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='80'><rect width='180' height='80' fill='#5A0D1C'/></svg>");
       return;
     }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     const sections = Array.from({ length: 6 }, (_, index) =>
       "<section style='height:1450px;padding-top:30px'>" +
       "<h2>Collection " + (index + 1) + "</h2>" +
