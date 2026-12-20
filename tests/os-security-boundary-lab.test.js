@@ -263,12 +263,12 @@ test("Windows native AppContainer identity, filesystem and network boundary", as
   });
 });
 
-test("strict OS security boundary policy remains fail-closed", () => {
+test("strict OS security boundary policy never falls back when complete prerequisites are missing", () => {
   assert.throws(
     () => createContainmentControllerDispatcher({
       policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true }
     }),
-    (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
+    (error) => ["OS_SECURITY_BOUNDARY_UNAVAILABLE", "LINUX_DELEGATED_ROOT_REQUIRED"].includes(error?.code)
   );
   if (process.platform === "win32" && windowsHostBoundaryStatus !== "pass") {
     writeReport({
