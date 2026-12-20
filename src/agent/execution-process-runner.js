@@ -732,7 +732,10 @@ export function createLocalProcessEngineRunner(options = {}) {
     child.stdout?.on("data", countLogs);
     child.stderr?.on("data", countLogs);
 
-    child.on("spawn", () => {
+    let spawnHandled = false;
+    const handleSpawn = () => {
+      if (spawnHandled) return;
+      spawnHandled = true;
       if (terminationReason || finished) return;
       const sendInitialize = () => {
         if (terminationReason || finished || child.exitCode !== null || child.signalCode !== null) return;
@@ -795,7 +798,12 @@ export function createLocalProcessEngineRunner(options = {}) {
           terminationReason = "RESOURCE_ATTACH_FAILED";
           try { child.kill("SIGKILL"); } catch {}
         });
-    });
+    };
+    if (Number.isSafeInteger(child.pid) && child.pid > 0) {
+      queueMicrotask(handleSpawn);
+    } else {
+      child.once("spawn", handleSpawn);
+    }
 
     transport.onMessage((message) => {
       const exactSchema = message?.type === "ready"
