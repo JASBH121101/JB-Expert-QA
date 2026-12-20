@@ -76,6 +76,9 @@ export async function collectThemeContext(page) {
       const background = backgroundFor(element);
       const weight = Number.parseInt(style.fontWeight, 10) ||
         (style.fontWeight === "bold" ? 700 : 400);
+      const tagName = element.tagName.toLowerCase();
+      const semanticKind = /^h[1-6]$/u.test(tagName) ? "heading" :
+        ["p", "li"].includes(tagName) ? "body" : "ui";
       samples.push({
         selector: selectorFor(element),
         kind,
@@ -84,8 +87,11 @@ export async function collectThemeContext(page) {
         backgroundStatus: background.status,
         backgroundReason: background.reason,
         backgroundLayers: background.layers,
+        fontFamily: style.fontFamily || "",
         fontSizePx: Number.parseFloat(style.fontSize),
+        lineHeightPx: Number.parseFloat(style.lineHeight),
         fontWeight: weight,
+        semanticKind,
         state: stateFor(element)
       });
     };
@@ -298,6 +304,14 @@ export async function collectThemeContext(page) {
         rootClasses: [...root.classList].slice(0, 30),
         bodyClasses: body ? [...body.classList].slice(0, 30) : [],
         colorTokens: colorTokens.slice(0, 200),
+        typographySamples: samples.filter((sample) => sample.kind === "text").slice(0, 180).map((sample) => ({
+          selector: sample.selector,
+          fontFamily: sample.fontFamily,
+          fontSizePx: sample.fontSizePx,
+          lineHeightPx: sample.lineHeightPx,
+          fontWeight: sample.fontWeight,
+          semanticKind: sample.semanticKind
+        })),
         hardcodedColorDeclarationCount,
         hardcodedColorDeclarations,
         colorTokenScan: {
