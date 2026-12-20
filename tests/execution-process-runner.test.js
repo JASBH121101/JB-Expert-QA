@@ -135,7 +135,7 @@ test("AppContainer stdio control channel executes the adapter after initializati
     exportName: "run",
     maxInputBytes: 32768,
     maxOutputBytes: 32768
-  }) + "\\n");
+  }) + "\n");
 
   assert.deepEqual(await readMessage("ready"), {
     protocol,
@@ -149,7 +149,7 @@ test("AppContainer stdio control channel executes the adapter after initializati
     type: "execute",
     requestId,
     input: { value: 14 }
-  }) + "\\n");
+  }) + "\n");
 
   assert.deepEqual(await readMessage("result"), {
     protocol,
