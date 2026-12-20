@@ -10,8 +10,29 @@ import { spawnSync } from "node:child_process";
 import { createContainmentControllerDispatcher } from "../src/agent/containment-controller-dispatch.js";
 import { createExecutionEventJournal } from "../src/agent/execution-event-journal.js";
 import { createContainedLocalProcessEngineRunner } from "../src/agent/contained-process-runner.js";
+import { parseWindowsAppContainerProfileRecord } from "../src/agent/windows-appcontainer-security-boundary.js";
 
 const reportPath = process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH;
+
+test("Windows AppContainer profile parser preserves the first path character", () => {
+  const sid = "S-1-15-2-123-456";
+  const profileRoot = String.raw`C:\\Users\\runneradmin\\AppData\\Local\\Packages\\` + sid;
+  const parsed = parseWindowsAppContainerProfileRecord(sid + "\\n" + profileRoot);
+  assert.equal(parsed.sid, sid);
+  assert.equal(parsed.profileRoot, profileRoot);
+});
+
+test("Windows AppContainer profile parser rejects malformed or truncated records", () => {
+  assert.throws(
+    () => parseWindowsAppContainerProfileRecord("not-a-sid\\nC:\\Temp"),
+    (error) => error?.code === "APPCONTAINER_PROFILE_RECORD_INVALID"
+  );
+  assert.throws(
+    () => parseWindowsAppContainerProfileRecord("S-1-15-2-123\\n:loor"),
+    (error) => error?.code === "APPCONTAINER_PROFILE_RECORD_INVALID"
+  );
+});
+
 
 function writeReport(report) {
   if (!reportPath) return;
