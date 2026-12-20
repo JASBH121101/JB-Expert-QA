@@ -110,6 +110,9 @@ test("interaction exploration does not click destructive or submit actions", { t
 <body>
   <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">Open menu</button>
   <nav id="menu" hidden><a href="#home">Home</a></nav>
+  <button id="whatsapp-open" type="button" aria-expanded="false" aria-controls="whatsapp-panel">Open WhatsApp contact</button>
+  <button id="order-open" type="button" aria-expanded="false" aria-controls="order-panel">Open order panel</button>
+  <button id="contact-open" type="button" aria-expanded="false" aria-controls="contact-panel">Open contact details</button>
   <button id="delete-record" type="button" onclick="window.deleted = true">Delete record</button>
   <form><button id="submit-form" type="submit">Submit form</button></form>
   <script>
