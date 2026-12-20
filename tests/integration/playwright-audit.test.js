@@ -291,15 +291,22 @@ test("visual readiness finds below-the-fold lazy images and restores the exact s
       return;
     }
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    if (request.url === "/brand-logo.svg") {
+      requestedImages += 1;
+      response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8" });
+      response.end("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='80'><rect width='180' height='80' fill='#5A0D1C'/></svg>");
+      return;
+    }
     const sections = Array.from({ length: 6 }, (_, index) =>
       "<section style='height:1450px;padding-top:30px'>" +
       "<h2>Collection " + (index + 1) + "</h2>" +
+      "<div class='product-visual'><picture class='product-image-frame'>" +
       "<img loading='lazy' width='280' height='210' alt='Fragrance " + (index + 1) +
-      "' src='/product-image-" + (index + 1) + ".svg'></section>"
+      "' src='/product-image-" + (index + 1) + ".svg'></picture></div></section>"
     ).join("");
     response.end("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Lazy product gallery</title>" +
       "<style>body{margin:0;font:16px sans-serif}section{box-sizing:border-box}img{display:block;width:280px;height:210px;object-fit:cover}</style>" +
-      "</head><body><main>" + sections + "</main></body></html>");
+      "</head><body><header><img class='brand-logo' src='/brand-logo.svg' alt='MAISON JB'></header><main>" + sections + "</main></body></html>");
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -324,15 +331,17 @@ test("visual readiness finds below-the-fold lazy images and restores the exact s
 
     assert.deepEqual(restoredScroll, initialScroll, "the collector must restore both scroll coordinates before capture");
     assert.equal(readiness.status, "ready");
-    assert.equal(readiness.pageImagesFound, 6);
-    assert.equal(readiness.measuredImages, 6);
-    assert.equal(readiness.loadedImages, 6);
+    assert.equal(readiness.pageImagesFound, 7);
+    assert.equal(readiness.measuredImages, 7);
+    assert.equal(readiness.loadedImages, 7);
     assert.equal(readiness.brokenImages, 0);
     assert.equal(readiness.pendingImages, 0);
     assert.equal(readiness.truncated, false);
     assert.equal(readiness.verticalCheckpoints > 1, true);
     assert.equal(readiness.initialViewportImages, 1);
-    assert.equal(requestedImages, 6, "each native lazy image should load during the bounded vertical pass");
+    assert.equal(readiness.images.filter((image) => image.photographyRole === "product-photography").length, 6);
+    assert.equal(readiness.images.filter((image) => image.photographyRole === "interface-asset").length, 1);
+    assert.equal(requestedImages, 7, "all native lazy product images should load and the brand mark should remain measurable");
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
