@@ -21,6 +21,19 @@ test("CSP-blocked requests identify the resource type and retain actionable poli
   assert.match(finding.recommendation, /exact trusted origin/u);
 });
 
+test("Chromium ERR_BLOCKED_BY_CSP is treated as an advisory policy block", () => {
+  const [finding] = failedRequestRule.evaluate({
+    failedRequests: [{
+      url: "https://assets.example.test/site.css",
+      resourceType: "stylesheet",
+      failureText: "net::ERR_BLOCKED_BY_CSP"
+    }]
+  });
+  assert.equal(finding.classification, "warning");
+  assert.equal(finding.title, "Resource blocked by Content Security Policy");
+  assert.equal(finding.evidence.resourceType, "stylesheet");
+});
+
 test("ordinary failed requests preserve generic network diagnostics", () => {
   const [finding] = failedRequestRule.evaluate({
     failedRequests: [{
