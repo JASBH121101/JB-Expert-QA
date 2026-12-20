@@ -78,8 +78,11 @@ export async function collectThemeContext(page) {
         (style.fontWeight === "bold" ? 700 : 400);
       const tagName = element.tagName.toLowerCase();
       const headingLevel = /^h[1-6]$/u.test(tagName) ? Number(tagName.slice(1)) : null;
+      const classText = typeof element.className === "string" ? element.className : "";
+      const captionRole = /(?:^|[\s_-])(?:eyebrow|caption|notes?|meta|helper|stock-note)(?:$|[\s_-])/iu.test(classText);
       const semanticKind = headingLevel !== null ? "heading" :
-        ["p", "li"].includes(tagName) ? "body" : "ui";
+        captionRole ? "caption" :
+          ["p", "li"].includes(tagName) ? "body" : "ui";
       samples.push({
         selector: selectorFor(element),
         kind,
