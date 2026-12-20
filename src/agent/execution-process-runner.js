@@ -287,6 +287,29 @@ function readSecurityBoundaryExecution(value) {
   });
 }
 
+function safeFailureCode(error) {
+  const pending = [error];
+  const seen = new Set();
+  for (let index = 0; index < pending.length && index < 16; index += 1) {
+    const current = pending[index];
+    if (!current || (typeof current !== "object" && typeof current !== "function") || seen.has(current)) {
+      continue;
+    }
+    seen.add(current);
+    if (typeof current.code === "string" &&
+        /^[A-Z0-9_]{1,100}$/u.test(current.code) &&
+        current.code !== "APPCONTAINER_PROFILE_CREATE_AND_CLEANUP_FAILED") {
+      return current.code;
+    }
+    if (Array.isArray(current.errors)) pending.push(...current.errors.slice(0, 4));
+    if (current.cause) pending.push(current.cause);
+  }
+  if (typeof error?.code === "string" && /^[A-Z0-9_]{1,100}$/u.test(error.code)) {
+    return error.code;
+  }
+  return "UNKNOWN_BOUNDARY_PREPARATION_FAILURE";
+}
+
 function validBoundaryAttestation(value, platform) {
   const keys = new Set([
     "schemaVersion", "platform", "identityIsolation",
@@ -497,13 +520,7 @@ export function createLocalProcessEngineRunner(options = {}) {
         releaseSetupBarrier = null;
         setupBarrier = null;
         if (error instanceof LocalProcessEngineRunnerError && error.code === "RUNNER_CLOSED") throw error;
-        const causeCode = typeof error?.code === "string" &&
-          /^[A-Z0-9_]{1,100}$/u.test(error.code)
-          ? error.code
-          : typeof error?.cause?.code === "string" &&
-            /^[A-Z0-9_]{1,100}$/u.test(error.cause.code)
-            ? error.cause.code
-            : "UNKNOWN_BOUNDARY_PREPARATION_FAILURE";
+        const causeCode = safeFailureCode(error);
         throw new LocalProcessEngineRunnerError(
           "SECURITY_BOUNDARY_PREPARE_FAILED",
           "the required OS security boundary could not be prepared",
