@@ -64,8 +64,12 @@ export function assessVisualQaLevels(result) {
     count(summary.erpKpiCardsMeasured) +
     count(summary.erpTablesMeasured);
 
+  const matrixCoverage = Number.isSafeInteger(result.matrix?.totalResults) &&
+    result.matrix.totalResults > 0 &&
+    result.viewports.length === result.matrix.totalResults;
+
   const structureCoverage = result.complete === true &&
-    result.viewports.length > 0 &&
+    matrixCoverage &&
     result.viewports.every((viewport) => viewport && viewport.viewport &&
       Number.isSafeInteger(viewport.viewport.width) &&
       Number.isSafeInteger(viewport.viewport.height));
@@ -75,8 +79,14 @@ export function assessVisualQaLevels(result) {
     : statusFromFindings(structureFindings);
 
   const responsiveCoverage = result.complete === true &&
-    result.viewports.length > 0 &&
-    result.viewports.every((viewport) => viewport.horizontalOverflow !== null &&
+    matrixCoverage &&
+    result.viewports.every((viewport) =>
+      viewport && viewport.horizontalOverflow &&
+      typeof viewport.horizontalOverflow.detected === "boolean" &&
+      Number.isSafeInteger(viewport.horizontalOverflow.excessPx) &&
+      viewport.horizontalOverflow.excessPx >= 0 &&
+      Number.isSafeInteger(viewport.horizontalOverflow.offenderCount) &&
+      viewport.horizontalOverflow.offenderCount >= 0 &&
       viewport.visualReadiness?.status === "ready");
   const responsiveStatus = !responsiveCoverage || findingsTruncated
     ? "PENDING"
@@ -92,8 +102,10 @@ export function assessVisualQaLevels(result) {
       : statusFromFindings(regressionFindings);
 
   const experienceCoverage = result.complete === true &&
-    result.viewports.length > 0 &&
+    matrixCoverage &&
     summary.axeScanComplete === true &&
+    Number.isSafeInteger(summary.axeViolations) &&
+    summary.axeViolations >= 0 &&
     summary.interactionCoverageRequested === true &&
     summary.interactionCoverageComplete === true &&
     !findingsTruncated &&
@@ -101,7 +113,9 @@ export function assessVisualQaLevels(result) {
       viewport.interaction?.enabled === true);
   const experienceStatus = !experienceCoverage
     ? "PENDING"
-    : statusFromFindings(experienceFindings);
+    : summary.axeViolations > 0
+      ? "FAIL"
+      : statusFromFindings(experienceFindings);
 
   // Brand identity and aesthetic coherence require an approved reference
   // system and human/contextual sign-off. DOM geometry alone cannot certify it.
