@@ -17747,5 +17747,577 @@
         "summary": "Core validation passed on Node.js 22/24 with the same coverage-aware CLI tests."
       }
     ]
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.001.20261220",
+    "nodeId": "jb.expert-qa.project-audit",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.002.20261220",
+    "nodeId": "jb.expert-qa.project-audit.compatibility",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.003.20261220",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.ast-analysis",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.004.20261220",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.ast-analysis.fixtures",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.005.20261220",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.ast-analysis.parser",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.006.20261220",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.dependency-graph",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.007.20261220",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.dependency-graph.resolution",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.008.20261220",
+    "nodeId": "jb.expert-qa.project-audit.compatibility.dependency-graph.test-impact",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.009.20261220",
+    "nodeId": "jb.expert-qa.project-audit.integration",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.010.20261220",
+    "nodeId": "jb.expert-qa.project-audit.integration.cli-reporting",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.011.20261220",
+    "nodeId": "jb.expert-qa.project-audit.integration.cli-reporting.exit-policy",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.012.20261220",
+    "nodeId": "jb.expert-qa.project-audit.integration.cli-reporting.formats",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.013.20261220",
+    "nodeId": "jb.expert-qa.project-audit.integration.error-recovery",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.014.20261220",
+    "nodeId": "jb.expert-qa.project-audit.integration.error-recovery.errors",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.015.20261220",
+    "nodeId": "jb.expert-qa.project-audit.integration.error-recovery.recovery",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.016.20261220",
+    "nodeId": "jb.expert-qa.project-audit.safety",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.017.20261220",
+    "nodeId": "jb.expert-qa.project-audit.safety.coverage-gate",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.018.20261220",
+    "nodeId": "jb.expert-qa.project-audit.safety.coverage-gate.partial-coverage",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.019.20261220",
+    "nodeId": "jb.expert-qa.project-audit.safety.coverage-gate.scan-limits",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.020.20261220",
+    "nodeId": "jb.expert-qa.project-audit.safety.read-only-scan",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.021.20261220",
+    "nodeId": "jb.expert-qa.project-audit.safety.read-only-scan.no-mutation",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
+  },
+  {
+    "assessmentId": "asmt.jb.expert-qa.pa54c42c7.022.20261220",
+    "nodeId": "jb.expert-qa.project-audit.safety.read-only-scan.sensitive-files",
+    "version": "0.8.0",
+    "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+    "status": "PASS",
+    "assessedAt": "2026-12-20T01:45:18.598Z",
+    "evidence": [
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Block 7 Project Auditor gate passed on this exact revision, including focused change-impact regressions for asset imports, workspace/self-package boundaries, TypeScript import types, parser/CLI limits and end-to-end project audit."
+      },
+      {
+        "kind": "workflow-run",
+        "reference": "https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323",
+        "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f",
+        "outcome": "success",
+        "summary": "Core validation passed on Node.js 22 and 24 on this exact revision; the full deterministic repository test step and independent package-distribution verification completed successfully."
+      }
+    ],
+    "findings": [],
+    "sourceId": "jb-expert-qa-pr378-recert-54c42c7"
   }
 ]

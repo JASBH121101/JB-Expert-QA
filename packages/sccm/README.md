@@ -118,3 +118,12 @@ Exact-SHA CI evidence:
 The 22 Project Audit assessments are PASS on that exact SHA. The whole ecosystem report remains **PENDING**, with 143 PASS, 6 PENDING, 0 FAIL and 18 OUT_OF_SCOPE after the additional branch. The remaining pending statuses are the pre-existing Threat Lab disposable-isolation component and the ancestors it blocks. This batch does not certify an OS sandbox, external customer repository, live production deployment or untested framework runtime.
 
 The final manifest and test revision `67abc380715c36d0daf6936eaa6dd60e27ed0bf4` passed the [SCCM hierarchy/evidence gate on Node.js 22 and 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50549617204). Both runtime artifacts report 149 in-scope nodes: 143 PASS, 6 PENDING, 0 FAIL and 18 OUT_OF_SCOPE. The 22 Project Audit nodes evaluate PASS at branch, subbranch, module and component levels.
+
+
+## Project Audit exact-SHA recertification — 2026-12-20
+
+Inventory **1.2.12** adds immutable source snapshot `jb-expert-qa-pr378-recert-54c42c7` for exact tested revision `54c42c73ad54de2e91b0404418de6ab7d1c9ff2f`. The append-only assessment ledger now includes 22 new direct PASS assessments for the Project Audit branch, three subbranches, six modules and twelve components. Previous Project Audit assessments and older source snapshots remain unchanged.
+
+Exact-SHA evidence: [Block 7 Project Auditor gate](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324), [Core validation Node.js 22/24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323), [SCCM registry Node.js 22/24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198352), [JB Engines integration contracts](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198428), and [JB Engines Certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198357). All 13 PR workflows completed successfully on this SHA.
+
+The effective hierarchy remains **143 PASS, 6 PENDING, 0 FAIL and 18 OUT_OF_SCOPE**. The six pending statuses remain the Threat Lab disposable-isolation component and its five ancestors; the 18 Resilience A2/A3 nodes remain explicitly out of scope. The new Project Audit PASS assessments do not override either boundary.

@@ -1,7 +1,7 @@
 {
   "schema": "jb.sccm.inventory/v1",
-  "inventoryVersion": "1.2.11",
-  "generatedAt": "2026-12-19T22:38:00Z",
+  "inventoryVersion": "1.2.12",
+  "generatedAt": "2026-12-20T01:45:18.598Z",
   "sources": [
     {
       "id": "jb-expert-qa-main",
@@ -140,6 +140,12 @@
       "repository": "JASBH121101/JB-Expert-QA",
       "ref": "refs/pull/378/head",
       "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536"
+    },
+    {
+      "id": "jb-expert-qa-pr378-recert-54c42c7",
+      "repository": "JASBH121101/JB-Expert-QA",
+      "ref": "refs/pull/378/head",
+      "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f"
     }
   ],
   "nodes": [

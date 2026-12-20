@@ -92,3 +92,25 @@ Final multi-engine CI revision: `49ab1f467bd91f6e96b2e69862a4ca64267d5eff`.
 - [Ubuntu generated service-profile lab](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279064) — passed.
 - [Final Block 7 Project Auditor gate](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279212) — success.
 - [Final SCCM registry validation](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50550279052) — Node.js 22 and 24 success, confirming the 149-node effective report.
+
+
+## Final exact-SHA Project Audit recertification — 2026-12-20
+
+**Tested source SHA:** `54c42c73ad54de2e91b0404418de6ab7d1c9ff2f`  
+**SCCM inventory:** `1.2.12`  
+**Immutable source ID:** `jb-expert-qa-pr378-recert-54c42c7`
+
+After the change-impact graph hardening for TypeScript import types, unscanned asset imports, and workspace/self-package references, all 22 Project Audit hierarchy nodes were re-assessed against the exact tested SHA. The new direct assessments are append-only; the prior 22 PASS assessments on `7978abc6d1e95bc36ed81d106d0d15dda1704536` remain in the evidence ledger unchanged.
+
+### Exact-SHA CI evidence
+
+- [Block 7 — Project Auditor gate](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198324) — success.
+- [Core validation — Node.js 22 and 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198323) — both runtime jobs passed.
+- [SCCM hierarchical registry — Node.js 22 and 24](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198352) — both jobs passed.
+- [JB Engines integration certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198428) — 4/4 jobs passed.
+- [JB Engines Certification](https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50566198357) — 30/30 jobs passed.
+- All 13 PR workflows completed successfully on this exact commit; none failed.
+
+### Effective hierarchy
+
+The Project Audit branch, its three subbranches, six modules and twelve components each have a latest direct PASS assessment bound to `54c42c73ad54de2e91b0404418de6ab7d1c9ff2f`. The effective SCCM report remains **143 PASS, 6 PENDING, 0 FAIL and 18 OUT_OF_SCOPE** (149 in-scope nodes). The ecosystem root remains PENDING solely because the previously identified Threat Lab disposable-isolation component is still PENDING and propagates to its ancestors. This recertification does not waive that independent OS-isolation blocker or bring the out-of-scope Resilience A2/A3 nodes into scope.
