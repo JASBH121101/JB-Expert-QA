@@ -211,14 +211,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
         (!scanComplete || deadCodeWarnings.length || codeMetricsCoverageWarnings.length || changeImpactSummary.status === "partial" ? "partial" : "scanned"),
       languageCoverage: Object.freeze({
         staticModuleGraph: staticModuleGraphCoverage,
-        javascriptModuleGraph: Object.freeze({
-          supportedExtensions: Object.freeze([".js", ".mjs", ".cjs"]),
-          scannedFiles: scan.files.filter((file) => [".js", ".mjs", ".cjs"].includes(file.extension)).length,
-          unsupportedModuleFiles: scan.files.filter((file) =>
-            [".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"].includes(file.extension) &&
-            /\b(?:import|export)\b/.test(file.content)
-          ).length
-        }),
+        javascriptModuleGraph: staticModuleGraphCoverage,
         cssSelectors: Object.freeze({
           parsedExtensions: Object.freeze([".css", ".scss", ".less"]),
           scannedFiles: scan.files.filter((file) => [".css", ".scss", ".sass", ".less"].includes(file.extension)).length,
