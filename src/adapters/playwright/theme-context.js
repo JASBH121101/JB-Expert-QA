@@ -306,6 +306,7 @@ export async function collectThemeContext(page) {
         bodyClasses: body ? [...body.classList].slice(0, 30) : [],
         colorTokens: colorTokens.slice(0, 200),
         colorTokensTruncated: colorTokens.length > 200,
+        typographySamplesTruncated: typographySamples.length > 180,
         typographySamples: typographySamples.slice(0, 180).map((sample) => ({
           selector: sample.selector,
           fontFamily: sample.fontFamily,
