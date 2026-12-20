@@ -149,6 +149,8 @@ namespace JBQANative {
         variables["TEMP"]=scratchPath;
         variables["TMP"]=scratchPath;
         variables["PSModulePath"]=root+"\\System32\\WindowsPowerShell\\v1.0\\Modules";
+        string localAppData=Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        if(!String.IsNullOrEmpty(localAppData)) variables["LOCALAPPDATA"]=localAppData;
         var env=new StringBuilder();
         foreach(var item in variables) env.Append(item.Key).Append('=').Append(item.Value).Append('\0');
         env.Append('\0');
