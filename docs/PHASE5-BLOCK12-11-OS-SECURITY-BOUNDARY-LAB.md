@@ -91,16 +91,18 @@ Evidence deliberately separates these states:
 
 - Linux `hostBoundaryProbe: pass`: native namespace/filesystem/network assertions passed on that exact Linux runner and Node runtime.
 - Windows `hostBoundaryProbe: pass`: native AppContainer identity/filesystem/network assertions passed on that exact Windows runner and Node runtime.
-- Both platforms `adapterExecutionIntegration: pending`: the production JB Expert QA contained-process runner has not yet demonstrated that it launches adapters in the OS security boundary.
+- Linux production-launch path: implemented in draft PR #392. The contained runner can request Bubblewrap, the runner attaches the namespace child PID to its resource scope before releasing the startup gate, and the worker/host use a bounded private Unix-socket protocol. The direct runner integration regression currently uses a deterministic test resource controller; it does **not** prove the real delegated cgroup v2 path.
+- Linux `adapterExecutionIntegration: pending`: do not mark PASS until the same runner/adapter test executes with a real delegated cgroup v2 scope and demonstrates limits, descendant termination and complete cleanup on the exact CI SHA.
+- Windows `adapterExecutionIntegration: pending`: only the native AppContainer host probe and Job Object resource tests exist. A production CreateProcess/AppContainer launcher is not implemented; the Windows production path remains fail-closed.
 
-A passing Linux probe is necessary evidence, not integral certification. This block does not yet drive `execution-process-runner.js` through the isolated boundary or combine OS isolation with cgroup v2 / Job Object enforcement, event journal, descendant termination and cleanup in one adapter execution.
+The Bubblewrap launcher implementation is not integral certification. The direct integration regression validates PID ordering, private control-channel separation and the OS boundary contract with a fake resource controller. Real cgroup v2 integration, process-tree lifecycle/cleanup evidence, Windows production AppContainer launch, cross-platform negative tests and exact-SHA recertification remain required.
 
 Consequently:
 
 - SCCM node `jb.threat-lab.simulation.isolation` remains **PENDING**.
 - Its five dependent ancestors remain **PENDING** under the strict hierarchy gate.
 - `requireOsSecurityBoundary` must remain fail-closed.
-- Do not enable uncontained fallback, convert missing evidence to PASS, or close issue #359 until Windows AppContainer probes, production runner integration, cross-platform negative tests, lifecycle/cleanup evidence and exact-SHA recertification have all passed.
+- Do not enable uncontained fallback, convert missing evidence to PASS, or close issue #359 until real delegated cgroup integration on Linux, production AppContainer launch on Windows, cross-platform negative tests, lifecycle/cleanup evidence and exact-SHA recertification have all passed.
 
 ## Local execution
 
