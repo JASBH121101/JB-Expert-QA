@@ -5,16 +5,19 @@ import {
   mkdtempSync,
   readlinkSync,
   realpathSync,
+  unlinkSync,
   rmSync,
   statSync
 } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SANDBOX_MODE = "linux-bubblewrap/v1";
 const TEMP_PREFIX = "jbqa-os-boundary-";
+const IPC_SOCKET_NAME = ".jbqa-control.sock";
 
 export class LinuxBubblewrapLauncherError extends Error {
   constructor(code, message, cause) {
@@ -202,10 +205,9 @@ function buildArguments({
     "--setenv", "TMPDIR", "/scratch",
     "--setenv", "TEMP", "/scratch",
     "--setenv", "LANG", "C",
-    "--setenv", "JBQA_WORKER_IPC_FD", "3",
+    "--setenv", "JBQA_WORKER_IPC_SOCKET", "/scratch/" + IPC_SOCKET_NAME,
     "--setenv", "JBQA_OS_BOUNDARY_MODE", SANDBOX_MODE,
     "--chmod", "555", "/",
-    "--preserve-fds", "1",
     "--",
     "/runtime/node",
     "/runtime/worker.mjs"
@@ -311,10 +313,51 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         cwd,
         scratchPath
       });
+      const socketPath = path.join(scratchPath, IPC_SOCKET_NAME);
+      const ipcServer = createServer();
+      ipcServer.maxConnections = 1;
+      let acceptedSocket = null;
+      let ipcSettled = false;
+      let resolveIpc;
+      let rejectIpc;
+      const ipcReady = new Promise((resolve, reject) => {
+        resolveIpc = resolve;
+        rejectIpc = reject;
+      });
+      const settleIpc = (error, socket) => {
+        if (ipcSettled) {
+          socket?.destroy();
+          return;
+        }
+        ipcSettled = true;
+        if (error) rejectIpc(error);
+        else {
+          acceptedSocket = socket;
+          resolveIpc(socket);
+        }
+      };
+      ipcServer.on("connection", (socket) => {
+        if (acceptedSocket) {
+          socket.destroy();
+          return;
+        }
+        try { unlinkSync(socketPath); } catch {}
+        ipcServer.close();
+        settleIpc(null, socket);
+      });
+      ipcServer.once("error", (error) => settleIpc(new LinuxBubblewrapLauncherError(
+        "BUBBLEWRAP_IPC_SOCKET_FAILED",
+        "the private one-shot local control socket could not be created",
+        error
+      )));
+      // listen() binds synchronously before its "listening" event is emitted;
+      // the sandboxed worker cannot race ahead of this host-side endpoint.
+      ipcServer.listen(socketPath);
+
       const child = spawn(bwrapPath, args, {
         cwd: "/",
         env: {},
-        stdio: ["ignore", "pipe", "pipe", "pipe", "pipe", "pipe"],
+        stdio: ["ignore", "pipe", "pipe", "ignore", "pipe", "pipe"],
         windowsHide: true,
         detached: false
       });
@@ -397,7 +440,7 @@ export function createLinuxBubblewrapLauncher(options = {}) {
       return Object.freeze({
         child,
         boundaryContext,
-        ipc: child.stdio[3],
+        ipcReady,
         ready,
         resume() {
           if (resumed) {
