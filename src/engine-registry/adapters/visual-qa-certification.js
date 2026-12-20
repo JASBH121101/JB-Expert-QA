@@ -35,6 +35,14 @@ function statusFromFindings(findings) {
       : "PASS";
 }
 
+function statusFromCounts(counts, fallbackFindings) {
+  if (counts && Number.isSafeInteger(counts.failure) && counts.failure >= 0 &&
+      Number.isSafeInteger(counts.inconclusive) && counts.inconclusive >= 0) {
+    return counts.failure > 0 ? "FAIL" : counts.inconclusive > 0 ? "PENDING" : "PASS";
+  }
+  return statusFromFindings(fallbackFindings);
+}
+
 /**
  * Converts existing deterministic browser evidence into five independent
  * visual-certification levels. It deliberately does not invent evidence:
@@ -55,6 +63,14 @@ export function assessVisualQaLevels(result) {
   const regressionFindings = findingsFor(findings, /visual.regression|pixel|baseline|screenshot/iu);
   const experienceFindings = findingsFor(findings, /interaction|usability|accessibility|axe|contrast|focus|control/iu);
   const designFindings = findingsFor(findings, /brand|identity|photograph|composition|aesthetic|visual.design/iu);
+  const levelFindingCounts = summary.levelFindingCounts ?? null;
+  const structureFindingStatus = statusFromCounts(levelFindingCounts?.structure, structureFindings);
+  const responsiveFindingStatus = statusFromCounts(levelFindingCounts?.responsive, responsiveFindings);
+  const experienceFindingStatus = statusFromCounts(levelFindingCounts?.experience, experienceFindings);
+  const levelFindingCountsAvailable = ["structure", "responsive", "experience"].every((key) =>
+    levelFindingCounts?.[key] &&
+    Number.isSafeInteger(levelFindingCounts[key].failure) &&
+    Number.isSafeInteger(levelFindingCounts[key].inconclusive));
 
   const structuralMeasurements =
     count(summary.containersMeasured) +
@@ -82,9 +98,12 @@ export function assessVisualQaLevels(result) {
       Number.isSafeInteger(viewport.viewport.width) &&
       Number.isSafeInteger(viewport.viewport.height));
 
-  const structureStatus = !structureCoverage || structuralMeasurements === 0 || findingsTruncated
-    ? "PENDING"
-    : statusFromFindings(structureFindings);
+  const structureStatus = structureFindingStatus === "FAIL"
+    ? "FAIL"
+    : !structureCoverage || structuralMeasurements === 0 ||
+      (findingsTruncated && !levelFindingCountsAvailable)
+      ? "PENDING"
+      : structureFindingStatus;
 
   const responsiveCoverage = result.complete === true &&
     matrixCoverage &&
@@ -99,9 +118,11 @@ export function assessVisualQaLevels(result) {
       Number.isSafeInteger(viewport.responsiveTypography?.samplesMeasured) &&
       viewport.responsiveTypography.samplesMeasured > 0 &&
       viewport.responsiveTypography.truncated !== true);
-  const responsiveStatus = !responsiveCoverage || findingsTruncated
-    ? "PENDING"
-    : statusFromFindings(responsiveFindings);
+  const responsiveStatus = responsiveFindingStatus === "FAIL"
+    ? "FAIL"
+    : !responsiveCoverage || (findingsTruncated && !levelFindingCountsAvailable)
+      ? "PENDING"
+      : responsiveFindingStatus;
 
   const baselineCoverage = result.matrix?.totalResults > 0 &&
     result.viewports.length === result.matrix.totalResults &&
@@ -119,14 +140,14 @@ export function assessVisualQaLevels(result) {
     summary.axeViolations >= 0 &&
     summary.interactionCoverageRequested === true &&
     summary.interactionCoverageComplete === true &&
-    !findingsTruncated &&
+    (!findingsTruncated || levelFindingCountsAvailable) &&
     result.viewports.every((viewport) => viewport.axeScanCompleted === true &&
       viewport.interaction?.enabled === true);
-  const experienceStatus = !experienceCoverage
-    ? "PENDING"
-    : summary.axeViolations > 0
-      ? "FAIL"
-      : statusFromFindings(experienceFindings);
+  const experienceStatus = summary.axeViolations > 0 || experienceFindingStatus === "FAIL"
+    ? "FAIL"
+    : !experienceCoverage
+      ? "PENDING"
+      : experienceFindingStatus;
 
   // Design Intelligence uses separately collected brand-token, typography,
   // photography and composition evidence. It still requires target-specific
