@@ -82,6 +82,7 @@ test("production local process runner launches the adapter inside Linux Bubblewr
       const result = {
         uid: process.getuid(),
         gid: process.getgid(),
+        containerPidOne: process.pid === 1,
         uidMap: readFileSync("/proc/self/uid_map", "utf8").trim(),
         gidMap: readFileSync("/proc/self/gid_map", "utf8").trim(),
         userNamespace: process.getuid() === 65534,
@@ -182,6 +183,7 @@ test("production local process runner launches the adapter inside Linux Bubblewr
 
     assert.equal(result.uid, 65534);
     assert.equal(result.gid, 65534);
+    assert.equal(result.containerPidOne, true);
     assert.match(result.uidMap, new RegExp("^65534\\s+" + hostUid + "\\s+1$"));
     assert.match(result.gidMap, new RegExp("^65534\\s+" + hostGid + "\\s+1$"));
     assert.equal(result.userNamespace, true);
