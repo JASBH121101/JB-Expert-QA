@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { createExecutionEventJournal } from "../src/agent/execution-event-journal.js";
 import { createContainedLocalProcessEngineRunner } from "../src/agent/contained-process-runner.js";
+import { recordProductionAdapterIntegration } from "./fixtures/os-security-boundary/report-evidence.js";
 
 const cgroupRoot = process.env.JBQA_CGROUP_V2_TEST_ROOT;
 
@@ -202,6 +203,31 @@ test("production contained runner executes the adapter in Bubblewrap and its rea
       const timeoutClosed = await timeoutRunner.close();
       assert.equal(timeoutClosed.containmentDispatcher.activeScopes, 0);
       assert.equal(timeoutClosed.securityBoundary.launcher.activeExecutions, 0);
+      if (process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH) {
+        recordProductionAdapterIntegration({
+          reportPath: process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH,
+          expectedCommit: process.env.GITHUB_SHA,
+          platform: "linux",
+          evidence: {
+            status: "pass",
+            platform: "linux",
+            launcher: "linux-bubblewrap",
+            identityIsolation: result.userNamespaceIsolated,
+            filesystemIsolation: result.capabilitiesDropped && result.processIsNamespacePidOne,
+            networkIsolation: result.networkNamespaceIsolated,
+            processIsolation: result.pidNamespaceIsolated,
+            attachBeforeAdapter: true,
+            noUncontainedFallback: !types.includes("CONTAINMENT_FALLBACK_ACTIVE") &&
+              !types.includes("CONTAINMENT_FALLBACK_USED"),
+            realCgroupV2: result.realCgroupMembership,
+            linuxBubblewrapRunnerStageVerified: true,
+            cleanupVerified: runner.getStatus().activeResourceScopes === 0 &&
+              runner.getStatus().containmentDispatcher.activeScopes === 0 &&
+              timeoutClosed.containmentDispatcher.activeScopes === 0 &&
+              timeoutClosed.securityBoundary.launcher.activeExecutions === 0
+          }
+        });
+      }
     } finally {
       await timeoutRunner.close().catch(() => undefined);
     }

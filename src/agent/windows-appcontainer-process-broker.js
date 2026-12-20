@@ -29,10 +29,21 @@ function send(message) {
     process.exit(1);
   }
 }
-function validMessage(value) {
+const PARENT_MESSAGE_TYPES = Object.freeze(["initialize", "execute", "cancel"]);
+const WORKER_MESSAGE_TYPES = Object.freeze(["ready", "result", "failure"]);
+
+function validMessage(value, allowedTypes) {
   return value && typeof value === "object" && !Array.isArray(value) &&
     value.protocol === "jb-expert-qa.local-process/v1" &&
-    ["initialize", "execute", "cancel"].includes(value.type);
+    allowedTypes.includes(value.type);
+}
+
+export function isWindowsAppContainerParentMessage(value) {
+  return validMessage(value, PARENT_MESSAGE_TYPES);
+}
+
+export function isWindowsAppContainerWorkerMessage(value) {
+  return validMessage(value, WORKER_MESSAGE_TYPES);
 }
 export function startWindowsAppContainerProcessBroker() {
   let launcher = null;
@@ -62,7 +73,7 @@ export function startWindowsAppContainerProcessBroker() {
       if (!line) continue;
       let message;
       try { message = JSON.parse(line); } catch { fail("PROTOCOL_INVALID_JSON"); return; }
-      if (!validMessage(message) || !["ready", "result", "failure"].includes(message.type)) { fail("PROTOCOL_INVALID_MESSAGE"); return; }
+      if (!isWindowsAppContainerWorkerMessage(message)) { fail("PROTOCOL_INVALID_MESSAGE"); return; }
       send(message);
     }
   }
@@ -138,7 +149,7 @@ export function startWindowsAppContainerProcessBroker() {
     });
   }
   process.on("message", (message) => {
-    if (closed || !validMessage(message)) { fail("PARENT_PROTOCOL_INVALID"); return; }
+    if (closed || !isWindowsAppContainerParentMessage(message)) { fail("PARENT_PROTOCOL_INVALID"); return; }
     if (message.type === "initialize") {
       if (initialized) { fail("ALREADY_INITIALIZED"); return; }
       initialized = true;

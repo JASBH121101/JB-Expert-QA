@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { createLocalProcessEngineRunner } from "../src/agent/execution-process-runner.js";
 import { createLinuxBubblewrapSecurityBoundaryLauncher } from "../src/agent/linux-bubblewrap-security-boundary-launcher.js";
+import { recordLinuxBubblewrapRunnerStage } from "./fixtures/os-security-boundary/report-evidence.js";
 
 function listenLoopback() {
   return new Promise((resolve, reject) => {
@@ -208,6 +209,25 @@ test("production local process runner launches the adapter inside Linux Bubblewr
     assert.equal(state.closeCalls, 1);
     assert.equal(runner.getStatus().active, false);
     assert.equal(runner.getStatus().securityBoundary.launcher.mode, "linux-bubblewrap");
+    if (process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH) {
+      recordLinuxBubblewrapRunnerStage({
+        reportPath: process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH,
+        expectedCommit: process.env.GITHUB_SHA,
+        evidence: {
+          status: "pass",
+          platform: "linux",
+          launcher: "linux-bubblewrap",
+          identityIsolation: result.userNamespace && result.uid === 0 && result.gid === 0,
+          filesystemIsolation: result.fixtureWriteDenied && result.hostSentinelReadDenied &&
+            result.hostWriteDenied && result.outsideScratchWriteDenied &&
+            result.sharedMemoryWriteDenied && result.scratchWriteAllowed,
+          networkIsolation: result.networkNamespacePath && result.hostLoopbackDenied,
+          processIsolation: result.pidNamespacePath && result.containerPidOne,
+          attachBeforeAdapter: result.scopeAttachedBeforeAdapter,
+          noUncontainedFallback: true
+        }
+      });
+    }
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (runner) await runner.close().catch(() => undefined);

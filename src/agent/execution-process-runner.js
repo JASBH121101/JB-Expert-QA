@@ -293,6 +293,28 @@ function readSecurityBoundaryExecution(value) {
   });
 }
 
+async function readSecurityBoundaryExecutionWithCleanup(value) {
+  try {
+    return readSecurityBoundaryExecution(value);
+  } catch (error) {
+    const descriptor = value && typeof value === "object"
+      ? Object.getOwnPropertyDescriptor(value, "cleanup")
+      : null;
+    if (typeof descriptor?.value === "function") {
+      try {
+        await descriptor.value.call(value);
+      } catch (cleanupError) {
+        throw new LocalProcessEngineRunnerError(
+          "SECURITY_BOUNDARY_CLEANUP_FAILED",
+          "unvalidated OS security-boundary staging could not be cleaned up",
+          safeFailureCode(cleanupError)
+        );
+      }
+    }
+    throw error;
+  }
+}
+
 function safeFailureCode(error) {
   const pending = [error];
   const seen = new Set();
@@ -508,13 +530,14 @@ export function createLocalProcessEngineRunner(options = {}) {
     let securityBoundaryExecution = null;
     if (securityBoundaryLauncher) {
       try {
-        securityBoundaryExecution = readSecurityBoundaryExecution(await securityBoundaryLauncher.createExecution({
+        const rawBoundaryExecution = await securityBoundaryLauncher.createExecution({
           moduleRoot: paths.moduleRoot,
           modulePath: paths.modulePath,
           cwd: paths.cwd,
           bootstrapPath: CHILD_BOOTSTRAP,
           nodeExecutable: process.execPath
-        }));
+        });
+        securityBoundaryExecution = await readSecurityBoundaryExecutionWithCleanup(rawBoundaryExecution);
         if (closed) {
           await securityBoundaryExecution.cleanup();
           throw new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner closed during boundary preparation");

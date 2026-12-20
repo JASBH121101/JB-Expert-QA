@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { createContainedLocalProcessEngineRunner } from "../src/agent/contained-process-runner.js";
+import { recordProductionAdapterIntegration } from "./fixtures/os-security-boundary/report-evidence.js";
 
 function isDenied(operation) {
   try {
@@ -164,6 +165,36 @@ test("production contained runner launches the real adapter in AppContainer and 
     assert.equal(closed.securityBoundary.launcher.activeExecutions, 0);
     assert.equal(closed.securityBoundary.launcher.state, "closed");
     assert.equal(closed.eventJournal.emissionFailures, 0);
+    if (process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH) {
+      recordProductionAdapterIntegration({
+        reportPath: process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH,
+        expectedCommit: process.env.GITHUB_SHA,
+        platform: "win32",
+        evidence: {
+          status: "pass",
+          platform: "win32",
+          launcher: "windows-appcontainer",
+          identityIsolation: dispatchBoundary.identityIsolation,
+          filesystemIsolation: dispatchBoundary.filesystemIsolation &&
+            result.hostSentinelReadDenied && result.originalHostModuleReadDenied &&
+            result.stagedWorkspaceWriteDenied && result.scratchWriteAllowed,
+          networkIsolation: dispatchBoundary.networkIsolation,
+          processIsolation: dispatchBoundary.processIsolation,
+          noUncontainedFallback: true,
+          appContainerTokenVerified: result.appContainerTokenVerified &&
+            result.appContainerSidValid && result.appContainerCapabilityCount === "0",
+          zeroCapabilities: result.appContainerCapabilityCount === "0",
+          jobObjectDescendantContainment: Number.isSafeInteger(result.descendantPid) &&
+            result.descendantPid > 0 &&
+            runner.getStatus().resourceContainment.activeUsage === null,
+          cleanupVerified: runner.getStatus().activeResourceScopes === 0 &&
+            runner.getStatus().containmentDispatcher.activeScopes === 0 &&
+            closed.securityBoundary.launcher.activeExecutions === 0 &&
+            closed.eventJournal.emissionFailures === 0,
+          attestedExecutions: boundary.launcher.attestedExecutions
+        }
+      });
+    }
   } finally {
     await runner.close().catch(() => undefined);
     await rm(root, { recursive: true, force: true });

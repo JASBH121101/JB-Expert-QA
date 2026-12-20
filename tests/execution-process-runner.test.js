@@ -8,6 +8,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createLocalProcessEngineRunner, isSafeWindowsAppContainerEnvironmentValue } from "../src/agent/execution-process-runner.js";
+import { isWindowsAppContainerParentMessage, isWindowsAppContainerWorkerMessage } from "../src/agent/windows-appcontainer-process-broker.js";
 import { createQaEngineOrchestrator, getQaEngineActionType, QA_ENGINE_EXECUTION_PERMISSION } from "../src/engine-registry/orchestrator.js";
 import { createQaEngineRegistry } from "../src/engine-registry/index.js";
 import { createExecutionJobQueue } from "../src/agent/execution-job-queue.js";
@@ -21,6 +22,71 @@ test("Windows AppContainer environment validation accepts Windows paths and reje
   assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\rvalue"), false);
   assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\nvalue"), false);
   assert.equal(isSafeWindowsAppContainerEnvironmentValue("x".repeat(65537)), false);
+});
+
+test("Windows AppContainer broker validates parent requests and worker responses separately", () => {
+  const protocol = "jb-expert-qa.local-process/v1";
+  for (const type of ["initialize", "execute", "cancel"]) {
+    assert.equal(isWindowsAppContainerParentMessage({ protocol, type }), true);
+    assert.equal(isWindowsAppContainerWorkerMessage({ protocol, type }), false);
+  }
+  for (const type of ["ready", "result", "failure"]) {
+    assert.equal(isWindowsAppContainerWorkerMessage({ protocol, type }), true);
+    assert.equal(isWindowsAppContainerParentMessage({ protocol, type }), false);
+  }
+  assert.equal(isWindowsAppContainerParentMessage({ protocol: "wrong", type: "initialize" }), false);
+  assert.equal(isWindowsAppContainerWorkerMessage({ protocol: "wrong", type: "ready" }), false);
+  assert.equal(isWindowsAppContainerWorkerMessage(null), null);
+});
+
+test("process runner cleans boundary staging when returned execution metadata is invalid", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-invalid-boundary-"));
+  const modulePath = join(root, "runner.mjs");
+  await writeFile(modulePath, "export async function run() { return { unexpected: true }; }", "utf8");
+  const state = { cleanupCalls: 0, recordFailureCalls: 0, closeCalls: 0 };
+  const securityBoundaryLauncher = Object.freeze({
+    async createExecution() {
+      return Object.freeze({
+        launchMode: "unsupported-boundary-mode",
+        execArgv: Object.freeze([]),
+        async cleanup() { state.cleanupCalls += 1; }
+      });
+    },
+    getStatus() { return Object.freeze({ mode: "test-boundary", available: true }); },
+    recordFailure() { state.recordFailureCalls += 1; },
+    async close() { state.closeCalls += 1; }
+  });
+  const resourceController = Object.freeze({
+    getStatus() { return Object.freeze({ mode: "test-resource-controller", available: true, enforced: true }); },
+    createScope() {
+      throw new Error("resource scope must not be created before boundary validation");
+    }
+  });
+  const runner = createLocalProcessEngineRunner({
+    engineId: "jb.test.invalid-boundary",
+    moduleRoot: root,
+    modulePath,
+    cwd: root,
+    requireResourceContainment: true,
+    resourceController,
+    securityBoundaryLauncher
+  });
+  try {
+    await assert.rejects(
+      runner.run({ value: "must-not-start" }),
+      (error) => error.code === "SECURITY_BOUNDARY_PREPARE_FAILED" &&
+        error.cause?.code === "INVALID_SECURITY_BOUNDARY"
+    );
+    assert.equal(state.cleanupCalls, 1);
+    assert.equal(state.recordFailureCalls, 1);
+    assert.equal(runner.getStatus().startedProcesses, 0);
+    assert.equal(runner.getStatus().active, false);
+    await runner.close();
+    assert.equal(state.closeCalls, 1);
+  } finally {
+    await runner.close().catch(() => undefined);
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 async function fixture(source, options = {}) {
