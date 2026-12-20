@@ -634,6 +634,7 @@ export function createLocalProcessEngineRunner(options = {}) {
     let finishing = false;
     let phase = "starting";
     let logBytes = 0;
+    let lastDiagnosticCode = null;
     let timeoutHandle = null;
     let killHandle = null;
 
@@ -771,7 +772,7 @@ export function createLocalProcessEngineRunner(options = {}) {
       finish(new LocalProcessEngineRunnerError(
         "PROCESS_EXITED",
         "isolated engine process exited before returning a valid result",
-        exitCode
+        lastDiagnosticCode ?? exitCode
       ));
     }
 
@@ -813,6 +814,17 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     function countLogs(chunk) {
       logBytes += Buffer.byteLength(chunk);
+      if (windowsAppContainer && lastDiagnosticCode === null) {
+        const diagnostic = chunk.toString("utf8");
+        const failure = diagnostic.match(/\[JBQA_APPCONTAINER_(?:FAILURE|COMPILE_FAILED|CONFIG_FAILED)\]\s+([A-Za-z0-9_]+)/u);
+        const broker = diagnostic.match(/\[jbqa-appcontainer-broker\]\s+([A-Z0-9_]+)/u);
+        if (failure) {
+          lastDiagnosticCode = "APPCONTAINER_" + failure[0].slice(1, failure[0].indexOf("]")).replace(/[^A-Z0-9_]/gu, "_") +
+            "_" + failure[1].replace(/[^A-Z0-9_]/giu, "_").toUpperCase();
+        } else if (broker) {
+          lastDiagnosticCode = "BROKER_" + broker[1];
+        }
+      }
       if (logBytes > MAX_LOG_BYTES) terminate("PROCESS_OUTPUT_LIMIT");
     }
     child.stdout?.on("data", countLogs);
