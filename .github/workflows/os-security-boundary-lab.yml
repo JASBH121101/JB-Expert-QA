@@ -5,6 +5,7 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "tests/os-security-boundary-lab.test.js"
+      - "tests/contained-process-runner-os-boundary.integration.test.js"
       - "tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1"
       - "tests/containment-controller-dispatch.test.js"
       - "tests/linux-cgroup-v2-resource-controller.test.js"
@@ -79,6 +80,7 @@ jobs:
         run: >-
           node --test
           tests/os-security-boundary-lab.test.js
+          tests/contained-process-runner-os-boundary.integration.test.js
           tests/linux-cgroup-v2-resource-controller.test.js
           tests/execution-process-runner.test.js
           tests/containment-policy.test.js
