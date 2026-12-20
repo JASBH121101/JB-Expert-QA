@@ -168,7 +168,7 @@ test("process runner records PASS and redacts sensitive output", async () => {
 
 test("process runner retains TAP counters even when the bounded output tail is truncated", async () => {
   const output = "x".repeat(9000) +
-    "\\n# tests 3\\n# pass 3\\n# fail 0\\n# cancelled 0\\n# skipped 0\\n";
+    "\n# tests 3\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n";
   const result = await runProcess({
     command: process.execPath,
     args: ["-e", "process.exit(0)"],
@@ -322,9 +322,9 @@ test("a successful command with skipped TAP tests is reported as PARTIAL", async
           exitCode: 0,
           durationMs: 1,
           outputTail: calls === 1
-            ? "# tests 9\\n# pass 8\\n# fail 0\\n# skipped 1\\n"
+            ? "# tests 9\n# pass 8\n# fail 0\n# skipped 1\n"
             : evidenceMode === "tap"
-              ? "# tests 4\\n# pass 4\\n# fail 0\\n# skipped 0\\n"
+              ? "# tests 4\n# pass 4\n# fail 0\n# skipped 0\n"
               : ""
         };
       }
