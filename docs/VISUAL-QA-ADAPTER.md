@@ -132,17 +132,31 @@ Example shape (replace every illustrative value with the exact values from the a
     "reviewId": "maison-jb-audit-review-001",
     "reviewer": "approved-reviewer",
     "reviewedAt": "2026-12-20T13:00:00.000Z",
-    "approved": true
+    "approved": true,
+    "checklist": {
+      "brandIdentity": true,
+      "photographyArtDirection": true,
+      "composition": true,
+      "aestheticCoherence": true
+    }
   }
 }
 ```
 
 - `colorTokens` accepts 2–12 CSS custom properties. Values are compared exactly after whitespace/case normalization; use the `theme` field when light and dark themes have different approved values. These values must come from the approved reference, not guesses.
 - `typography` checks the first computed font family, measured body/heading sizes and used font weights. It is a deterministic consistency check, not a substitute for full accessibility conformance.
-- `photography` checks visible image source dimensions and excessive upscaling/distortion. It does not determine whether a perfume photograph is beautiful, on-brand or art-directed correctly.
+- `photography` checks visible image source dimensions, actual rendered-to-source upscaling and aspect-ratio distortion. Missing upscale measurements remain pending. It does not determine whether a perfume photograph is beautiful, on-brand or art-directed correctly.
 - `composition` uses the existing media/copy layout measurements and their findings. It does not create a second geometry engine.
-- `designReview` is a human attestation for the exact audit result. A previously approved brand guide alone is not approval of every published page.
+- `designReview.checklist` requires explicit contextual sign-off for brand identity, photography art direction, composition and aesthetic coherence. An approved review is rejected unless every item is true.
+- `designReview` is a reviewer attestation for the exact audit result, not a cryptographic identity proof. A previously approved brand guide alone is not approval of every published page.
 
 For MAISON JB, the profile should use the formally approved charcoal, burgundy and flat-gold values, the approved typefaces, and the final photographic rules. The current charcoal value `#121212` can be recorded; the exact burgundy/gold values and font families must be taken from the approved source files rather than inferred.
 
 The public report includes bounded token matches/mismatches, font samples and mismatches, image measurements, composition coverage and reviewer metadata. It omits source image URLs, screenshot paths, baseline paths and unrestricted browser evidence. Human approval does not suppress measured FAIL results.
+
+
+## General structural and responsive evidence
+
+Visual Structure QA accepts generic page evidence in addition to ERP-specific measurements: visible containers, text, interactive elements, form controls, headings, cards, explicit and inferred media/copy pairs, and carousel groups. It no longer depends on ERP forms/KPIs or filter toolbars being present.
+
+Visual Responsive QA requires non-empty computed typography samples for each requested viewport/theme, in addition to overflow and settled visual-asset evidence. A truncated or missing typography sample set cannot silently become a responsive PASS.
