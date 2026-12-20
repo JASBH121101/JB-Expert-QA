@@ -55,6 +55,7 @@ export function startWindowsAppContainerProcessBroker() {
   let terminalMessageSent = false;
   let failureMessageSent = false;
   let lastLauncherPhase = null;
+  let lastWorkerPhase = null;
 
   function sendFailure(code) {
     if (failureMessageSent || !activeRequestId || !process.connected) return;
@@ -85,7 +86,7 @@ function recordLauncherDiagnostics(chunk) {
     if (workerAt >= 0) {
       const workerStage = line.slice(workerAt + workerMarker.length).trim().split(/\s/u)[0];
       if (/^[A-Z0-9_]{1,40}$/u.test(workerStage)) {
-        lastLauncherPhase = "WORKER_" + workerStage;
+        lastWorkerPhase = "WORKER_" + workerStage;
       }
     }
   }
@@ -206,9 +207,10 @@ function recordLauncherDiagnostics(chunk) {
       }
       if (code !== 0) {
         if (!terminalMessageSent) {
-          const phase = typeof lastLauncherPhase === "string" &&
-            /^[A-Z0-9_]{1,40}$/u.test(lastLauncherPhase)
-            ? lastLauncherPhase
+          const phaseCandidate = lastWorkerPhase ?? lastLauncherPhase;
+          const phase = typeof phaseCandidate === "string" &&
+            /^[A-Z0-9_]{1,80}$/u.test(phaseCandidate)
+            ? phaseCandidate
             : "UNKNOWN_PHASE";
           sendFailure("APPCONTAINER_EXIT_AFTER_" + phase);
         }
