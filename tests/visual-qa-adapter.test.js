@@ -113,7 +113,10 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
     "interactive-state-exploration",
     "axe-accessibility-scan",
     "visual-asset-readiness-audit",
-    "image-resource-integrity-audit"
+    "image-resource-integrity-audit",
+    "brand-token-consistency-audit",
+    "design-system-profile-assessment",
+    "photography-render-quality-audit"
   ]);
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
@@ -176,7 +179,9 @@ test("URL, credentials, matrix, themes, timeout and baseline mutation validation
     [{ url: validUrl, maxInteractionActions: 0 }, "INVALID_INTERACTION_LIMIT"],
     [{ url: validUrl, maxInteractionActions: 9 }, "INVALID_INTERACTION_LIMIT"],
     [{ url: validUrl, interactionSettleMs: 501 }, "INVALID_INTERACTION_SETTLE"],
-    [{ url: validUrl, allowPrivateNetworks: true }, "UNSUPPORTED_FIELD"]
+    [{ url: validUrl, allowPrivateNetworks: true }, "UNSUPPORTED_FIELD"],
+    [{ url: validUrl, designProfile: {} }, "INVALID_DESIGN_PROFILE"],
+    [{ url: validUrl, designReview: { approved: true } }, "INVALID_DESIGN_REVIEW"]
   ];
   for (const [command, code] of invalidCases) {
     await assert.rejects(
@@ -246,6 +251,99 @@ test("pre-aborted signals prevent screenshot directory creation and browser star
     (error) => error.name === "AbortError"
   );
   assert.equal(auditCalls, 0);
+});
+
+test("Visual Design Intelligence accepts only reviewed design profiles and target review evidence", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-design-intelligence-"));
+  const designProfile = {
+    id: "maison-jb-dark-v1",
+    brandName: "MAISON JB",
+    referenceId: "maison-jb-reference-v1",
+    referenceApproved: true,
+    referenceApprovedBy: "design-reviewer",
+    referenceApprovedAt: "2026-12-20T12:00:00.000Z",
+    colorTokens: [
+      { name: "--brand-background", value: "#121212", theme: "dark" },
+      { name: "--brand-accent", value: "#800020", theme: "dark" }
+    ],
+    typography: {
+      fontFamilies: ["Inter"],
+      minimumBodyFontPx: 14,
+      minimumHeadingFontPx: 22,
+      allowedWeights: [400, 500, 600, 700]
+    },
+    photography: {
+      minimumNaturalWidth: 900,
+      minimumNaturalHeight: 700,
+      maximumUpscaleRatio: 1.5
+    }
+  };
+  const designReview = {
+    reviewId: "maison-jb-preview-review-001",
+    reviewer: "design-reviewer",
+    reviewedAt: "2026-12-20T13:00:00.000Z",
+    approved: true
+  };
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const result = reportFor(options);
+        for (const item of result.viewports) {
+          item.evidence.themeAudit = {
+            colorTokens: [
+              { name: "--brand-background", value: "#121212", scope: "root" },
+              { name: "--brand-accent", value: "#800020", scope: "root" }
+            ],
+            typographySamples: [
+              { selector: "p", fontFamily: "Inter, sans-serif", fontSizePx: 16, fontWeight: 400, semanticKind: "body" },
+              { selector: "h1", fontFamily: "Inter, sans-serif", fontSizePx: 32, fontWeight: 700, semanticKind: "heading" }
+            ]
+          };
+          item.evidence.visualReadiness.images = [{
+            selector: ".product-image",
+            status: "loaded",
+            naturalWidth: 1600,
+            naturalHeight: 1200,
+            renderedWidth: 420,
+            renderedHeight: 315,
+            objectFit: "cover",
+            aspectRatioScale: 1,
+            distorted: false
+          }];
+          item.evidence.layoutPairs = [{ selector: ".product-card" }];
+        }
+        return result;
+      }
+    });
+    const result = await adapter.run({
+      url: "https://example.test/",
+      profile: "quick",
+      themes: ["dark"],
+      designProfile,
+      designReview
+    });
+    assert.equal(result.designIntelligence.automatedStatus, "PASS");
+    assert.equal(result.designIntelligence.status, "PASS");
+    assert.equal(result.visualCertification.levels[4].status, "PASS");
+    assert.equal(result.visualCertification.levels[4].evidence.brandName, "MAISON JB");
+    assert.equal(result.visualCertification.levels[4].evidence.paletteStatus, "PASS");
+    assert.equal(result.viewports[0].visualAssets.length, 1);
+    assert.equal(JSON.stringify(result).includes("design-reviewer"), true);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("Visual Design Intelligence stays PENDING without approved brand or target review", async () => {
+  const adapter = createVisualQaEngineAdapter({
+    audit: async (_url, options) => reportFor(options)
+  });
+  const result = await adapter.run({ url: "https://example.test/" });
+  assert.equal(result.designIntelligence.status, "PENDING");
+  assert.equal(result.visualCertification.levels[4].status, "PENDING");
+  assert.equal(result.visualCertification.levels[4].evidence.approvedBrandReferenceProvided, false);
+  assert.equal(result.visualCertification.levels[4].evidence.humanSignOff, false);
 });
 
 test("quick profile uses two light viewports, keeps axe scanning and skips interaction exploration", async () => {
