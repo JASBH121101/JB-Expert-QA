@@ -85,7 +85,7 @@ test("production local process runner launches the adapter inside Linux Bubblewr
         containerPidOne: process.pid === 1,
         uidMap: readFileSync("/proc/self/uid_map", "utf8").trim(),
         gidMap: readFileSync("/proc/self/gid_map", "utf8").trim(),
-        userNamespace: process.getuid() === 65534,
+        userNamespace: process.getuid() === 0,
         userNamespacePath: input.hostUserNamespace !== readlinkSync("/proc/self/ns/user"),
         pidNamespacePath: input.hostPidNamespace !== readlinkSync("/proc/self/ns/pid"),
         networkNamespacePath: input.hostNetworkNamespace !== readlinkSync("/proc/self/ns/net"),
@@ -181,12 +181,14 @@ test("production local process runner launches the adapter inside Linux Bubblewr
       hostPid
     });
 
-    assert.equal(result.uid, 65534);
-    assert.equal(result.gid, 65534);
+    assert.equal(result.uid, 0);
+    assert.equal(result.gid, 0);
     assert.equal(result.containerPidOne, true);
-    assert.match(result.uidMap, new RegExp("^65534\\s+" + hostUid + "\\s+1$"));
-    assert.match(result.gidMap, new RegExp("^65534\\s+" + hostGid + "\\s+1$"));
+    assert.match(result.uidMap, new RegExp("^0\\s+" + hostUid + "\\s+1$"));
+    assert.match(result.gidMap, new RegExp("^0\\s+" + hostGid + "\\s+1$"));
     assert.equal(result.userNamespace, true);
+    assert.equal(result.capabilitiesDropped, true);
+    assert.notEqual(hostUid, 0, "the host process must run as an unprivileged identity");
     assert.equal(result.userNamespacePath, true);
     assert.equal(result.pidNamespacePath, true);
     assert.equal(result.networkNamespacePath, true);
