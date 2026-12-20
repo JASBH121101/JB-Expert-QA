@@ -55,10 +55,13 @@ export async function collectErpAdminMetrics(page) {
     const forms = [];
     let fieldsMeasured = 0;
     let actionsMeasured = 0;
+    let fieldsObserved = 0;
+    let actionsObserved = 0;
     let truncated = formNodes.length > limits.maxForms;
     for (const form of formNodes.slice(0, limits.maxForms)) {
       if (!visible(form)) continue;
       const fieldNodes = [...form.querySelectorAll(fieldSelector)].filter(visible);
+      fieldsObserved += fieldNodes.length;
       const fields = fieldNodes.slice(0, Math.max(0, limits.maxFields - fieldsMeasured));
       fieldsMeasured += fields.length;
       if (fieldNodes.length > fields.length) truncated = true;
@@ -74,6 +77,7 @@ export async function collectErpAdminMetrics(page) {
       const actionNodes = [...form.querySelectorAll(
         "button,input[type='submit'],input[type='button'],[role='button']"
       )].filter(visible);
+      actionsObserved += actionNodes.length;
       const actions = actionNodes.slice(0, Math.max(0, limits.maxActions - actionsMeasured));
       actionsMeasured += actions.length;
       if (actionNodes.length > actions.length) truncated = true;
@@ -434,13 +438,18 @@ export async function collectErpAdminMetrics(page) {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       forms,
       formCount: forms.length,
+      formCountObserved: formNodes.length,
       fieldsMeasured,
+      fieldsObserved,
       actionsMeasured,
+      actionsObserved,
       kpiCards,
       kpiCardCount: kpiCards.length,
+      kpiCardCountObserved: kpiNodes.length,
       kpiCardGroups,
       tables,
       tableCount: tables.length,
+      tableCountObserved: tableNodes.length,
       scanLimits: limits
     };
   }, ERP_ADMIN_LIMITS);
