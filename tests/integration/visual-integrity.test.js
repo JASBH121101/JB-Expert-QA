@@ -436,13 +436,19 @@ test("waits for visible image readiness and diagnoses broken or stretched image 
     assert.equal(readiness.status, "ready");
     assert.equal(readiness.fontsReady, true);
     assert.ok(readiness.loadedImages >= 2);
-    assert.equal(readiness.brokenImages, 1);
+    assert.equal(readiness.brokenImages, 2);
     assert.equal(readiness.pendingImages, 0);
-    assert.equal(readiness.images.some((image) => image.selector === "#offscreen-lazy"), false);
+    assert.equal(readiness.images.some((image) => image.selector === "#offscreen-lazy"), true,
+      "bounded vertical sampling should discover the lazy image below the initial fold");
     assert.ok(report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.media-resource-integrity" &&
       item.evidence?.kind === "broken-visible-image" &&
       item.location === "#broken-image" && item.classification === "failure"));
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "ui-ux.media-resource-integrity" &&
+      item.evidence?.kind === "broken-visible-image" &&
+      item.location === "#offscreen-lazy" && item.classification === "failure"),
+    "the lazy image revealed below the fold must be audited for broken resources");
     assert.ok(report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.media-resource-integrity" &&
       item.evidence?.kind === "image-aspect-ratio-distortion" &&
