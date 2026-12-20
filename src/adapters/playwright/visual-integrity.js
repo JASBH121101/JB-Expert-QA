@@ -273,7 +273,11 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       };
       const control = tagName === "button" || tagName === "a" ||
         element.matches("input,textarea,select,[role='button'],[role='link']");
-      const bodyCopy = ["p", "li", "label", "summary"].includes(tagName);
+      const className = String(element.className?.baseVal ?? element.className ?? "");
+      const secondaryCopy = tagName === "small" || tagName === "figcaption" ||
+        element.matches("[data-qa-text-role='secondary']") ||
+        /(?:^|[-_\s])(eyebrow|caption|notes|meta|kicker|overline|microcopy|fineprint)(?:$|[-_\s])/iu.test(className);
+      const bodyCopy = ["p", "li", "label", "summary"].includes(tagName) && !secondaryCopy;
       const category = headingMinimums[tagName] ? "heading" : control ? "control" : bodyCopy ? "body" : "secondary";
       const responsiveMinimums = viewportWidthPx <= 480
         ? { body: 14, control: 13, secondary: 12 }
