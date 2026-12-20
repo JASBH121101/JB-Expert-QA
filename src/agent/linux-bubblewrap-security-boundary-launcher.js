@@ -82,7 +82,7 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
         (copiedInfo.mode & 0o6000) !== 0) {
       throw new Error("UNSAFE_BUBBLEWRAP_COPY");
     }
-    const namespaceProbe = spawnSync(bwrapPath, [
+    const preflightArgs = [
       "--die-with-parent",
       "--as-pid-1",
       "--sync-fd", "0",
@@ -91,11 +91,18 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
       "--unshare-net",
       "--uid", "0",
       "--gid", "0",
-      "--ro-bind", "/usr", "/usr",
-      "--proc", "/proc",
-      "--dev", "/dev",
-      "--", "/usr/bin/true"
-    ], {
+      "--ro-bind", "/usr", "/usr"
+    ];
+    for (const systemDirectory of ["/lib", "/lib64"]) {
+      try {
+        const source = realpathSync(systemDirectory);
+        preflightArgs.push("--dir", systemDirectory, "--ro-bind", source, systemDirectory);
+      } catch {
+        // The runtime may not expose one of these conventional library roots.
+      }
+    }
+    preflightArgs.push("--proc", "/proc", "--dev", "/dev", "--", "/usr/bin/true");
+    const namespaceProbe = spawnSync(bwrapPath, preflightArgs, {
       encoding: "utf8",
       timeout: 5000,
       maxBuffer: 4096,
