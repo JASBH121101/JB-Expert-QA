@@ -176,12 +176,16 @@ public static class JBQAProfileBootstrap {
   }
   public static string CreateAndResolve(string name) {
     IntPtr sid=IntPtr.Zero, folder=IntPtr.Zero;
+    Console.Error.WriteLine("JBQA_PROFILE_PHASE_CREATE_START");
     int hr=CreateAppContainerProfile(name,name,name,IntPtr.Zero,0,out sid);
+    Console.Error.WriteLine("JBQA_PROFILE_PHASE_CREATE_DONE");
     if(hr==unchecked((int)0x800700B7)) hr=DeriveAppContainerSidFromAppContainerName(name,out sid);
     if(hr<0 || sid==IntPtr.Zero) throw new InvalidOperationException("CREATE_APPCONTAINER_PROFILE_FAILED");
     try {
       string sidText=SidToText(sid);
+      Console.Error.WriteLine("JBQA_PROFILE_PHASE_FOLDER_START");
       hr=GetAppContainerFolderPath(sidText,out folder);
+      Console.Error.WriteLine("JBQA_PROFILE_PHASE_FOLDER_DONE");
       if(hr<0 || folder==IntPtr.Zero) throw new InvalidOperationException("APPCONTAINER_PROFILE_FOLDER_UNAVAILABLE");
       try {
         string folderText=Marshal.PtrToStringUni(folder);
@@ -192,6 +196,7 @@ public static class JBQAProfileBootstrap {
 }`;
   const script = "$ErrorActionPreference = 'Stop'\n$source = @'\n" + source +
     "\n'@\nAdd-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop\n" +
+    "[Console]::Error.WriteLine('JBQA_PROFILE_PHASE_TYPE_READY')\n" +
     "[JBQAProfileBootstrap]::CreateAndResolve($env:JBQA_PROFILE_NAME)\n";
   const encoded = Buffer.from(script, "utf16le").toString("base64");
   try {
@@ -217,17 +222,26 @@ public static class JBQAProfileBootstrap {
     }
     return Object.freeze({ sid: profile.sid, profileRoot: realpathSync(profile.profileRoot) });
   } catch (error) {
+    const stderr = Buffer.isBuffer(error?.stderr) ? error.stderr.toString("utf8")
+      : typeof error?.stderr === "string" ? error.stderr : "";
+    const phase = stderr.match(/JBQA_PROFILE_PHASE_([A-Z_]+)/u)?.[1] ?? "UNKNOWN";
+    const failureCode = error?.code === "ETIMEDOUT"
+      ? "APPCONTAINER_PROFILE_BOOTSTRAP_TIMEOUT_" + phase
+      : "APPCONTAINER_PROFILE_CREATE_FAILED";
     try {
       deleteProfile(profileName);
     } catch (cleanupError) {
       throw new WindowsAppContainerSecurityBoundaryError(
         "APPCONTAINER_PROFILE_CREATE_AND_CLEANUP_FAILED",
         "AppContainer profile creation failed and its partial profile could not be removed",
-        new AggregateError([error, cleanupError])
+        new AggregateError([
+          new WindowsAppContainerSecurityBoundaryError(failureCode, "AppContainer profile bootstrap did not complete", error),
+          cleanupError
+        ])
       );
     }
     throw new WindowsAppContainerSecurityBoundaryError(
-      "APPCONTAINER_PROFILE_CREATE_FAILED",
+      failureCode,
       "the AppContainer profile and its managed data folder could not be prepared",
       error
     );
