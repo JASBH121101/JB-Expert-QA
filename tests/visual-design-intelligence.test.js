@@ -21,6 +21,7 @@ const profileInput = () => ({
     fontFamilies: ["Inter"],
     minimumBodyFontPx: 14,
     minimumHeadingFontPx: 22,
+    minimumSubheadingFontPx: 16,
     allowedWeights: [400, 500, 600, 700]
   },
   photography: {
@@ -54,7 +55,7 @@ function viewport(name, theme = "dark") {
       ],
       typographySamples: [
         { selector: "p", fontFamily: "Inter, sans-serif", fontSizePx: 16, fontWeight: 400, semanticKind: "body" },
-        { selector: "h1", fontFamily: "Inter, sans-serif", fontSizePx: 32, fontWeight: 700, semanticKind: "heading" }
+        { selector: "h1", fontFamily: "Inter, sans-serif", fontSizePx: 32, fontWeight: 700, semanticKind: "heading", headingLevel: 1 }
       ]
     },
     visualAssets: [{
@@ -156,6 +157,26 @@ test("matching brand tokens, typography, photography and composition plus approv
   assert.equal(result.evidence.visibleImagesMeasured, 2);
   assert.equal(result.evidence.compositionPairsMeasured, 4);
   assert.equal(result.evidence.reviewChecklist.aestheticCoherence, true);
+});
+
+test("h1/h2 and h3-h6 use separate approved typography floors", () => {
+  const mobile = viewport("mobile");
+  mobile.themeAudit.typographySamples.push(
+    { selector: "h3", fontFamily: "Inter, sans-serif", fontSizePx: 17, fontWeight: 600, semanticKind: "heading", headingLevel: 3 },
+    { selector: "h4", fontFamily: "Inter, sans-serif", fontSizePx: 15, fontWeight: 500, semanticKind: "heading", headingLevel: 4 }
+  );
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.evidence.typographyStatus, "FAIL");
+  assert.equal(result.evidence.typographyMismatches.some((item) =>
+    item.kind === "font-size" && item.headingLevel === 4 && item.expectedMinimum === 16), true);
+  assert.equal(result.evidence.typographyMismatches.some((item) =>
+    item.kind === "font-size" && item.headingLevel === 3), false);
 });
 
 test("measured color-token mismatch fails the approved brand assessment", () => {
