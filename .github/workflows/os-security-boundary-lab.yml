@@ -20,7 +20,7 @@ on:
       - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
       - ".github/workflows/os-security-boundary-lab.yml"
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "tests/os-security-boundary-lab.test.js"
       - "tests/linux-bubblewrap-launcher.test.js"
