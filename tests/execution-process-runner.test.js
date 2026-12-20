@@ -75,7 +75,7 @@ test("process runner cleans boundary staging when returned execution metadata is
     await assert.rejects(
       runner.run({ value: "must-not-start" }),
       (error) => error.code === "SECURITY_BOUNDARY_PREPARE_FAILED" &&
-        error.cause?.code === "INVALID_SECURITY_BOUNDARY"
+        error.cause?.code === "SECURITY_BOUNDARY_MODE_UNSUPPORTED"
     );
     assert.equal(state.cleanupCalls, 1);
     assert.equal(state.recordFailureCalls, 1);
