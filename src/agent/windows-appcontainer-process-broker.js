@@ -99,20 +99,36 @@ function recordLauncherDiagnostics(chunk) {
   if (text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) lastLauncherPhase = "COMPILE_FAILED";
   else if (text.includes("[JBQA_APPCONTAINER_FAILURE]")) lastLauncherPhase = "LAUNCHER_FAILURE";
   else if (text.includes("[JBQA_APPCONTAINER_CONFIG_FAILED]")) lastLauncherPhase = "CONFIG_FAILED";
-  else if (text.trim()) {
-    const normalized = text.toLowerCase();
-    if (normalized.includes("running scripts is disabled") || normalized.includes("not digitally signed")) {
-      lastLauncherPhase = "EXECUTION_POLICY_BLOCKED";
-    } else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
-               normalized.includes("cannot be found")) {
-      lastLauncherPhase = "SCRIPT_PATH_NOT_FOUND";
-    } else if (normalized.includes("access is denied") || normalized.includes("access denied")) {
-      lastLauncherPhase = "SCRIPT_ACCESS_DENIED";
-    } else if (normalized.includes("parsererror") || normalized.includes("unexpected token") ||
-               normalized.includes("missing closing")) {
-      lastLauncherPhase = "SCRIPT_PARSE_FAILED";
-    } else if (lastLauncherPhase === null) {
-      lastLauncherPhase = "POWERSHELL_STDERR";
+  else {
+    const unmarkedText = text
+      .replace(/\\[JBQA_APPCONTAINER_PHASE\\]\\s+[A-Z0-9_]+/gu, " ")
+      .replace(/\\[jbqa-appcontainer-worker\\]\\s+[A-Z0-9_]+/gu, " ")
+      .replace(/\\[jbqa-appcontainer-broker\\]\\s+[A-Z0-9_]+/gu, " ")
+      .trim();
+    if (unmarkedText) {
+      const normalized = unmarkedText.toLowerCase();
+      if (normalized.includes("cannot find module") || normalized.includes("cannot find package") ||
+          normalized.includes("err_module_not_found")) {
+        lastWorkerPhase = "WORKER_MODULE_NOT_FOUND";
+      } else if (normalized.includes("access is denied") || normalized.includes("access denied") ||
+                 normalized.includes("eacces") || normalized.includes("eperm")) {
+        lastWorkerPhase = "WORKER_ACCESS_DENIED";
+      } else if (normalized.includes("unknown file extension") ||
+                 normalized.includes("err_unknown_file_extension")) {
+        lastWorkerPhase = "WORKER_UNSUPPORTED_MODULE_EXTENSION";
+      } else if (normalized.includes("syntaxerror") || normalized.includes("unexpected token")) {
+        lastWorkerPhase = "WORKER_SYNTAX_ERROR";
+      } else if (normalized.includes("not a valid win32 application")) {
+        lastWorkerPhase = "WORKER_RUNTIME_IMAGE_INVALID";
+      } else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
+                 normalized.includes("cannot be found")) {
+        lastWorkerPhase = lastLauncherPhase === "WORKER_RESUMED"
+          ? "WORKER_ENTRYPOINT_NOT_FOUND" : "SCRIPT_PATH_NOT_FOUND";
+      } else if (lastLauncherPhase === "WORKER_RESUMED" && lastWorkerPhase === null) {
+        lastWorkerPhase = "WORKER_STDERR_PRESENT";
+      } else if (lastLauncherPhase === null) {
+        lastLauncherPhase = "POWERSHELL_STDERR";
+      }
     }
   }
   process.stderr.write(text);
