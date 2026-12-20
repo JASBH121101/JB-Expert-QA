@@ -59,11 +59,14 @@ function ensureDestinationParents(args, destination, existingRoots = []) {
   }
   const segments = normalized.split("/").filter(Boolean);
   let current = "";
+  const created = [];
   for (let index = 0; index < segments.length - 1; index += 1) {
     current += "/" + segments[index];
     if (existingRoots.some((root) => current === root || within(root, current))) continue;
     args.push("--dir", current);
+    created.push(current);
   }
+  return created;
 }
 
 function validateBoundary(boundary) {
@@ -145,12 +148,13 @@ function buildBubblewrapArguments(message, boundary) {
   }
 
   args.push("--dev", "/dev", "--tmpfs", "/dev/shm", "--chmod", "0555", "/dev/shm", "--proc", "/proc");
+  args.push("--perms", "0555", "--tmpfs", "/tmp");
   args.push("--dir", "/runtime", "--ro-bind", runtimeDirectory, "/runtime");
   args.push("--dir", "/runner", "--ro-bind", boundary.bootstrapDirectory, "/runner");
   args.push("--dir", "/scratch", "--bind", boundary.workDirectory, "/scratch");
 
-  ensureDestinationParents(args, moduleRoot, ["/usr", "/lib", "/lib64"]);
-  if (moduleRoot.startsWith("/tmp/")) args.push("--chmod", "0555", "/tmp");
+  const readOnlyParents = ensureDestinationParents(args, moduleRoot, ["/usr", "/lib", "/lib64", "/tmp"]);
+  for (const parent of readOnlyParents) args.push("--chmod", "0555", parent);
   args.push("--dir", moduleRoot, "--ro-bind", moduleRoot, moduleRoot);
   args.push(
     "--chdir", "/scratch",
