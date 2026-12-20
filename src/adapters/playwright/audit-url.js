@@ -148,6 +148,43 @@ const ALL_RULES = [
   ...consistencyRules
 ];
 
+async function pauseAutomaticCarousels(page) {
+  const paused = await page.evaluate(() => {
+    const carouselPattern = /carousel|carrusel|slideshow|slider|autoplay|auto[-_ ]?play/i;
+    const pausePattern = /pause|paus(?:e|ar|a)|stop|detener/i;
+    const resumePattern = /resume|reanudar|play|reproducir|continuar/i;
+    let count = 0;
+
+    for (const control of document.querySelectorAll("button, [role=button]")) {
+      const rect = control.getBoundingClientRect();
+      const style = window.getComputedStyle(control);
+      if (rect.width <= 0 || rect.height <= 0 ||
+          style.display === "none" || style.visibility === "hidden" ||
+          control.disabled || control.getAttribute("aria-pressed") === "true") {
+        continue;
+      }
+      const className = typeof control.className === "string" ? control.className : "";
+      const description = [
+        control.getAttribute("aria-label") ?? "",
+        control.getAttribute("title") ?? "",
+        control.innerText ?? "",
+        className,
+        control.getAttribute("data-action") ?? ""
+      ].join(" ");
+      if (!carouselPattern.test(description) ||
+          !pausePattern.test(description) ||
+          resumePattern.test(description)) {
+        continue;
+      }
+      control.click();
+      count += 1;
+    }
+    return count;
+  });
+  if (paused > 0) await page.waitForTimeout(100);
+  return paused;
+}
+
 export async function auditUrl(url, {
   config = defaultConfig,
   viewport = { width: 1365, height: 900 },
@@ -320,6 +357,7 @@ export async function auditUrl(url, {
     } else {
       await applyThemeOverride(page, { theme: colorScheme, attribute: themeAttribute });
       visualReadiness = await collectVisualReadiness(page);
+      await pauseAutomaticCarousels(page);
       context = await collectPageContext(page, { thresholds: config.thresholds ?? {} });
       context.visualReadiness = visualReadiness;
       const themeContext = await collectThemeContext(page);
