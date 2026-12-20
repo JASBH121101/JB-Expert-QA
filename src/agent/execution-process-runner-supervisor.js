@@ -148,6 +148,7 @@ function buildBubblewrapArguments(message, boundary) {
   args.push("--dir", "/scratch", "--bind", boundary.workDirectory, "/scratch");
 
   ensureDestinationParents(args, moduleRoot, ["/usr", "/lib", "/lib64"]);
+  if (moduleRoot.startsWith("/tmp/")) args.push("--chmod", "0555", "/tmp");
   args.push("--dir", moduleRoot, "--ro-bind", moduleRoot, moduleRoot);
   args.push(
     "--chdir", "/scratch",
