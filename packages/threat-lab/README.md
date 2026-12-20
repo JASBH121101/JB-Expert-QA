@@ -143,13 +143,15 @@ Readiness applies only to the registered scenarios at the exact pinned revision.
 
 ## Native OS security-boundary laboratory
 
-The existing containment labs are extended by `tests/os-security-boundary-lab.test.js`, `tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1` and `.github/workflows/os-security-boundary-lab.yml`.
+The native host probes and production runner integration are covered by `tests/os-security-boundary-lab.test.js`, `tests/contained-process-runner-os-boundary.integration.test.js`, `tests/contained-process-runner-real-cgroup-os-boundary.integration.test.js`, `tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1` and `.github/workflows/os-security-boundary-lab.yml`.
 
-- Linux executes native Bubblewrap checks for user/mount/PID/network namespaces, unprivileged UID/GID mapping, read-only fixture access, isolated scratch writes, host filesystem and PID denial, no default route, host-loopback denial and environment clearing.
-- Windows launches a disposable native AppContainer with no network capabilities and checks its package SID, allowlisted fixture read, denied writes to the fixture and host-private sentinel, permitted scratch write, blocked host-loopback connection and cleared environment. It also reruns Job Object resource/process-tree regressions and verifies that `requireOsSecurityBoundary: true` remains fail-closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. Job Objects remain resource/process controls, not the OS security sandbox.
-- Evidence is recorded per exact commit, platform and Node runtime. Linux host-boundary PASS does not certify production adapter execution: `adapterExecutionIntegration` remains PENDING on both platforms until the real contained-process runner is integrated and verified.
+- Linux production execution now routes the actual adapter through a trusted supervisor and a non-setuid Bubblewrap copy. It creates user/mount/PID/network/UTS/IPC namespaces, maps namespace UID/GID 0 to the non-root host UID/GID, drops all capabilities, clears inherited environment, exposes runtime/bootstrap/module files read-only and provides a dedicated writable scratch area. Adapter import occurs only after the supervisor has been attached to the mandatory cgroup scope and the contained worker has been started.
+- Linux Ubuntu 24.04 / Node 22 and Node 24 passed the production adapter integration with a resource-controller test double on exact source commit `05fecf64b00a93671548ba2d6d16da9337a4643d` (workflow run `50640091993`). That test proves Bubblewrap isolation and attach-before-adapter ordering; it is not evidence of real cgroup membership.
+- A second Linux test now verifies the adapter's own `/proc/self/cgroup` membership together with the real cgroup v2 controller and Bubblewrap. Its exact-SHA Node 22/24 results remain pending.
+- Windows launches a disposable native AppContainer with no network capabilities and checks its package SID, allowlisted fixture read, denied writes to the fixture and host-private sentinel, permitted scratch write, blocked host-loopback connection and cleared environment. It also reruns Job Object regressions. Production AppContainer launching is not yet wired, so a strict `requireOsSecurityBoundary: true` request remains fail-closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. Job Objects remain resource/process controls, not the OS security sandbox.
+- Evidence is recorded per exact commit, platform and Node runtime. Host-probe PASS, Linux production adapter PASS, Linux real-cgroup adapter PASS and Windows production adapter PASS are separate evidence states.
 
-See `docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md`. This work does not close issue #359 or change the SCCM certification gate.
+See `docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md`. Issue #359 remains open and SCCM node `jb.threat-lab.simulation.isolation` remains PENDING until real-cgroup verification, Windows production AppContainer integration, negative lifecycle tests and exact-SHA hierarchy recertification are complete.
 
 ## Certification readiness status
 
