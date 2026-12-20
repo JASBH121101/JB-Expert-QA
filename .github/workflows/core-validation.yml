@@ -108,12 +108,12 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install chromium
-      - name: Download first-pass MAISON JB baseline candidates
+      - name: Download brand-owner-approved MAISON JB reference screenshots
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: maison-jb-visual-qa-76e8b0a614086ebed7face790dc98daaa7d61bbf
+          name: maison-jb-visual-qa-1dc22b5857e3b219d06b03d22a0e7062c453556f
           repository: ${{ github.repository }}
-          run-id: 50663951697
+          run-id: 50671675456
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/maison-jb-baseline
       - name: Audit the public MAISON JB storefront
@@ -126,6 +126,7 @@ jobs:
             --baseline-dir="$RUNNER_TEMP/maison-jb-baseline/maison-jb-visual-candidates" \
             --baseline-approval=examples/visual-baselines/maison-jb-candidate-manifest.json \
             --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
+            --design-review=examples/visual-design-profiles/maison-jb-approved-design-review-2026-12-20.json \
             --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \
             --output="$RUNNER_TEMP/maison-jb-visual-report.json"
       - name: Summarize audit result
@@ -161,7 +162,7 @@ jobs:
             "|---|---|",
             ...levels.map((level) => "| " + level.name + " | **" + level.status + "** |"),
             "",
-            "Visual Regression and Visual Design Intelligence remain pending until reviewed baselines and an approved brand reference/review are supplied. Interaction exploration is bounded to internal menus/toggles; order, payment, contact, WhatsApp, submit and destructive actions are excluded."
+            "This run compares against the brand-owner-approved immutable baseline and approved Dark Luxury profile. Any future baseline/profile change requires a new explicit owner review. Interaction exploration is bounded to internal menus/toggles; order, payment, contact, WhatsApp, submit and destructive actions are excluded."
           ].join("\n");
           await appendFile(summaryPath, summary + "\n");
           NODE

@@ -1,22 +1,27 @@
 {
   "baselineApproval": {
-    "approved": false,
-    "referenceId": "maison-jb-public-storefront-candidate-2026-12-20",
-    "sourceRunId": 50663951697,
-    "sourceCommit": "42f819a08e21151d4dd899e8a17c74f5ec26dc2d",
-    "capturedAt": "2026-12-20T18:44:28.454Z"
+    "approved": true,
+    "referenceId": "maison-jb-public-storefront-approved-2026-12-20-v1",
+    "sourceRunId": 50671675456,
+    "sourceCommit": "a506f99401b873d57d9499112d2656878386eff7",
+    "capturedAt": "2026-12-20T19:57:48.600Z",
+    "reviewer": "JASBH121101",
+    "approvedAt": "2026-12-20T20:06:44.730Z"
   },
   "candidateSet": {
-    "artifactName": "maison-jb-visual-qa-76e8b0a614086ebed7face790dc98daaa7d61bbf",
+    "artifactName": "maison-jb-visual-qa-1dc22b5857e3b219d06b03d22a0e7062c453556f",
     "viewportCount": 16,
-    "themes": ["light", "dark"],
+    "themes": [
+      "light",
+      "dark"
+    ],
     "screenshots": 32,
-    "approvedForCertification": false
+    "approvedForCertification": true
   },
   "notes": [
-    "This manifest points to the first complete candidate capture run, preserved as an immutable GitHub Actions artifact; it is not an approved golden baseline.",
-    "The candidate PNGs are downloaded from the immutable GitHub Actions artifact for comparison during this PR validation.",
-    "Visual Regression QA remains PENDING until the brand owner reviews and explicitly approves this reference set.",
-    "The live storefront rendered identical pixel captures for the light and dark media preferences in the source run because MAISON JB intentionally enforces its permanent dark brand theme."
+    "The brand owner explicitly approved this immutable 32-screenshot reference set on 2026-12-20.",
+    "The screenshots were captured from the MAISON JB public storefront in pull-request workflow run 50671675456 against source head a506f99401b873d57d9499112d2656878386eff7.",
+    "The artifact is downloaded read-only for future comparisons; the Visual QA adapter is prohibited from writing, updating or promoting baselines.",
+    "MAISON JB intentionally enforces its permanent dark brand theme, so light/dark media-preference captures are identical by design."
   ]
 }

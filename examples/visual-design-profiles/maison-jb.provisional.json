@@ -1,26 +1,71 @@
 {
   "designProfile": {
-    "id": "maison-jb-provisional-dark-luxury-2026-12",
+    "id": "maison-jb-dark-luxury-approved-2026-12",
     "brandName": "MAISON JB",
-    "referenceId": "maison-jb-dark-luxury-approved-source-candidate-2026-12",
-    "referenceApproved": false,
+    "referenceId": "maison-jb-dark-luxury-approved-reference-2026-12-20-v1",
+    "referenceApproved": true,
+    "referenceApprovedBy": "JASBH121101",
+    "referenceApprovedAt": "2026-12-20T20:06:44.730Z",
     "colorTokens": [
-      { "name": "--ink", "value": "#F3EEE9" },
-      { "name": "--muted", "value": "#BDB2B7" },
-      { "name": "--paper", "value": "#111114" },
-      { "name": "--white", "value": "#1E1E1E" },
-      { "name": "--line", "value": "#493740" },
-      { "name": "--gold", "value": "#D4AF37" },
-      { "name": "--gold-contrast", "value": "#D4AF37" },
-      { "name": "--dark", "value": "#5A0D1C" }
+      {
+        "name": "--ink",
+        "value": "#F3EEE9"
+      },
+      {
+        "name": "--muted",
+        "value": "#BDB2B7"
+      },
+      {
+        "name": "--paper",
+        "value": "#111114"
+      },
+      {
+        "name": "--white",
+        "value": "#1E1E1E"
+      },
+      {
+        "name": "--line",
+        "value": "#493740"
+      },
+      {
+        "name": "--gold",
+        "value": "#D4AF37"
+      },
+      {
+        "name": "--gold-contrast",
+        "value": "#D4AF37"
+      },
+      {
+        "name": "--dark",
+        "value": "#5A0D1C"
+      }
     ],
     "typography": {
-      "fontFamilies": ["Avenir Next", "Bodoni MT", "Georgia", "Times New Roman", "Playfair Display", "Montserrat", "Segoe UI"],
+      "fontFamilies": [
+        "Avenir Next",
+        "Bodoni MT",
+        "Georgia",
+        "Times New Roman",
+        "Playfair Display",
+        "Montserrat",
+        "Segoe UI"
+      ],
       "minimumBodyFontPx": 14,
       "minimumCaptionFontPx": 12,
       "minimumHeadingFontPx": 22,
       "minimumSubheadingFontPx": 16,
-      "allowedWeights": [400, 450, 500, 550, 600, 650, 700, 750, 800, 850]
+      "allowedWeights": [
+        400,
+        450,
+        500,
+        550,
+        600,
+        650,
+        700,
+        750,
+        800,
+        850
+      ]
     },
     "photography": {
       "minimumNaturalWidth": 900,
@@ -28,7 +73,12 @@
       "maximumUpscaleRatio": 1.5
     }
   },
-  "reviewStatus": "PROVISIONAL_NOT_APPROVED",
+  "reviewStatus": "APPROVED",
+  "approvalRecord": {
+    "reviewer": "JASBH121101",
+    "approvedAt": "2026-12-20T20:06:44.730Z",
+    "decision": "Approved the complete 32-capture MAISON JB reference set and the Dark Luxury design profile for certification."
+  },
   "source": {
     "repository": "JASBH121101/Perfumer-a-JB",
     "branch": "main",
@@ -52,9 +102,9 @@
     ]
   },
   "notes": [
-    "Effective storefront tokens are copied from the Dark Luxury body-scoped CSS rules; the collector must compare body scope ahead of root defaults.",
-    "Font families and weights are copied from the current Dark Luxury and Luxury Hybrid CSS declarations; the profile is not an assertion that all fallback fonts are brand-approved.",
-    "The reference remains provisional until the brand owner approves the final palette, typography, photography rules and visual examples.",
-    "Photography resolution floors are provisional and should be reviewed against the final product image source set."
+    "The brand owner explicitly approved the 32-capture reference set and this measured Dark Luxury profile on 2026-12-20.",
+    "Color tokens, typography families/weights and photography thresholds remain exactly as reviewed; any material change requires a new profile approval.",
+    "The approved capture artifact is immutable and read-only. The audit adapter never updates or promotes baseline images.",
+    "MAISON JB intentionally enforces its permanent dark brand theme; the light/dark media-preference captures are identical by design."
   ]
 }
