@@ -146,6 +146,7 @@ test("resource controller status explicitly disclaims identity, filesystem and n
   assert.equal(status.resourceControllerReady, false);
   assert.deepEqual(status.securityBoundary, {
     status: "uncontained",
+    launcherConfigured: false,
     identityIsolation: false,
     filesystemIsolation: false,
     networkIsolation: false
