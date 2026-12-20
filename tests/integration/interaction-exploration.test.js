@@ -223,7 +223,7 @@ test("interaction audit scopes an open mobile navigation details menu to its own
     <summary id="nav-toggle" aria-label="Open navigation menu">Menu</summary>
     <nav aria-label="Mobile navigation"><a id="nav-home" href="#home">Home</a></nav>
   </details>
-  <button id="background-product" type="button">Open product details</button>
+  <button id="background-product" type="button">Product quick action</button>
 </body>
 </html>`);
   });
