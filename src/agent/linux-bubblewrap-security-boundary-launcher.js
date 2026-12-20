@@ -63,6 +63,13 @@ function resolveBubblewrap() {
  */
 export function createLinuxBubblewrapSecurityBoundaryLauncher() {
   const systemBubblewrapPath = resolveBubblewrap();
+  if (typeof process.getuid !== "function" || typeof process.getgid !== "function" ||
+      process.getuid() === 0 || process.getgid() === 0) {
+    throw new LinuxBubblewrapSecurityBoundaryLauncherError(
+      "UNPRIVILEGED_HOST_IDENTITY_REQUIRED",
+      "the Linux OS security boundary requires a non-root host uid and gid"
+    );
+  }
   const tempRoot = realpathSync(os.tmpdir());
   const launcherRoot = mkdtempSync(path.join(tempRoot, "jbqa-bwrap-launcher-"));
   const bwrapPath = path.join(launcherRoot, "bwrap-unprivileged");
@@ -76,6 +83,8 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
     }
     const namespaceProbe = spawnSync(bwrapPath, [
       "--die-with-parent",
+      "--as-pid-1",
+      "--sync-fd", "0",
       "--unshare-user",
       "--unshare-pid",
       "--unshare-net",
