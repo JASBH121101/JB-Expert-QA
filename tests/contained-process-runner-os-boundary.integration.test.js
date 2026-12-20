@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
+  mkdtempSync, readlinkSync, readFileSync, rmSync, writeFileSync
 } from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -85,11 +85,10 @@ test("production local process runner launches the adapter inside Linux Bubblewr
         gid: process.getgid(),
         uidMap: readFileSync("/proc/self/uid_map", "utf8").trim(),
         gidMap: readFileSync("/proc/self/gid_map", "utf8").trim(),
-        userNamespaceIsolated: readFileSync("/proc/self/ns/user-link", "utf8").length >= 0,
         userNamespace: process.getuid() === 65534,
-        userNamespacePath: input.hostUserNamespace !== readFileSync("/proc/self/ns/user", "utf8").trim(),
-        pidNamespacePath: input.hostPidNamespace !== readFileSync("/proc/self/ns/pid", "utf8").trim(),
-        networkNamespacePath: input.hostNetworkNamespace !== readFileSync("/proc/self/ns/net", "utf8").trim(),
+        userNamespacePath: input.hostUserNamespace !== readlinkSync("/proc/self/ns/user"),
+        pidNamespacePath: input.hostPidNamespace !== readlinkSync("/proc/self/ns/pid"),
+        networkNamespacePath: input.hostNetworkNamespace !== readlinkSync("/proc/self/ns/net"),
         fixtureReadAllowed: readFileSync(input.fixturePath, "utf8") === "fixture-read-allowed",
         scopeAttachedBeforeAdapter: readFileSync(input.scopeMarkerPath, "utf8") === "attached",
         hostEnvironmentSecretNotInherited: process.env.JBQA_HOST_SECRET === undefined,
@@ -218,7 +217,4 @@ test("production local process runner launches the adapter inside Linux Bubblewr
   }
 });
 
-function readlinkHost(filePath) {
-  const { readlinkSync } = require("node:fs");
-  return readlinkSync(filePath);
-}
+
