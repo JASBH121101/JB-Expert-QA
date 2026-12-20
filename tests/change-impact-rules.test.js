@@ -175,7 +175,7 @@ test("resolves query/hash-suffixed modules, require.resolve, import.meta URL and
     ]
   });
   const summary = result[0].evidence.summary;
-  assert.equal(summary.status, "complete");
+  assert.equal(summary.status, "complete", JSON.stringify(summary.coverageGaps));
   for (const expected of [
     "src/query-consumer.js",
     "src/resolve-consumer.cjs",
