@@ -3,10 +3,31 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_LINE_BYTES = 1024 * 1024;
+let pendingParentMessages = 0;
+let requestedExitCode = null;
+
+function finishAfterParentMessages(code) {
+  requestedExitCode = code;
+  if (pendingParentMessages === 0) process.exit(code);
+}
+
 function send(message) {
   if (!process.connected) return;
-  try { process.send(message, (error) => { if (error) process.exit(1); }); }
-  catch { process.exit(1); }
+  pendingParentMessages += 1;
+  try {
+    process.send(message, (error) => {
+      pendingParentMessages = Math.max(0, pendingParentMessages - 1);
+      if (error) {
+        process.exit(1);
+        return;
+      }
+      if (requestedExitCode !== null && pendingParentMessages === 0) {
+        process.exit(requestedExitCode);
+      }
+    });
+  } catch {
+    process.exit(1);
+  }
 }
 function validMessage(value) {
   return value && typeof value === "object" && !Array.isArray(value) &&
@@ -110,10 +131,10 @@ export function startWindowsAppContainerProcessBroker() {
       }
       if (code !== 0) {
         process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_EXIT_" +
-          String(Number.isInteger(code) ? code : "UNKNOWN") + "\\n", () => process.exit(1));
+          String(Number.isInteger(code) ? code : "UNKNOWN") + "\\n", () => finishAfterParentMessages(1));
         return;
       }
-      process.exit(0);
+      finishAfterParentMessages(0);
     });
   }
   process.on("message", (message) => {
