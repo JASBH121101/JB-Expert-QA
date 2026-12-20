@@ -39,6 +39,12 @@ The scanner only reports elements it can identify in the rendered DOM. KPI and m
 
 The scanner is read-only. It does not change the target application, click destructive actions, create records, submit forms, or expose field values in the report. It records selectors and structural measurements, not the contents entered by users.
 
+## Collection limits and completeness
+
+The DOM collector uses explicit bounds: 80 forms, 800 fields, 500 actions, 120 KPI cards, 60 tables, 80 geometry candidates per form, 20 reported overlap pairs per form, 500 rows per table, and 80 columns per table. Unlabeled field/action detail arrays are samples, while their corresponding issue counts cover all fields/actions included within the field/action collection limits.
+
+If the collector observes more geometry candidates, overlap pairs, table rows, or table columns than it can report, it sets status to `truncated`. The same applies when any top-level form, field, action, KPI or table collection limit is exceeded. The UIERP-008 inconclusive finding then prevents the partial measurements from being interpreted as a clean scan. The report includes observed and measured totals for geometry and table dimensions so reviewers can see which boundary was reached.
+
 
 ## Filter toolbar geometry checks
 
