@@ -87,6 +87,7 @@ jobs:
       - name: Run native OS boundary and existing Linux containment regressions
         env:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
+          JBQA_OS_BOUNDARY_DEBUG: "1"
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
         run: >-
           node --test
