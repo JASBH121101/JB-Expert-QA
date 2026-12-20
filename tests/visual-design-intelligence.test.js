@@ -34,7 +34,13 @@ const review = (approved = true) => ({
   reviewId: "maison-jb-audit-review-2026-12-20",
   reviewer: "design-reviewer",
   reviewedAt: "2026-12-20T13:00:00.000Z",
-  approved
+  approved,
+  checklist: {
+    brandIdentity: true,
+    photographyArtDirection: true,
+    composition: true,
+    aestheticCoherence: true
+  }
 });
 
 function viewport(name, theme = "dark") {
@@ -60,6 +66,7 @@ function viewport(name, theme = "dark") {
       renderedHeight: 315,
       objectFit: "cover",
       aspectRatioScale: 1,
+      upscaleRatio: 1,
       distorted: false
     }],
     composition: { pairsMeasured: 2, failureCount: 0, warningCount: 0 }
@@ -79,6 +86,23 @@ test("design profile schema rejects malformed token, typography and photography 
     ...profileInput(),
     photography: { ...profileInput().photography, maximumUpscaleRatio: 9 }
   }), /maximumUpscaleRatio/u);
+});
+
+test("approved design reviews require all contextual sign-off dimensions", () => {
+  assert.throws(() => validateVisualDesignReview({
+    ...review(),
+    checklist: { brandIdentity: true, photographyArtDirection: true, composition: true }
+  }), /aestheticCoherence must be a boolean/u);
+  assert.throws(() => validateVisualDesignReview({
+    ...review(),
+    checklist: { ...review().checklist, photographyArtDirection: false }
+  }), /every contextual checklist item to pass/u);
+  const rejected = validateVisualDesignReview({
+    ...review(false),
+    checklist: { ...review(false).checklist, photographyArtDirection: false }
+  });
+  assert.equal(rejected.approved, false);
+  assert.equal(rejected.checklist.photographyArtDirection, false);
 });
 
 test("profile and review validators reject accessors and non-canonical timestamps", () => {
@@ -131,6 +155,7 @@ test("matching brand tokens, typography, photography and composition plus approv
   assert.equal(result.evidence.paletteTokensMeasured, 4);
   assert.equal(result.evidence.visibleImagesMeasured, 2);
   assert.equal(result.evidence.compositionPairsMeasured, 4);
+  assert.equal(result.evidence.reviewChecklist.aestheticCoherence, true);
 });
 
 test("measured color-token mismatch fails the approved brand assessment", () => {
@@ -176,6 +201,33 @@ test("insufficient photography resolution and composition failures are reported"
   assert.equal(result.status, "FAIL");
   assert.equal(result.evidence.photographyStatus, "FAIL");
   assert.equal(result.evidence.compositionStatus, "FAIL");
+  assert.equal(result.evidence.photographyIssues[0].upscaleRatio, 1);
+});
+
+test("missing actual upscale measurements keep photography certification PENDING", () => {
+  const mobile = viewport("mobile");
+  delete mobile.visualAssets[0].upscaleRatio;
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.status, "PENDING");
+  assert.equal(result.evidence.photographyStatus, "PENDING");
+});
+
+test("truncated finding evidence cannot produce Visual Design Intelligence PASS", () => {
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [viewport("mobile")],
+    findings: [],
+    matrixComplete: false
+  });
+  assert.equal(result.status, "PENDING");
+  assert.equal(result.automatedStatus, "PENDING");
 });
 
 test("per-theme color tokens are compared only against their declared theme", () => {
