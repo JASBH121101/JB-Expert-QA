@@ -209,6 +209,28 @@ test("measured color-token mismatch fails the approved brand assessment", () => 
   assert.equal(result.evidence.paletteMismatches.length, 1);
 });
 
+test("measured mismatches in a provisional design profile stay advisory and PENDING", () => {
+  const source = profileInput();
+  source.referenceApproved = false;
+  const mobile = viewport("mobile");
+  mobile.themeAudit.colorTokens[0].value = "#ffffff";
+  mobile.themeAudit.typographySamples[0].fontFamily = "Avenir Next, sans-serif";
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(source),
+    designReview: null,
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.status, "PENDING");
+  assert.equal(result.automatedStatus, "PENDING");
+  assert.equal(result.evidence.profileApprovalRequired, true);
+  assert.equal(result.evidence.measuredDesignContradictions, true);
+  assert.equal(result.evidence.paletteMismatches.length, 1);
+  assert.equal(result.evidence.typographyMismatches.length, 1);
+  assert.equal(result.evidence.paletteStatus, "PENDING");
+});
+
 test("unapproved references remain PENDING even when measured signals match", () => {
   const source = profileInput();
   source.referenceApproved = false;
