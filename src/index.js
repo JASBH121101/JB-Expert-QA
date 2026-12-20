@@ -158,6 +158,10 @@ export {
   VISUAL_QA_ADAPTER_CAPABILITIES,
   VISUAL_QA_LIMITS
 } from "./engine-registry/adapters/visual-qa.js";
+export {
+  assessVisualQaLevels,
+  VISUAL_QA_CERTIFICATION_LEVELS
+} from "./engine-registry/adapters/visual-qa-certification.js";
 
 export {
   createReportCertificationEngineAdapter,
