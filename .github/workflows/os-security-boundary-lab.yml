@@ -20,6 +20,8 @@ on:
     branches: [main]
     paths:
       - "tests/os-security-boundary-lab.test.js"
+      - "tests/linux-bubblewrap-launcher.test.js"
+      - "src/agent/linux-bubblewrap-launcher.js"
       - "tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1"
       - "tests/containment-controller-dispatch.test.js"
       - "tests/linux-cgroup-v2-resource-controller.test.js"
