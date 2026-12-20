@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { access, mkdtemp, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import {
   createVisualQaEngineAdapter,
   registerVisualQaEngine,
@@ -181,7 +181,8 @@ test("URL, credentials, matrix, themes, timeout and baseline mutation validation
     [{ url: validUrl, interactionSettleMs: 501 }, "INVALID_INTERACTION_SETTLE"],
     [{ url: validUrl, allowPrivateNetworks: true }, "UNSUPPORTED_FIELD"],
     [{ url: validUrl, designProfile: {} }, "INVALID_DESIGN_PROFILE"],
-    [{ url: validUrl, designReview: { approved: true } }, "INVALID_DESIGN_REVIEW"]
+    [{ url: validUrl, designReview: { approved: true } }, "INVALID_DESIGN_REVIEW"],
+    [{ url: validUrl, captureDir: "relative/captures" }, "INVALID_CAPTURE_DIRECTORY"]
   ];
   for (const [command, code] of invalidCases) {
     await assert.rejects(
@@ -452,6 +453,53 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
     assert.ok(Object.isFrozen(result.viewports));
     assert.ok(Object.isFrozen(result.findings));
     await assert.rejects(access(received.options.screenshotDir));
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("explicit screenshot capture exports review candidates without writing approved baselines", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-capture-"));
+  const captureDir = join(tempRoot, "baseline-candidates");
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        await writeFile(join(options.screenshotDir, "mobile-390x844.png"), Buffer.from([137, 80, 78, 71]));
+        return reportFor(options);
+      }
+    });
+    const result = await adapter.run({
+      url: "https://example.test/",
+      profile: "quick",
+      captureDir
+    });
+    assert.deepEqual(result.screenshotEvidence, { status: "retained", retainedCount: 1 });
+    assert.deepEqual(await readdir(captureDir), ["mobile-390x844.png"]);
+    assert.deepEqual(await readFile(join(captureDir, "mobile-390x844.png")), Buffer.from([137, 80, 78, 71]));
+    assert.equal(result.summary.baselineWrites, 0);
+    assert.equal(result.viewports[0].visualComparison, null);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("existing screenshot capture destination is never overwritten", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-capture-existing-"));
+  const captureDir = join(tempRoot, "occupied");
+  await import("node:fs/promises").then(({ mkdir }) => mkdir(captureDir));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        await writeFile(join(options.screenshotDir, "mobile-390x844.png"), Buffer.from([1]));
+        return reportFor(options);
+      }
+    });
+    await assert.rejects(
+      adapter.run({ url: "https://example.test/", profile: "quick", captureDir }),
+      (error) => error instanceof VisualQaAdapterError && error.code === "SCREENSHOT_RETENTION_FAILED"
+    );
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
