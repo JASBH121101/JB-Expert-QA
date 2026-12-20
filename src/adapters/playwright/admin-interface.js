@@ -20,12 +20,17 @@ export async function collectAdminInterfaceMetrics(page) {
         Number(style.opacity) !== 0 && rect.width > 0 && rect.height > 0;
     };
     const text = (element) => (element?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const safeSelectorIdentifier = (value) =>
+      typeof value === "string" &&
+      /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(value) &&
+      !/\\d{5,}/.test(value) &&
+      !/^(?:user|customer|client|account|order|invoice|record|token|session|auth|email|phone|secret|password)(?:[-_]|$)/i.test(value);
     const selectorFor = (element) => {
-      if (element.id) return "#" + CSS.escape(element.id);
+      if (safeSelectorIdentifier(element.id)) return "#" + CSS.escape(element.id);
       const testId = element.getAttribute("data-testid");
-      if (testId) return "[data-testid=\"" + CSS.escape(testId) + "\"]";
+      if (safeSelectorIdentifier(testId)) return "[data-testid=\"" + CSS.escape(testId) + "\"]";
       const classes = [...(element.classList ?? [])].slice(0, 2)
-        .filter((name) => /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(name));
+        .filter((name) => safeSelectorIdentifier(name));
       return element.tagName.toLowerCase() +
         (classes.length ? "." + classes.join(".") : "");
     };
