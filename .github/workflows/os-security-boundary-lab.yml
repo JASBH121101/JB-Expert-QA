@@ -147,7 +147,7 @@ jobs:
           set -euo pipefail
           RUNNER_SHELL_PID="$BASHPID"
           printf '%s\n' "$RUNNER_SHELL_PID" | sudo tee "$JBQA_CGROUP_V2_RUNNER_PATH/cgroup.procs" >/dev/null
-          exec node --test \
+          exec node --test --test-concurrency=1 \
             tests/os-security-boundary-lab.test.js \
             tests/contained-process-runner-os-boundary.integration.test.js \
             tests/contained-process-runner-real-cgroup-os-boundary.integration.test.js \

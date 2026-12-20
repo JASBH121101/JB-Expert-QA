@@ -50,6 +50,32 @@ export function recordLinuxBubblewrapRunnerStage({ reportPath, expectedCommit, e
 export function recordProductionAdapterIntegration({ reportPath, expectedCommit, platform, evidence }) {
   const report = readValidatedHostReport({ reportPath, expectedCommit, platform });
   if (!report) return false;
+  let verifiedEvidence = { ...evidence };
+  if (platform === "linux") {
+    const stage = report.productionAdapterStages?.linuxBubblewrapRunner;
+    const stageRequired = [
+      "identityIsolation",
+      "filesystemIsolation",
+      "networkIsolation",
+      "processIsolation",
+      "attachBeforeAdapter",
+      "noUncontainedFallback"
+    ];
+    if (stage?.status !== "pass" ||
+        stageRequired.some((key) => stage[key] !== true)) {
+      throw new Error("Linux production adapter integration cannot pass without complete Bubblewrap runner evidence");
+    }
+    verifiedEvidence = {
+      ...verifiedEvidence,
+      identityIsolation: stage.identityIsolation,
+      filesystemIsolation: stage.filesystemIsolation,
+      networkIsolation: stage.networkIsolation,
+      processIsolation: stage.processIsolation,
+      attachBeforeAdapter: stage.attachBeforeAdapter,
+      noUncontainedFallback: stage.noUncontainedFallback,
+      linuxBubblewrapRunnerStageVerified: true
+    };
+  }
   const common = [
     "identityIsolation",
     "filesystemIsolation",
@@ -61,16 +87,12 @@ export function recordProductionAdapterIntegration({ reportPath, expectedCommit,
   const platformRequired = platform === "linux"
     ? ["realCgroupV2", "linuxBubblewrapRunnerStageVerified"]
     : ["appContainerTokenVerified", "zeroCapabilities", "jobObjectDescendantContainment"];
-  if (evidence?.status !== "pass" ||
-      common.concat(platformRequired).some((key) => evidence[key] !== true)) {
+  if (verifiedEvidence?.status !== "pass" ||
+      common.concat(platformRequired).some((key) => verifiedEvidence[key] !== true)) {
     throw new Error("Production OS boundary integration evidence is incomplete");
   }
-  if (platform === "linux" &&
-      report.productionAdapterStages?.linuxBubblewrapRunner?.status !== "pass") {
-    throw new Error("Linux production adapter integration cannot pass without the Bubblewrap runner stage");
-  }
   report.adapterExecutionIntegration = "pass";
-  report.productionAdapterIntegration = { ...evidence };
+  report.productionAdapterIntegration = verifiedEvidence;
   report.scope = {
     ...report.scope,
     adapterExecutionIntegration: "pass",

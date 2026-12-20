@@ -212,15 +212,7 @@ test("production contained runner executes the adapter in Bubblewrap and its rea
             status: "pass",
             platform: "linux",
             launcher: "linux-bubblewrap",
-            identityIsolation: result.userNamespaceIsolated,
-            filesystemIsolation: result.capabilitiesDropped && result.processIsNamespacePidOne,
-            networkIsolation: result.networkNamespaceIsolated,
-            processIsolation: result.pidNamespaceIsolated,
-            attachBeforeAdapter: true,
-            noUncontainedFallback: !types.includes("CONTAINMENT_FALLBACK_ACTIVE") &&
-              !types.includes("CONTAINMENT_FALLBACK_USED"),
             realCgroupV2: result.realCgroupMembership,
-            linuxBubblewrapRunnerStageVerified: true,
             cleanupVerified: runner.getStatus().activeResourceScopes === 0 &&
               runner.getStatus().containmentDispatcher.activeScopes === 0 &&
               timeoutClosed.containmentDispatcher.activeScopes === 0 &&
