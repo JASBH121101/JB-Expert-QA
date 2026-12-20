@@ -57,6 +57,14 @@ export function assessVisualQaLevels(result) {
   const designFindings = findingsFor(findings, /brand|identity|photograph|composition|aesthetic|visual.design/iu);
 
   const structuralMeasurements =
+    count(summary.containersMeasured) +
+    count(summary.interactiveElementsMeasured) +
+    count(summary.formControlsMeasured) +
+    count(summary.headingsMeasured) +
+    count(summary.cardsMeasured) +
+    count(summary.textElementsMeasured) +
+    count(summary.explicitLayoutPairsMeasured) +
+    count(summary.inferredLayoutPairsMeasured) +
     count(summary.inferredLayoutsMeasured) +
     count(summary.filterToolbarsMeasured) +
     count(summary.erpFormsMeasured) +
@@ -87,7 +95,10 @@ export function assessVisualQaLevels(result) {
       viewport.horizontalOverflow.excessPx >= 0 &&
       Number.isSafeInteger(viewport.horizontalOverflow.offenderCount) &&
       viewport.horizontalOverflow.offenderCount >= 0 &&
-      viewport.visualReadiness?.status === "ready");
+      viewport.visualReadiness?.status === "ready" &&
+      Number.isSafeInteger(viewport.responsiveTypography?.samplesMeasured) &&
+      viewport.responsiveTypography.samplesMeasured > 0 &&
+      viewport.responsiveTypography.truncated !== true);
   const responsiveStatus = !responsiveCoverage || findingsTruncated
     ? "PENDING"
     : statusFromFindings(responsiveFindings);
@@ -128,11 +139,30 @@ export function assessVisualQaLevels(result) {
     levelResult(LEVELS[0], structureStatus,
       structureStatus === "PENDING" ? "Structural measurement coverage is incomplete or no structural surfaces were measured." :
         structureStatus === "FAIL" ? "Confirmed structural findings require remediation." : "Measured structural surfaces contain no confirmed failures.",
-      { measuredStructuralSurfaces: structuralMeasurements, viewportCount: result.viewports.length, findingsTruncated }),
+      {
+        measuredStructuralSurfaces: structuralMeasurements,
+        containersMeasured: count(summary.containersMeasured),
+        interactiveElementsMeasured: count(summary.interactiveElementsMeasured),
+        formControlsMeasured: count(summary.formControlsMeasured),
+        headingsMeasured: count(summary.headingsMeasured),
+        cardsMeasured: count(summary.cardsMeasured),
+        textElementsMeasured: count(summary.textElementsMeasured),
+        explicitLayoutPairsMeasured: count(summary.explicitLayoutPairsMeasured),
+        inferredLayoutPairsMeasured: count(summary.inferredLayoutPairsMeasured),
+        viewportCount: result.viewports.length,
+        findingsTruncated
+      }),
     levelResult(LEVELS[1], responsiveStatus,
       responsiveStatus === "PENDING" ? "Responsive matrix, overflow or visual-asset readiness evidence is incomplete." :
         responsiveStatus === "FAIL" ? "Confirmed responsive findings require remediation." : "Responsive measurements completed without confirmed failures.",
-      { viewportCount: result.viewports.length, horizontalOverflowViewports: count(summary.horizontalOverflowViewports), findingsTruncated }),
+      {
+        viewportCount: result.viewports.length,
+        horizontalOverflowViewports: count(summary.horizontalOverflowViewports),
+        typographySamplesMeasured: count(summary.responsiveTypographySamplesMeasured),
+        typographyMissingViewports: count(summary.responsiveTypographyMissingViewports),
+        typographyTruncatedViewports: count(summary.responsiveTypographyTruncatedViewports),
+        findingsTruncated
+      }),
     levelResult(LEVELS[2], regressionStatus,
       regressionStatus === "PENDING" ? "An approved read-only visual baseline is required; no baseline is not a pass." :
         regressionStatus === "FAIL" ? "One or more baseline comparisons exceeded the accepted threshold." : "All requested screenshots were compared against the supplied baseline.",
