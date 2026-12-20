@@ -15,11 +15,12 @@
       { "name": "--dark", "value": "#5A0D1C" }
     ],
     "typography": {
-      "fontFamilies": ["Bodoni MT", "Didot", "Avenir Next", "Segoe UI", "Playfair Display", "Montserrat"],
+      "fontFamilies": ["Avenir Next", "Bodoni MT", "Georgia", "Times New Roman", "Playfair Display", "Montserrat", "Segoe UI"],
       "minimumBodyFontPx": 14,
+      "minimumCaptionFontPx": 12,
       "minimumHeadingFontPx": 22,
       "minimumSubheadingFontPx": 16,
-      "allowedWeights": [400, 500, 600, 650, 700, 750, 800, 850]
+      "allowedWeights": [400, 450, 500, 550, 600, 650, 700, 750, 800, 850]
     },
     "photography": {
       "minimumNaturalWidth": 900,
