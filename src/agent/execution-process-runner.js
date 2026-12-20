@@ -822,7 +822,7 @@ export function createLocalProcessEngineRunner(options = {}) {
       if (securityBoundaryExecution?.launchMode === "windows-appcontainer") {
         const diagnostic = chunk.toString("utf8");
         const failure = diagnostic.match(/\[JBQA_APPCONTAINER_(?:FAILURE|COMPILE_FAILED|CONFIG_FAILED)\]\s+([A-Za-z0-9_]+)/u);
-        const phase = diagnostic.match(/\[JBQA_APPCONTAINER_PHASE\]\s+([A-Z_]+)/u);
+        const phase = diagnostic.match(/\[JBQA_APPCONTAINER_PHASE\]\s+([A-Z0-9_]+)/u);
         const broker = diagnostic.match(/\[jbqa-appcontainer-broker\]\s+([A-Z0-9_]+)/u);
         if (failure) {
           lastDiagnosticCode = "APPCONTAINER_" + failure[0].slice(1, failure[0].indexOf("]")).replace(/[^A-Z0-9_]/gu, "_") +
