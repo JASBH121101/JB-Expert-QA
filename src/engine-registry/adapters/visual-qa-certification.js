@@ -117,9 +117,12 @@ export function assessVisualQaLevels(result) {
       ? "FAIL"
       : statusFromFindings(experienceFindings);
 
-  // Brand identity and aesthetic coherence require an approved reference
-  // system and human/contextual sign-off. DOM geometry alone cannot certify it.
-  const designStatus = "PENDING";
+  // Design Intelligence uses separately collected brand-token, typography,
+  // photography and composition evidence. It still requires target-specific
+  // human sign-off; geometry alone cannot certify aesthetic coherence.
+  const designIntelligence = result.designIntelligence;
+  const designStatus = ["PASS", "FAIL", "PENDING"].includes(designIntelligence?.status)
+    ? designIntelligence.status : "PENDING";
 
   const levels = Object.freeze([
     levelResult(LEVELS[0], structureStatus,
@@ -139,8 +142,15 @@ export function assessVisualQaLevels(result) {
         experienceStatus === "FAIL" ? "Confirmed experience or accessibility findings require remediation." : "Interaction and accessibility evidence completed without confirmed failures.",
       { axeScanComplete: summary.axeScanComplete === true, interactionCoverageRequested: summary.interactionCoverageRequested === true, interactionCoverageComplete: summary.interactionCoverageComplete === true, findingsTruncated, axeViolations: count(summary.axeViolations) }),
     levelResult(LEVELS[4], designStatus,
-      "Automated geometry and heuristics cannot certify brand identity or aesthetic coherence without approved brand references and contextual human review.",
-      { automatedSignalsAvailable: designFindings.length, approvedBrandReferenceProvided: false, humanSignOff: false })
+      designIntelligence?.reason ??
+        "Brand references, measured design evidence and target-specific human review are required for Visual Design Intelligence.",
+      {
+        automatedSignalsAvailable: designFindings.length,
+        automatedStatus: designIntelligence?.automatedStatus ?? "PENDING",
+        ...(designIntelligence?.evidence ?? {}),
+        approvedBrandReferenceProvided: designIntelligence?.evidence?.referenceApproved === true,
+        humanSignOff: designIntelligence?.evidence?.targetReviewApproved === true
+      })
   ]);
 
   const overallStatus = levels.some((level) => level.status === "FAIL")
