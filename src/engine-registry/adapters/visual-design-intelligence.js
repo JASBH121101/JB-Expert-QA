@@ -3,7 +3,7 @@ const PROFILE_KEYS = new Set([
   "referenceApprovedAt", "colorTokens", "typography", "photography"
 ]);
 const TYPOGRAPHY_KEYS = new Set([
-  "fontFamilies", "minimumBodyFontPx", "minimumHeadingFontPx", "allowedWeights"
+  "fontFamilies", "minimumBodyFontPx", "minimumHeadingFontPx", "minimumSubheadingFontPx", "allowedWeights"
 ]);
 const PHOTOGRAPHY_KEYS = new Set([
   "minimumNaturalWidth", "minimumNaturalHeight", "maximumUpscaleRatio"
@@ -137,9 +137,11 @@ export function validateVisualDesignProfile(value) {
     });
   const minimumBodyFontPx = typography.minimumBodyFontPx;
   const minimumHeadingFontPx = typography.minimumHeadingFontPx;
+  const minimumSubheadingFontPx = typography.minimumSubheadingFontPx;
   for (const [label, value] of [
     ["minimumBodyFontPx", minimumBodyFontPx],
-    ["minimumHeadingFontPx", minimumHeadingFontPx]
+    ["minimumHeadingFontPx", minimumHeadingFontPx],
+    ["minimumSubheadingFontPx", minimumSubheadingFontPx]
   ]) {
     if (!Number.isSafeInteger(value) || value < 10 || value > 48) {
       throw new TypeError("designProfile.typography." + label + " must be an integer from 10 to 48");
@@ -173,6 +175,7 @@ export function validateVisualDesignProfile(value) {
       fontFamilies: Object.freeze([...new Set(fontFamilies)]),
       minimumBodyFontPx,
       minimumHeadingFontPx,
+      minimumSubheadingFontPx,
       allowedWeights: Object.freeze([...new Set(allowedWeights)])
     }),
     photography: Object.freeze({
@@ -261,6 +264,7 @@ export function assessVisualDesignIntelligence({
   let typographySamplesMeasured = 0;
   let typographySamplesMissing = 0;
   let typographyScanIncomplete = false;
+  let typographyEvidenceIncomplete = false;
   const typographyMismatches = [];
   let visibleImagesMeasured = 0;
   let photographyEvidenceMissingViewports = 0;
@@ -312,9 +316,16 @@ export function assessVisualDesignIntelligence({
       const family = firstFontFamily(sample.fontFamily);
       const semanticKind = sample.semanticKind === "heading" ? "heading" :
         sample.semanticKind === "body" ? "body" : "ui";
+      const headingLevel = sample.headingLevel;
       const fontSizePx = Number(sample.fontSizePx);
       const fontWeight = Number(sample.fontWeight);
-      if (!family || !designProfile.typography.fontFamilies.includes(family)) {
+      const headingLevelValid = semanticKind !== "heading" ||
+        (Number.isSafeInteger(headingLevel) && headingLevel >= 1 && headingLevel <= 6);
+      if (!family || !Number.isFinite(fontSizePx) || !Number.isFinite(fontWeight) || !headingLevelValid) {
+        typographyEvidenceIncomplete = true;
+        continue;
+      }
+      if (!designProfile.typography.fontFamilies.includes(family)) {
         if (typographyMismatches.length < 60) typographyMismatches.push({
           kind: "font-family",
           selector: String(sample.selector ?? "").slice(0, 120),
@@ -333,13 +344,16 @@ export function assessVisualDesignIntelligence({
         });
       }
       const minimum = semanticKind === "heading"
-        ? designProfile.typography.minimumHeadingFontPx
+        ? (headingLevel <= 2
+          ? designProfile.typography.minimumHeadingFontPx
+          : designProfile.typography.minimumSubheadingFontPx)
         : semanticKind === "body" ? designProfile.typography.minimumBodyFontPx : null;
-      if (minimum !== null && (!Number.isFinite(fontSizePx) || fontSizePx < minimum)) {
+      if (minimum !== null && fontSizePx < minimum) {
         if (typographyMismatches.length < 60) typographyMismatches.push({
           kind: "font-size",
           selector: String(sample.selector ?? "").slice(0, 120),
-          actual: Number.isFinite(fontSizePx) ? fontSizePx : null,
+          headingLevel: semanticKind === "heading" ? headingLevel : null,
+          actual: fontSizePx,
           expectedMinimum: minimum,
           viewport: viewport.name,
           theme: viewport.theme
@@ -397,7 +411,8 @@ export function assessVisualDesignIntelligence({
   const paletteComplete = matrixComplete && paletteApplicableViewports === viewports.length &&
     paletteTokensMissing === 0 && !paletteScanIncomplete;
   const typographyComplete = matrixComplete && typographySamplesMissing === 0 &&
-    typographySamplesMeasured >= viewports.length && !typographyScanIncomplete;
+    typographySamplesMeasured >= viewports.length && !typographyScanIncomplete &&
+    !typographyEvidenceIncomplete;
   const photographyComplete = matrixComplete && visibleImagesMeasured > 0 &&
     photographyEvidenceMissingViewports === 0 && !imageEvidenceIncomplete;
   const compositionComplete = matrixComplete && compositionPairsMeasured > 0 &&
@@ -439,6 +454,7 @@ export function assessVisualDesignIntelligence({
       typographySamplesMeasured,
       typographySamplesMissingViewports: typographySamplesMissing,
       typographyScanIncomplete,
+      typographyEvidenceIncomplete,
       typographyMismatches: Object.freeze(typographyMismatches),
       visibleImagesMeasured,
       photographyEvidenceMissingViewports,
