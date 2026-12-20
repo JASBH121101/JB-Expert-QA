@@ -1018,7 +1018,7 @@ test("Project Audit hierarchy has six-level exact-SHA PASS evidence and does not
   );
   const projectHistory = history.filter((entry) => entry.sourceId === snapshotId);
 
-  assert.equal(inventory.inventoryVersion, "1.2.11");
+  assert.equal(inventory.inventoryVersion, "1.2.12");
   assert.equal(inventory.nodes.length, 167);
   assert.equal(projectNodes.length, 22);
   assert.equal(projectHistory.length, 22);
@@ -1029,6 +1029,30 @@ test("Project Audit hierarchy has six-level exact-SHA PASS evidence and does not
   assert.ok(source);
   assert.equal(source.commitSha, snapshotSha);
   assert.equal(source.ref, "refs/pull/378/head");
+
+  const recertSourceId = "jb-expert-qa-pr378-recert-54c42c7";
+  const recertSourceSha = "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f";
+  const recertSource = inventory.sources.find((item) => item.id === recertSourceId);
+  assert.ok(recertSource);
+  assert.equal(recertSource.commitSha, recertSourceSha);
+  assert.equal(recertSource.ref, "refs/pull/378/head");
+  const recertHistory = history.filter((entry) => entry.sourceId === recertSourceId);
+  assert.equal(recertHistory.length, 22);
+
+  const latestAssessmentsByNode = new Map(history.map((entry) => [entry.nodeId, entry]));
+  for (const node of projectNodes) {
+    const latest = latestAssessmentsByNode.get(node.id);
+    assert.ok(latest, node.id);
+    assert.equal(latest.status, "PASS", node.id);
+    assert.equal(latest.commitSha, recertSourceSha, node.id);
+    assert.equal(latest.sourceId, recertSourceId, node.id);
+    assert.ok(latest.evidence.length >= 2, node.id);
+    assert.ok(latest.evidence.every((item) =>
+      item.outcome === "success" && item.commitSha === recertSourceSha &&
+      item.reference.startsWith("https://github.com/JASBH121101/JB-Expert-QA/actions/runs/")
+    ), node.id);
+    assert.deepEqual(latest.findings, [], node.id);
+  }
 
   const latestByNode = new Map(projectHistory.map((entry) => [entry.nodeId, entry]));
   for (const node of projectNodes) {
