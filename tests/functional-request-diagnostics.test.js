@@ -13,6 +13,8 @@ test("CSP-blocked requests identify the resource type and retain actionable poli
     }]
   });
   assert.equal(finding.title, "Resource blocked by Content Security Policy");
+  assert.equal(finding.classification, "warning");
+  assert.equal(finding.severity, "low");
   assert.match(finding.description, /font resource request/u);
   assert.equal(finding.evidence.resourceType, "font");
   assert.equal(finding.evidence.policyBlocked, true);
@@ -28,6 +30,8 @@ test("ordinary failed requests preserve generic network diagnostics", () => {
     }]
   });
   assert.equal(finding.title, "Network request failed");
+  assert.equal(finding.classification, "failure");
+  assert.equal(finding.severity, "medium");
   assert.match(finding.description, /fetch resource request/u);
   assert.equal(finding.evidence.policyBlocked, false);
 });
