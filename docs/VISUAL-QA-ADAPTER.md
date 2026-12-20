@@ -71,7 +71,7 @@ Every summarized browser report now includes `visualCertification`, produced by 
 1. **Visual Structure QA** — reports structural measurement coverage and classifies measured layout, spacing, overlap, form, toolbar, KPI and table findings.
 2. **Visual Responsive QA** — requires completed viewport, overflow and visible-asset readiness evidence before it can pass.
 3. **Visual Regression QA** — requires a supplied read-only baseline and completed comparison for every requested viewport/theme. No baseline is always `PENDING`, never `PASS`.
-4. **Visual Experience QA** — requires completed interaction exploration and axe evidence. A quick or standard run that omits interaction exploration cannot pass this level.
+4. **Visual Experience QA** — requires a complete viewport matrix, completed interaction exploration, and completed axe scans with a valid violation count. Any reported axe violation fails this level; a quick or standard run that omits interaction exploration cannot pass it.
 5. **Visual Design Intelligence** — remains `PENDING` until an approved brand reference system and contextual human sign-off exist. Deterministic geometry and heuristics do not claim to certify brand identity or aesthetic quality by themselves.
 
 Each level returns an independent `PASS`, `FAIL` or `PENDING`, a bounded reason and the evidence counters used. The aggregate is `FAIL` if any level fails, `PASS` only when all five pass, and otherwise `PENDING`. A completed browser run is therefore not equivalent to full visual certification.
