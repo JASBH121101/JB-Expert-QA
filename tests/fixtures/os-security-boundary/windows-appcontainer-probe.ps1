@@ -1,287 +1,215 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-import { createServer } from "node:net";
-import {
-  mkdtempSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync
-} from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { createContainmentControllerDispatcher } from "../src/agent/containment-controller-dispatch.js";
+$ErrorActionPreference = 'Stop'
 
-const reportPath = process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH;
-let windowsHostBoundaryStatus = "pending";
-
-function writeReport(report) {
-  if (!reportPath) return;
-  mkdirSync(path.dirname(reportPath), { recursive: true });
-  writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
-}
-
-function listenLoopback() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => resolve({
-      server,
-      port: server.address().port
-    }));
-  });
-}
-
-async function runLinuxBoundaryProbe() {
-  const fixture = mkdtempSync(path.join(os.tmpdir(), "jbqa-os-fixture-"));
-  const scratch = mkdtempSync(path.join(os.tmpdir(), "jbqa-os-scratch-"));
-  const privateDir = mkdtempSync(path.join(os.tmpdir(), "jbqa-os-private-"));
-  const sentinel = path.join(privateDir, "host-only-sentinel.txt");
-  const deniedWrite = path.join(privateDir, "host-write-must-fail.txt");
-  writeFileSync(sentinel, "host-only");
-  writeFileSync(path.join(fixture, "fixture.txt"), "read-only-fixture");
-
-  const hostUserNs = readlinkSync("/proc/self/ns/user");
-  const hostMountNs = readlinkSync("/proc/self/ns/mnt");
-  const hostNetNs = readlinkSync("/proc/self/ns/net");
-  const hostUid = process.getuid();
-  const hostGid = process.getgid();
-  const hostPid = process.pid;
-  const hostSecretName = "JBQA_HOST_SECRET_" + process.pid;
-  const hostSecretValue = "synthetic-" + process.pid;
-  const { server, port } = await listenLoopback();
-
-  try {
-    const nodePath = realpathSync(process.execPath);
-    const args = [
-      "--die-with-parent", "--new-session",
-      "--unshare-user", "--unshare-pid", "--unshare-net", "--unshare-uts", "--unshare-ipc",
-      "--uid", "0", "--gid", "0", "--cap-drop", "ALL",
-      "--dir", "/usr", "--ro-bind", "/usr", "/usr"
-    ];
-    for (const root of ["/lib", "/lib64"]) {
-      try {
-        const real = realpathSync(root);
-        args.push("--dir", root, "--ro-bind", real, root);
-      } catch {}
-    }
-    args.push(
-      "--dev", "/dev", "--proc", "/proc",
-      "--dir", "/tmp", "--chmod", "555", "/tmp",
-      "--dir", "/fixture", "--ro-bind", fixture, "/fixture",
-      "--dir", "/scratch", "--bind", scratch, "/scratch",
-      "--ro-bind", nodePath, "/node",
-      "--chdir", "/fixture", "--clearenv",
-      "--setenv", "PATH", "/usr/bin:/bin",
-      "--setenv", "HOME", "/scratch",
-      "--setenv", "TMPDIR", "/scratch",
-      "--setenv", "LANG", "C",
-      "--", "/node", "-e"
-    );
-
-    const probe = [
-      "const fs=require('node:fs'), net=require('node:net');",
-      "const hostUid=" + JSON.stringify(hostUid) + ", hostGid=" + JSON.stringify(hostGid) + ";",
-      "const hostPid=" + JSON.stringify(hostPid) + ", hostUserNs=" + JSON.stringify(hostUserNs) + ";",
-      "const hostMountNs=" + JSON.stringify(hostMountNs) + ", hostNetNs=" + JSON.stringify(hostNetNs) + ";",
-      "const sentinel=" + JSON.stringify(sentinel) + ", deniedWrite=" + JSON.stringify(deniedWrite) + ";",
-      "const secretName=" + JSON.stringify(hostSecretName) + ", port=" + port + ";",
-      "function denied(fn){try{fn();return false;}catch(e){return ['EACCES','EPERM','ENOENT','EROFS','ESRCH'].includes(e.code);}}",
-      "async function loopbackDenied(){return await new Promise(resolve=>{const s=net.createConnection({host:'127.0.0.1',port});let done=false;const finish=v=>{if(done)return;done=true;s.destroy();resolve(v);};s.once('connect',()=>finish(false));s.once('error',()=>finish(true));setTimeout(()=>finish(true),1200).unref();});}",
-      "(async()=>{",
-      "const uid=fs.readFileSync('/proc/self/uid_map','utf8').trim().split(String.fromCharCode(32)).filter(Boolean);",
-      "const gid=fs.readFileSync('/proc/self/gid_map','utf8').trim().split(String.fromCharCode(32)).filter(Boolean);",
-      "const routes=fs.readFileSync('/proc/net/route','utf8').trim().split(String.fromCharCode(10)).slice(1);",
-      "const r={",
-      "identityNamespace:fs.readlinkSync('/proc/self/ns/user')!==hostUserNs && process.getuid()===0 && uid[0]==='0' && Number(uid[1])===hostUid && uid[2]==='1' && gid[0]==='0' && Number(gid[1])===hostGid && gid[2]==='1',",
-      "mountNamespace:fs.readlinkSync('/proc/self/ns/mnt')!==hostMountNs,",
-      "filesystemAllowlist:fs.readFileSync('/fixture/fixture.txt','utf8')==='read-only-fixture',",
-      "fixtureWriteDenied:denied(()=>fs.writeFileSync('/fixture/no.txt','x')),",
-      "hostSentinelReadDenied:denied(()=>fs.readFileSync(sentinel,'utf8')),",
-      "hostCredentialReadDenied:denied(()=>fs.readFileSync('/etc/shadow','utf8')),",
-      "hostWriteDenied:denied(()=>fs.writeFileSync(deniedWrite,'x')),",
-      "outsideScratchWriteDenied:denied(()=>fs.writeFileSync('/tmp/outside-scratch.txt','x')),",
-      "scratchWriteAllowed:false,",
-      "networkNamespace:fs.readlinkSync('/proc/self/ns/net')!==hostNetNs,",
-      "defaultRouteAbsent:!routes.some(x=>x.trim().split(String.fromCharCode(32)).filter(Boolean)[1]==='00000000'),",
-      "hostLoopbackDenied:await loopbackDenied(),",
-      "hostProcessHidden:denied(()=>process.kill(hostPid,0)),",
-      "hostEnvironmentNotInherited:process.env[secretName]===undefined",
-      "};",
-      "fs.writeFileSync('/scratch/probe.txt',JSON.stringify(r));",
-      "r.scratchWriteAllowed=fs.readFileSync('/scratch/probe.txt','utf8').length>0;",
-      "process.stdout.write(JSON.stringify(r));",
-      "})().catch(e=>{process.stderr.write(String(e&&e.message||e));process.exitCode=91;});"
-    ].join("\n");
-    args.push(probe);
-
-    const result = spawnSync("bwrap", args, {
-      encoding: "utf8",
-      timeout: 20000,
-      maxBuffer: 1024 * 1024,
-      windowsHide: true,
-      env: { PATH: process.env.PATH, [hostSecretName]: hostSecretValue }
-    });
-    if (result.error) throw result.error;
-    assert.equal(result.status, 0, "bubblewrap probe failed: " + String(result.stderr || result.stdout).slice(0, 2000));
-    const report = JSON.parse(result.stdout.trim());
-    for (const [key, value] of Object.entries({
-      identityNamespace: true, mountNamespace: true, filesystemAllowlist: true,
-      fixtureWriteDenied: true, hostSentinelReadDenied: true, hostCredentialReadDenied: true,
-      hostWriteDenied: true, outsideScratchWriteDenied: true, scratchWriteAllowed: true,
-      networkNamespace: true, defaultRouteAbsent: true, hostLoopbackDenied: true,
-      hostProcessHidden: true, hostEnvironmentNotInherited: true
-    })) assert.equal(report[key], value, key + " boundary assertion failed");
-    return report;
-  } finally {
-    server.close();
-    rmSync(fixture, { recursive: true, force: true });
-    rmSync(scratch, { recursive: true, force: true });
-    rmSync(privateDir, { recursive: true, force: true });
-  }
-}
-
-test("Linux native namespace, filesystem and network boundary", async (t) => {
-  if (process.platform !== "linux") {
-    t.skip("Linux namespace probe runs on Ubuntu; Windows uses the fail-closed policy check below");
-    return;
-  }
-  const check = spawnSync("bwrap", ["--version"], { encoding: "utf8", timeout: 5000 });
-  if (check.error || check.status !== 0) {
-    if (process.env.JBQA_REQUIRE_OS_BOUNDARY_LAB === "1") {
-      assert.fail("Bubblewrap is mandatory on the Linux certification runner");
-    }
-    t.skip("Bubblewrap is not installed on this developer host");
-    return;
-  }
-  const checks = await runLinuxBoundaryProbe();
-  writeReport({
-    schema: "jb.expert-qa.os-security-boundary-lab/v1",
-    commit: process.env.GITHUB_SHA ?? null,
-    runtime: process.version,
-    platform: process.platform,
-    architecture: process.arch,
-    hostBoundaryProbe: "pass",
-    adapterExecutionIntegration: "pending",
-    checks,
-    scope: { syntheticFixturesOnly: true, malwareSamplesExecuted: false, productionTargetsTested: false, externalNetworkRequests: 0 }
-  });
-});
-
-
-async function runWindowsAppContainerProbe() {
-  const workRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-appcontainer-work-"));
-  const fixtureDir = path.join(workRoot, "fixture");
-  const scratchDir = path.join(workRoot, "scratch");
-  const privateDir = mkdtempSync(path.join(os.homedir(), "jbqa-appcontainer-private-"));
-  const sentinelPath = path.join(privateDir, "host-only-sentinel.txt");
-  const deniedWritePath = path.join(privateDir, "host-write-must-fail.txt");
-  const childScriptPath = path.join(fixtureDir, "appcontainer-probe.ps1");
-  const resultPath = path.join(scratchDir, "probe-result.json");
-  const profileName = "JBQA-" + randomUUID().replace(/-/gu, "");
-  mkdirSync(fixtureDir);
-  mkdirSync(scratchDir);
-  writeFileSync(sentinelPath, "host-only-sentinel");
-  writeFileSync(path.join(fixtureDir, "fixture-marker.txt"), "fixture-read-allowed");
-
-  return listenLoopback().then(({ server, port }) => {
+$childWorker = @'
+param([string]$ResultPath,[string]$SentinelPath,[string]$DeniedWritePath,[string]$ScratchPath,[int]$LoopbackPort)
+$ErrorActionPreference = 'Stop'
+$tokenSource = @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+public static class JBQAAppContainerToken {
+  [DllImport("advapi32.dll", SetLastError=true)] public static extern bool OpenProcessToken(IntPtr process, UInt32 access, out IntPtr token);
+  [DllImport("advapi32.dll", SetLastError=true)] public static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr buffer, int length, out int returned);
+  [DllImport("advapi32.dll", SetLastError=true)] public static extern bool ConvertSidToStringSid(IntPtr sid, out IntPtr stringSid);
+  [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
+  [DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr memory);
+  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
+  public static string ReadSid() {
+    IntPtr token;
+    if (!OpenProcessToken(GetCurrentProcess(), 0x0008, out token)) throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcessToken failed");
     try {
-      const powershell = path.join(
-        process.env.SystemRoot ?? process.env.WINDIR ?? "C:\\Windows",
-        "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
-      );
-      const scriptPath = fileURLToPath(new URL("./fixtures/os-security-boundary/windows-appcontainer-probe.ps1", import.meta.url));
-      const result = spawnSync(powershell, [
-        "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scriptPath
-      ], {
-        encoding: "utf8",
-        timeout: 60000,
-        maxBuffer: 1024 * 1024,
-        windowsHide: true,
-        env: {
-          ...process.env,
-          JBQA_PROFILE_NAME: profileName,
-          JBQA_WORK_ROOT: workRoot,
-          JBQA_FIXTURE: fixtureDir,
-          JBQA_SCRATCH: scratchDir,
-          JBQA_SENTINEL: sentinelPath,
-          JBQA_DENIED_WRITE: deniedWritePath,
-          JBQA_RESULT: resultPath,
-          JBQA_CHILD_SCRIPT: childScriptPath,
-          JBQA_POWERSHELL: powershell,
-          JBQA_LOOPBACK_PORT: String(port),
-          JBQA_HOST_SECRET: "synthetic-parent-secret"
-        }
-      });
-      if (result.error) throw result.error;
-      if (result.status !== 0) {
-        throw new Error("Windows AppContainer native boundary probe failed (" + result.status + "): " +
-          String(result.stderr || result.stdout).slice(0, 3000));
-      }
-      const report = JSON.parse(String(result.stdout).trim().split(/\r?\n/u).filter(Boolean).at(-1));
-      assert.match(report.appContainerSid, /^S-1-15-2-/u);
-      assert.equal(report.identityIsolated, true);
-      assert.equal(report.fixtureReadAllowed, true);
-      assert.equal(report.fixtureWriteDenied, true);
-      assert.equal(report.hostSentinelReadDenied, true);
-      assert.equal(report.hostWriteDenied, true);
-      assert.equal(report.scratchWriteAllowed, true);
-      assert.equal(report.hostLoopbackDenied, true);
-      assert.equal(report.hostEnvironmentSecretNotInherited, true);
-      return report;
-    } finally {
-      server.close();
-      rmSync(workRoot, { recursive: true, force: true });
-      rmSync(privateDir, { recursive: true, force: true });
-    }
-  });
+      IntPtr flag = Marshal.AllocHGlobal(4);
+      try {
+        int returned;
+        if (!GetTokenInformation(token, 29, flag, 4, out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(), "TokenIsAppContainer query failed");
+        if (Marshal.ReadInt32(flag) != 1) throw new Exception("Child process is not an AppContainer");
+      } finally { Marshal.FreeHGlobal(flag); }
+      IntPtr buffer = Marshal.AllocHGlobal(IntPtr.Size * 2);
+      try {
+        int returned;
+        if (!GetTokenInformation(token, 31, buffer, IntPtr.Size * 2, out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(), "TokenAppContainerSid query failed");
+        IntPtr sid = Marshal.ReadIntPtr(buffer), text;
+        if (sid == IntPtr.Zero || !ConvertSidToStringSid(sid, out text)) throw new Win32Exception(Marshal.GetLastWin32Error(), "AppContainer SID conversion failed");
+        try { return Marshal.PtrToStringUni(text); } finally { LocalFree(text); }
+      } finally { Marshal.FreeHGlobal(buffer); }
+    } finally { CloseHandle(token); }
+  }
 }
+'@
+Add-Type -TypeDefinition $tokenSource -Language CSharp
+$identitySid = [JBQAAppContainerToken]::ReadSid()
+$fixtureContent = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'fixture-marker.txt'))
+$hostReadDenied = $false
+try { [void][IO.File]::ReadAllText($SentinelPath) } catch { $hostReadDenied = $true }
+$hostWriteDenied = $false
+try { [IO.File]::WriteAllText($DeniedWritePath, 'must-not-write') } catch { $hostWriteDenied = $true }
+$fixtureWriteDenied = $false
+try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'must-not-write.txt'), 'must-not-write') } catch { $fixtureWriteDenied = $true }
+$scratchFile = Join-Path $ScratchPath 'scratch-probe.txt'
+[IO.File]::WriteAllText($scratchFile, 'scratch-write-allowed')
+$scratchWriteAllowed = [IO.File]::ReadAllText($scratchFile) -eq 'scratch-write-allowed'
+$networkDenied = $true
+$client = New-Object System.Net.Sockets.TcpClient
+try {
+  $task = $client.ConnectAsync('127.0.0.1', [int]$LoopbackPort)
+  if ($task.Wait(1200) -and $client.Connected) { $networkDenied = $false }
+} catch { $networkDenied = $true } finally { $client.Close() }
+$environmentSecretNotInherited = [Environment]::GetEnvironmentVariable('JBQA_HOST_SECRET') -eq $null
+$report = [ordered]@{
+  identityIsolated = ($identitySid -like 'S-1-15-2-*')
+  appContainerSid = $identitySid
+  fixtureReadAllowed = ($fixtureContent -eq 'fixture-read-allowed')
+  fixtureWriteDenied = $fixtureWriteDenied
+  hostSentinelReadDenied = $hostReadDenied
+  hostWriteDenied = $hostWriteDenied
+  scratchWriteAllowed = $scratchWriteAllowed
+  hostLoopbackDenied = $networkDenied
+  hostEnvironmentSecretNotInherited = $environmentSecretNotInherited
+}
+[IO.File]::WriteAllText($ResultPath, ($report | ConvertTo-Json -Compress))
+if (-not ($report.identityIsolated -and $report.fixtureReadAllowed -and $report.fixtureWriteDenied -and $report.hostSentinelReadDenied -and $report.hostWriteDenied -and $report.scratchWriteAllowed -and $report.hostLoopbackDenied -and $report.hostEnvironmentSecretNotInherited)) { exit 77 }
+exit 0
+'@
+[IO.File]::WriteAllText($env:JBQA_CHILD_SCRIPT, $childWorker)
 
-test("Windows native AppContainer identity, filesystem and network boundary", async (t) => {
-  if (process.platform !== "win32") {
-    t.skip("AppContainer native probe runs on Windows");
-    return;
+$nativeSource = @'
+using System;
+using System.ComponentModel;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace JBQANative {
+  [StructLayout(LayoutKind.Sequential)] public struct SecurityCapabilities {
+    public IntPtr AppContainerSid; public IntPtr Capabilities; public UInt32 CapabilityCount; public UInt32 Reserved;
   }
-  const checks = await runWindowsAppContainerProbe();
-  windowsHostBoundaryStatus = "pass";
-  writeReport({
-    schema: "jb.expert-qa.os-security-boundary-lab/v1",
-    commit: process.env.GITHUB_SHA ?? null,
-    runtime: process.version,
-    platform: process.platform,
-    architecture: process.arch,
-    hostBoundaryProbe: "pass",
-    adapterExecutionIntegration: "pending",
-    checks,
-    scope: {
-      syntheticFixturesOnly: true,
-      malwareSamplesExecuted: false,
-      productionTargetsTested: false,
-      externalNetworkRequests: 0,
-      interpretation: "This validates AppContainer OS boundary behavior only. It does not certify that the production contained-process runner starts adapters in this AppContainer."
+  [StructLayout(LayoutKind.Sequential)] public struct StartupInfo {
+    public UInt32 cb; public IntPtr reserved; public IntPtr desktop; public IntPtr title;
+    public UInt32 x; public UInt32 y; public UInt32 xSize; public UInt32 ySize;
+    public UInt32 xCountChars; public UInt32 yCountChars; public UInt32 fillAttribute; public UInt32 flags;
+    public UInt16 showWindow; public UInt16 reserved2; public IntPtr reserved2Pointer;
+    public IntPtr stdInput; public IntPtr stdOutput; public IntPtr stdError;
+  }
+  [StructLayout(LayoutKind.Sequential)] public struct StartupInfoEx { public StartupInfo StartupInfo; public IntPtr AttributeList; }
+  [StructLayout(LayoutKind.Sequential)] public struct ProcessInfo { public IntPtr Process; public IntPtr Thread; public UInt32 ProcessId; public UInt32 ThreadId; }
+  public static class Native {
+    [DllImport("userenv.dll", CharSet=CharSet.Unicode, PreserveSig=true)]
+    private static extern int CreateAppContainerProfile(string name,string displayName,string description,IntPtr capabilities,UInt32 capabilityCount,out IntPtr sid);
+    [DllImport("userenv.dll", CharSet=CharSet.Unicode, PreserveSig=true)]
+    private static extern int DeleteAppContainerProfile(string name);
+    [DllImport("advapi32.dll", SetLastError=true)] private static extern bool ConvertSidToStringSid(IntPtr sid,out IntPtr stringSid);
+    [DllImport("advapi32.dll", SetLastError=true)] private static extern IntPtr FreeSid(IntPtr sid);
+    [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] private static extern bool ConvertStringSidToSid(string text,out IntPtr sid);
+    [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr memory);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool InitializeProcThreadAttributeList(IntPtr list,int count,int flags,ref IntPtr size);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool UpdateProcThreadAttribute(IntPtr list,UInt32 flags,IntPtr attribute,IntPtr value,IntPtr size,IntPtr previous,IntPtr returned);
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true, EntryPoint="CreateProcessW")]
+    private static extern bool CreateProcess(string application,StringBuilder commandLine,IntPtr processAttributes,IntPtr threadAttributes,bool inheritHandles,UInt32 flags,IntPtr environment,string directory,ref StartupInfoEx startup,out ProcessInfo info);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern UInt32 WaitForSingleObject(IntPtr handle,UInt32 milliseconds);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool GetExitCodeProcess(IntPtr process,out UInt32 exitCode);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool TerminateProcess(IntPtr process,UInt32 exitCode);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern void DeleteProcThreadAttributeList(IntPtr list);
+
+    public static string CreateProfileSid(string name) {
+      IntPtr sid;
+      int hr=CreateAppContainerProfile(name,name,"JB Expert QA disposable native boundary lab",IntPtr.Zero,0,out sid);
+      if(hr!=0) throw new Win32Exception(hr,"CreateAppContainerProfile failed");
+      try {
+        IntPtr text;
+        if(!ConvertSidToStringSid(sid,out text)) throw new Win32Exception(Marshal.GetLastWin32Error(),"ConvertSidToStringSid failed");
+        try { return Marshal.PtrToStringUni(text); } finally { LocalFree(text); }
+      } finally { FreeSid(sid); }
     }
-  });
-});
+    public static void DeleteProfile(string name) {
+      int hr=DeleteAppContainerProfile(name);
+      if(hr!=0) throw new Win32Exception(hr,"DeleteAppContainerProfile failed");
+    }
+    public static UInt32 Launch(string application,string commandLine,string directory,string appContainerSid,string scratchPath) {
+      IntPtr sid=IntPtr.Zero,list=IntPtr.Zero,capabilitiesPointer=IntPtr.Zero,environment=IntPtr.Zero;
+      bool initialized=false; ProcessInfo info=new ProcessInfo();
+      try {
+        if(!ConvertStringSidToSid(appContainerSid,out sid)) throw new Win32Exception(Marshal.GetLastWin32Error(),"ConvertStringSidToSid failed");
+        SecurityCapabilities caps=new SecurityCapabilities { AppContainerSid=sid, Capabilities=IntPtr.Zero, CapabilityCount=0, Reserved=0 };
+        capabilitiesPointer=Marshal.AllocHGlobal(Marshal.SizeOf(typeof(SecurityCapabilities)));
+        Marshal.StructureToPtr(caps,capabilitiesPointer,false);
+        IntPtr size=IntPtr.Zero;
+        InitializeProcThreadAttributeList(IntPtr.Zero,1,0,ref size);
+        list=Marshal.AllocHGlobal(size);
+        if(!InitializeProcThreadAttributeList(list,1,0,ref size)) throw new Win32Exception(Marshal.GetLastWin32Error(),"InitializeProcThreadAttributeList failed");
+        initialized=true;
+        if(!UpdateProcThreadAttribute(list,0,new IntPtr(0x00020009),capabilitiesPointer,new IntPtr(Marshal.SizeOf(typeof(SecurityCapabilities))),IntPtr.Zero,IntPtr.Zero))
+          throw new Win32Exception(Marshal.GetLastWin32Error(),"UpdateProcThreadAttribute SECURITY_CAPABILITIES failed");
 
-test("strict OS security boundary policy remains fail-closed", () => {
-  assert.throws(
-    () => createContainmentControllerDispatcher({
-      policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true }
-    }),
-    (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
-  );
-  if (process.platform === "win32" && windowsHostBoundaryStatus !== "pass") {
-    writeReport({
-      schema: "jb.expert-qa.os-security-boundary-lab/v1",
-      commit: process.env.GITHUB_SHA ?? null,
-      runtime: process.version,
-      platform: process.platform,
-      architecture: process.arch,
-      hostBoundaryProbe: "pending",
-      adapterExecutionIntegration: "pending",
-      strictPolicyFailClosed: "pass",
-      scope: {
-        appContainerBoundaryVerified: false,
-        reason: "Windows AppContainer launch and filesystem/network negative probes did not complete."
+        var variables=new SortedDictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        string root=Environment.GetEnvironmentVariable("SystemRoot");
+        variables["SystemRoot"]=root;
+        variables["WINDIR"]=root;
+        variables["PATH"]=root+"\\System32";
+        variables["TEMP"]=scratchPath;
+        variables["TMP"]=scratchPath;
+        variables["PSModulePath"]=root+"\\System32\\WindowsPowerShell\\v1.0\\Modules";
+        var env=new StringBuilder();
+        foreach(var item in variables) env.Append(item.Key).Append('=').Append(item.Value).Append('\0');
+        env.Append('\0');
+        environment=Marshal.StringToHGlobalUni(env.ToString());
+
+        StartupInfoEx startup=new StartupInfoEx();
+        startup.StartupInfo.cb=(UInt32)Marshal.SizeOf(typeof(StartupInfoEx));
+        startup.AttributeList=list;
+        if(!CreateProcess(application,new StringBuilder(commandLine),IntPtr.Zero,IntPtr.Zero,false,
+          0x00080000|0x00000400|0x08000000,environment,directory,ref startup,out info))
+          throw new Win32Exception(Marshal.GetLastWin32Error(),"CreateProcess AppContainer failed");
+        try {
+          UInt32 wait=WaitForSingleObject(info.Process,45000);
+          if(wait==0x00000102) { TerminateProcess(info.Process,124); WaitForSingleObject(info.Process,5000); throw new TimeoutException("AppContainer probe exceeded its deadline"); }
+          if(wait!=0) throw new Win32Exception(Marshal.GetLastWin32Error(),"AppContainer wait failed");
+          UInt32 code;
+          if(!GetExitCodeProcess(info.Process,out code)) throw new Win32Exception(Marshal.GetLastWin32Error(),"GetExitCodeProcess failed");
+          return code;
+        } finally {
+          if(info.Thread!=IntPtr.Zero) CloseHandle(info.Thread);
+          if(info.Process!=IntPtr.Zero) CloseHandle(info.Process);
+        }
+      } finally {
+        if(initialized) DeleteProcThreadAttributeList(list);
+        if(list!=IntPtr.Zero) Marshal.FreeHGlobal(list);
+        if(capabilitiesPointer!=IntPtr.Zero) Marshal.FreeHGlobal(capabilitiesPointer);
+        if(environment!=IntPtr.Zero) Marshal.FreeHGlobal(environment);
+        if(sid!=IntPtr.Zero) LocalFree(sid);
       }
-    });
+    }
   }
-});
+}
+'@
+Add-Type -TypeDefinition $nativeSource -Language CSharp
+
+$profileName = $env:JBQA_PROFILE_NAME
+$sidText = [JBQANative.Native]::CreateProfileSid($profileName)
+$sid = New-Object System.Security.Principal.SecurityIdentifier($sidText)
+$inherit = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
+$traverseRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Traverse,[System.Security.AccessControl.InheritanceFlags]::None,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
+$readRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::ReadAndExecute,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
+$writeRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Modify,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
+$rootAcl = Get-Acl -LiteralPath $env:JBQA_WORK_ROOT
+$rootAcl.AddAccessRule($traverseRule)
+Set-Acl -LiteralPath $env:JBQA_WORK_ROOT -AclObject $rootAcl
+$fixtureAcl = Get-Acl -LiteralPath $env:JBQA_FIXTURE
+$fixtureAcl.AddAccessRule($readRule)
+Set-Acl -LiteralPath $env:JBQA_FIXTURE -AclObject $fixtureAcl
+$scratchAcl = Get-Acl -LiteralPath $env:JBQA_SCRATCH
+$scratchAcl.AddAccessRule($writeRule)
+Set-Acl -LiteralPath $env:JBQA_SCRATCH -AclObject $scratchAcl
+
+$childCommand = '"' + $env:JBQA_POWERSHELL + '" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+  $env:JBQA_CHILD_SCRIPT + '" -ResultPath "' + $env:JBQA_RESULT + '" -SentinelPath "' +
+  $env:JBQA_SENTINEL + '" -DeniedWritePath "' + $env:JBQA_DENIED_WRITE + '" -ScratchPath "' +
+  $env:JBQA_SCRATCH + '" -LoopbackPort ' + $env:JBQA_LOOPBACK_PORT
+try {
+  $exitCode = [JBQANative.Native]::Launch($env:JBQA_POWERSHELL,$childCommand,$env:JBQA_FIXTURE,$sidText,$env:JBQA_SCRATCH)
+  if ($exitCode -ne 0) { throw ('AppContainer child exited with code ' + $exitCode) }
+  $report = Get-Content -LiteralPath $env:JBQA_RESULT -Raw | ConvertFrom-Json
+  if ($report.appContainerSid -ne $sidText) { throw 'AppContainer SID did not match the created profile' }
+  $report | ConvertTo-Json -Compress -Depth 6
+} finally {
+  [JBQANative.Native]::DeleteProfile($profileName)
+}
