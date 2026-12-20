@@ -101,9 +101,9 @@ function recordLauncherDiagnostics(chunk) {
   else if (text.includes("[JBQA_APPCONTAINER_CONFIG_FAILED]")) lastLauncherPhase = "CONFIG_FAILED";
   else {
     const unmarkedText = text
-      .replace(/\\[JBQA_APPCONTAINER_PHASE\\]\\s+[A-Z0-9_]+/gu, " ")
-      .replace(/\\[jbqa-appcontainer-worker\\]\\s+[A-Z0-9_]+/gu, " ")
-      .replace(/\\[jbqa-appcontainer-broker\\]\\s+[A-Z0-9_]+/gu, " ")
+      .replace(/\[JBQA_APPCONTAINER_PHASE\]\s+[A-Z0-9_]+/gu, " ")
+      .replace(/\[jbqa-appcontainer-worker\]\s+[A-Z0-9_]+/gu, " ")
+      .replace(/\[jbqa-appcontainer-broker\]\s+[A-Z0-9_]+/gu, " ")
       .trim();
     if (unmarkedText) {
       const normalized = unmarkedText.toLowerCase();
