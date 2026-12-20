@@ -28,7 +28,7 @@ on:
       - "src/agent/windows-appcontainer-security-boundary-launcher.js"
       - "src/agent/windows-appcontainer-security-boundary.js"
   pull_request:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "integration/**"]
     paths:
       - "tests/os-security-boundary-lab.test.js"
       - "tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1"
