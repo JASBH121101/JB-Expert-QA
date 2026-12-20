@@ -278,25 +278,27 @@ export function parseNodeTestSummary(output = "") {
   if (summaries.length === 0) {
     return Object.freeze({
       found: false, complete: false, summaryCount: 0,
-      tests: 0, passed: 0, failed: 0, skipped: 0, cancelled: 0
+      tests: 0, passed: 0, failed: 0, skipped: 0, cancelled: 0, todo: 0
     });
   }
 
   let complete = true;
-  const totals = { tests: 0, passed: 0, failed: 0, skipped: 0, cancelled: 0 };
+  const totals = { tests: 0, passed: 0, failed: 0, skipped: 0, cancelled: 0, todo: 0 };
   for (const summary of summaries) {
     const fields = summary.fields;
-    const hasRequired = ["pass", "fail", "skipped"].every((key) => Number.isSafeInteger(fields[key]));
-    const cancelled = Number.isSafeInteger(fields.cancelled) ? fields.cancelled : 0;
+    const hasRequired = ["pass", "fail", "cancelled", "skipped", "todo"].every((key) => Number.isSafeInteger(fields[key]));
+    const cancelled = fields.cancelled ?? 0;
+    const todo = fields.todo ?? 0;
     const valuesValid = Number.isSafeInteger(summary.tests) && summary.tests >= 0 &&
       Object.values(fields).every((value) => Number.isSafeInteger(value) && value >= 0) &&
-      (fields.pass ?? 0) + (fields.fail ?? 0) + (fields.skipped ?? 0) + cancelled <= summary.tests;
+      (fields.pass ?? 0) + (fields.fail ?? 0) + (fields.skipped ?? 0) + cancelled + todo === summary.tests;
     if (summary.invalid || !hasRequired || !valuesValid || summary.tests === 0) complete = false;
     totals.tests += summary.tests;
     totals.passed += fields.pass ?? 0;
     totals.failed += fields.fail ?? 0;
     totals.skipped += fields.skipped ?? 0;
     totals.cancelled += cancelled;
+    totals.todo += todo;
   }
   return Object.freeze({
     found: true,
@@ -344,7 +346,8 @@ function createNodeTestSummaryCollector() {
       passed: parsed.reduce((sum, summary) => sum + summary.passed, 0),
       failed: parsed.reduce((sum, summary) => sum + summary.failed, 0),
       skipped: parsed.reduce((sum, summary) => sum + summary.skipped, 0),
-      cancelled: parsed.reduce((sum, summary) => sum + summary.cancelled, 0)
+      cancelled: parsed.reduce((sum, summary) => sum + summary.cancelled, 0),
+      todo: parsed.reduce((sum, summary) => sum + summary.todo, 0)
     });
   }
   return Object.freeze({ push, result });
@@ -494,6 +497,7 @@ function summarizeResults(checks) {
     testFailures: 0,
     testSkips: 0,
     testCancellations: 0,
+    testTodos: 0,
     incompleteTestEvidence: 0
   };
   for (const check of checks) {
@@ -506,6 +510,7 @@ function summarizeResults(checks) {
         summary.testFailures += evidence.failed;
         summary.testSkips += evidence.skipped;
         summary.testCancellations += evidence.cancelled;
+        summary.testTodos += evidence.todo;
       }
     }
     if (check.status === "PASS") summary.passed += 1;
@@ -543,6 +548,7 @@ export function renderMarkdownReport(report) {
     "- Node test failures: " + report.summary.testFailures,
     "- Node test cases skipped: " + report.summary.testSkips,
     "- Node test cancellations: " + report.summary.testCancellations,
+    "- Node test TODO cases: " + report.summary.testTodos,
     "- Checks with incomplete TAP evidence: " + report.summary.incompleteTestEvidence,
     "",
     "## Checks",
@@ -630,9 +636,9 @@ export async function runLocalCertification({
       } else if (testSummary.tests === 0) {
         status = "PARTIAL";
         evidenceReason = "TAP summary reports no executed test cases";
-      } else if (testSummary.cancelled > 0) {
+      } else if (testSummary.cancelled > 0 || testSummary.todo > 0) {
         status = "PARTIAL";
-        evidenceReason = "TAP summary reports cancelled test cases";
+        evidenceReason = "TAP summary reports cancelled or TODO test cases";
       } else if (testSummary.skipped > 0) {
         status = "PARTIAL";
         evidenceReason = "TAP summary reports skipped test cases";
@@ -661,7 +667,7 @@ export async function runLocalCertification({
   const coverageLimitations = Object.freeze([
     ...(profile === "quick" ? ["The quick profile is a focused development smoke check, not an integral engine certification."] : []),
     "Runs only on the current operating system and Node.js version; it does not reproduce GitHub-hosted OS/version matrices.",
-    "Tasks marked tap require a complete Node.js TAP summary with at least one executed test; missing, malformed, failed, skipped or cancelled test evidence cannot be reported as PASS.",
+    "Tasks marked tap require a complete Node.js TAP summary with at least one executed test; missing, malformed, failed, skipped, cancelled or TODO test evidence cannot be reported as PASS.",
     "Tasks marked exit-code intentionally validate a bounded command rather than a Node.js test suite; their result is based on the process exit code.",
     "Browser binaries are not installed by this runner. Install the required Playwright browser separately before running browser-dependent test commands.",
     "No live production targets, deployments, Cloudflare resources, or external accounts are accessed."
