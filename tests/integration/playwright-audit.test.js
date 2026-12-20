@@ -338,7 +338,7 @@ test("visual readiness finds below-the-fold lazy images and restores the exact s
     assert.equal(readiness.pendingImages, 0);
     assert.equal(readiness.truncated, false);
     assert.equal(readiness.verticalCheckpoints > 1, true);
-    assert.equal(readiness.initialViewportImages, 1);
+    assert.equal(readiness.initialViewportImages, 2, "the initial viewport contains the brand mark and the first product image");
     assert.equal(readiness.images.filter((image) => image.photographyRole === "product-photography").length, 6);
     assert.equal(readiness.images.filter((image) => image.photographyRole === "interface-asset").length, 1);
     assert.equal(requestedImages, 7, "all native lazy product images should load and the brand mark should remain measurable");
