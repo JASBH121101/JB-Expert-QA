@@ -182,10 +182,10 @@ function buildImpact(context, changedFiles) {
       if (!specifier.startsWith(".")) {
         const packageName = packageNameFromSpecifier(specifier);
         const knownAlias = /^(?:@\/|~\/|#|src\/)/.test(specifier);
-        const isUrlOrScheme = /^[a-z][a-z0-9+.-]*:/i.test(specifier);
+        const isExternalScheme = /^(?:https?|data|node):/i.test(specifier);
         const isBuiltin = NODE_BUILTIN_MODULES.has(packageName) ||
           NODE_BUILTIN_MODULES.has(specifier);
-        if (knownAlias || (!isUrlOrScheme && !isBuiltin && !declaredPackages.has(packageName))) {
+        if (knownAlias || (!isExternalScheme && !isBuiltin && !declaredPackages.has(packageName))) {
           nonRelativeAliasReferences.push({ importer: file.path, specifier, packageName });
         }
         continue;
