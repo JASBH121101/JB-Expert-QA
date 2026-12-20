@@ -420,8 +420,8 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
     });
   }
   function close() {
-    closed = true;
     if (activeExecutions !== 0) throw new WindowsAppContainerSecurityBoundaryError("ACTIVE_BOUNDARY_EXECUTIONS", "security boundary cannot close while executions remain active");
+    closed = true;
     return getStatus();
   }
   return Object.freeze({ createExecution, recordAttestation, recordFailure, getStatus, close });
