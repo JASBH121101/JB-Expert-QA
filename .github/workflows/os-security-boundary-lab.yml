@@ -97,10 +97,22 @@ jobs:
               exit 1
             fi
           done
-          printf '+cpu +memory +pids\\n' | sudo tee "$CGROUP_MOUNT/cgroup.subtree_control" >/dev/null
+          echo "Root cgroup controllers: $(cat "$CGROUP_MOUNT/cgroup.controllers")"
+          echo "Root cgroup subtree enabled: $(cat "$CGROUP_MOUNT/cgroup.subtree_control")"
+          for controller in cpu memory pids; do
+            if ! grep -qw "$controller" "$CGROUP_MOUNT/cgroup.subtree_control"; then
+              echo "Enabling root cgroup controller: $controller"
+              printf "+%s\\n" "$controller" | sudo tee "$CGROUP_MOUNT/cgroup.subtree_control" >/dev/null
+            fi
+          done
           DELEGATED="$CGROUP_MOUNT/jbqa-os-boundary-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.node-version }}"
           sudo mkdir "$DELEGATED"
-          printf '+cpu +memory +pids\\n' | sudo tee "$DELEGATED/cgroup.subtree_control" >/dev/null
+          for controller in cpu memory pids; do
+            if ! grep -qw "$controller" "$DELEGATED/cgroup.subtree_control"; then
+              echo "Enabling delegated cgroup controller: $controller"
+              printf "+%s\\n" "$controller" | sudo tee "$DELEGATED/cgroup.subtree_control" >/dev/null
+            fi
+          done
           sudo chown -R "$(id -u):$(id -g)" "$DELEGATED"
           sudo chmod u+rwx "$DELEGATED"
           test "$(cat "$DELEGATED/cgroup.type")" = "domain"
