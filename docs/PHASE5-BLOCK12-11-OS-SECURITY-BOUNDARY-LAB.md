@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This block validates native Linux and Windows OS security boundaries and integrates the Linux boundary into the production contained-process runner. It does not claim that Windows production AppContainer execution is implemented, and it does not close the SCCM certification gate.
+This block validates native Linux and Windows OS security boundaries and integrates the Linux Bubblewrap and Windows AppContainer launchers into the production contained-process runner. Windows production execution is implemented but remains uncertified until the exact-head native adapter integration and its evidence pass. This block does not close the SCCM certification gate.
 
 The dedicated workflow is `.github/workflows/os-security-boundary-lab.yml`. It runs Ubuntu 24.04 and Windows Server 2022 on Node.js 22 and 24. Reports are bound to the exact `GITHUB_SHA` and retained as 30-day workflow artifacts.
 
@@ -52,7 +52,7 @@ The Windows lane creates a uniquely named disposable AppContainer profile and la
 
 The worker verifies its token's AppContainer flag and package SID, reads the allowlisted marker, cannot write to the read-only fixture, cannot read or write a host-private sentinel directory, can write only in scratch, cannot reach a host loopback TCP fixture without network capabilities, and does not inherit a synthetic host environment secret. The profile is deleted during cleanup. This tests the native Windows boundary; it does not reinterpret Job Object resource limits as security isolation.
 
-Windows production AppContainer launch is not wired to the production contained-process runner. A strict request on Windows therefore remains **fail-closed** with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. The Windows Node 22/24 successes in the current matrix represent the host AppContainer probe and Job Object regressions only.
+Windows production AppContainer launch is wired through the production contained-process runner and remains strict fail-closed: failed bootstrap, token/identity attestation, process attachment or cleanup must reject execution without an uncontained fallback. The Windows native host probe and Job Object regressions are independent of the production adapter integration test; they do not substitute for it.
 
 ## Shared runner protocol and lifecycle
 
@@ -79,7 +79,7 @@ Evidence is separated by platform and by execution path:
 - Linux `adapterExecutionIntegration: pass`: the production runner launched and executed the adapter inside Bubblewrap; this result is recorded for the host's real Node 22/24 integration matrix.
 - Linux `realCgroupAdapterIntegration: pass`: the production adapter's membership in its actual per-execution cgroup v2 scope was verified on Ubuntu 24.04 with Node.js 22 and 24 at the exact SHA and workflow run above.
 - Windows `hostBoundaryProbe: pass`: native AppContainer identity/filesystem/network assertions passed on that exact Windows runner and Node runtime.
-- Windows `adapterExecutionIntegration: pending`: the production runner has not yet launched adapters inside an AppContainer.
+- Windows `adapterExecutionIntegration: pending`: the production launcher is wired, but it is not promoted to PASS until the synthetic adapter completes inside AppContainer with token, filesystem, network, Job Object and cleanup evidence on the same exact SHA.
 
 Consequently:
 
@@ -105,7 +105,7 @@ node --test \
 
 Unsupported developer hosts may skip host-native probes only when the required CI environment flag is not set. The CI matrix treats unavailable required Bubblewrap, namespaces or delegated cgroup controllers as a failure.
 
-Windows currently runs the native AppContainer host probe, Job Object resource regressions and strict fail-closed policy checks. Production AppContainer adapter execution remains pending.
+Windows runs the native AppContainer host probe, the production adapter integration test, Job Object resource regressions and strict fail-closed policy checks. A successful host probe or Job Object test alone does not certify production adapter execution.
 
 
 ## Current consolidation checkpoint — 2026-12-20
@@ -120,7 +120,7 @@ Current PR #390 source commit `5d837adab67e0cec05c3c429dbd5c34208c4ab28` complet
 
 Both Linux jobs prepared a delegated cgroup v2 subtree and completed the native boundary, production runner, real-cgroup adapter integration and lifecycle tests, followed by cgroup cleanup and runner namespace restoration. The evidence verifies the Linux adapter's actual per-execution cgroup membership and cleanup paths. This is exact-SHA CI evidence, not the final SCCM/Threat Lab hierarchy certification.
 
-The Windows jobs validate the native AppContainer host probe, Job Object regressions and the strict fail-closed policy. They do **not** prove production adapter execution inside AppContainer. Although Windows AppContainer implementation files are present in PR #390, the current production dispatcher still selects only the Linux Bubblewrap launcher and rejects strict OS-boundary execution on Windows. Windows `adapterExecutionIntegration` therefore remains **PENDING** and must remain fail-closed.
+The Windows dispatcher selects the production AppContainer launcher when strict OS-boundary execution is required. The Windows native host probe and Job Object regressions have passed independently, but the production adapter integration must also complete on the same exact SHA. Keep Windows `adapterExecutionIntegration` **PENDING** until its artifact proves the token, zero-capability profile, filesystem and network isolation, adapter plus descendant containment in the Job Object, and complete cleanup. Never treat a host-probe PASS as a production-adapter PASS.
 
 The current PR #390 branch is three commits behind the current `feat/threat-lab-appcontainer-native-probe-pr383` base branch. Synchronize/rebase it and rerun exact-SHA and merge-ref validation before merge. Required negative-startup tests also remain open: missing Bubblewrap, unavailable namespaces, failed cgroup attachment, malformed supervisor/worker protocol and cleanup failure.
 
