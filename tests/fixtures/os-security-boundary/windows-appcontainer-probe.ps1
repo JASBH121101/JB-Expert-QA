@@ -231,13 +231,15 @@ try {
   $windowsRoot = $env:SystemRoot
   if ([string]::IsNullOrWhiteSpace($windowsRoot)) { $windowsRoot = $env:WINDIR }
   $icacls = Join-Path $windowsRoot 'System32\icacls.exe'
-  $tempRoot = [IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar)
-
-  & $icacls $tempRoot /grant "$($principal):(X)" | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal to the disposable temp parent' }
-
-  & $icacls $env:JBQA_WORK_ROOT /grant "$($principal):(X)" | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal to the disposable root' }
+  $grantedTraversalPaths = [System.Collections.Generic.List[string]]::new()
+  $pathInfo = [IO.DirectoryInfo]::new($env:JBQA_WORK_ROOT)
+  while ($null -ne $pathInfo) {
+    $ancestorPath = $pathInfo.FullName
+    & $icacls $ancestorPath /grant "$($principal):(X)" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw ('icacls could not grant AppContainer traversal to ' + $ancestorPath) }
+    $grantedTraversalPaths.Add($ancestorPath)
+    $pathInfo = $pathInfo.Parent
+  }
 
   & $icacls $env:JBQA_FIXTURE /grant "$($principal):(RX)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer read/traverse access to the fixture directory' }
@@ -269,5 +271,12 @@ try {
   $report | Add-Member -NotePropertyName appContainerSid -NotePropertyValue $sidText -Force
   $report | ConvertTo-Json -Compress -Depth 6
 } finally {
+  if ($null -ne $grantedTraversalPaths -and $null -ne $icacls -and $null -ne $principal) {
+    for ($index = $grantedTraversalPaths.Count - 1; $index -ge 0; $index--) {
+      $ancestorPath = $grantedTraversalPaths[$index]
+      & $icacls $ancestorPath /remove:g $principal | Out-Null
+      if ($LASTEXITCODE -ne 0) { Write-Warning ('Could not remove temporary AppContainer traversal ACL from ' + $ancestorPath) }
+    }
+  }
   [JBQANative.Native]::DeleteProfile($profileName)
 }
