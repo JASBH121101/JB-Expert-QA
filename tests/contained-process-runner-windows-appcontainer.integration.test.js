@@ -120,6 +120,12 @@ test("production contained runner launches the real adapter in AppContainer and 
         new Promise((resolve) => setTimeout(resolve, 50))
       ]);
     }
+    if (settled?.error) {
+      const cause = settled.error.cause?.code ?? settled.error.code ?? "UNKNOWN";
+      const cleanup = settled.error.cause?.cleanupCode;
+      assert.fail("AppContainer adapter startup failed; sanitized cause=" + cause +
+        (cleanup ? "; cleanup=" + cleanup : ""));
+    }
     assert.ok(
       processCount >= 4,
       "the Job Object must account for the host broker, PowerShell launcher, AppContainer adapter and its child process"

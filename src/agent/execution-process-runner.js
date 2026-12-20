@@ -679,12 +679,16 @@ export function createLocalProcessEngineRunner(options = {}) {
         }
         try {
           await securityBoundaryExecution.cleanup();
-        } catch {
+        } catch (cleanupError) {
           try { securityBoundaryLauncher.recordFailure?.(); } catch {}
           if (!finalError) failedProcesses += 1;
+          const primaryCode = finalError ? safeFailureCode(finalError) : null;
+          const cleanupCode = safeFailureCode(cleanupError);
           finalError = new LocalProcessEngineRunnerError(
             "SECURITY_BOUNDARY_CLEANUP_FAILED",
-            "OS security-boundary scratch and staging resources could not be fully cleaned up"
+            "OS security-boundary scratch and staging resources could not be fully cleaned up",
+            primaryCode ?? cleanupCode,
+            primaryCode ? cleanupCode : undefined
           );
         }
       }
