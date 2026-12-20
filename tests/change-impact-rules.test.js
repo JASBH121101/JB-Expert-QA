@@ -186,6 +186,27 @@ test("resolves query/hash-suffixed modules, require.resolve, import.meta URL and
   assert.equal(summary.parseSkippedFiles.length, 0);
 });
 
+test("bounds impact diagnostic samples and reports exact omitted counts", () => {
+  const brokenImports = Array.from({ length: 101 }, (_, index) =>
+    file("src/consumer-" + index + ".js", 'import missing from "./missing-' + index + '.js";')
+  );
+  const result = evaluate({
+    changedFiles: ["src/root.js"],
+    projectFiles: [
+      file("src/root.js", "export const root = true;"),
+      ...brokenImports
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.equal(summary.detailLimit, 100);
+  assert.equal(summary.detailCounts.unresolvedRelativeImports, 101);
+  assert.equal(summary.unresolvedRelativeImports.length, 100);
+  assert.equal(summary.unresolvedRelativeImportsTruncated, true);
+  assert.equal(summary.detailTruncation.unresolvedRelativeImports, true);
+  assert.ok(summary.coverageGaps.some((gap) => gap.includes("diagnostic detail lists exceed")));
+});
+
 test("marks bundler glob expansion and unrecognised custom aliases as partial", () => {
   const result = evaluate({
     changedFiles: ["src/target.js"],
