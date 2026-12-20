@@ -8,7 +8,10 @@ const TYPOGRAPHY_KEYS = new Set([
 const PHOTOGRAPHY_KEYS = new Set([
   "minimumNaturalWidth", "minimumNaturalHeight", "maximumUpscaleRatio"
 ]);
-const REVIEW_KEYS = new Set(["reviewId", "reviewer", "reviewedAt", "approved"]);
+const REVIEW_KEYS = new Set(["reviewId", "reviewer", "reviewedAt", "approved", "checklist"]);
+const REVIEW_CHECKLIST_KEYS = new Set([
+  "brandIdentity", "photographyArtDirection", "composition", "aestheticCoherence"
+]);
 
 function readRecord(value, keys, label) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -187,11 +190,23 @@ export function validateVisualDesignReview(value) {
   if (typeof review.approved !== "boolean") {
     throw new TypeError("designReview.approved must be a boolean");
   }
+  const checklist = readRecord(review.checklist, REVIEW_CHECKLIST_KEYS, "designReview.checklist");
+  const checklistResult = Object.create(null);
+  for (const key of REVIEW_CHECKLIST_KEYS) {
+    if (typeof checklist[key] !== "boolean") {
+      throw new TypeError("designReview.checklist." + key + " must be a boolean");
+    }
+    checklistResult[key] = checklist[key];
+  }
+  if (review.approved && Object.values(checklistResult).some((value) => value !== true)) {
+    throw new TypeError("an approved design review requires every contextual checklist item to pass");
+  }
   return Object.freeze({
     reviewId: requiredText(review.reviewId, "designReview.reviewId", 120),
     reviewer: requiredText(review.reviewer, "designReview.reviewer", 80),
     reviewedAt: validTimestamp(review.reviewedAt, "designReview.reviewedAt"),
-    approved: review.approved
+    approved: review.approved,
+    checklist: Object.freeze(checklistResult)
   });
 }
 
@@ -349,16 +364,22 @@ export function assessVisualDesignIntelligence({
         }
         continue;
       }
+      if (!Number.isFinite(image.upscaleRatio) || image.naturalWidth < 1 || image.naturalHeight < 1) {
+        imageEvidenceIncomplete = true;
+        continue;
+      }
       if (image.naturalWidth < designProfile.photography.minimumNaturalWidth ||
           image.naturalHeight < designProfile.photography.minimumNaturalHeight ||
-          (Number.isFinite(image.aspectRatioScale) &&
-            image.aspectRatioScale > designProfile.photography.maximumUpscaleRatio)) {
+          image.upscaleRatio > designProfile.photography.maximumUpscaleRatio ||
+          image.distorted === true) {
         if (photographyIssues.length < 60) photographyIssues.push({
-          kind: "insufficient-source-resolution-or-distortion",
+          kind: "insufficient-source-resolution-or-distorted-render",
           selector: image.selector,
           naturalWidth: image.naturalWidth,
           naturalHeight: image.naturalHeight,
+          upscaleRatio: image.upscaleRatio,
           aspectRatioScale: image.aspectRatioScale,
+          distorted: image.distorted === true,
           viewport: viewport.name,
           theme: viewport.theme
         });
@@ -383,7 +404,7 @@ export function assessVisualDesignIntelligence({
     !compositionEvidenceIncomplete;
   const automatedFailure = paletteMismatches.length > 0 ||
     typographyMismatches.length > 0 || photographyIssues.some((issue) => issue.kind === "broken-image") ||
-    photographyIssues.some((issue) => issue.kind === "insufficient-source-resolution-or-distortion") ||
+    photographyIssues.some((issue) => issue.kind === "insufficient-source-resolution-or-distorted-render") ||
     compositionFailures > 0;
   const automatedComplete = paletteComplete && typographyComplete &&
     photographyComplete && compositionComplete && designProfile.referenceApproved;
@@ -433,7 +454,8 @@ export function assessVisualDesignIntelligence({
       referenceApprovedBy: designProfile.referenceApprovedBy,
       reviewId: designReview?.reviewId ?? null,
       reviewer: designReview?.reviewer ?? null,
-      reviewedAt: designReview?.reviewedAt ?? null
+      reviewedAt: designReview?.reviewedAt ?? null,
+      reviewChecklist: designReview?.checklist ?? null
     })
   });
 }
