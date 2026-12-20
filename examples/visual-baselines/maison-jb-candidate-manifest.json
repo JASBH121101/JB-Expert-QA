@@ -1,0 +1,27 @@
+{
+  "baselineApproval": {
+    "approved": true,
+    "referenceId": "maison-jb-public-storefront-approved-2026-12-20-v1",
+    "sourceRunId": 50671675456,
+    "sourceCommit": "a506f99401b873d57d9499112d2656878386eff7",
+    "capturedAt": "2026-12-20T19:57:48.600Z",
+    "reviewer": "JASBH121101",
+    "approvedAt": "2026-12-20T20:06:44.730Z"
+  },
+  "candidateSet": {
+    "artifactName": "maison-jb-visual-qa-1dc22b5857e3b219d06b03d22a0e7062c453556f",
+    "viewportCount": 16,
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "screenshots": 32,
+    "approvedForCertification": true
+  },
+  "notes": [
+    "The brand owner explicitly approved this immutable 32-screenshot reference set on 2026-12-20.",
+    "The screenshots were captured from the MAISON JB public storefront in pull-request workflow run 50671675456 against source head a506f99401b873d57d9499112d2656878386eff7.",
+    "The artifact is downloaded read-only for future comparisons; the Visual QA adapter is prohibited from writing, updating or promoting baselines.",
+    "MAISON JB intentionally enforces its permanent dark brand theme, so light/dark media-preference captures are identical by design."
+  ]
+}

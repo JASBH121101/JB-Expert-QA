@@ -63,6 +63,21 @@ Profiles are opt-in; legacy `--matrix` and `--full-matrix` flags retain their ex
 A matrix run launches Chromium once and creates a fresh browser context for each viewport/theme pair. Contexts are closed sequentially to avoid state leakage, while the shared browser process avoids repeated cold launches. The generated report exposes `execution.browserLaunches`, `execution.browserContextsCreated` and the execution strategy so the optimization can be measured. The full profile remains the integral visual gate; quick and standard are scoped feedback profiles, not substitutes for full certification.
 
 
+
+## Five-level visual certification
+
+Every summarized browser report now includes `visualCertification`, produced by the deterministic `jb.visual-qa-five-levels/v1` assessment:
+
+1. **Visual Structure QA** — reports structural measurement coverage and classifies measured layout, spacing, overlap, form, toolbar, KPI and table findings.
+2. **Visual Responsive QA** — requires completed viewport, overflow and visible-asset readiness evidence before it can pass.
+3. **Visual Regression QA** — requires a supplied read-only baseline and completed comparison for every requested viewport/theme. No baseline is always `PENDING`, never `PASS`.
+4. **Visual Experience QA** — requires a complete viewport matrix, completed interaction exploration, and completed axe scans with a valid violation count. Any reported axe violation fails this level; a quick or standard run that omits interaction exploration cannot pass it.
+5. **Visual Design Intelligence** — compares measured brand tokens, typography, photography source quality and layout-composition evidence against an approved design profile. It remains `PENDING` until the profile is approved and a human reviewer signs off the exact target audit. Measured contradictions fail the level; incomplete browser evidence remains pending.
+
+Each level returns an independent `PASS`, `FAIL` or `PENDING`, a bounded reason and the evidence counters used. The aggregate is `FAIL` if any level fails, `PASS` only when all five pass, and otherwise `PENDING`. A completed browser run is therefore not equivalent to full visual certification.
+
+The assessment is local and deterministic. It does not call AI providers, upload screenshots or modify baseline images. The design profile is separate from the read-only PNG baseline directory: neither one can silently create or promote the other.
+
 ## Responsive typography legibility
 
 Visual QA records CSS-computed and estimated effective rendered font sizes. The
@@ -80,3 +95,140 @@ Findings remain warnings, not automatic failures. Evidence includes declared siz
 effective size, scale factor, threshold and viewport. These are readability
 heuristics, not a claim of WCAG conformance; device-pixel ratio is not treated
 as a CSS font-size change.
+
+
+## Visual Design Intelligence profile
+
+The adapter accepts two optional inputs: `designProfile` (the approved brand design system) and `designReview` (the human decision for this exact audit result). If either is missing, Visual Design Intelligence cannot return PASS.
+
+Example shape (replace every illustrative value with the exact values from the approved brand system and the audited site's CSS custom properties):
+
+```json
+{
+  "designProfile": {
+    "id": "maison-jb-approved-v1",
+    "brandName": "MAISON JB",
+    "referenceId": "maison-jb-design-reference-v1",
+    "referenceApproved": true,
+    "referenceApprovedBy": "approved-reviewer",
+    "referenceApprovedAt": "2026-12-20T12:00:00.000Z",
+    "colorTokens": [
+      { "name": "--brand-background", "value": "<exact-approved-css-token-value>", "theme": "dark" },
+      { "name": "--brand-accent", "value": "<exact-approved-css-token-value>", "theme": "dark" }
+    ],
+    "typography": {
+      "fontFamilies": ["<approved-font-family>"],
+      "minimumBodyFontPx": 14,
+      "minimumCaptionFontPx": 12,
+      "minimumHeadingFontPx": 22,
+      "minimumSubheadingFontPx": 16,
+      "allowedWeights": [400, 500, 600, 700]
+    },
+    "photography": {
+      "minimumNaturalWidth": 900,
+      "minimumNaturalHeight": 700,
+      "maximumUpscaleRatio": 1.5
+    }
+  },
+  "designReview": {
+    "reviewId": "maison-jb-audit-review-001",
+    "reviewer": "approved-reviewer",
+    "reviewedAt": "2026-12-20T13:00:00.000Z",
+    "approved": true,
+    "checklist": {
+      "brandIdentity": true,
+      "photographyArtDirection": true,
+      "composition": true,
+      "aestheticCoherence": true
+    }
+  }
+}
+```
+
+- `colorTokens` accepts 2–12 CSS custom properties. Values are compared exactly after whitespace/case normalization; use the `theme` field when light and dark themes have different approved values. These values must come from the approved reference, not guesses.
+- `typography` checks the first computed font family, measured body size, caption/eyebrow size, h1/h2 heading size, h3–h6 subheading size and used font weights. Distinct caption and heading floors prevent labels and small card headings from being compared with paragraph or hero-title thresholds. It is a deterministic consistency check, not a substitute for full accessibility conformance.
+- `photography` checks visible image source dimensions, actual rendered-to-source upscaling and aspect-ratio distortion. Missing upscale measurements remain pending. It does not determine whether a perfume photograph is beautiful, on-brand or art-directed correctly.
+- `composition` uses the existing media/copy layout measurements and their findings. It does not create a second geometry engine.
+- `designReview.checklist` requires explicit contextual sign-off for brand identity, photography art direction, composition and aesthetic coherence. An approved review is rejected unless every item is true.
+- `designReview` is a reviewer attestation for the exact audit result, not a cryptographic identity proof. A previously approved brand guide alone is not approval of every published page.
+
+For MAISON JB, the approved profile uses the measured body-scoped Dark Luxury tokens and live computed typefaces (Avenir Next, Bodoni MT and the Georgia fallback used by the occasion carousel). It records the variable-font weights measured in the storefront. The brand owner approved the exact profile, palette, typography, photography floors and 32-capture reference set on 2026-12-20. Any material change to these values requires a new explicit profile review.
+
+The public report includes bounded token matches/mismatches, font samples and mismatches, image measurements, composition coverage and reviewer metadata. It omits source image URLs, screenshot paths, baseline paths and unrestricted browser evidence. Human approval does not suppress measured FAIL results.
+
+
+## General structural and responsive evidence
+
+Visual Structure QA accepts generic page evidence in addition to ERP-specific measurements: visible containers, text, interactive elements, form controls, headings, cards, explicit and inferred media/copy pairs, and carousel groups. It no longer depends on ERP forms/KPIs or filter toolbars being present.
+
+Visual Responsive QA requires non-empty computed typography samples for each requested viewport/theme, in addition to overflow and settled visual-asset evidence. A truncated or missing typography sample set cannot silently become a responsive PASS.
+
+Visual readiness also performs a bounded vertical sampling pass (up to twelve scroll checkpoints) to trigger native lazy-loaded product images below the initial fold. It restores the original scroll coordinates before the primary screenshot, does not click commerce controls, and records image count, loaded/broken/pending status, natural dimensions, rendered dimensions, upscaling, and aspect-ratio distortion. It classifies main product photography separately from brand marks, UI assets and small product thumbnails, so resolution floors apply only to actual photography. If a page is too tall for the checkpoint budget or the image cap, the collector marks coverage incomplete rather than returning a false PASS.
+
+
+The repository includes the owner-approved, source-grounded profile at `examples/visual-design-profiles/maison-jb.approved.json`. Its color values and font families are copied from the referenced MAISON JB stylesheet blobs. The approval record is bound to reviewer `JASBH121101` and the 2026-12-20 review. The exact target-specific checklist is stored at `examples/visual-design-profiles/maison-jb-approved-design-review-2026-12-20.json`. The immutable 32-capture baseline is recorded in `examples/visual-baselines/maison-jb-candidate-manifest.json`; it remains read-only.
+
+
+## Reproducible CLI run and screenshot candidates
+
+The MAISON JB workflow now keeps two distinct inputs:
+- `captureDir`: screenshots from the current audit.
+- `baselineDir`: a separate, read-only candidate or approved reference set.
+
+The candidate baseline manifest is `examples/visual-baselines/maison-jb-candidate-manifest.json`. It records the first-pass capture run, source commit, capture timestamp and explicit `approved: false` state. CI downloads that immutable artifact and compares all 32 current screenshots against it. Pixel comparisons are reported as candidate evidence, but the Visual Regression QA level remains `PENDING` until the manifest includes a real reviewer and canonical `approvedAt` value.
+
+The baseline approval manifest schema is:
+
+```json
+{
+  "baselineApproval": {
+    "approved": false,
+    "referenceId": "maison-jb-public-storefront-candidate-2026-12-20",
+    "sourceRunId": 50663951697,
+    "sourceCommit": "42f819a08e21151d4dd899e8a17c74f5ec26dc2d",
+    "capturedAt": "2026-12-20T18:44:28.454Z"
+  }
+}
+```
+
+When the owner approves the exact screenshot set, the manifest must be updated with `approved: true`, `reviewer` and canonical ISO-8601 `approvedAt`. A reviewer attestation without a stable source run/commit and timestamp is rejected. The adapter never writes or promotes the baseline directory.
+
+
+The standalone package exposes `jb-qa-visual`. A full MAISON JB candidate audit can be started against the public storefront without credentials, database writes or a deployment:
+
+```bash
+jb-qa-visual https://perfumeria-jb.pages.dev/ \
+  --profile=full \
+  --design-profile=examples/visual-design-profiles/maison-jb.approved.json \
+  --capture-dir=.jb-expert-qa/visual-candidates/maison-jb-2026-12-20 \
+  --output=.jb-expert-qa/reports/maison-jb-visual-qa.json
+```
+
+The full profile requests 16 viewport widths in light and dark themes (32 captures), axe scanning and bounded interaction exploration. The capture destination must be new; its parent directories may be created automatically. The adapter copies the top-level viewport PNG screenshots to this folder before deleting its ephemeral work directory. Interaction-state screenshots remain ephemeral.
+
+Candidate screenshots are **not approved baselines**. The CLI never writes the baseline directory. Use `--baseline-dir=ABSOLUTE_PATH` with `--baseline-approval=JSON_PATH` to compare the live result against read-only PNG files. Even when every pixel comparison passes, the regression level remains PENDING until the approval manifest confirms that the exact reference set was reviewed.
+
+Example with an already approved baseline set:
+
+```bash
+jb-qa-visual https://perfumeria-jb.pages.dev/ \
+  --profile=full \
+  --baseline-dir=/absolute/path/to/approved-maison-jb-baselines \
+  --baseline-approval=/absolute/path/to/approved-baseline-manifest.json \
+  --design-profile=/absolute/path/to/approved-maison-jb-profile.json \
+  --design-review=/absolute/path/to/target-audit-review.json \
+  --output=.jb-expert-qa/reports/maison-jb-visual-certification.json \
+  --require-pass
+```
+
+A pending level is recorded in the JSON report. The process exits with code 2 only when `--require-pass` is supplied and aggregate certification is still `PENDING`; a measured `FAIL` exits 1. `--capture-dir` and `--baseline-dir` must be separate, non-overlapping paths. Existing capture directories are never overwritten.
+
+The checked-in MAISON JB profile is intentionally provisional. It records measured body-scoped tokens, the live computed fonts/weights and provisional photography floors from the referenced public stylesheets. It has `referenceApproved: false`; the report may expose provisional component candidate statuses, but Visual Design Intelligence cannot report PASS until the brand owner approves the final profile and supplies the contextual review checklist for the exact target audit.
+
+
+## Finding calibration and evidence boundaries
+
+- Card-action consistency compares equivalent actionable controls grouped by semantic signature (tag, role and action classes). Whole-card navigation buttons and image-preview controls are excluded from CTA-height comparisons; legacy contexts without semantic metrics retain the prior fallback.
+- A browser request blocked by the page's own Content Security Policy is reported as a **warning** with its resource type. The report recommends checking whether the resource is required before changing the site's policy. Other failed requests remain functional failures. This prevents an intentionally restrictive CSP from being treated as a confirmed application defect without context.
+- Level-specific finding counts are aggregated before the bounded 100-finding detail list is truncated. Truncating returned descriptions no longer forces otherwise complete Structure, Responsive or Experience evidence into PENDING. Any measured failure still produces FAIL; missing evidence and inconclusive checks remain PENDING.
+- A provisional design profile can surface measured differences for review, but those differences do not become certified FAILs or PASSes until the profile itself is approved. The provisional MAISON JB profile is deliberately not an approval record.

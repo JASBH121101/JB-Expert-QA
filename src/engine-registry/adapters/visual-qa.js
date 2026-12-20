@@ -1,6 +1,12 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { assessVisualQaLevels } from "./visual-qa-certification.js";
+import {
+  assessVisualDesignIntelligence,
+  validateVisualDesignProfile,
+  validateVisualDesignReview
+} from "./visual-design-intelligence.js";
+import { copyFile, lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, isAbsolute } from "node:path";
+import { dirname, join, isAbsolute, relative, sep } from "node:path";
 import { ENGINE_VERSION } from "../../core/version.js";
 import { FINDING_CLASSIFICATIONS } from "../../core/classifications.js";
 import { redactSensitiveText } from "../../core/redaction.js";
@@ -15,6 +21,12 @@ const MAX_FINDING_TEXT = 280;
 const MAX_VIEWPORTS = 16;
 const MAX_THEMES = 2;
 const SEVERITIES = Object.freeze(["critical", "high", "medium", "low", "info"]);
+const VISUAL_LEVEL_FINDING_PATTERNS = Object.freeze({
+  structure: /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping|card|button/iu,
+  responsive: /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu,
+  regression: /visual\\.regression|pixel|baseline|screenshot/iu,
+  experience: /interaction|usability|accessibility|axe|contrast|focus|control|failed.request|network|request/iu
+});
 const CAPABILITIES = Object.freeze([
   "browser-visual-layout-audit",
   "responsive-typography-audit",
@@ -29,7 +41,10 @@ const CAPABILITIES = Object.freeze([
   "interactive-state-exploration",
   "axe-accessibility-scan",
   "visual-asset-readiness-audit",
-  "image-resource-integrity-audit"
+  "image-resource-integrity-audit",
+  "brand-token-consistency-audit",
+  "design-system-profile-assessment",
+  "photography-render-quality-audit"
 ]);
 
 export const VISUAL_QA_ADAPTER_ID = ADAPTER_ID;
@@ -88,7 +103,8 @@ function validateCommand(value) {
   const command = readRecord(value, "command", new Set([
     "url", "profile", "matrix", "themes", "timeout", "baselineDir",
     "visualThreshold", "maxDiffPixelRatio", "updateBaselines",
-    "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs"
+    "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs",
+    "designProfile", "designReview", "captureDir", "baselineApproval"
   ]));
 
   if (typeof command.url !== "string" || !command.url.trim() ||
@@ -157,6 +173,69 @@ function validateCommand(value) {
        /[\u0000-\u001f\u007f]/.test(baselineDir))) {
     throw new VisualQaAdapterError("INVALID_BASELINE_DIRECTORY", "baselineDir must be an absolute directory path");
   }
+  if (command.baselineApproval !== undefined && baselineDir === null) {
+    throw new VisualQaAdapterError("BASELINE_APPROVAL_WITHOUT_BASELINE", "baselineApproval requires baselineDir");
+  }
+  let baselineApproval = null;
+  if (command.baselineApproval !== undefined && command.baselineApproval !== null) {
+    const approval = readRecord(command.baselineApproval, "baselineApproval",
+      new Set(["approved", "referenceId", "sourceRunId", "sourceCommit", "capturedAt", "reviewer", "approvedAt"]));
+    if (typeof approval.approved !== "boolean") {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "baselineApproval.approved must be a boolean");
+    }
+    const referenceId = typeof approval.referenceId === "string" ? approval.referenceId.trim() : "";
+    const sourceCommit = typeof approval.sourceCommit === "string" ? approval.sourceCommit.trim() : "";
+    const sourceRunId = approval.sourceRunId;
+    const capturedAt = typeof approval.capturedAt === "string" ? approval.capturedAt.trim() : "";
+    if (!referenceId || referenceId.length > 160 || !/^[a-f0-9]{40}$/u.test(sourceCommit) ||
+        !Number.isSafeInteger(sourceRunId) || sourceRunId <= 0 ||
+        !capturedAt || !Number.isFinite(Date.parse(capturedAt)) ||
+        new Date(Date.parse(capturedAt)).toISOString() !== capturedAt) {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "baselineApproval must identify a source run, commit and capture timestamp");
+    }
+    const reviewer = approval.reviewer === undefined ? null :
+      (typeof approval.reviewer === "string" && approval.reviewer.trim() ? approval.reviewer.trim() : null);
+    const approvedAt = approval.approvedAt === undefined ? null :
+      (typeof approval.approvedAt === "string" && Number.isFinite(Date.parse(approval.approvedAt)) &&
+        new Date(Date.parse(approval.approvedAt)).toISOString() === approval.approvedAt ? approval.approvedAt : null);
+    if (approval.approved && (!reviewer || reviewer.length > 80 || !approvedAt)) {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "an approved baseline requires reviewer and canonical approvedAt evidence");
+    }
+    if (!approval.approved && (reviewer || approvedAt)) {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "an unapproved candidate baseline cannot contain reviewer approval evidence");
+    }
+    baselineApproval = Object.freeze({
+      approved: approval.approved,
+      referenceId,
+      sourceRunId,
+      sourceCommit,
+      capturedAt,
+      reviewer,
+      approvedAt
+    });
+  }
+
+  const captureDir = command.captureDir ?? null;
+  if (captureDir !== null &&
+      (typeof captureDir !== "string" || !captureDir.trim() ||
+       captureDir.trim().length > 4096 || !isAbsolute(captureDir.trim()) ||
+       /[\u0000-\u001f\u007f]/.test(captureDir))) {
+    throw new VisualQaAdapterError("INVALID_CAPTURE_DIRECTORY", "captureDir must be a new absolute directory path");
+  }
+  if (baselineDir && captureDir) {
+    const baselinePath = baselineDir.trim();
+    const capturePath = captureDir.trim();
+    const captureFromBaseline = relative(baselinePath, capturePath);
+    const baselineFromCapture = relative(capturePath, baselinePath);
+    const overlaps = (value) => value === "" ||
+      (value !== ".." && !value.startsWith(".." + sep) && !isAbsolute(value));
+    if (overlaps(captureFromBaseline) || overlaps(baselineFromCapture)) {
+      throw new VisualQaAdapterError(
+        "OVERLAPPING_VISUAL_DIRECTORIES",
+        "captureDir and baselineDir must be separate, non-overlapping directories"
+      );
+    }
+  }
 
   if (command.updateBaselines !== undefined && command.updateBaselines !== false) {
     throw new VisualQaAdapterError("BASELINE_WRITES_DISABLED", "Visual QA adapter does not permit baseline updates");
@@ -185,6 +264,21 @@ function validateCommand(value) {
     throw new VisualQaAdapterError("INVALID_INTERACTION_SETTLE", "interactionSettleMs must be an integer between 0 and 500");
   }
 
+  let designProfile = null;
+  let designReview = null;
+  try {
+    designProfile = validateVisualDesignProfile(command.designProfile);
+  } catch (error) {
+    throw new VisualQaAdapterError("INVALID_DESIGN_PROFILE",
+      error instanceof Error ? error.message : "designProfile is invalid");
+  }
+  try {
+    designReview = validateVisualDesignReview(command.designReview);
+  } catch (error) {
+    throw new VisualQaAdapterError("INVALID_DESIGN_REVIEW",
+      error instanceof Error ? error.message : "designReview is invalid");
+  }
+
   return Object.freeze({
     url: parsed.href,
     profile,
@@ -193,12 +287,16 @@ function validateCommand(value) {
     themes: Object.freeze(themes),
     timeout,
     baselineDir: baselineDir ? baselineDir.trim() : null,
+    baselineApproval,
+    captureDir: captureDir ? captureDir.trim() : null,
     visualThreshold,
     maxDiffPixelRatio,
     interactionExploration,
     runAxe,
     maxInteractionActions,
-    interactionSettleMs
+    interactionSettleMs,
+    designProfile,
+    designReview
   });
 }
 
@@ -215,6 +313,43 @@ function validateExecutionOptions(value) {
 
 function finiteInteger(value, maximum = Number.MAX_SAFE_INTEGER) {
   return Number.isSafeInteger(value) && value >= 0 ? Math.min(value, maximum) : 0;
+}
+
+async function retainScreenshotEvidence(sourceDirectory, captureDirectory) {
+  if (!captureDirectory) {
+    return Object.freeze({ status: "not-requested", retainedCount: 0 });
+  }
+
+  let outputDirectoryCreated = false;
+  try {
+    await mkdir(dirname(captureDirectory), { recursive: true });
+    await mkdir(captureDirectory, { recursive: false });
+    outputDirectoryCreated = true;
+    const entries = await readdir(sourceDirectory, { withFileTypes: true });
+    let retainedCount = 0;
+    for (const entry of entries) {
+      if (!entry.isFile() || !/^[a-z0-9][a-z0-9._-]{0,180}\.png$/iu.test(entry.name)) continue;
+      const sourcePath = join(sourceDirectory, entry.name);
+      const sourceInfo = await lstat(sourcePath);
+      if (!sourceInfo.isFile() || sourceInfo.isSymbolicLink()) {
+        throw new Error("Screenshot evidence contains a non-regular file");
+      }
+      await copyFile(sourcePath, join(captureDirectory, entry.name));
+      retainedCount += 1;
+    }
+    if (retainedCount === 0) {
+      throw new Error("No top-level PNG screenshots were available to retain");
+    }
+    return Object.freeze({ status: "retained", retainedCount });
+  } catch (error) {
+    if (outputDirectoryCreated) {
+      await rm(captureDirectory, { recursive: true, force: true }).catch(() => {});
+    }
+    throw new VisualQaAdapterError(
+      "SCREENSHOT_RETENTION_FAILED",
+      error instanceof Error ? error.message : "Screenshot evidence could not be retained"
+    );
+  }
 }
 
 function safeText(value, maximum = MAX_FINDING_TEXT) {
@@ -249,7 +384,16 @@ function safeVisualComparison(value) {
   });
 }
 
-function summarizeReport(report, { expectedViewports, themes, baselineEnabled, interactionExplorationRequested, axeRequested }) {
+function summarizeReport(report, {
+  expectedViewports,
+  themes,
+  baselineEnabled,
+  interactionExplorationRequested,
+  axeRequested,
+  designProfile,
+  designReview,
+  baselineApproval
+}) {
   if (!report || !Array.isArray(report.viewports) ||
       report.viewports.length !== expectedViewports.length * themes.length ||
       !report.summary || !Array.isArray(report.themeComparisons)) {
@@ -261,6 +405,11 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
 
   const severityCounts = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0]));
   const classificationCounts = Object.fromEntries(FINDING_CLASSIFICATIONS.map((classification) => [classification, 0]));
+  const levelFindingCounts = Object.fromEntries(
+    Object.keys(VISUAL_LEVEL_FINDING_PATTERNS).map((level) => [level, {
+      failure: 0, inconclusive: 0, warning: 0, observation: 0
+    }])
+  );
   const findings = [];
   let rulesWithErrors = 0;
   let screenshotsCaptured = 0;
@@ -291,11 +440,30 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let axeViolations = 0;
   let visualReadinessComplete = true;
   let visualImagesMeasured = 0;
+  let pageImagesFound = 0;
+  let verticalScrollCheckpoints = 0;
+  let requiredScrollCheckpoints = 0;
+  let scrollCoverageTruncatedViewports = 0;
   let brokenImages = 0;
   let pendingImages = 0;
   let viewportsWithVisualReadiness = 0;
   let horizontalOverflowViewports = 0;
   let maxHorizontalOverflowPx = 0;
+  let domNodesMeasured = 0;
+  let textElementsMeasured = 0;
+  let interactiveElementsMeasured = 0;
+  let formControlsMeasured = 0;
+  let headingsMeasured = 0;
+  let cardsMeasured = 0;
+  let pageImagesMeasured = 0;
+  let containersMeasured = 0;
+  let typographyMetricsMeasured = 0;
+  let explicitLayoutPairsMeasured = 0;
+  let inferredLayoutPairsMeasured = 0;
+  let carouselMetricsMeasured = 0;
+  let responsiveTypographySamplesMeasured = 0;
+  let responsiveTypographyMissingViewports = 0;
+  let responsiveTypographyTruncatedViewports = 0;
 
   const viewports = report.viewports.map((item) => {
     if (!item || typeof item.name !== "string" || !themes.includes(item.theme) ||
@@ -309,6 +477,31 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
+    const pageStructure = item.evidence?.pageStructure ?? {};
+    const rawTypographySamples = item.evidence?.themeAudit?.typographySamples;
+    const typographySampleCount = Array.isArray(rawTypographySamples) ? rawTypographySamples.length : 0;
+    const typographySamplesTruncated = item.evidence?.themeAudit?.typographySamplesTruncated === true ||
+      (Array.isArray(rawTypographySamples) && rawTypographySamples.length > 180);
+    responsiveTypographySamplesMeasured += Math.min(typographySampleCount, 180);
+    if (typographySampleCount === 0) responsiveTypographyMissingViewports += 1;
+    if (typographySamplesTruncated) responsiveTypographyTruncatedViewports += 1;
+    domNodesMeasured += finiteInteger(pageStructure.domNodesMeasured, 1000000);
+    textElementsMeasured += finiteInteger(pageStructure.textElementsMeasured, 1000);
+    interactiveElementsMeasured += finiteInteger(pageStructure.interactiveElementsMeasured, 400);
+    formControlsMeasured += finiteInteger(pageStructure.formControlsMeasured, 300);
+    headingsMeasured += finiteInteger(pageStructure.headingsMeasured, 200);
+    cardsMeasured += finiteInteger(pageStructure.cardsMeasured, 100);
+    pageImagesMeasured += finiteInteger(pageStructure.imagesMeasured, 500);
+    containersMeasured += Array.isArray(item.evidence?.containerMetrics)
+      ? Math.min(item.evidence.containerMetrics.length, 1000) : 0;
+    typographyMetricsMeasured += Array.isArray(item.evidence?.typographyMetrics)
+      ? Math.min(item.evidence.typographyMetrics.length, 1000) : 0;
+    explicitLayoutPairsMeasured += Array.isArray(item.evidence?.layoutPairs)
+      ? Math.min(item.evidence.layoutPairs.length, 1000) : 0;
+    inferredLayoutPairsMeasured += Array.isArray(item.evidence?.inferredLayoutPairs)
+      ? Math.min(item.evidence.inferredLayoutPairs.length, 1000) : 0;
+    carouselMetricsMeasured += Array.isArray(item.evidence?.carouselMetrics)
+      ? Math.min(item.evidence.carouselMetrics.length, 500) : 0;
     const designAudit = item.evidence?.visualDesignAudit;
     filterToolbarsMeasured += finiteInteger(designAudit?.filterToolbarsMeasured, 100);
     filterToolbarSizeAnomalies += finiteInteger(designAudit?.filterToolbarSizeAnomalies, 1000);
@@ -359,6 +552,10 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     if (visualReadiness) {
       viewportsWithVisualReadiness += 1;
       visualImagesMeasured += finiteInteger(visualReadiness.measuredImages, VISUAL_QA_LIMITS.maxVisualImages);
+      pageImagesFound += finiteInteger(visualReadiness.pageImagesFound, 10000);
+      verticalScrollCheckpoints += finiteInteger(visualReadiness.verticalCheckpoints, 12);
+      requiredScrollCheckpoints += finiteInteger(visualReadiness.requiredScrollCheckpoints, 1000);
+      if (visualReadiness.scrollCoverageTruncated === true) scrollCoverageTruncatedViewports += 1;
       brokenImages += finiteInteger(visualReadiness.brokenImages, VISUAL_QA_LIMITS.maxVisualImages);
       pendingImages += finiteInteger(visualReadiness.pendingImages, VISUAL_QA_LIMITS.maxVisualImages);
     }
@@ -368,6 +565,12 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       const classification = FINDING_CLASSIFICATIONS.includes(finding?.classification)
         ? finding.classification : "failure";
       classificationCounts[classification] += 1;
+      const findingLabel = String(finding?.ruleId || "") + " " + String(finding?.title || "");
+      for (const [level, expression] of Object.entries(VISUAL_LEVEL_FINDING_PATTERNS)) {
+        if (expression.test(findingLabel) && Object.hasOwn(levelFindingCounts[level], classification)) {
+          levelFindingCounts[level][classification] += 1;
+        }
+      }
       if (findings.length < MAX_FINDINGS) {
         findings.push(Object.freeze({
           id: safeIdentifier(finding?.id),
@@ -392,6 +595,26 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
       inferredLayoutsMeasured: finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200),
+      pageStructure: Object.freeze({
+        domNodesMeasured: finiteInteger(pageStructure.domNodesMeasured, 1000000),
+        textElementsMeasured: finiteInteger(pageStructure.textElementsMeasured, 1000),
+        interactiveElementsMeasured: finiteInteger(pageStructure.interactiveElementsMeasured, 400),
+        formControlsMeasured: finiteInteger(pageStructure.formControlsMeasured, 300),
+        headingsMeasured: finiteInteger(pageStructure.headingsMeasured, 200),
+        cardsMeasured: finiteInteger(pageStructure.cardsMeasured, 100),
+        imagesMeasured: finiteInteger(pageStructure.imagesMeasured, 500)
+      }),
+      responsiveTypography: Object.freeze({
+        samplesMeasured: typographySampleCount,
+        truncated: typographySamplesTruncated
+      }),
+      layoutMeasurements: Object.freeze({
+        containersMeasured: Array.isArray(item.evidence?.containerMetrics) ? Math.min(item.evidence.containerMetrics.length, 1000) : 0,
+        typographyMetricsMeasured: Array.isArray(item.evidence?.typographyMetrics) ? Math.min(item.evidence.typographyMetrics.length, 1000) : 0,
+        explicitLayoutPairsMeasured: Array.isArray(item.evidence?.layoutPairs) ? Math.min(item.evidence.layoutPairs.length, 1000) : 0,
+        inferredLayoutPairsMeasured: Array.isArray(item.evidence?.inferredLayoutPairs) ? Math.min(item.evidence.inferredLayoutPairs.length, 1000) : 0,
+        carouselMetricsMeasured: Array.isArray(item.evidence?.carouselMetrics) ? Math.min(item.evidence.carouselMetrics.length, 500) : 0
+      }),
       filterToolbarAudit: Object.freeze({
         toolbarsMeasured: finiteInteger(designAudit?.filterToolbarsMeasured, 100),
         sizeAnomalies: finiteInteger(designAudit?.filterToolbarSizeAnomalies, 1000),
@@ -419,6 +642,10 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
         status: visualReadiness.status === "ready" ? "ready" : "incomplete",
         fontsReady: visualReadiness.fontsReady === true,
         measuredImages: finiteInteger(visualReadiness.measuredImages, VISUAL_QA_LIMITS.maxVisualImages),
+        pageImagesFound: finiteInteger(visualReadiness.pageImagesFound, 10000),
+        verticalCheckpoints: finiteInteger(visualReadiness.verticalCheckpoints, 12),
+        requiredScrollCheckpoints: finiteInteger(visualReadiness.requiredScrollCheckpoints, 1000),
+        scrollCoverageTruncated: visualReadiness.scrollCoverageTruncated === true,
         brokenImages: finiteInteger(visualReadiness.brokenImages, VISUAL_QA_LIMITS.maxVisualImages),
         pendingImages: finiteInteger(visualReadiness.pendingImages, VISUAL_QA_LIMITS.maxVisualImages),
         timedOut: visualReadiness.timedOut === true
@@ -433,7 +660,70 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
         overlapsFound: finiteInteger(interaction?.overlapsFound, 1000)
       }),
       axeScanCompleted: item.evidence?.axeScanCompleted === true,
-      axeViolations: finiteInteger(item.evidence?.axeViolations, 10000)
+      axeViolations: finiteInteger(item.evidence?.axeViolations, 10000),
+      themeAudit: item.evidence?.themeAudit ? Object.freeze({
+        scannedCssRules: finiteInteger(item.evidence.themeAudit.scannedCssRules, 3000),
+        unreadableStylesheets: finiteInteger(item.evidence.themeAudit.unreadableStylesheets, 200),
+        colorTokensTruncated: item.evidence.themeAudit.colorTokensTruncated === true ||
+          item.evidence.themeAudit.colorTokenScan?.colorTokensTruncated === true,
+        hardcodedColorDeclarationCount: finiteInteger(item.evidence.themeAudit.hardcodedColorDeclarationCount, 100000),
+        colorTokens: Object.freeze((Array.isArray(item.evidence.themeAudit.colorTokens)
+          ? item.evidence.themeAudit.colorTokens : []).slice(0, 200).map((token) => Object.freeze({
+            name: safeIdentifier(token?.name),
+            value: safeText(token?.value, 160),
+            scope: token?.scope === "body" ? "body" : "root"
+          })).filter((token) => token.name && token.value)),
+        typographySamplesTruncated: item.evidence.themeAudit.typographySamplesTruncated === true ||
+          (Array.isArray(item.evidence.themeAudit.typographySamples) && item.evidence.themeAudit.typographySamples.length > 180),
+        typographySamples: Object.freeze((Array.isArray(item.evidence.themeAudit.typographySamples)
+          ? item.evidence.themeAudit.typographySamples : []).slice(0, 180).map((sample) => Object.freeze({
+            selector: safeText(sample?.selector, 120),
+            fontFamily: safeText(sample?.fontFamily, 160),
+            fontSizePx: typeof sample?.fontSizePx === "number" && Number.isFinite(sample.fontSizePx)
+              ? sample.fontSizePx : null,
+            lineHeightPx: typeof sample?.lineHeightPx === "number" && Number.isFinite(sample.lineHeightPx)
+              ? sample.lineHeightPx : null,
+            fontWeight: typeof sample?.fontWeight === "number" && Number.isFinite(sample.fontWeight)
+              ? sample.fontWeight : null,
+            semanticKind: ["heading", "body", "caption", "ui"].includes(sample?.semanticKind) ? sample.semanticKind : "ui",
+            headingLevel: Number.isSafeInteger(sample?.headingLevel) && sample.headingLevel >= 1 && sample.headingLevel <= 6
+              ? sample.headingLevel : null
+          })).filter((sample) => sample.fontFamily))
+      }) : null,
+      visualAssets: visualReadiness && Array.isArray(visualReadiness.images)
+        ? Object.freeze(visualReadiness.images.slice(0, VISUAL_QA_LIMITS.maxVisualImages).map((image) => Object.freeze({
+          selector: safeText(image?.selector, 120),
+          photographyRole: ["product-photography", "editorial-photography", "product-thumbnail", "interface-asset", "unclassified"].includes(image?.photographyRole)
+            ? image.photographyRole : "unclassified",
+          status: ["loaded", "broken", "pending", "empty"].includes(image?.status) ? image.status : "unknown",
+          naturalWidth: finiteInteger(image?.naturalWidth, 100000),
+          naturalHeight: finiteInteger(image?.naturalHeight, 100000),
+          renderedWidth: typeof image?.renderedWidth === "number" && Number.isFinite(image.renderedWidth)
+            ? image.renderedWidth : 0,
+          renderedHeight: typeof image?.renderedHeight === "number" && Number.isFinite(image.renderedHeight)
+            ? image.renderedHeight : 0,
+          objectFit: ["cover", "contain", "fill", "none", "scale-down"].includes(image?.objectFit)
+            ? image.objectFit : "unknown",
+          aspectRatioScale: typeof image?.aspectRatioScale === "number" &&
+            Number.isFinite(image.aspectRatioScale) ? image.aspectRatioScale : null,
+          upscaleRatio: typeof image?.upscaleRatio === "number" &&
+            Number.isFinite(image.upscaleRatio) ? image.upscaleRatio : null,
+          distorted: image?.distorted === true
+        }))) : null,
+      composition: (() => {
+        const explicitPairs = Array.isArray(item.evidence?.layoutPairs) ? item.evidence.layoutPairs : [];
+        const inferredPairs = Array.isArray(item.evidence?.inferredLayoutPairs) ? item.evidence.inferredLayoutPairs : [];
+        const compositionFindings = item.findings.filter((finding) =>
+          /composition|media.copy|media-copy|visual.balance/iu.test(
+            String(finding?.ruleId ?? "") + " " + String(finding?.title ?? "")
+          ));
+        return Object.freeze({
+          pairsMeasured: Math.min(1000, explicitPairs.length + inferredPairs.length),
+          failureCount: compositionFindings.filter((finding) => finding?.classification === "failure").length,
+          warningCount: compositionFindings.filter((finding) =>
+            finding?.classification === "warning" || finding?.classification === "observation").length
+        });
+      })()
     });
   });
 
@@ -451,7 +741,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
     visualFailures === 0 && baselineMissing === 0 && !hasInconclusiveFindings && !hasConfirmedFailures;
 
-  return Object.freeze({
+  const summary = Object.freeze({
     adapter: ADAPTER_ID,
     mode: "bounded-browser-visual-qa",
     engine: safeText(report.engine, 100),
@@ -479,12 +769,28 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       findingsReturned: findings.length,
       findingsTruncated: totalFindings > findings.length,
       rulesWithErrors,
+      interactionCoverageRequested: interactionExplorationRequested,
       interactionCoverageComplete,
       interactionCandidates,
       interactionActions,
       interactionStates,
       interactionOverlaps,
       inferredLayoutsMeasured,
+      domNodesMeasured,
+      textElementsMeasured,
+      interactiveElementsMeasured,
+      formControlsMeasured,
+      headingsMeasured,
+      cardsMeasured,
+      pageImagesMeasured,
+      containersMeasured,
+      typographyMetricsMeasured,
+      explicitLayoutPairsMeasured,
+      inferredLayoutPairsMeasured,
+      carouselMetricsMeasured,
+      responsiveTypographySamplesMeasured,
+      responsiveTypographyMissingViewports,
+      responsiveTypographyTruncatedViewports,
       filterToolbarsMeasured,
       filterToolbarSizeAnomalies,
       filterToolbarAlignmentAnomalies,
@@ -503,6 +809,10 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       visualReadinessComplete,
       viewportsWithVisualReadiness,
       visualImagesMeasured,
+      pageImagesFound,
+      verticalScrollCheckpoints,
+      requiredScrollCheckpoints,
+      scrollCoverageTruncatedViewports,
       brokenImages,
       pendingImages,
       hasConfirmedFailures,
@@ -510,6 +820,9 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       axeViolations,
       bySeverity: Object.freeze({ ...severityCounts }),
       byClassification: Object.freeze({ ...classificationCounts }),
+      levelFindingCounts: Object.freeze(Object.fromEntries(
+        Object.entries(levelFindingCounts).map(([level, counts]) => [level, Object.freeze({ ...counts })])
+      )),
       themePairsCompared: finiteInteger(report.summary.themePairsCompared, MAX_VIEWPORTS)
     }),
     viewports: Object.freeze(viewports),
@@ -525,6 +838,15 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       "Each browser navigation is capped by the requested timeout; the canonical viewport loop does not expose mid-run AbortSignal cancellation."
     ])
   });
+  const designIntelligence = assessVisualDesignIntelligence({
+    designProfile,
+    designReview,
+    viewports,
+    findings,
+    matrixComplete: executionComplete && matrixComplete && visualReadinessComplete
+  });
+  const visualCertification = assessVisualQaLevels({ ...summary, designIntelligence, baselineApproval });
+  return Object.freeze({ ...summary, baselineApproval, designIntelligence, visualCertification });
 }
 
 /**
@@ -574,9 +896,17 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
         themes: command.themes,
         baselineEnabled: Boolean(command.baselineDir),
         interactionExplorationRequested: command.interactionExploration,
-        axeRequested: command.runAxe
+        axeRequested: command.runAxe,
+        designProfile: command.designProfile,
+        designReview: command.designReview,
+        baselineApproval: command.baselineApproval
       });
-      return Object.freeze({ ...result, executionProfile: command.profile ?? "custom" });
+      const screenshotEvidence = await retainScreenshotEvidence(screenshotDir, command.captureDir);
+      return Object.freeze({
+        ...result,
+        screenshotEvidence,
+        executionProfile: command.profile ?? "custom"
+      });
     } catch (error) {
       if (error instanceof VisualQaAdapterError) throw error;
       throw new VisualQaAdapterError(
@@ -596,7 +926,7 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
     targetType: "url",
     executionMode: "browser",
     capabilities: CAPABILITIES,
-    description: "Quick, standard and full viewport/theme profiles with capped interaction-state exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots, no baseline writes, AI calls or authentication.",
+    description: "Quick, standard and full viewport/theme profiles with capped interaction-state exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots or explicit candidate capture export, no baseline writes, AI calls or authentication.",
     run
   });
 }

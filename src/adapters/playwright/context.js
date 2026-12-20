@@ -108,12 +108,29 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       }));
 
     const interactiveSelector = "a,button,input,select,textarea,[role='button'],[tabindex]";
-    // When a modal or navigation drawer is open, controls behind it are intentionally
-    // unavailable to the user. Audit the foreground surface, not the dimmed page behind it.
-    const activeOverlayRoots = [...document.querySelectorAll(
-      "dialog:modal,[role='dialog'][aria-modal='true'],[aria-modal='true']," +
-      ".sidebar.open,.drawer.open,[data-qa-overlay-root].open"
+    // When a modal, image lightbox or navigation disclosure is open, controls
+    // behind that foreground surface are intentionally unavailable. Use both
+    // explicit semantics and common, non-semantic overlay patterns; never infer
+    // an overlay merely from a high z-index or a large fixed element alone.
+    const explicitOverlayRoots = [...document.querySelectorAll(
+      "dialog:modal,dialog[open],[role='dialog'][aria-modal='true'],[aria-modal='true']," +
+      ".sidebar.open,.drawer.open,[data-qa-overlay-root].open," +
+      "[class*='lightbox'][aria-hidden='false']:not([hidden])," +
+      "[id*='viewer'][aria-hidden='false']:not([hidden])," +
+      "[class*='modal'].open[aria-hidden='false']:not([hidden])"
     )].filter(visible);
+    const menuDisclosureRoots = [...document.querySelectorAll("details[open]")].filter((element) => {
+      if (!visible(element) || !element.querySelector(":scope > nav, [role='menu']")) return false;
+      const summary = element.querySelector(":scope > summary");
+      const identity = [
+        element.id,
+        typeof element.className === "string" ? element.className : "",
+        summary?.getAttribute("aria-label"),
+        summary?.textContent
+      ].filter(Boolean).join(" ");
+      return /menu|navigation|nav|drawer|sidebar|men[uú]|navegaci[oó]/iu.test(identity);
+    });
+    const activeOverlayRoots = [...new Set([...explicitOverlayRoots, ...menuDisclosureRoots])];
     const activeOverlayRoot = activeOverlayRoots
       .sort((left, right) => {
         const leftZ = Number.parseInt(getComputedStyle(left).zIndex, 10);
@@ -371,15 +388,35 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       "[data-qa-card],[data-card],.product-card,.product-item,.catalog-item"
     )].slice(0, 100).map((card) => {
       const cardImages = [...card.querySelectorAll("img")].filter(visible);
-      const buttons = [...card.querySelectorAll("button,a,[role='button']")].filter(visible);
+      // Compare only actionable controls with an explicit button/action role or
+      // button-like class. A link wrapping the whole card is layout, not a CTA.
+      const buttons = [...card.querySelectorAll(
+        "button:not(.product-open):not(.product-image-open):not(.product-image-zoom)," +
+        "[role='button']:not(.product-open):not(.product-image-open):not(.product-image-zoom)," +
+        "a.button,a.text-link,a.product-card-action"
+      )].filter(visible);
+      const buttonMetrics = buttons.map((button) => {
+        const actionClasses = [...button.classList]
+          .filter((name) => /button|action|cta|text-link/iu.test(name))
+          .sort();
+        const signature = [
+          button.tagName.toLowerCase(),
+          button.getAttribute("role") || "",
+          actionClasses.join(".") || "unclassified"
+        ].join("|");
+        return {
+          signature,
+          height: button.getBoundingClientRect().height
+        };
+      }).filter((item) => Number.isFinite(item.height) && item.height > 0);
       return {
         selector: selectorFor(card),
         imageRatios: cardImages.map((image) => {
           const rect = image.getBoundingClientRect();
           return rect.height > 0 ? rect.width / rect.height : null;
         }).filter((ratio) => Number.isFinite(ratio) && ratio > 0),
-        buttonHeights: buttons.map((button) => button.getBoundingClientRect().height)
-          .filter((height) => Number.isFinite(height) && height > 0)
+        buttonMetrics,
+        buttonHeights: buttonMetrics.map((item) => item.height)
       };
     });
 

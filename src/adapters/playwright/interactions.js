@@ -47,7 +47,7 @@ async function discoverCandidates(page, maxActions) {
       return parts.join(" > ");
     };
 
-    const dangerous = /\b(delete|remove|destroy|logout|log out|sign out|save|submit|purchase|buy|pay|checkout|send|confirm|eliminar|borrar|suprimir|guardar|enviar|comprar|pagar|salir|publicar|registrar|crear|agregar|añadir)\b|cerrar sesión/i;
+    const dangerous = /\b(delete|remove|destroy|logout|log out|sign out|save|submit|purchase|buy|pay|checkout|send|confirm|order|pedido|orden|whatsapp|contact|contacto|contactar|call|llamar|tel[eé]fono|eliminar|borrar|suprimir|guardar|enviar|comprar|pagar|salir|publicar|registrar|crear|agregar|añadir)\b|cerrar sesión/i;
     const intent = /menu|hamburger|burger|sidebar|side-nav|navigation|nav-toggle|drawer|dropdown|drop-down|accordion|expand|collapse|more|options|filter|sort|settings|setting|tab|dialog|modal|open|show|view more|categor|navegaci|menú|opciones|mostrar|expandir|contraer|filtro|ajustes|configuraci|más|ver más|theme|dark mode|light mode|appearance|color scheme|tema|modo oscuro|modo claro|apariencia|esquema de color/i;
     const themeIntent = /theme|dark mode|light mode|appearance|color scheme|tema|modo oscuro|modo claro|apariencia|esquema de color/i;
     const selector = [

@@ -67,6 +67,19 @@ export async function collectVisualDesignMetrics(page) {
         : (sorted[middle - 1] + sorted[middle]) / 2;
     };
     const round = (value) => Number(value.toFixed(2));
+    const hasDominantMediaContent = (element, controlRect) => {
+      const controlArea = controlRect.width * controlRect.height;
+      if (controlArea <= 0) return false;
+      return [...element.querySelectorAll("img,video,canvas")].some((media) => {
+        if (!visible(media)) return false;
+        const mediaRect = media.getBoundingClientRect();
+        const overlapWidth = Math.max(0,
+          Math.min(controlRect.right, mediaRect.right) - Math.max(controlRect.left, mediaRect.left));
+        const overlapHeight = Math.max(0,
+          Math.min(controlRect.bottom, mediaRect.bottom) - Math.max(controlRect.top, mediaRect.top));
+        return (overlapWidth * overlapHeight) / controlArea >= 0.35;
+      });
+    };
     const allCandidates = [...document.querySelectorAll(selector)];
     const overlayMetrics = [];
     const activeOverlayRoots = [...document.querySelectorAll(
@@ -184,7 +197,9 @@ export async function collectVisualDesignMetrics(page) {
 
       if (category === "button" || (category === "field" && tagName !== "textarea")) {
         const thresholdPx = Math.max(category === "button" ? 80 : 88, window.innerHeight * 0.1);
-        if (rect.height >= thresholdPx) {
+        const intentionalMediaSurface = category === "button" &&
+          hasDominantMediaContent(element, rect);
+        if (rect.height >= thresholdPx && !intentionalMediaSurface) {
           oversizedControls.push({
             selector: item.selector,
             category,

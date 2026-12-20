@@ -76,6 +76,13 @@ export async function collectThemeContext(page) {
       const background = backgroundFor(element);
       const weight = Number.parseInt(style.fontWeight, 10) ||
         (style.fontWeight === "bold" ? 700 : 400);
+      const tagName = element.tagName.toLowerCase();
+      const headingLevel = /^h[1-6]$/u.test(tagName) ? Number(tagName.slice(1)) : null;
+      const classText = typeof element.className === "string" ? element.className : "";
+      const captionRole = /(?:^|[\s_-])(?:eyebrow|caption|notes?|meta|helper|stock-note)(?:$|[\s_-])/iu.test(classText);
+      const semanticKind = headingLevel !== null ? "heading" :
+        captionRole ? "caption" :
+          ["p", "li"].includes(tagName) ? "body" : "ui";
       samples.push({
         selector: selectorFor(element),
         kind,
@@ -84,8 +91,12 @@ export async function collectThemeContext(page) {
         backgroundStatus: background.status,
         backgroundReason: background.reason,
         backgroundLayers: background.layers,
+        fontFamily: style.fontFamily || "",
         fontSizePx: Number.parseFloat(style.fontSize),
+        lineHeightPx: Number.parseFloat(style.lineHeight),
         fontWeight: weight,
+        semanticKind,
+        headingLevel,
         state: stateFor(element)
       });
     };
@@ -273,6 +284,7 @@ export async function collectThemeContext(page) {
       }
     }
 
+    const typographySamples = samples.filter((sample) => sample.kind === "text");
     const colorTokens = [];
     for (const [scope, element] of [["root", root], ["body", body]]) {
       if (!element) continue;
@@ -298,11 +310,23 @@ export async function collectThemeContext(page) {
         rootClasses: [...root.classList].slice(0, 30),
         bodyClasses: body ? [...body.classList].slice(0, 30) : [],
         colorTokens: colorTokens.slice(0, 200),
+        colorTokensTruncated: colorTokens.length > 200,
+        typographySamplesTruncated: typographySamples.length > 180,
+        typographySamples: typographySamples.slice(0, 180).map((sample) => ({
+          selector: sample.selector,
+          fontFamily: sample.fontFamily,
+          fontSizePx: sample.fontSizePx,
+          lineHeightPx: sample.lineHeightPx,
+          fontWeight: sample.fontWeight,
+          semanticKind: sample.semanticKind,
+          headingLevel: sample.headingLevel
+        })),
         hardcodedColorDeclarationCount,
         hardcodedColorDeclarations,
         colorTokenScan: {
           scannedCssRules,
-          unreadableStylesheets
+          unreadableStylesheets,
+          colorTokensTruncated: colorTokens.length > 200
         }
       },
       contrastSamples: samples.slice(0, 800)
