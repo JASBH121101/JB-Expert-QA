@@ -197,3 +197,11 @@ jb-qa-visual https://perfumeria-jb.pages.dev/ \
 A pending level is recorded in the JSON report. The process exits with code 2 only when `--require-pass` is supplied and aggregate certification is still `PENDING`; a measured `FAIL` exits 1. `--capture-dir` and `--baseline-dir` must be separate, non-overlapping paths. Existing capture directories are never overwritten.
 
 The checked-in MAISON JB profile is intentionally provisional. It records values copied from the referenced public stylesheet, but has `referenceApproved: false`; therefore Visual Design Intelligence cannot report PASS until the brand owner approves the final profile and supplies the contextual review checklist for the exact target audit.
+
+
+## Finding calibration and evidence boundaries
+
+- Card-action consistency compares equivalent actionable controls grouped by semantic signature (tag, role and action classes). Whole-card navigation buttons and image-preview controls are excluded from CTA-height comparisons; legacy contexts without semantic metrics retain the prior fallback.
+- A browser request blocked by the page's own Content Security Policy is reported as a **warning** with its resource type. The report recommends checking whether the resource is required before changing the site's policy. Other failed requests remain functional failures. This prevents an intentionally restrictive CSP from being treated as a confirmed application defect without context.
+- Level-specific finding counts are aggregated before the bounded 100-finding detail list is truncated. Truncating returned descriptions no longer forces otherwise complete Structure, Responsive or Experience evidence into PENDING. Any measured failure still produces FAIL; missing evidence and inconclusive checks remain PENDING.
+- A provisional design profile can surface measured differences for review, but those differences do not become certified FAILs or PASSes until the profile itself is approved. The provisional MAISON JB profile is deliberately not an approval record.
