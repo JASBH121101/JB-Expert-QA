@@ -164,10 +164,13 @@ test("production contained-runner factory rejects a required OS boundary before 
           }
         }
       }),
-      (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
+      (error) => error?.code === (process.platform === "linux"
+        ? "LINUX_DELEGATED_ROOT_REQUIRED"
+        : "OS_SECURITY_BOUNDARY_UNAVAILABLE")
     );
 
-    assert.equal(capabilityProbeCalls, 0, "strict boundary rejection must happen before host probing");
+    assert.equal(capabilityProbeCalls > 0, process.platform === "linux",
+      "Linux must inspect the launcher/resource prerequisites before rejecting its missing delegated cgroup");
     await assert.rejects(
       access(importMarker),
       (error) => error?.code === "ENOENT"
