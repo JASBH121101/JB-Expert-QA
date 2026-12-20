@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  assessVisualQaLevels,
+  VISUAL_QA_CERTIFICATION_LEVELS
+} from "../src/engine-registry/adapters/visual-qa-certification.js";
+
+function report(overrides = {}) {
+  const viewports = [{
+    viewport: { width: 390, height: 844 },
+    horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
+    visualReadiness: { status: "ready" },
+    visualComparison: null,
+    axeScanCompleted: true
+  }, {
+    viewport: { width: 1440, height: 900 },
+    horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
+    visualReadiness: { status: "ready" },
+    visualComparison: null,
+    axeScanCompleted: true
+  }];
+  return {
+    complete: true,
+    matrix: { totalResults: 2 },
+    viewports,
+    findings: [],
+    summary: {
+      inferredLayoutsMeasured: 4,
+      filterToolbarsMeasured: 1,
+      erpFormsMeasured: 0,
+      erpFieldsMeasured: 0,
+      erpKpiCardsMeasured: 0,
+      erpTablesMeasured: 0,
+      horizontalOverflowViewports: 0,
+      baselineMissing: 0,
+      axeScanComplete: true,
+      interactionCoverageComplete: true,
+      axeViolations: 0
+    },
+    ...overrides
+  };
+}
+
+test("Visual QA defines exactly five independently reportable certification levels", () => {
+  assert.deepEqual(VISUAL_QA_CERTIFICATION_LEVELS.map((level) => level.id), [
+    "visual-structure",
+    "visual-responsive",
+    "visual-regression",
+    "visual-experience",
+    "visual-design-intelligence"
+  ]);
+});
+
+test("Visual certification does not pass regression without an approved baseline", () => {
+  const result = assessVisualQaLevels(report());
+  assert.equal(result.status, "PENDING");
+  assert.equal(result.levels[0].status, "PASS");
+  assert.equal(result.levels[1].status, "PASS");
+  assert.equal(result.levels[2].status, "PENDING");
+  assert.equal(result.levels[3].status, "PASS");
+  assert.equal(result.levels[4].status, "PENDING");
+  assert.equal(result.certifiedLevels, 3);
+  assert.equal(result.pendingLevels, 2);
+});
+
+test("Visual certification marks measured responsive defects as FAIL", () => {
+  const result = assessVisualQaLevels(report({
+    findings: [{
+      ruleId: "ui-ux.viewport-horizontal-overflow",
+      title: "Page has horizontal overflow",
+      classification: "failure"
+    }]
+  }));
+  assert.equal(result.levels[1].status, "FAIL");
+  assert.equal(result.status, "FAIL");
+});
+
+test("Visual certification keeps incomplete measurement coverage PENDING", () => {
+  const source = report();
+  source.complete = false;
+  source.viewports[0].visualReadiness = null;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "PENDING");
+  assert.equal(result.levels[1].status, "PENDING");
+  assert.equal(result.levels[3].status, "PENDING");
+});
+
+test("Visual design intelligence cannot self-certify brand identity without references and human sign-off", () => {
+  const result = assessVisualQaLevels(report());
+  const design = result.levels[4];
+  assert.equal(design.status, "PENDING");
+  assert.equal(design.evidence.approvedBrandReferenceProvided, false);
+  assert.equal(design.evidence.humanSignOff, false);
+});
