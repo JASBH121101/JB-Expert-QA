@@ -104,7 +104,7 @@ function validateCommand(value) {
     "url", "profile", "matrix", "themes", "timeout", "baselineDir",
     "visualThreshold", "maxDiffPixelRatio", "updateBaselines",
     "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs",
-    "designProfile", "designReview", "captureDir"
+    "designProfile", "designReview", "captureDir", "baselineApproval"
   ]));
 
   if (typeof command.url !== "string" || !command.url.trim() ||
@@ -172,6 +172,47 @@ function validateCommand(value) {
        baselineDir.trim().length > 4096 || !isAbsolute(baselineDir.trim()) ||
        /[\u0000-\u001f\u007f]/.test(baselineDir))) {
     throw new VisualQaAdapterError("INVALID_BASELINE_DIRECTORY", "baselineDir must be an absolute directory path");
+  }
+  if (command.baselineApproval !== undefined && baselineDir === null) {
+    throw new VisualQaAdapterError("BASELINE_APPROVAL_WITHOUT_BASELINE", "baselineApproval requires baselineDir");
+  }
+  let baselineApproval = null;
+  if (command.baselineApproval !== undefined && command.baselineApproval !== null) {
+    const approval = readRecord(command.baselineApproval, "baselineApproval",
+      new Set(["approved", "referenceId", "sourceRunId", "sourceCommit", "capturedAt", "reviewer", "approvedAt"]));
+    if (typeof approval.approved !== "boolean") {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "baselineApproval.approved must be a boolean");
+    }
+    const referenceId = typeof approval.referenceId === "string" ? approval.referenceId.trim() : "";
+    const sourceCommit = typeof approval.sourceCommit === "string" ? approval.sourceCommit.trim() : "";
+    const sourceRunId = approval.sourceRunId;
+    const capturedAt = typeof approval.capturedAt === "string" ? approval.capturedAt.trim() : "";
+    if (!referenceId || referenceId.length > 160 || !/^[a-f0-9]{40}$/u.test(sourceCommit) ||
+        !Number.isSafeInteger(sourceRunId) || sourceRunId <= 0 ||
+        !capturedAt || !Number.isFinite(Date.parse(capturedAt)) ||
+        new Date(Date.parse(capturedAt)).toISOString() !== capturedAt) {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "baselineApproval must identify a source run, commit and capture timestamp");
+    }
+    const reviewer = approval.reviewer === undefined ? null :
+      (typeof approval.reviewer === "string" && approval.reviewer.trim() ? approval.reviewer.trim() : null);
+    const approvedAt = approval.approvedAt === undefined ? null :
+      (typeof approval.approvedAt === "string" && Number.isFinite(Date.parse(approval.approvedAt)) &&
+        new Date(Date.parse(approval.approvedAt)).toISOString() === approval.approvedAt ? approval.approvedAt : null);
+    if (approval.approved && (!reviewer || reviewer.length > 80 || !approvedAt)) {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "an approved baseline requires reviewer and canonical approvedAt evidence");
+    }
+    if (!approval.approved && (reviewer || approvedAt)) {
+      throw new VisualQaAdapterError("INVALID_BASELINE_APPROVAL", "an unapproved candidate baseline cannot contain reviewer approval evidence");
+    }
+    baselineApproval = Object.freeze({
+      approved: approval.approved,
+      referenceId,
+      sourceRunId,
+      sourceCommit,
+      capturedAt,
+      reviewer,
+      approvedAt
+    });
   }
 
   const captureDir = command.captureDir ?? null;
@@ -246,6 +287,7 @@ function validateCommand(value) {
     themes: Object.freeze(themes),
     timeout,
     baselineDir: baselineDir ? baselineDir.trim() : null,
+    baselineApproval,
     captureDir: captureDir ? captureDir.trim() : null,
     visualThreshold,
     maxDiffPixelRatio,
@@ -349,7 +391,8 @@ function summarizeReport(report, {
   interactionExplorationRequested,
   axeRequested,
   designProfile,
-  designReview
+  designReview,
+  baselineApproval
 }) {
   if (!report || !Array.isArray(report.viewports) ||
       report.viewports.length !== expectedViewports.length * themes.length ||
@@ -784,8 +827,8 @@ function summarizeReport(report, {
     findings,
     matrixComplete: executionComplete && matrixComplete && visualReadinessComplete
   });
-  const visualCertification = assessVisualQaLevels({ ...summary, designIntelligence });
-  return Object.freeze({ ...summary, designIntelligence, visualCertification });
+  const visualCertification = assessVisualQaLevels({ ...summary, designIntelligence, baselineApproval });
+  return Object.freeze({ ...summary, baselineApproval, designIntelligence, visualCertification });
 }
 
 /**
@@ -837,7 +880,8 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
         interactionExplorationRequested: command.interactionExploration,
         axeRequested: command.runAxe,
         designProfile: command.designProfile,
-        designReview: command.designReview
+        designReview: command.designReview,
+        baselineApproval: command.baselineApproval
       });
       const screenshotEvidence = await retainScreenshotEvidence(screenshotDir, command.captureDir);
       return Object.freeze({
