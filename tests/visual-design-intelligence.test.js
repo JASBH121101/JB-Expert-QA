@@ -175,6 +175,9 @@ test("body-scoped MAISON JB tokens override root defaults and caption roles use 
     { selector: "h3.maison-occasion-slide__title", fontFamily: "Georgia, Times New Roman, serif", fontSizePx: 18, fontWeight: 700, semanticKind: "heading", headingLevel: 3 }
   ];
   const source = profileInput();
+  source.referenceApproved = false;
+  source.referenceApprovedBy = undefined;
+  source.referenceApprovedAt = undefined;
   source.referenceId = "maison-jb-live-dark-css";
   source.colorTokens = [
     { name: "--brand-background", value: "#111114" },
@@ -292,7 +295,10 @@ test("measured mismatches in a provisional design profile stay advisory and PEND
   assert.equal(result.evidence.measuredDesignContradictions, true);
   assert.equal(result.evidence.paletteMismatches.length, 1);
   assert.equal(result.evidence.typographyMismatches.length, 1);
-  assert.equal(result.evidence.paletteStatus, "PENDING");
+  assert.equal(result.evidence.paletteStatus, "FAIL",
+    "the advisory candidate must expose the measured palette contradiction");
+  assert.equal(result.evidence.candidateStatus, "FAIL");
+  assert.equal(result.evidence.assessmentMode, "provisional-advisory");
 });
 
 test("unapproved references remain PENDING even when measured signals match", () => {
