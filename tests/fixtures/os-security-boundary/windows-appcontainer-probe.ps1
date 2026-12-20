@@ -231,15 +231,14 @@ try {
   $windowsRoot = $env:SystemRoot
   if ([string]::IsNullOrWhiteSpace($windowsRoot)) { $windowsRoot = $env:WINDIR }
   $icacls = Join-Path $windowsRoot 'System32\icacls.exe'
-  $grantedTraversalPaths = [System.Collections.Generic.List[string]]::new()
-  $pathInfo = [IO.DirectoryInfo]::new($env:JBQA_WORK_ROOT)
-  while ($null -ne $pathInfo) {
-    $ancestorPath = $pathInfo.FullName
-    & $icacls $ancestorPath /grant "$($principal):(X)" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw ('icacls could not grant AppContainer traversal to ' + $ancestorPath) }
-    $grantedTraversalPaths.Add($ancestorPath)
-    $pathInfo = $pathInfo.Parent
-  }
+  $tempRoot = [IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar)
+  $grantedTraversalPaths = @($tempRoot)
+
+  & $icacls $tempRoot /grant "$($principal):(X)" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal on the disposable temp root' }
+
+  & $icacls $tempRoot /grant "$($principal):(OI)(CI)(X)" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant inherited AppContainer traversal within the disposable temp root' }
 
   & $icacls $env:JBQA_FIXTURE /grant "$($principal):(RX)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer read/traverse access to the fixture directory' }
