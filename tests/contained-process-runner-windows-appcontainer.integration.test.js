@@ -47,7 +47,7 @@ test("production contained runner launches the real adapter in AppContainer and 
         appContainerSidValid: /^S-1-15-2-(?:[0-9]+-)*[0-9]+$/.test(process.env.JBQA_APP_CONTAINER_SID || ""),
         hostSentinelReadDenied: isDenied(() => readFileSync(input.hostSentinel, "utf8")),
         originalHostModuleReadDenied: isDenied(() => readFileSync(input.hostModulePath, "utf8")),
-        stagedWorkspaceWriteDenied: isDenied(() => writeFileSync(input.stagedModuleRoot + "/must-not-write.txt", "x")),
+        stagedWorkspaceWriteDenied: isDenied(() => writeFileSync(process.env.JBQA_APP_CONTAINER_WORKSPACE_ROOT + "/must-not-write.txt", "x")),
         scratchWriteAllowed,
         descendantPid: descendant.pid,
         processId: process.pid
@@ -91,7 +91,6 @@ test("production contained runner launches the real adapter in AppContainer and 
     const active = runner.run({
       hostSentinel,
       hostModulePath: modulePath,
-      stagedModuleRoot: root,
       holdMs: 4000
     });
 
