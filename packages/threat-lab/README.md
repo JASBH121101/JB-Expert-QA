@@ -143,10 +143,10 @@ Readiness applies only to the registered scenarios at the exact pinned revision.
 
 ## Native OS security-boundary laboratory
 
-The existing containment labs are extended by `tests/os-security-boundary-lab.test.js` and `.github/workflows/os-security-boundary-lab.yml`.
+The existing containment labs are extended by `tests/os-security-boundary-lab.test.js`, `tests/fixtures/os-security-boundary/windows-appcontainer-probe.ps1` and `.github/workflows/os-security-boundary-lab.yml`.
 
 - Linux executes native Bubblewrap checks for user/mount/PID/network namespaces, unprivileged UID/GID mapping, read-only fixture access, isolated scratch writes, host filesystem and PID denial, no default route, host-loopback denial and environment clearing.
-- Windows reruns Job Object resource/process-tree regressions and verifies that `requireOsSecurityBoundary: true` remains fail-closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. **AppContainer identity/filesystem/network evidence is still PENDING**; Job Objects are not treated as an OS security sandbox.
+- Windows launches a disposable native AppContainer with no network capabilities and checks its package SID, allowlisted fixture read, denied writes to the fixture and host-private sentinel, permitted scratch write, blocked host-loopback connection and cleared environment. It also reruns Job Object resource/process-tree regressions and verifies that `requireOsSecurityBoundary: true` remains fail-closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. Job Objects remain resource/process controls, not the OS security sandbox.
 - Evidence is recorded per exact commit, platform and Node runtime. Linux host-boundary PASS does not certify production adapter execution: `adapterExecutionIntegration` remains PENDING on both platforms until the real contained-process runner is integrated and verified.
 
 See `docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md`. This work does not close issue #359 or change the SCCM certification gate.
