@@ -31,7 +31,7 @@ test("production local process runner launches the adapter inside Linux Bubblewr
     launcher = createLinuxBubblewrapSecurityBoundaryLauncher();
   } catch (error) {
     if (process.env.JBQA_REQUIRE_OS_BOUNDARY_LAB === "1") {
-      assert.fail("Bubblewrap must be available for the required OS-boundary integration: " + error.code);
+      assert.fail("Bubblewrap must be available for the required OS-boundary integration: " + error.code + " " + error.message);
     }
     t.skip("Bubblewrap is not installed on this developer host");
     return;
