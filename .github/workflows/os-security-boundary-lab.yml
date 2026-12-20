@@ -134,16 +134,16 @@ jobs:
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
         run: |
           set -euo pipefail
-          echo "$" | sudo tee "$JBQA_CGROUP_V2_RUNNER_PATH/cgroup.procs" >/dev/null
-          exec node --test
-            tests/os-security-boundary-lab.test.js
-          tests/contained-process-runner-os-boundary.integration.test.js
-          tests/contained-process-runner-real-cgroup-os-boundary.integration.test.js
-          tests/linux-cgroup-v2-resource-controller.test.js
-          tests/execution-process-runner.test.js
-          tests/containment-policy.test.js
-          tests/containment-controller-dispatch.test.js
-          tests/contained-process-runner-containment.integration.test.js
+          echo "$BASHPID" | sudo tee "$JBQA_CGROUP_V2_RUNNER_PATH/cgroup.procs" >/dev/null
+          exec node --test \
+            tests/os-security-boundary-lab.test.js \
+            tests/contained-process-runner-os-boundary.integration.test.js \
+            tests/contained-process-runner-real-cgroup-os-boundary.integration.test.js \
+            tests/linux-cgroup-v2-resource-controller.test.js \
+            tests/execution-process-runner.test.js \
+            tests/containment-policy.test.js \
+            tests/containment-controller-dispatch.test.js \
+            tests/contained-process-runner-containment.integration.test.js
       - name: Upload Linux native evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
