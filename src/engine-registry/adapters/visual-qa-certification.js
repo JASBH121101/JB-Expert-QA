@@ -50,7 +50,7 @@ export function assessVisualQaLevels(result) {
   const summary = result.summary;
   const findings = result.findings.slice(0, MAX_FINDINGS);
   const findingsTruncated = summary.findingsTruncated === true;
-  const structureFindings = findingsFor(findings, /structure|layout|alignment|spacing|overlap|form|table|kpi|toolbar|clipping/iu);
+  const structureFindings = findingsFor(findings, /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping/iu);
   const responsiveFindings = findingsFor(findings, /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu);
   const regressionFindings = findingsFor(findings, /visual.regression|pixel|baseline|screenshot/iu);
   const experienceFindings = findingsFor(findings, /interaction|usability|accessibility|axe|contrast|focus|control/iu);
@@ -65,6 +65,7 @@ export function assessVisualQaLevels(result) {
     count(summary.erpTablesMeasured);
 
   const structureCoverage = result.complete === true &&
+    result.viewports.length > 0 &&
     result.viewports.every((viewport) => viewport && viewport.viewport &&
       Number.isSafeInteger(viewport.viewport.width) &&
       Number.isSafeInteger(viewport.viewport.height));
@@ -91,6 +92,7 @@ export function assessVisualQaLevels(result) {
       : statusFromFindings(regressionFindings);
 
   const experienceCoverage = result.complete === true &&
+    result.viewports.length > 0 &&
     summary.axeScanComplete === true &&
     summary.interactionCoverageRequested === true &&
     summary.interactionCoverageComplete === true &&
