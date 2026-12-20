@@ -106,10 +106,23 @@ namespace JBQANative {
         int returned;
         if(!GetTokenInformation(token,29,flag,4,out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(),"TokenIsAppContainer query failed");
         if(Marshal.ReadInt32(flag)!=1) throw new Exception("The suspended child process is not an AppContainer");
-        buffer=Marshal.AllocHGlobal(IntPtr.Size);
-        if(!GetTokenInformation(token,31,buffer,IntPtr.Size,out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(),"TokenAppContainerSid query failed");
+        int requiredBytes=0;
+        GetTokenInformation(token,31,IntPtr.Zero,0,out requiredBytes);
+        int sizeError=Marshal.GetLastWin32Error();
+        if(requiredBytes<IntPtr.Size) {
+          throw new Win32Exception(sizeError,"TokenAppContainerSid size query failed; required bytes=" + requiredBytes.ToString(CultureInfo.InvariantCulture));
+        }
+        buffer=Marshal.AllocHGlobal(requiredBytes);
+        if(!GetTokenInformation(token,31,buffer,requiredBytes,out returned)) {
+          int error=Marshal.GetLastWin32Error();
+          throw new Win32Exception(error,"TokenAppContainerSid query failed; buffer bytes=" + requiredBytes.ToString(CultureInfo.InvariantCulture));
+        }
         IntPtr appContainerSid=Marshal.ReadIntPtr(buffer);
-        if(appContainerSid==IntPtr.Zero || !ConvertSidToStringSid(appContainerSid,out convertedSid)) throw new Win32Exception(Marshal.GetLastWin32Error(),"AppContainer SID query failed");
+        if(appContainerSid==IntPtr.Zero) throw new Exception("TokenAppContainerSid returned a null SID pointer");
+        if(!ConvertSidToStringSid(appContainerSid,out convertedSid)) {
+          int error=Marshal.GetLastWin32Error();
+          throw new Win32Exception(error,"AppContainer SID conversion failed");
+        }
         string actualSid=Marshal.PtrToStringUni(convertedSid);
         if(!String.Equals(actualSid,expectedSid,StringComparison.OrdinalIgnoreCase)) throw new Exception("The suspended child AppContainer SID did not match the disposable profile");
       } finally {
