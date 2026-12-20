@@ -231,7 +231,7 @@ try {
   $windowsRoot = $env:SystemRoot
   if ([string]::IsNullOrWhiteSpace($windowsRoot)) { $windowsRoot = $env:WINDIR }
   $icacls = Join-Path $windowsRoot 'System32\icacls.exe'
-  $tempRoot = [IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar)
+  $tempRoot = [IO.Directory]::GetParent($env:JBQA_WORK_ROOT).FullName.TrimEnd([IO.Path]::DirectorySeparatorChar)
   $grantedTraversalPaths = @($tempRoot)
 
   & $icacls $tempRoot /grant "$($principal):(X)" | Out-Null
