@@ -1,0 +1,416 @@
+const PROFILE_KEYS = new Set([
+  "id", "brandName", "referenceId", "referenceApproved", "referenceApprovedBy",
+  "referenceApprovedAt", "colorTokens", "typography", "photography"
+]);
+const TYPOGRAPHY_KEYS = new Set([
+  "fontFamilies", "minimumBodyFontPx", "minimumHeadingFontPx", "allowedWeights"
+]);
+const PHOTOGRAPHY_KEYS = new Set([
+  "minimumNaturalWidth", "minimumNaturalHeight", "maximumUpscaleRatio"
+]);
+const REVIEW_KEYS = new Set(["reviewId", "reviewer", "reviewedAt", "approved"]);
+
+function readRecord(value, keys, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError(label + " must be a plain object");
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError(label + " must be a plain object");
+  }
+  const output = Object.create(null);
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string" || !keys.has(key)) {
+      throw new TypeError(label + " contains an unsupported field");
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+      throw new TypeError(label + " cannot contain getters or setters");
+    }
+    output[key] = descriptor.value;
+  }
+  return output;
+}
+
+function requiredText(value, label, maximum = 120) {
+  if (typeof value !== "string" || !value.trim() ||
+      value.trim().length > maximum || /[\u0000-\u001f\u007f]/u.test(value)) {
+    throw new TypeError(label + " must be a non-empty bounded string");
+  }
+  return value.trim();
+}
+
+function validTimestamp(value, label) {
+  const text = requiredText(value, label, 40);
+  const timestamp = Date.parse(text);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== text) {
+    throw new TypeError(label + " must be a canonical ISO-8601 timestamp");
+  }
+  return text;
+}
+
+function readBoundedArray(value, label, minimum, maximum, validateItem) {
+  if (!Array.isArray(value) || value.length < minimum || value.length > maximum) {
+    throw new TypeError(label + " must contain between " + minimum + " and " + maximum + " items");
+  }
+  const output = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+      throw new TypeError(label + " cannot contain sparse entries or accessors");
+    }
+    output.push(validateItem(descriptor.value, index));
+  }
+  return output;
+}
+
+function normalizeCssValue(value) {
+  return String(value).trim().replace(/\s+/gu, " ").toLowerCase();
+}
+
+function firstFontFamily(value) {
+  return String(value).split(",")[0].trim().replace(/^["']|["']$/gu, "").toLowerCase();
+}
+
+function safeCount(value, maximum = 100000) {
+  return Number.isSafeInteger(value) && value >= 0 ? Math.min(value, maximum) : 0;
+}
+
+/**
+ * Validate a reviewed brand design system. The profile is configuration only:
+ * it cannot create or promote visual baselines and it never substitutes for
+ * the target-specific human review passed separately to the assessment.
+ */
+export function validateVisualDesignProfile(value) {
+  if (value === undefined || value === null) return null;
+  const profile = readRecord(value, PROFILE_KEYS, "designProfile");
+  const id = requiredText(profile.id, "designProfile.id", 80);
+  if (!/^[a-z0-9][a-z0-9._-]{1,79}$/u.test(id)) {
+    throw new TypeError("designProfile.id must be a lowercase stable identifier");
+  }
+  const brandName = requiredText(profile.brandName, "designProfile.brandName", 80);
+  const referenceId = requiredText(profile.referenceId, "designProfile.referenceId", 160);
+  if (typeof profile.referenceApproved !== "boolean") {
+    throw new TypeError("designProfile.referenceApproved must be a boolean");
+  }
+  const referenceApprovedBy = profile.referenceApprovedBy === undefined
+    ? null : requiredText(profile.referenceApprovedBy, "designProfile.referenceApprovedBy", 80);
+  const referenceApprovedAt = profile.referenceApprovedAt === undefined
+    ? null : validTimestamp(profile.referenceApprovedAt, "designProfile.referenceApprovedAt");
+  if (profile.referenceApproved && (!referenceApprovedBy || !referenceApprovedAt)) {
+    throw new TypeError("an approved design reference requires approver and timestamp evidence");
+  }
+
+  const colorTokens = readBoundedArray(profile.colorTokens, "designProfile.colorTokens", 2, 12,
+    (item, index) => {
+      const token = readRecord(item, new Set(["name", "value"]), "designProfile.colorTokens[" + index + "]");
+      const name = requiredText(token.name, "designProfile.colorTokens[" + index + "].name", 80);
+      const value = requiredText(token.value, "designProfile.colorTokens[" + index + "].value", 120);
+      if (!/^--[a-z0-9_-]{1,78}$/iu.test(name)) {
+        throw new TypeError("design token names must be CSS custom properties");
+      }
+      if (/url\s*\(|expression\s*\(|[;{}]/iu.test(value)) {
+        throw new TypeError("design token values must be inert CSS values");
+      }
+      return Object.freeze({ name, value });
+    });
+  if (new Set(colorTokens.map((item) => item.name)).size !== colorTokens.length) {
+    throw new TypeError("designProfile.colorTokens cannot contain duplicate names");
+  }
+
+  const typography = readRecord(profile.typography, TYPOGRAPHY_KEYS, "designProfile.typography");
+  const fontFamilies = readBoundedArray(typography.fontFamilies, "designProfile.typography.fontFamilies", 1, 8,
+    (item, index) => requiredText(item, "designProfile.typography.fontFamilies[" + index + "]", 80).toLowerCase());
+  const allowedWeights = readBoundedArray(typography.allowedWeights, "designProfile.typography.allowedWeights", 1, 9,
+    (item, index) => {
+      if (!Number.isSafeInteger(item) || item < 100 || item > 900 || item % 100 !== 0) {
+        throw new TypeError("allowed font weights must be integers from 100 to 900 in steps of 100");
+      }
+      return item;
+    });
+  const minimumBodyFontPx = typography.minimumBodyFontPx;
+  const minimumHeadingFontPx = typography.minimumHeadingFontPx;
+  for (const [label, value] of [
+    ["minimumBodyFontPx", minimumBodyFontPx],
+    ["minimumHeadingFontPx", minimumHeadingFontPx]
+  ]) {
+    if (!Number.isSafeInteger(value) || value < 10 || value > 48) {
+      throw new TypeError("designProfile.typography." + label + " must be an integer from 10 to 48");
+    }
+  }
+
+  const photography = readRecord(profile.photography, PHOTOGRAPHY_KEYS, "designProfile.photography");
+  for (const [label, value] of [
+    ["minimumNaturalWidth", photography.minimumNaturalWidth],
+    ["minimumNaturalHeight", photography.minimumNaturalHeight]
+  ]) {
+    if (!Number.isSafeInteger(value) || value < 64 || value > 8192) {
+      throw new TypeError("designProfile.photography." + label + " must be an integer from 64 to 8192");
+    }
+  }
+  if (typeof photography.maximumUpscaleRatio !== "number" ||
+      !Number.isFinite(photography.maximumUpscaleRatio) ||
+      photography.maximumUpscaleRatio < 1 || photography.maximumUpscaleRatio > 4) {
+    throw new TypeError("designProfile.photography.maximumUpscaleRatio must be between 1 and 4");
+  }
+
+  return Object.freeze({
+    id,
+    brandName,
+    referenceId,
+    referenceApproved: profile.referenceApproved,
+    referenceApprovedBy,
+    referenceApprovedAt,
+    colorTokens: Object.freeze(colorTokens),
+    typography: Object.freeze({
+      fontFamilies: Object.freeze([...new Set(fontFamilies)]),
+      minimumBodyFontPx,
+      minimumHeadingFontPx,
+      allowedWeights: Object.freeze([...new Set(allowedWeights)])
+    }),
+    photography: Object.freeze({
+      minimumNaturalWidth: photography.minimumNaturalWidth,
+      minimumNaturalHeight: photography.minimumNaturalHeight,
+      maximumUpscaleRatio: photography.maximumUpscaleRatio
+    })
+  });
+}
+
+/** Validate the human review of this specific audit result. */
+export function validateVisualDesignReview(value) {
+  if (value === undefined || value === null) return null;
+  const review = readRecord(value, REVIEW_KEYS, "designReview");
+  if (typeof review.approved !== "boolean") {
+    throw new TypeError("designReview.approved must be a boolean");
+  }
+  return Object.freeze({
+    reviewId: requiredText(review.reviewId, "designReview.reviewId", 120),
+    reviewer: requiredText(review.reviewer, "designReview.reviewer", 80),
+    reviewedAt: validTimestamp(review.reviewedAt, "designReview.reviewedAt"),
+    approved: review.approved
+  });
+}
+
+function getTokenValue(themeAudit, tokenName) {
+  const tokens = Array.isArray(themeAudit?.colorTokens) ? themeAudit.colorTokens : [];
+  const matches = tokens.filter((token) => token?.name === tokenName);
+  if (!matches.length) return null;
+  const root = matches.find((token) => token.scope === "root");
+  const selected = root ?? matches[0];
+  return typeof selected.value === "string" ? selected.value : null;
+}
+
+/**
+ * Compare measured browser evidence with a reviewed design profile.
+ * Unknown/incomplete coverage stays PENDING; measured contradictions are FAIL.
+ */
+export function assessVisualDesignIntelligence({
+  designProfile = null,
+  designReview = null,
+  viewports = [],
+  findings = [],
+  matrixComplete = false
+} = {}) {
+  const baseEvidence = {
+    profileProvided: Boolean(designProfile),
+    referenceApproved: designProfile?.referenceApproved === true,
+    targetReviewProvided: Boolean(designReview),
+    targetReviewApproved: designReview?.approved === true,
+    viewportCount: safeCount(viewports.length, 32)
+  };
+  if (!designProfile) {
+    return Object.freeze({
+      status: "PENDING",
+      automatedStatus: "PENDING",
+      reason: "A reviewed brand design profile is required to compare brand tokens, typography and photography.",
+      evidence: Object.freeze({
+        ...baseEvidence,
+        paletteTokensExpected: 0,
+        paletteTokensMeasured: 0,
+        typographySamplesMeasured: 0,
+        visibleImagesMeasured: 0,
+        compositionPairsMeasured: 0
+      })
+    });
+  }
+
+  let paletteTokensMeasured = 0;
+  let paletteTokensMissing = 0;
+  const paletteMismatches = [];
+  let typographySamplesMeasured = 0;
+  let typographySamplesMissing = 0;
+  const typographyMismatches = [];
+  let visibleImagesMeasured = 0;
+  let imageEvidenceIncomplete = false;
+  const photographyIssues = [];
+  let compositionPairsMeasured = 0;
+  let compositionEvidenceIncomplete = false;
+  let compositionFailures = 0;
+  let compositionWarnings = 0;
+
+  for (const viewport of viewports) {
+    const themeAudit = viewport?.themeAudit;
+    const tokenScanAvailable = themeAudit && Array.isArray(themeAudit.colorTokens);
+    if (!tokenScanAvailable) {
+      paletteTokensMissing += designProfile.colorTokens.length;
+    } else {
+      for (const expected of designProfile.colorTokens) {
+        const actual = getTokenValue(themeAudit, expected.name);
+        if (actual === null) {
+          paletteTokensMissing += 1;
+          continue;
+        }
+        paletteTokensMeasured += 1;
+        if (normalizeCssValue(actual) !== normalizeCssValue(expected.value) &&
+            paletteMismatches.length < 40) {
+          paletteMismatches.push({
+            token: expected.name,
+            expected: expected.value,
+            actual: actual.slice(0, 120),
+            viewport: viewport.name,
+            theme: viewport.theme
+          });
+        }
+      }
+    }
+
+    const samples = Array.isArray(themeAudit?.typographySamples)
+      ? themeAudit.typographySamples : [];
+    if (samples.length === 0) typographySamplesMissing += 1;
+    for (const sample of samples.slice(0, 300)) {
+      typographySamplesMeasured += 1;
+      const family = firstFontFamily(sample.fontFamily);
+      const semanticKind = sample.semanticKind === "heading" ? "heading" :
+        sample.semanticKind === "body" ? "body" : "ui";
+      const fontSizePx = Number(sample.fontSizePx);
+      const fontWeight = Number(sample.fontWeight);
+      if (!family || !designProfile.typography.fontFamilies.includes(family)) {
+        if (typographyMismatches.length < 60) typographyMismatches.push({
+          kind: "font-family",
+          selector: String(sample.selector ?? "").slice(0, 120),
+          actual: String(sample.fontFamily ?? "").slice(0, 120),
+          viewport: viewport.name,
+          theme: viewport.theme
+        });
+      }
+      if (!designProfile.typography.allowedWeights.includes(fontWeight)) {
+        if (typographyMismatches.length < 60) typographyMismatches.push({
+          kind: "font-weight",
+          selector: String(sample.selector ?? "").slice(0, 120),
+          actual: fontWeight,
+          viewport: viewport.name,
+          theme: viewport.theme
+        });
+      }
+      const minimum = semanticKind === "heading"
+        ? designProfile.typography.minimumHeadingFontPx
+        : semanticKind === "body" ? designProfile.typography.minimumBodyFontPx : null;
+      if (minimum !== null && (!Number.isFinite(fontSizePx) || fontSizePx < minimum)) {
+        if (typographyMismatches.length < 60) typographyMismatches.push({
+          kind: "font-size",
+          selector: String(sample.selector ?? "").slice(0, 120),
+          actual: Number.isFinite(fontSizePx) ? fontSizePx : null,
+          expectedMinimum: minimum,
+          viewport: viewport.name,
+          theme: viewport.theme
+        });
+      }
+    }
+
+    const images = Array.isArray(viewport?.visualAssets) ? viewport.visualAssets : [];
+    if (!Array.isArray(viewport?.visualAssets)) imageEvidenceIncomplete = true;
+    visibleImagesMeasured += images.length;
+    for (const image of images) {
+      if (image.status !== "loaded") {
+        imageEvidenceIncomplete = true;
+        if (image.status === "broken") {
+          photographyIssues.push({
+            kind: "broken-image",
+            selector: image.selector,
+            viewport: viewport.name,
+            theme: viewport.theme
+          });
+        }
+        continue;
+      }
+      if (image.naturalWidth < designProfile.photography.minimumNaturalWidth ||
+          image.naturalHeight < designProfile.photography.minimumNaturalHeight ||
+          (Number.isFinite(image.aspectRatioScale) &&
+            image.aspectRatioScale > designProfile.photography.maximumUpscaleRatio)) {
+        if (photographyIssues.length < 60) photographyIssues.push({
+          kind: "insufficient-source-resolution-or-distortion",
+          selector: image.selector,
+          naturalWidth: image.naturalWidth,
+          naturalHeight: image.naturalHeight,
+          aspectRatioScale: image.aspectRatioScale,
+          viewport: viewport.name,
+          theme: viewport.theme
+        });
+      }
+    }
+
+    compositionPairsMeasured += safeCount(viewport?.composition?.pairsMeasured, 1000);
+    compositionFailures += safeCount(viewport?.composition?.failureCount, 1000);
+    compositionWarnings += safeCount(viewport?.composition?.warningCount, 1000);
+    if (!viewport?.composition || viewport.composition.pairsMeasured === 0) {
+      compositionEvidenceIncomplete = true;
+    }
+  }
+
+  const paletteComplete = matrixComplete && paletteTokensMissing === 0;
+  const typographyComplete = matrixComplete && typographySamplesMissing === 0 &&
+    typographySamplesMeasured >= viewports.length;
+  const photographyComplete = matrixComplete && visibleImagesMeasured > 0 &&
+    !imageEvidenceIncomplete;
+  const compositionComplete = matrixComplete && compositionPairsMeasured > 0 &&
+    !compositionEvidenceIncomplete;
+  const automatedFailure = paletteMismatches.length > 0 ||
+    typographyMismatches.length > 0 || photographyIssues.some((issue) => issue.kind === "broken-image") ||
+    photographyIssues.some((issue) => issue.kind === "insufficient-source-resolution-or-distortion") ||
+    compositionFailures > 0;
+  const automatedComplete = paletteComplete && typographyComplete &&
+    photographyComplete && compositionComplete && designProfile.referenceApproved;
+  const automatedStatus = automatedFailure ? "FAIL" : automatedComplete ? "PASS" : "PENDING";
+  const status = automatedStatus === "FAIL" || designReview?.approved === false
+    ? "FAIL"
+    : automatedStatus === "PASS" && designReview?.approved === true
+      ? "PASS"
+      : "PENDING";
+
+  return Object.freeze({
+    status,
+    automatedStatus,
+    reason: status === "PASS"
+      ? "Measured brand tokens, typography, photography and composition match the approved profile, and the target-specific human review is approved."
+      : status === "FAIL"
+        ? "Measured design evidence conflicts with the approved profile or the target-specific review was rejected."
+        : "Design evidence, approved references or target-specific human review is incomplete.",
+    evidence: Object.freeze({
+      ...baseEvidence,
+      profileId: designProfile.id,
+      brandName: designProfile.brandName,
+      referenceId: designProfile.referenceId,
+      paletteTokensExpected: designProfile.colorTokens.length * viewports.length,
+      paletteTokensMeasured,
+      paletteTokensMissing,
+      paletteMismatches: Object.freeze(paletteMismatches),
+      typographySamplesMeasured,
+      typographySamplesMissingViewports: typographySamplesMissing,
+      typographyMismatches: Object.freeze(typographyMismatches),
+      visibleImagesMeasured,
+      photographyIssues: Object.freeze(photographyIssues),
+      compositionPairsMeasured,
+      compositionFailures,
+      compositionWarnings,
+      paletteStatus: !paletteComplete ? "PENDING" : paletteMismatches.length ? "FAIL" : "PASS",
+      typographyStatus: !typographyComplete ? "PENDING" : typographyMismatches.length ? "FAIL" : "PASS",
+      photographyStatus: !photographyComplete ? "PENDING" : photographyIssues.length ? "FAIL" : "PASS",
+      compositionStatus: !compositionComplete ? "PENDING" : compositionFailures ? "FAIL" : "PASS",
+      referenceApprovedAt: designProfile.referenceApprovedAt,
+      referenceApprovedBy: designProfile.referenceApprovedBy,
+      reviewId: designReview?.reviewId ?? null,
+      reviewer: designReview?.reviewer ?? null,
+      reviewedAt: designReview?.reviewedAt ?? null
+    })
+  });
+}
