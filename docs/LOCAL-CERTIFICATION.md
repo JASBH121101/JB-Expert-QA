@@ -94,7 +94,7 @@ Each completed run writes a JSON report and a Markdown summary under `.jb-expert
 
 Task evidence modes are explicit:
 
-- `tap` — the task must emit one or more complete Node.js TAP summary blocks. Each block must include test, pass, fail and skipped counters. A TAP task with no summary, a malformed summary, zero executed tests, failed tests, skipped tests or cancelled tests cannot be reported as PASS.
+- `tap` — the task must emit one or more complete Node.js TAP summary blocks. Each block must include test, pass, fail, cancelled, skipped and TODO counters, and the counters must account for every test. A TAP task with no summary, a malformed summary, zero executed tests, failed tests, skipped tests or cancelled tests cannot be reported as PASS.
 - `exit-code` — the task validates a bounded repository command that is not itself a Node.js test suite. Its result is based on the process outcome. The package-distribution verifier is the current example.
 
 Statuses:
