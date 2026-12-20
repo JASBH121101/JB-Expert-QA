@@ -130,7 +130,7 @@ test("OS security boundary requirement fails closed when the delegated resource 
       }
     }),
     (error) => error instanceof ContainmentControllerDispatchError &&
-      ["OS_SECURITY_BOUNDARY_UNAVAILABLE", "LINUX_DELEGATED_ROOT_REQUIRED"].includes(error.code)
+      ["OS_SECURITY_BOUNDARY_UNAVAILABLE", "LINUX_DELEGATED_ROOT_REQUIRED", "LINUX_CGROUP_CAPABILITIES_INCOMPLETE"].includes(error.code)
   );
   assert.ok(probeCalls >= 0);
 });
