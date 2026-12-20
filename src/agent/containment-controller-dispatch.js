@@ -263,6 +263,15 @@ export function createContainmentControllerDispatcher(options = {}) {
 
   function getStatus() {
     const nativeStatus = nativeController ? nativeController.getStatus() : null;
+    const boundaryStatus = securityBoundaryLauncher?.getStatus() ?? null;
+    const windowsBoundaryPassed = capabilities.platform === "win32" &&
+      boundaryStatus?.lastExecutionStatus === "pass" &&
+      boundaryStatus?.attestedExecutions > 0;
+    const windowsBoundaryFailed = capabilities.platform === "win32" &&
+      boundaryStatus?.lastExecutionStatus === "fail";
+    const boundaryAttested = capabilities.platform === "win32"
+      ? windowsBoundaryPassed
+      : securityBoundaryLauncher !== null;
     return Object.freeze({
       schemaVersion: 1,
       state: closed ? "closed" : nativeController ? "ready" : "fallback",
@@ -276,16 +285,22 @@ export function createContainmentControllerDispatcher(options = {}) {
         required: policy.requireOsSecurityBoundary,
         status: securityBoundaryLauncher
           ? capabilities.platform === "win32"
-            ? "windows-appcontainer-launcher-ready"
+            ? windowsBoundaryPassed ? "verified-for-last-execution"
+              : windowsBoundaryFailed ? "verification-failed"
+                : "windows-appcontainer-launcher-ready"
             : "linux-bubblewrap-launcher-ready"
           : nativeController ? "resource-limits-only" : "uncontained",
         mode: securityBoundaryLauncher
           ? capabilities.platform === "win32" ? "windows-appcontainer" : "linux-bubblewrap"
           : "none",
         launcherReady: securityBoundaryLauncher !== null,
-        identityIsolation: securityBoundaryLauncher !== null,
-        filesystemIsolation: securityBoundaryLauncher !== null,
-        networkIsolation: securityBoundaryLauncher !== null
+        identityIsolation: boundaryAttested,
+        filesystemIsolation: boundaryAttested,
+        networkIsolation: boundaryAttested,
+        processIsolation: boundaryAttested,
+        attestedExecutions: boundaryStatus?.attestedExecutions ?? 0,
+        failedExecutions: boundaryStatus?.failedExecutions ?? 0,
+        activeExecutions: boundaryStatus?.activeExecutions ?? 0
       }),
       required: policy.required,
       allowUncontainedFallback: policy.allowUncontainedFallback,
