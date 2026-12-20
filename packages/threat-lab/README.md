@@ -147,7 +147,9 @@ The existing containment labs are extended by `tests/os-security-boundary-lab.te
 
 - Linux executes native Bubblewrap checks for user/mount/PID/network namespaces, unprivileged UID/GID mapping, read-only fixture access, isolated scratch writes, host filesystem and PID denial, no default route, host-loopback denial and environment clearing.
 - Windows launches a disposable native AppContainer with no network capabilities and checks its package SID, allowlisted fixture read, denied writes to the fixture and host-private sentinel, permitted scratch write, blocked host-loopback connection and cleared environment. It also reruns Job Object resource/process-tree regressions and verifies that `requireOsSecurityBoundary: true` remains fail-closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. Job Objects remain resource/process controls, not the OS security sandbox.
-- Evidence is recorded per exact commit, platform and Node runtime. Linux host-boundary PASS does not certify production adapter execution: `adapterExecutionIntegration` remains PENDING on both platforms until the real contained-process runner is integrated and verified.
+- Draft PR #392 adds a Linux Bubblewrap launch path to the contained runner. It pauses the namespace child until its host PID is attached to the resource scope, then uses a bounded private Unix socket for control IPC. Its current runner E2E regression uses a fake resource controller, so real delegated cgroup v2 enforcement and descendant lifecycle/cleanup are still unverified.
+- Windows currently has only the AppContainer host probe and Job Object resource tests; a production CreateProcess/AppContainer adapter launcher is not implemented and remains fail-closed.
+- Evidence is recorded per exact commit, platform and Node runtime. `adapterExecutionIntegration` remains PENDING on both platforms until the Linux real-cgroup path, Windows production launcher, lifecycle/cleanup and exact-SHA tests all pass.
 
 See `docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md`. This work does not close issue #359 or change the SCCM certification gate.
 
