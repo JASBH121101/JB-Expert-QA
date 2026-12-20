@@ -553,7 +553,9 @@ function summarizeReport(report, {
               ? sample.lineHeightPx : null,
             fontWeight: typeof sample?.fontWeight === "number" && Number.isFinite(sample.fontWeight)
               ? sample.fontWeight : null,
-            semanticKind: ["heading", "body", "ui"].includes(sample?.semanticKind) ? sample.semanticKind : "ui"
+            semanticKind: ["heading", "body", "ui"].includes(sample?.semanticKind) ? sample.semanticKind : "ui",
+            headingLevel: Number.isSafeInteger(sample?.headingLevel) && sample.headingLevel >= 1 && sample.headingLevel <= 6
+              ? sample.headingLevel : null
           })).filter((sample) => sample.fontFamily))
       }) : null,
       visualAssets: visualReadiness && Array.isArray(visualReadiness.images)
