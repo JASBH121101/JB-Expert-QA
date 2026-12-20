@@ -729,12 +729,20 @@ export function createLocalProcessEngineRunner(options = {}) {
         sendInitialize();
         return;
       }
-      // A Windows Job Object attachment is asynchronous. Do not initialize
-      // the child bootstrap (and therefore do not load adapter code) until
-      // the OS confirms that the process belongs to its resource scope.
+      // Attach the actual worker before releasing Bubblewrap's user-namespace
+      // gate. Bubblewrap reports the host PID of the paused namespace child;
+      // attaching only its outer monitor would not move an already-forked
+      // worker into the cgroup. The worker then execs Node in the same PID.
       Promise.resolve()
-        .then(() => resourceScope.attachProcess(child.pid))
-        .then(() => sendInitialize())
+        .then(async () => {
+          const sandboxProcess = sandboxExecution
+            ? await sandboxExecution.ready
+            : null;
+          const targetPid = sandboxProcess?.pid ?? child.pid;
+          await resourceScope.attachProcess(targetPid);
+          if (sandboxExecution) sandboxExecution.resume();
+          sendInitialize();
+        })
         .catch(() => {
           failureCode = "RESOURCE_ATTACH_FAILED";
           terminationReason = "RESOURCE_ATTACH_FAILED";
