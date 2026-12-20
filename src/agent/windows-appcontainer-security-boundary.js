@@ -128,6 +128,24 @@ function deleteProfile(profileName) {
   }
 }
 
+export function parseWindowsAppContainerProfileRecord(decoded) {
+  if (typeof decoded !== "string") {
+    throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_RECORD_INVALID", "profile bootstrap returned an invalid record");
+  }
+  const separator = decoded.indexOf("\\n");
+  if (separator < 1) {
+    throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_RECORD_INVALID", "profile bootstrap returned an invalid record");
+  }
+  const sid = decoded.slice(0, separator);
+  // The native record contains one LF separator; preserve the first path character.
+  const profileRoot = decoded.slice(separator + 1);
+  if (!/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) ||
+      !path.win32.isAbsolute(profileRoot) || profileRoot.includes("\\0")) {
+    throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_RECORD_INVALID", "profile bootstrap returned an invalid identity or folder path");
+  }
+  return Object.freeze({ sid, profileRoot });
+}
+
 function createProfileAndResolveFolder(profileName) {
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
   if (!systemRoot) throw new WindowsAppContainerSecurityBoundaryError("SYSTEM_ROOT_UNAVAILABLE", "Windows system root is unavailable");
@@ -192,18 +210,12 @@ public static class JBQAProfileBootstrap {
       }
     }).trim();
     const decoded = Buffer.from(output, "base64").toString("utf8");
-    const separator = decoded.indexOf("\n");
-    if (separator < 1) throw new Error("profile bootstrap returned an invalid record");
-    const sid = decoded.slice(0, separator);
-    const profileRoot = decoded.slice(separator + 1);
-    if (!/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) || !path.isAbsolute(profileRoot) || profileRoot.includes("\0")) {
-      throw new Error("profile bootstrap returned an invalid identity or folder path");
-    }
-    const info = lstatSync(profileRoot);
+    const profile = parseWindowsAppContainerProfileRecord(decoded);
+    const info = lstatSync(profile.profileRoot);
     if (info.isSymbolicLink() || !info.isDirectory()) {
       throw new Error("AppContainer profile folder is not a regular directory");
     }
-    return Object.freeze({ sid, profileRoot: realpathSync(profileRoot) });
+    return Object.freeze({ sid: profile.sid, profileRoot: realpathSync(profile.profileRoot) });
   } catch (error) {
     try {
       deleteProfile(profileName);
