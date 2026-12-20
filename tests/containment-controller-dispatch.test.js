@@ -118,21 +118,23 @@ test("Windows dispatch initializes its native Job Object adapter on Windows", as
 });
 
 
-test("OS security boundary requirement fails closed before host capability probes", () => {
+test("required OS security boundary selects Linux launcher and still rejects missing delegated cgroup", () => {
   let probeCalls = 0;
   assert.throws(
     () => createContainmentControllerDispatcher({
       policy: { required: true, requireOsSecurityBoundary: true },
       capabilityProbeOptions: {
-        platform: "linux",
+        platform: process.platform,
         exists: () => { probeCalls += 1; return true; },
         readText: () => { probeCalls += 1; return "cpu memory pids"; }
       }
     }),
     (error) => error instanceof ContainmentControllerDispatchError &&
-      error.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
+      error.code === (process.platform === "linux"
+        ? "LINUX_DELEGATED_ROOT_REQUIRED"
+        : "OS_SECURITY_BOUNDARY_UNAVAILABLE")
   );
-  assert.equal(probeCalls, 0, "unavailable strict policy must reject before host probing");
+  assert.equal(probeCalls > 0, process.platform === "linux");
 });
 
 test("resource controller status explicitly disclaims identity, filesystem and network isolation", () => {
