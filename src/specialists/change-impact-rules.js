@@ -87,19 +87,25 @@ function packageNameFromSpecifier(specifier) {
 }
 
 function declaredPackageNames(context) {
-  const names = new Set();
+  const external = new Set();
+  const local = new Set();
   for (const manifest of context.packageManifests ?? []) {
     const data = manifest?.data;
     if (!data || typeof data !== "object") continue;
-    if (typeof data.name === "string" && data.name) names.add(data.name);
+    if (typeof data.name === "string" && data.name) local.add(data.name);
     for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
       const dependencies = data[field];
-      if (dependencies && typeof dependencies === "object" && !Array.isArray(dependencies)) {
-        for (const name of Object.keys(dependencies)) names.add(name);
+      if (!dependencies || typeof dependencies !== "object" || Array.isArray(dependencies)) continue;
+      for (const [name, version] of Object.entries(dependencies)) {
+        if (typeof version === "string" && /^(?:workspace:|file:|link:|portal:)/i.test(version.trim())) {
+          local.add(name);
+        } else {
+          external.add(name);
+        }
       }
     }
   }
-  return names;
+  return { external, local };
 }
 
 function moduleCandidates(importerPath, specifier) {
@@ -194,7 +200,7 @@ function buildImpact(context, changedFiles) {
   const outsideProjectReferences = [];
   const nonRelativeAliasReferences = [];
   let dynamicImportBoundaries = 0;
-  const declaredPackages = declaredPackageNames(context);
+  const { external: declaredPackages, local: localPackages } = declaredPackageNames(context);
 
   for (const file of moduleFiles) {
     let analysis;
@@ -213,7 +219,8 @@ function buildImpact(context, changedFiles) {
         const isExternalScheme = /^(?:https?|data|node):/i.test(specifier);
         const isBuiltin = NODE_BUILTIN_MODULES.has(packageName) ||
           NODE_BUILTIN_MODULES.has(specifier);
-        if (knownAlias || (!isExternalScheme && !isBuiltin && !declaredPackages.has(packageName))) {
+        if (knownAlias || localPackages.has(packageName) ||
+            (!isExternalScheme && !isBuiltin && !declaredPackages.has(packageName))) {
           nonRelativeAliasReferences.push({ importer: file.path, specifier, packageName });
         }
         continue;
@@ -227,12 +234,23 @@ function buildImpact(context, changedFiles) {
       if (!candidates.length) continue;
       const resolvedPath = candidates.find((candidate) => byPath.has(candidate));
       if (!resolvedPath) {
+        const requestedExtension = path.posix.extname(specifier.split(/[?#]/, 1)[0]).toLowerCase();
+        const explicitUnsupportedTarget = Boolean(requestedExtension) &&
+          !MODULE_EXTENSIONS.has(requestedExtension) &&
+          !UNSUPPORTED_MODULE_EXTENSIONS.has(requestedExtension);
         const expectedModule = candidates.some((candidate) =>
           MODULE_LIKE_EXTENSIONS.has(path.posix.extname(candidate)));
-        if (expectedModule) unresolvedRelativeImports.push({
-          importer: file.path,
-          specifier
-        });
+        if (explicitUnsupportedTarget) {
+          // The scanner intentionally excludes binary/unknown asset formats.
+          // An explicit import to one of them is still a dependency edge the
+          // static JS/TS graph cannot traverse, even when the target was not read.
+          unsupportedImportEdges.push({ importer: file.path, target: joinedTarget });
+        } else if (expectedModule) {
+          unresolvedRelativeImports.push({
+            importer: file.path,
+            specifier
+          });
+        }
         continue;
       }
       const extension = byPath.get(resolvedPath).extension;

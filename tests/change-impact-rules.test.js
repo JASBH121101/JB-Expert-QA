@@ -238,6 +238,62 @@ test("marks bundler glob expansion and unrecognised custom aliases as partial", 
   assert.ok(summary.coverageGaps.some((gap) => gap.includes("non-relative import specifiers")));
 });
 
+test("marks explicit imports to unscanned asset formats as incomplete coverage", () => {
+  const result = evaluate({
+    changedFiles: ["src/app.js"],
+    projectFiles: [
+      file("src/app.js", [
+        'import logo from "./logo.png";',
+        'import styles from "./styles.css";',
+        'import settings from "./settings.json";',
+        "export const app = true;"
+      ].join("\n")),
+      file("src/styles.css", ".app { display: block; }", ".css"),
+      file("src/settings.json", '{"enabled":true}', ".json"),
+      file("tests/app.test.js", 'import "../src/app.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  for (const target of ["src/logo.png", "src/styles.css", "src/settings.json"]) {
+    assert.ok(summary.unsupportedImportEdges.some((edge) => edge.target === target), target);
+  }
+  assert.deepEqual(summary.recommendedTests, ["tests/app.test.js"]);
+  assert.ok(summary.coverageGaps.some((gap) => gap.includes("asset formats")));
+});
+
+test("marks self-package and workspace-package imports as unresolved local boundaries", () => {
+  const result = evaluate({
+    changedFiles: ["packages/app/src/main.js"],
+    projectFiles: [
+      file("packages/app/src/main.js", [
+        'import root from "fixture-root";',
+        'import Ui from "@fixture/ui";',
+        'import React from "react";',
+        "export default [root, Ui, React];"
+      ].join("\n")),
+      file("tests/app.test.js", 'import "../packages/app/src/main.js";')
+    ],
+    packageManifests: [
+      {
+        path: "package.json",
+        data: {
+          name: "fixture-root",
+          workspaces: ["packages/*"],
+          dependencies: { "@fixture/ui": "workspace:*", react: "19.0.0" }
+        }
+      },
+      { path: "packages/ui/package.json", data: { name: "@fixture/ui" } }
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.ok(summary.nonRelativeAliasReferences.some((item) => item.specifier === "fixture-root"));
+  assert.ok(summary.nonRelativeAliasReferences.some((item) => item.specifier === "@fixture/ui"));
+  assert.equal(summary.nonRelativeAliasReferences.some((item) => item.specifier === "react"), false);
+  assert.deepEqual(summary.recommendedTests, ["tests/app.test.js"]);
+});
+
 test("marks impact reports partial when the 100-path display limit truncates dependents", () => {
   const dependents = Array.from({ length: 101 }, (_, index) =>
     file("src/dependent-" + index + ".js", 'import "../src/shared.js";')
