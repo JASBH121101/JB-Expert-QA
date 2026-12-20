@@ -83,6 +83,7 @@ test("production local process runner launches the adapter inside Linux Bubblewr
         uid: process.getuid(),
         gid: process.getgid(),
         containerPidOne: process.pid === 1,
+        capabilitiesDropped: /^CapEff:\\s+0+$/mu.test(readFileSync("/proc/self/status", "utf8")),
         uidMap: readFileSync("/proc/self/uid_map", "utf8").trim(),
         gidMap: readFileSync("/proc/self/gid_map", "utf8").trim(),
         userNamespace: process.getuid() === 0,
