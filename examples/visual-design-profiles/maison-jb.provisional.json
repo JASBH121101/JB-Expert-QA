@@ -1,0 +1,43 @@
+{
+  "designProfile": {
+    "id": "maison-jb-provisional-2026-12",
+    "brandName": "MAISON JB",
+    "referenceId": "Perfumer-a-JB-main-public-assets-styles.css-f5c614394013e2c97aca08f2dd600ac7c82697f6",
+    "referenceApproved": false,
+    "colorTokens": [
+      { "name": "--ink", "value": "#1E1E1E" },
+      { "name": "--muted", "value": "#665b58" },
+      { "name": "--paper", "value": "#F6F2E9" },
+      { "name": "--white", "value": "#fffdf8" },
+      { "name": "--line", "value": "#e6ddd1" },
+      { "name": "--gold", "value": "#D4AF37" },
+      { "name": "--gold-contrast", "value": "#5A0D1C" },
+      { "name": "--dark", "value": "#5A0D1C" }
+    ],
+    "typography": {
+      "fontFamilies": ["Playfair Display", "Montserrat"],
+      "minimumBodyFontPx": 14,
+      "minimumHeadingFontPx": 22,
+      "minimumSubheadingFontPx": 16,
+      "allowedWeights": [400, 500, 600, 700]
+    },
+    "photography": {
+      "minimumNaturalWidth": 900,
+      "minimumNaturalHeight": 700,
+      "maximumUpscaleRatio": 1.5
+    }
+  },
+  "reviewStatus": "PROVISIONAL_NOT_APPROVED",
+  "source": {
+    "repository": "JASBH121101/Perfumer-a-JB",
+    "branch": "main",
+    "stylesheet": "public/assets/styles.css",
+    "stylesheetBlob": "f5c614394013e2c97aca08f2dd600ac7c82697f6"
+  },
+  "notes": [
+    "Values are copied from the exact CSS custom-property declarations in the referenced stylesheet.",
+    "This is an audit baseline candidate, not an approved brand specification.",
+    "Burgundy and gold accents appear in additional theme and component stylesheets; those contextual roles must be reviewed before final approval.",
+    "Photographic resolution floors are provisional and should be checked against the actual product image source set."
+  ]
+}
