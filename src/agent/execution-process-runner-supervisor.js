@@ -147,7 +147,7 @@ function buildBubblewrapArguments(message, boundary) {
   args.push("--dir", "/scratch", "--bind", boundary.workDirectory, "/scratch");
 
   ensureDestinationParents(args, moduleRoot, ["/usr", "/lib", "/lib64"]);
-  args.push("--ro-bind", moduleRoot, moduleRoot);
+  args.push("--dir", moduleRoot, "--ro-bind", moduleRoot, moduleRoot);
   args.push(
     "--chdir", "/scratch",
     "--clearenv",
