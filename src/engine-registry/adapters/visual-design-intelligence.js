@@ -424,12 +424,17 @@ export function assessVisualDesignIntelligence({
     compositionFailures > 0;
   const automatedComplete = paletteComplete && typographyComplete &&
     photographyComplete && compositionComplete && designProfile.referenceApproved;
-  const automatedStatus = automatedFailure ? "FAIL" : automatedComplete ? "PASS" : "PENDING";
-  const status = automatedStatus === "FAIL" || designReview?.approved === false
-    ? "FAIL"
-    : automatedStatus === "PASS" && designReview?.approved === true
-      ? "PASS"
-      : "PENDING";
+  const referenceApproved = designProfile.referenceApproved === true;
+  const automatedStatus = !referenceApproved
+    ? "PENDING"
+    : automatedFailure ? "FAIL" : automatedComplete ? "PASS" : "PENDING";
+  const status = !referenceApproved
+    ? "PENDING"
+    : automatedStatus === "FAIL" || designReview?.approved === false
+      ? "FAIL"
+      : automatedStatus === "PASS" && designReview?.approved === true
+        ? "PASS"
+        : "PENDING";
 
   return Object.freeze({
     status,
@@ -438,7 +443,9 @@ export function assessVisualDesignIntelligence({
       ? "Measured brand tokens, typography, photography and composition match the approved profile, and the target-specific human review is approved."
       : status === "FAIL"
         ? "Measured design evidence conflicts with the approved profile or the target-specific review was rejected."
-        : "Design evidence, approved references or target-specific human review is incomplete.",
+        : !referenceApproved
+          ? "The design profile is provisional. Measured deviations are advisory until the brand reference is formally approved."
+          : "Design evidence, approved references or target-specific human review is incomplete.",
     evidence: Object.freeze({
       ...baseEvidence,
       profileId: designProfile.id,
@@ -463,12 +470,14 @@ export function assessVisualDesignIntelligence({
       compositionPairsMeasured,
       compositionFailures,
       compositionWarnings,
-      paletteStatus: paletteMismatches.length ? "FAIL" : !paletteComplete ? "PENDING" : "PASS",
-      typographyStatus: typographyMismatches.length ? "FAIL" : !typographyComplete ? "PENDING" : "PASS",
-      photographyStatus: photographyIssues.length ? "FAIL" : !photographyComplete ? "PENDING" : "PASS",
-      compositionStatus: compositionFailures ? "FAIL" : !compositionComplete ? "PENDING" : "PASS",
+      paletteStatus: !referenceApproved ? "PENDING" : paletteMismatches.length ? "FAIL" : !paletteComplete ? "PENDING" : "PASS",
+      typographyStatus: !referenceApproved ? "PENDING" : typographyMismatches.length ? "FAIL" : !typographyComplete ? "PENDING" : "PASS",
+      photographyStatus: !referenceApproved ? "PENDING" : photographyIssues.length ? "FAIL" : !photographyComplete ? "PENDING" : "PASS",
+      compositionStatus: !referenceApproved ? "PENDING" : compositionFailures ? "FAIL" : !compositionComplete ? "PENDING" : "PASS",
       referenceApprovedAt: designProfile.referenceApprovedAt,
       referenceApprovedBy: designProfile.referenceApprovedBy,
+      profileApprovalRequired: !referenceApproved,
+      measuredDesignContradictions: automatedFailure,
       reviewId: designReview?.reviewId ?? null,
       reviewer: designReview?.reviewer ?? null,
       reviewedAt: designReview?.reviewedAt ?? null,
