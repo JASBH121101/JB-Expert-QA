@@ -331,6 +331,18 @@ function summarizeReport(report, {
   let viewportsWithVisualReadiness = 0;
   let horizontalOverflowViewports = 0;
   let maxHorizontalOverflowPx = 0;
+  let domNodesMeasured = 0;
+  let textElementsMeasured = 0;
+  let interactiveElementsMeasured = 0;
+  let formControlsMeasured = 0;
+  let headingsMeasured = 0;
+  let cardsMeasured = 0;
+  let pageImagesMeasured = 0;
+  let containersMeasured = 0;
+  let typographyMetricsMeasured = 0;
+  let explicitLayoutPairsMeasured = 0;
+  let inferredLayoutPairsMeasured = 0;
+  let carouselMetricsMeasured = 0;
 
   const viewports = report.viewports.map((item) => {
     if (!item || typeof item.name !== "string" || !themes.includes(item.theme) ||
@@ -344,6 +356,24 @@ function summarizeReport(report, {
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
+    const pageStructure = item.evidence?.pageStructure ?? {};
+    domNodesMeasured += finiteInteger(pageStructure.domNodesMeasured, 1000000);
+    textElementsMeasured += finiteInteger(pageStructure.textElementsMeasured, 1000);
+    interactiveElementsMeasured += finiteInteger(pageStructure.interactiveElementsMeasured, 400);
+    formControlsMeasured += finiteInteger(pageStructure.formControlsMeasured, 300);
+    headingsMeasured += finiteInteger(pageStructure.headingsMeasured, 200);
+    cardsMeasured += finiteInteger(pageStructure.cardsMeasured, 100);
+    pageImagesMeasured += finiteInteger(pageStructure.imagesMeasured, 500);
+    containersMeasured += Array.isArray(item.evidence?.containerMetrics)
+      ? Math.min(item.evidence.containerMetrics.length, 1000) : 0;
+    typographyMetricsMeasured += Array.isArray(item.evidence?.typographyMetrics)
+      ? Math.min(item.evidence.typographyMetrics.length, 1000) : 0;
+    explicitLayoutPairsMeasured += Array.isArray(item.evidence?.layoutPairs)
+      ? Math.min(item.evidence.layoutPairs.length, 1000) : 0;
+    inferredLayoutPairsMeasured += Array.isArray(item.evidence?.inferredLayoutPairs)
+      ? Math.min(item.evidence.inferredLayoutPairs.length, 1000) : 0;
+    carouselMetricsMeasured += Array.isArray(item.evidence?.carouselMetrics)
+      ? Math.min(item.evidence.carouselMetrics.length, 500) : 0;
     const designAudit = item.evidence?.visualDesignAudit;
     filterToolbarsMeasured += finiteInteger(designAudit?.filterToolbarsMeasured, 100);
     filterToolbarSizeAnomalies += finiteInteger(designAudit?.filterToolbarSizeAnomalies, 1000);
@@ -427,6 +457,22 @@ function summarizeReport(report, {
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
       inferredLayoutsMeasured: finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200),
+      pageStructure: Object.freeze({
+        domNodesMeasured: finiteInteger(pageStructure.domNodesMeasured, 1000000),
+        textElementsMeasured: finiteInteger(pageStructure.textElementsMeasured, 1000),
+        interactiveElementsMeasured: finiteInteger(pageStructure.interactiveElementsMeasured, 400),
+        formControlsMeasured: finiteInteger(pageStructure.formControlsMeasured, 300),
+        headingsMeasured: finiteInteger(pageStructure.headingsMeasured, 200),
+        cardsMeasured: finiteInteger(pageStructure.cardsMeasured, 100),
+        imagesMeasured: finiteInteger(pageStructure.imagesMeasured, 500)
+      }),
+      layoutMeasurements: Object.freeze({
+        containersMeasured: Array.isArray(item.evidence?.containerMetrics) ? Math.min(item.evidence.containerMetrics.length, 1000) : 0,
+        typographyMetricsMeasured: Array.isArray(item.evidence?.typographyMetrics) ? Math.min(item.evidence.typographyMetrics.length, 1000) : 0,
+        explicitLayoutPairsMeasured: Array.isArray(item.evidence?.layoutPairs) ? Math.min(item.evidence.layoutPairs.length, 1000) : 0,
+        inferredLayoutPairsMeasured: Array.isArray(item.evidence?.inferredLayoutPairs) ? Math.min(item.evidence.inferredLayoutPairs.length, 1000) : 0,
+        carouselMetricsMeasured: Array.isArray(item.evidence?.carouselMetrics) ? Math.min(item.evidence.carouselMetrics.length, 500) : 0
+      }),
       filterToolbarAudit: Object.freeze({
         toolbarsMeasured: finiteInteger(designAudit?.filterToolbarsMeasured, 100),
         sizeAnomalies: finiteInteger(designAudit?.filterToolbarSizeAnomalies, 1000),
@@ -510,6 +556,8 @@ function summarizeReport(report, {
             ? image.objectFit : "unknown",
           aspectRatioScale: typeof image?.aspectRatioScale === "number" &&
             Number.isFinite(image.aspectRatioScale) ? image.aspectRatioScale : null,
+          upscaleRatio: typeof image?.upscaleRatio === "number" &&
+            Number.isFinite(image.upscaleRatio) ? image.upscaleRatio : null,
           distorted: image?.distorted === true
         }))) : null,
       composition: (() => {
@@ -578,6 +626,18 @@ function summarizeReport(report, {
       interactionStates,
       interactionOverlaps,
       inferredLayoutsMeasured,
+      domNodesMeasured,
+      textElementsMeasured,
+      interactiveElementsMeasured,
+      formControlsMeasured,
+      headingsMeasured,
+      cardsMeasured,
+      pageImagesMeasured,
+      containersMeasured,
+      typographyMetricsMeasured,
+      explicitLayoutPairsMeasured,
+      inferredLayoutPairsMeasured,
+      carouselMetricsMeasured,
       filterToolbarsMeasured,
       filterToolbarSizeAnomalies,
       filterToolbarAlignmentAnomalies,
