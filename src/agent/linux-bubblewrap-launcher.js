@@ -3,6 +3,7 @@ import {
   constants,
   lstatSync,
   mkdtempSync,
+  readlinkSync,
   realpathSync,
   rmSync,
   statSync
@@ -10,6 +11,7 @@ import {
 import { spawn, spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SANDBOX_MODE = "linux-bubblewrap/v1";
 const TEMP_PREFIX = "jbqa-os-boundary-";
@@ -42,21 +44,6 @@ function readRecord(value, label, allowedKeys) {
     output[key] = descriptor.value;
   }
   return output;
-}
-
-function requireRegularFile(filePath, code, label) {
-  try {
-    const info = lstatSync(filePath);
-    if (info.isSymbolicLink() || !info.isFile()) {
-      throw new LinuxBubblewrapLauncherError(code, label + " must be a regular file");
-    }
-    const realPath = realpathSync(filePath);
-    accessSync(realPath, constants.X_OK);
-    return realPath;
-  } catch (error) {
-    if (error instanceof LinuxBubblewrapLauncherError) throw error;
-    throw new LinuxBubblewrapLauncherError(code, label + " is unavailable or not executable", error);
-  }
 }
 
 function resolveBubblewrap(configuredPath) {
@@ -96,8 +83,8 @@ function resolveBubblewrap(configuredPath) {
 
 function addReadOnlyDirectory(args, source, target, required = false) {
   try {
-    const sourceInfo = lstatSync(source);
-    if (sourceInfo.isSymbolicLink() || !sourceInfo.isDirectory()) {
+    const sourceInfo = statSync(source);
+    if (!sourceInfo.isDirectory()) {
       if (required) throw new Error("not a regular directory");
       return false;
     }
@@ -137,7 +124,7 @@ function hostBoundaryContext() {
       hostUid: process.getuid(),
       hostGid: process.getgid(),
       hostNamespaces: Object.freeze({
-        user: realpathSync("/proc/self/ns/user") + ":" + readNamespace("/proc/self/ns/user"),
+        user: readNamespace("/proc/self/ns/user"),
         mount: readNamespace("/proc/self/ns/mnt"),
         pid: readNamespace("/proc/self/ns/pid"),
         network: readNamespace("/proc/self/ns/net")
@@ -153,19 +140,13 @@ function hostBoundaryContext() {
 }
 
 function readNamespace(filePath) {
-  const value = (awaitlessReadlink(filePath));
+  const value = readlinkSync(filePath);
   if (typeof value !== "string" || !/^\w+\:\[[0-9]+\]$/u.test(value)) {
     throw new Error("namespace identity has an invalid format");
   }
   return value;
 }
 
-function awaitlessReadlink(filePath) {
-  // Kept as a local helper to make the namespace source explicit and bounded.
-  return requireReadlink(filePath);
-}
-
-import { readlinkSync as requireReadlink } from "node:fs";
 
 function buildArguments({
   nodePath,
@@ -250,7 +231,7 @@ export function createLinuxBubblewrapLauncher(options = {}) {
     nodePath = realpathSync(config.nodePath ?? process.execPath);
     const nodeInfo = statSync(nodePath);
     if (!nodeInfo.isFile()) throw new Error("Node runtime is not a regular file");
-    workerPath = realpathSync(config.workerPath ?? new URL("./execution-process-runner-child.js", import.meta.url).pathname);
+    workerPath = realpathSync(config.workerPath ?? fileURLToPath(new URL("./execution-process-runner-child.js", import.meta.url)));
     const workerInfo = statSync(workerPath);
     if (!workerInfo.isFile()) throw new Error("worker bootstrap is not a regular file");
   } catch (error) {
@@ -297,7 +278,11 @@ export function createLinuxBubblewrapLauncher(options = {}) {
       const modulePath = realpathSync(input.modulePath);
       const cwd = realpathSync(input.cwd);
       const rootInfo = statSync(moduleRoot);
-      if (!rootInfo.isDirectory() || !modulePath.startsWith(moduleRoot + path.sep) ||
+      const moduleInfo = statSync(modulePath);
+      const cwdInfo = statSync(cwd);
+      if (!rootInfo.isDirectory() || !moduleInfo.isFile() || !cwdInfo.isDirectory() ||
+          moduleRoot === path.parse(moduleRoot).root ||
+          !modulePath.startsWith(moduleRoot + path.sep) ||
           (cwd !== moduleRoot && !cwd.startsWith(moduleRoot + path.sep))) {
         throw new Error("trusted paths escape moduleRoot");
       }
