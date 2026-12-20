@@ -92,11 +92,24 @@ export function assessVisualQaLevels(result) {
     result.matrix.totalResults > 0 &&
     result.viewports.length === result.matrix.totalResults;
 
-  const structureCoverage = result.complete === true &&
-    matrixCoverage &&
-    result.viewports.every((viewport) => viewport && viewport.viewport &&
-      Number.isSafeInteger(viewport.viewport.width) &&
-      Number.isSafeInteger(viewport.viewport.height));
+  const structureCoverage = matrixCoverage &&
+    result.viewports.every((viewport) => {
+      const page = viewport?.pageStructure;
+      const hasMeasuredSurface = page &&
+        Number.isSafeInteger(page.domNodesMeasured) && page.domNodesMeasured > 0 &&
+        [
+          page.textElementsMeasured,
+          page.interactiveElementsMeasured,
+          page.formControlsMeasured,
+          page.headingsMeasured,
+          page.cardsMeasured,
+          page.imagesMeasured
+        ].some((value) => Number.isSafeInteger(value) && value > 0);
+      return Boolean(viewport?.viewport &&
+        Number.isSafeInteger(viewport.viewport.width) &&
+        Number.isSafeInteger(viewport.viewport.height) &&
+        hasMeasuredSurface);
+    });
 
   const structureStatus = structureFindingStatus === "FAIL"
     ? "FAIL"
@@ -105,8 +118,7 @@ export function assessVisualQaLevels(result) {
       ? "PENDING"
       : structureFindingStatus;
 
-  const responsiveCoverage = result.complete === true &&
-    matrixCoverage &&
+  const responsiveCoverage = matrixCoverage &&
     result.viewports.every((viewport) =>
       viewport && viewport.horizontalOverflow &&
       typeof viewport.horizontalOverflow.detected === "boolean" &&
@@ -133,13 +145,23 @@ export function assessVisualQaLevels(result) {
       ? "FAIL"
       : statusFromFindings(regressionFindings);
 
-  const experienceCoverage = result.complete === true &&
-    matrixCoverage &&
+  const interactionEvidenceMeasured =
+    count(summary.interactionCandidates) > 0 &&
+    count(summary.interactionActions) > 0 &&
+    count(summary.interactionStates) > 0 &&
+    result.viewports.every((viewport) => {
+      const interaction = viewport?.interaction;
+      return interaction?.enabled === true &&
+        (count(interaction.candidatesDiscovered) === 0 ||
+          (count(interaction.actionsAttempted) > 0 && count(interaction.statesCaptured) > 0));
+    });
+  const experienceCoverage = matrixCoverage &&
     summary.axeScanComplete === true &&
     Number.isSafeInteger(summary.axeViolations) &&
     summary.axeViolations >= 0 &&
     summary.interactionCoverageRequested === true &&
     summary.interactionCoverageComplete === true &&
+    interactionEvidenceMeasured &&
     (!findingsTruncated || levelFindingCountsAvailable) &&
     result.viewports.every((viewport) => viewport.axeScanCompleted === true &&
       viewport.interaction?.enabled === true);
