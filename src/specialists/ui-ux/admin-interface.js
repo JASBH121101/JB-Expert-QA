@@ -201,7 +201,7 @@ export const adminInterfaceRules = [
     }
   },
   {
-    id: "ui-ux.admin-admin-scan-completeness",
+    id: "ui-ux.admin-scan-completeness",
     specialist: "ui-ux",
     evaluate(context) {
       const metrics = context.adminInterfaceMetrics;
@@ -214,7 +214,7 @@ export const adminInterfaceRules = [
         classification: "inconclusive",
         location: null,
         evidence: {
-          kind: "admin-admin-scan-truncated",
+          kind: "admin-scan-truncated",
           formCount: metrics.formCount,
           fieldsMeasured: metrics.fieldsMeasured,
           actionsMeasured: metrics.actionsMeasured,
