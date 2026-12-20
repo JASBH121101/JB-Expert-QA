@@ -128,6 +128,8 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
           <div data-qa-layout-side="copy">
             <h2>Fragrance name</h2>
             <p id="tiny-commercial-copy">Commercial description that is too small for comfortable reading.</p>
+            <p class="eyebrow" style="font-size:13px">Collection label</p>
+            <p class="maison-occasion-slide__notes" style="font-size:13px">Secondary occasion notes</p>
             <div id="scaled-copy-parent"><p id="scaled-copy">Text reduced by ancestor transform scaling.</p></div>
           </div>
         </article>
@@ -168,6 +170,9 @@ test("visual QA fails when hidden carousel slides remain visible and desktop com
     });
     assert.ok(report.diagnostics.some((item) => item.ruleId === "ui-ux.minimum-readable-typography" &&
       item.location === "#tiny-commercial-copy"));
+    assert.equal(report.diagnostics.some((item) => item.ruleId === "ui-ux.minimum-readable-typography" &&
+      ["p.eyebrow", "p.maison-occasion-slide__notes"].includes(item.location)), false,
+      "semantic eyebrow and notes copy use the secondary-text threshold");
     const scaledTypography = report.diagnostics.find((item) =>
       item.ruleId === "ui-ux.minimum-readable-typography" &&
       item.location === "#scaled-copy");
