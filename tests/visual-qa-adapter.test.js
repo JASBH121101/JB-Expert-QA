@@ -833,3 +833,22 @@ test("Visual QA exposes page-level overflow metrics in the per-viewport and aggr
     await rm(tempRoot, { recursive: true, force: true });
   }
 });
+
+
+test("Visual QA adapter attaches independent five-level certification without upgrading pending evidence", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-five-levels-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => reportFor(options)
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.visualCertification.model, "jb.visual-qa-five-levels/v1");
+    assert.equal(result.visualCertification.status, "PENDING");
+    assert.equal(result.visualCertification.levels.length, 5);
+    assert.equal(result.visualCertification.levels[2].status, "PENDING");
+    assert.equal(result.visualCertification.levels[4].status, "PENDING");
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
