@@ -72,7 +72,8 @@ function normalizeCssValue(value) {
 }
 
 function firstFontFamily(value) {
-  return String(value).split(",")[0].trim().replace(/^["']|["']$/gu, "").toLowerCase();
+  if (typeof value !== "string" || !value.trim()) return "";
+  return value.split(",")[0].trim().replace(/^["']|["']$/gu, "").toLowerCase();
 }
 
 function safeCount(value, maximum = 100000) {
