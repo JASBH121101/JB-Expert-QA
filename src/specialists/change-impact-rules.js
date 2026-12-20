@@ -1,9 +1,11 @@
 import path from "node:path";
+import { builtinModules } from "node:module";
 import { parseSourceFile, SUPPORTED_MODULE_EXTENSIONS } from "../adapters/ast/parse-source.js";
 
 const MODULE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
 const UNSUPPORTED_MODULE_EXTENSIONS = new Set([".vue", ".svelte"]);
 const MODULE_LIKE_EXTENSIONS = new Set([...MODULE_EXTENSIONS, ...UNSUPPORTED_MODULE_EXTENSIONS]);
+const NODE_BUILTIN_MODULES = new Set(builtinModules.flatMap((name) => [name, "node:" + name]));
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 
 function isTestFile(filePath) {
@@ -47,8 +49,41 @@ function literalSource(node) {
     ? node.value : null;
 }
 
+function isImportMetaMember(node, property) {
+  return node?.type === "MemberExpression" &&
+    node.object?.type === "MetaProperty" &&
+    node.object.meta?.name === "import" &&
+    node.object.property?.name === "meta" &&
+    (node.computed ? node.property?.value === property : node.property?.name === property);
+}
+
+function packageNameFromSpecifier(specifier) {
+  const parts = specifier.split("/");
+  return specifier.startsWith("@") && parts.length > 1
+    ? parts.slice(0, 2).join("/")
+    : parts[0];
+}
+
+function declaredPackageNames(context) {
+  const names = new Set();
+  for (const manifest of context.packageManifests ?? []) {
+    const data = manifest?.data;
+    if (!data || typeof data !== "object") continue;
+    if (typeof data.name === "string" && data.name) names.add(data.name);
+    for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+      const dependencies = data[field];
+      if (dependencies && typeof dependencies === "object" && !Array.isArray(dependencies)) {
+        for (const name of Object.keys(dependencies)) names.add(name);
+      }
+    }
+  }
+  return names;
+}
+
 function moduleCandidates(importerPath, specifier) {
-  const joined = path.posix.normalize(path.posix.join(path.posix.dirname(importerPath), specifier));
+  const resourcePath = specifier.split(/[?#]/, 1)[0];
+  if (!resourcePath) return [];
+  const joined = path.posix.normalize(path.posix.join(path.posix.dirname(importerPath), resourcePath));
   if (!isInsideProject(joined)) return [];
   const candidates = [joined];
   const requestedExtension = path.posix.extname(joined).toLowerCase();
@@ -85,8 +120,32 @@ function analyzeModuleImports(file) {
       const source = literalSource(node.source);
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
+    } else if (node.type === "TSImportType") {
+      const source = literalSource(node.argument);
+      if (source === null) dynamicBoundaries += 1;
+      else references.push(source);
+    } else if (node.type === "NewExpression" && node.callee?.type === "Identifier" &&
+        node.callee.name === "URL" && isImportMetaMember(node.arguments?.[1], "url")) {
+      const source = literalSource(node.arguments?.[0]);
+      if (source !== null) references.push(source);
     } else if (node.type === "CallExpression" && node.callee?.type === "Identifier" &&
         node.callee.name === "require") {
+      const source = literalSource(node.arguments?.[0]);
+      if (source === null) dynamicBoundaries += 1;
+      else references.push(source);
+    } else if (node.type === "CallExpression" && node.callee?.type === "MemberExpression" &&
+        node.callee.object?.type === "Identifier" && node.callee.object.name === "require" &&
+        (node.callee.computed ? node.callee.property?.value : node.callee.property?.name) === "resolve") {
+      const source = literalSource(node.arguments?.[0]);
+      if (source === null) dynamicBoundaries += 1;
+      else references.push(source);
+    } else if (node.type === "CallExpression" && node.callee?.type === "MemberExpression" &&
+        (isImportMetaMember(node.callee.object, "glob") || isImportMetaMember(node.callee.object, "globEager"))) {
+      // Glob expansion depends on bundler configuration and must not imply complete coverage.
+      dynamicBoundaries += 1;
+    } else if (node.type === "CallExpression" && node.callee?.type === "MemberExpression" &&
+        node.callee.object?.type === "Identifier" && node.callee.object.name === "System" &&
+        (node.callee.computed ? node.callee.property?.value : node.callee.property?.name) === "import") {
       const source = literalSource(node.arguments?.[0]);
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
@@ -107,6 +166,7 @@ function buildImpact(context, changedFiles) {
   const outsideProjectReferences = [];
   const nonRelativeAliasReferences = [];
   let dynamicImportBoundaries = 0;
+  const declaredPackages = declaredPackageNames(context);
 
   for (const file of moduleFiles) {
     let analysis;
@@ -120,8 +180,13 @@ function buildImpact(context, changedFiles) {
 
     for (const specifier of analysis.references) {
       if (!specifier.startsWith(".")) {
-        if (/^(?:@\/|~\/|#|src\/)/.test(specifier)) {
-          nonRelativeAliasReferences.push({ importer: file.path, specifier });
+        const packageName = packageNameFromSpecifier(specifier);
+        const knownAlias = /^(?:@\/|~\/|#|src\/)/.test(specifier);
+        const isUrlOrScheme = /^[a-z][a-z0-9+.-]*:/i.test(specifier);
+        const isBuiltin = NODE_BUILTIN_MODULES.has(packageName) ||
+          NODE_BUILTIN_MODULES.has(specifier);
+        if (knownAlias || (!isUrlOrScheme && !isBuiltin && !declaredPackages.has(packageName))) {
+          nonRelativeAliasReferences.push({ importer: file.path, specifier, packageName });
         }
         continue;
       }
@@ -215,7 +280,7 @@ function buildImpact(context, changedFiles) {
   if (unsupportedTestFiles.length) coverageGaps.push("Some test files use Vue or Svelte component syntax outside the supported module profile.");
   if (nonModuleChangedFiles.length) coverageGaps.push("Some changed files are not supported source modules, so asset/configuration/data dependencies are not selected.");
   if (impactedModules.length > 100) coverageGaps.push("The impact graph exceeds the 100-path report limit; some impacted paths are omitted.");
-  if (nonRelativeAliasReferences.length) coverageGaps.push("Some common source aliases or package-import specifiers could not be resolved as relative module paths.");
+  if (nonRelativeAliasReferences.length) coverageGaps.push("Some non-relative import specifiers may be custom aliases, package imports or undeclared virtual modules and could not be resolved against declared package dependencies.");
 
   return {
     status: coverageGaps.length ? "partial" : "complete",
