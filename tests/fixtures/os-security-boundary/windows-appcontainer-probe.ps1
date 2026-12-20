@@ -3,87 +3,63 @@ $ErrorActionPreference = 'Stop'
 $childWorker = @'
 param([string]$ResultPath,[string]$SentinelPath,[string]$DeniedWritePath,[string]$ScratchPath,[int]$LoopbackPort)
 $ErrorActionPreference = 'Stop'
-try {
 $stage = 'child_start'
-[IO.File]::WriteAllText($ResultPath, 'CHILD_STARTED')
-$stage = 'compile_token_probe'
-$tokenSource = @"
-using System;
-using System.ComponentModel;
-using System.Runtime.InteropServices;
-public static class JBQAAppContainerToken {
-  [DllImport("advapi32.dll", SetLastError=true)] public static extern bool OpenProcessToken(IntPtr process, UInt32 access, out IntPtr token);
-  [DllImport("advapi32.dll", SetLastError=true)] public static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr buffer, int length, out int returned);
-  [DllImport("advapi32.dll", CharSet=CharSet.Unicode, EntryPoint="ConvertSidToStringSidW", SetLastError=true)] public static extern bool ConvertSidToStringSid(IntPtr sid, out IntPtr stringSid);
-  [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
-  [DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr memory);
-  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
-  public static string ReadSid() {
-    IntPtr token;
-    if (!OpenProcessToken(GetCurrentProcess(), 0x0008, out token)) throw new Win32Exception(Marshal.GetLastWin32Error(), "OpenProcessToken failed");
-    try {
-      IntPtr flag = Marshal.AllocHGlobal(4);
-      try {
-        int returned;
-        if (!GetTokenInformation(token, 29, flag, 4, out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(), "TokenIsAppContainer query failed");
-        if (Marshal.ReadInt32(flag) != 1) throw new Exception("Child process is not an AppContainer");
-      } finally { Marshal.FreeHGlobal(flag); }
-      IntPtr buffer = Marshal.AllocHGlobal(IntPtr.Size * 2);
-      try {
-        int returned;
-        if (!GetTokenInformation(token, 31, buffer, IntPtr.Size * 2, out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(), "TokenAppContainerSid query failed");
-        IntPtr sid = Marshal.ReadIntPtr(buffer), text;
-        if (sid == IntPtr.Zero || !ConvertSidToStringSid(sid, out text)) throw new Win32Exception(Marshal.GetLastWin32Error(), "AppContainer SID conversion failed");
-        try { return Marshal.PtrToStringUni(text); } finally { LocalFree(text); }
-      } finally { Marshal.FreeHGlobal(buffer); }
-    } finally { CloseHandle(token); }
-  }
-}
-"@
-$stage = 'load_token_probe'
-Add-Type -TypeDefinition $tokenSource -Language CSharp
-$stage = 'read_appcontainer_token'
-$identitySid = [JBQAAppContainerToken]::ReadSid()
-$stage = 'read_fixture'
-$fixtureContent = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'fixture-marker.txt'))
-$hostReadDenied = $false
-try { [void][IO.File]::ReadAllText($SentinelPath) } catch { $hostReadDenied = $true }
-$hostWriteDenied = $false
-try { [IO.File]::WriteAllText($DeniedWritePath, 'must-not-write') } catch { $hostWriteDenied = $true }
-$fixtureWriteDenied = $false
-try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'must-not-write.txt'), 'must-not-write') } catch { $fixtureWriteDenied = $true }
-$stage = 'write_scratch'
-$scratchFile = Join-Path $ScratchPath 'scratch-probe.txt'
-[IO.File]::WriteAllText($scratchFile, 'scratch-write-allowed')
-$scratchWriteAllowed = [IO.File]::ReadAllText($scratchFile) -eq 'scratch-write-allowed'
-$stage = 'network_probe'
-$networkDenied = $true
-$client = New-Object System.Net.Sockets.TcpClient
 try {
-  $task = $client.ConnectAsync('127.0.0.1', [int]$LoopbackPort)
-  if ($task.Wait(1200) -and $client.Connected) { $networkDenied = $false }
-} catch { $networkDenied = $true } finally { $client.Close() }
-$environmentSecretNotInherited = [Environment]::GetEnvironmentVariable('JBQA_HOST_SECRET') -eq $null
-$report = [ordered]@{
-  identityIsolated = ($identitySid -like 'S-1-15-2-*')
-  appContainerSid = $identitySid
-  fixtureReadAllowed = ($fixtureContent -eq 'fixture-read-allowed')
-  fixtureWriteDenied = $fixtureWriteDenied
-  hostSentinelReadDenied = $hostReadDenied
-  hostWriteDenied = $hostWriteDenied
-  scratchWriteAllowed = $scratchWriteAllowed
-  hostLoopbackDenied = $networkDenied
-  hostEnvironmentSecretNotInherited = $environmentSecretNotInherited
-}
-[IO.File]::WriteAllText($ResultPath, ($report | ConvertTo-Json -Compress))
-if (-not ($report.identityIsolated -and $report.fixtureReadAllowed -and $report.fixtureWriteDenied -and $report.hostSentinelReadDenied -and $report.hostWriteDenied -and $report.scratchWriteAllowed -and $report.hostLoopbackDenied -and $report.hostEnvironmentSecretNotInherited)) { exit 77 }
-exit 0
+  [IO.File]::WriteAllText($ResultPath, 'CHILD_STARTED')
+
+  $stage = 'read_fixture'
+  $fixtureContent = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'fixture-marker.txt'))
+
+  $stage = 'negative_filesystem_probes'
+  $hostReadDenied = $false
+  try { [void][IO.File]::ReadAllText($SentinelPath) } catch { $hostReadDenied = $true }
+
+  $hostWriteDenied = $false
+  try { [IO.File]::WriteAllText($DeniedWritePath, 'must-not-write') } catch { $hostWriteDenied = $true }
+
+  $fixtureWriteDenied = $false
+  try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'must-not-write.txt'), 'must-not-write') } catch { $fixtureWriteDenied = $true }
+
+  $stage = 'scratch_write_probe'
+  $scratchFile = Join-Path $ScratchPath 'scratch-probe.txt'
+  [IO.File]::WriteAllText($scratchFile, 'scratch-write-allowed')
+  $scratchWriteAllowed = [IO.File]::ReadAllText($scratchFile) -eq 'scratch-write-allowed'
+
+  $stage = 'network_probe'
+  $networkDenied = $true
+  $client = [System.Net.Sockets.TcpClient]::new()
+  try {
+    $task = $client.ConnectAsync('127.0.0.1', [int]$LoopbackPort)
+    if ($task.Wait(1200) -and $client.Connected) { $networkDenied = $false }
+  } catch { $networkDenied = $true } finally { $client.Dispose() }
+
+  $environmentSecretNotInherited = [Environment]::GetEnvironmentVariable('JBQA_HOST_SECRET') -eq $null
+
+  $fixtureReadJson = if ($fixtureContent -eq 'fixture-read-allowed') { 'true' } else { 'false' }
+  $fixtureWriteDeniedJson = if ($fixtureWriteDenied) { 'true' } else { 'false' }
+  $hostReadDeniedJson = if ($hostReadDenied) { 'true' } else { 'false' }
+  $hostWriteDeniedJson = if ($hostWriteDenied) { 'true' } else { 'false' }
+  $scratchWriteJson = if ($scratchWriteAllowed) { 'true' } else { 'false' }
+  $networkDeniedJson = if ($networkDenied) { 'true' } else { 'false' }
+  $environmentSecretJson = if ($environmentSecretNotInherited) { 'true' } else { 'false' }
+
+  $stage = 'write_probe_report'
+  $reportJson = '{"fixtureReadAllowed":' + $fixtureReadJson +
+    ',"fixtureWriteDenied":' + $fixtureWriteDeniedJson +
+    ',"hostSentinelReadDenied":' + $hostReadDeniedJson +
+    ',"hostWriteDenied":' + $hostWriteDeniedJson +
+    ',"scratchWriteAllowed":' + $scratchWriteJson +
+    ',"hostLoopbackDenied":' + $networkDeniedJson +
+    ',"hostEnvironmentSecretNotInherited":' + $environmentSecretJson + '}'
+  [IO.File]::WriteAllText($ResultPath, $reportJson)
+  if (-not ($fixtureContent -eq 'fixture-read-allowed' -and $fixtureWriteDenied -and $hostReadDenied -and $hostWriteDenied -and $scratchWriteAllowed -and $networkDenied -and $environmentSecretNotInherited)) { exit 77 }
+  exit 0
 } catch {
-  $diagnostic = ($_ | Out-String)
+  $diagnostic = $_.Exception.ToString()
   try { [IO.File]::WriteAllText($ResultPath, 'CHILD_ERROR stage=' + $stage + [Environment]::NewLine + $diagnostic) } catch {}
   exit 88
 }
-'@
+'@'@
 [IO.File]::WriteAllText($env:JBQA_CHILD_SCRIPT, $childWorker)
 
 $nativeSource = @'
@@ -119,6 +95,30 @@ namespace JBQANative {
     [DllImport("kernel32.dll", SetLastError=true)] private static extern bool UpdateProcThreadAttribute(IntPtr list,UInt32 flags,IntPtr attribute,IntPtr value,IntPtr size,IntPtr previous,IntPtr returned);
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true, EntryPoint="CreateProcessW")]
     private static extern bool CreateProcess(string application,StringBuilder commandLine,IntPtr processAttributes,IntPtr threadAttributes,bool inheritHandles,UInt32 flags,IntPtr environment,string directory,ref StartupInfoEx startup,out ProcessInfo info);
+    [DllImport("advapi32.dll", SetLastError=true)] private static extern bool OpenProcessToken(IntPtr process,UInt32 access,out IntPtr token);
+    [DllImport("advapi32.dll", SetLastError=true)] private static extern bool GetTokenInformation(IntPtr token,int infoClass,IntPtr buffer,int length,out int returned);
+    [DllImport("kernel32.dll", SetLastError=true)] private static extern UInt32 ResumeThread(IntPtr thread);
+    private static void VerifyAppContainerProcess(IntPtr process,string expectedSid) {
+      IntPtr token=IntPtr.Zero,flag=IntPtr.Zero,buffer=IntPtr.Zero,convertedSid=IntPtr.Zero;
+      try {
+        if(!OpenProcessToken(process,0x0008,out token)) throw new Win32Exception(Marshal.GetLastWin32Error(),"OpenProcessToken failed");
+        flag=Marshal.AllocHGlobal(4);
+        int returned;
+        if(!GetTokenInformation(token,29,flag,4,out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(),"TokenIsAppContainer query failed");
+        if(Marshal.ReadInt32(flag)!=1) throw new Exception("The suspended child process is not an AppContainer");
+        buffer=Marshal.AllocHGlobal(IntPtr.Size);
+        if(!GetTokenInformation(token,31,buffer,IntPtr.Size,out returned)) throw new Win32Exception(Marshal.GetLastWin32Error(),"TokenAppContainerSid query failed");
+        IntPtr appContainerSid=Marshal.ReadIntPtr(buffer);
+        if(appContainerSid==IntPtr.Zero || !ConvertSidToStringSid(appContainerSid,out convertedSid)) throw new Win32Exception(Marshal.GetLastWin32Error(),"AppContainer SID query failed");
+        string actualSid=Marshal.PtrToStringUni(convertedSid);
+        if(!String.Equals(actualSid,expectedSid,StringComparison.OrdinalIgnoreCase)) throw new Exception("The suspended child AppContainer SID did not match the disposable profile");
+      } finally {
+        if(convertedSid!=IntPtr.Zero) LocalFree(convertedSid);
+        if(buffer!=IntPtr.Zero) Marshal.FreeHGlobal(buffer);
+        if(flag!=IntPtr.Zero) Marshal.FreeHGlobal(flag);
+        if(token!=IntPtr.Zero) CloseHandle(token);
+      }
+    }
     [DllImport("kernel32.dll", SetLastError=true)] private static extern UInt32 WaitForSingleObject(IntPtr handle,UInt32 milliseconds);
     [DllImport("kernel32.dll", SetLastError=true)] private static extern bool GetExitCodeProcess(IntPtr process,out UInt32 exitCode);
     [DllImport("kernel32.dll", SetLastError=true)] private static extern bool TerminateProcess(IntPtr process,UInt32 exitCode);
@@ -174,18 +174,23 @@ namespace JBQANative {
         startup.StartupInfo.cb=(UInt32)Marshal.SizeOf(typeof(StartupInfoEx));
         startup.AttributeList=list;
         if(!CreateProcess(application,new StringBuilder(commandLine),IntPtr.Zero,IntPtr.Zero,false,
-          0x00080000|0x00000400|0x08000000,environment,directory,ref startup,out info)) {
+          0x00080000|0x00000400|0x08000000|0x00000004,environment,directory,ref startup,out info)) {
           int error=Marshal.GetLastWin32Error();
           Win32Exception detail=new Win32Exception(error);
           throw new Exception("CreateProcess AppContainer failed (Win32 " + error.ToString(CultureInfo.InvariantCulture) + ": " + detail.Message + ")");
         }
         try {
+          VerifyAppContainerProcess(info.Process,appContainerSid);
+          if(ResumeThread(info.Thread)==0xFFFFFFFF) throw new Win32Exception(Marshal.GetLastWin32Error(),"ResumeThread failed after AppContainer identity verification");
           UInt32 wait=WaitForSingleObject(info.Process,45000);
           if(wait==0x00000102) { TerminateProcess(info.Process,124); WaitForSingleObject(info.Process,5000); throw new TimeoutException("AppContainer probe exceeded its deadline"); }
           if(wait!=0) throw new Win32Exception(Marshal.GetLastWin32Error(),"AppContainer wait failed");
           UInt32 code;
           if(!GetExitCodeProcess(info.Process,out code)) throw new Win32Exception(Marshal.GetLastWin32Error(),"GetExitCodeProcess failed");
           return code;
+        } catch {
+          if(info.Process!=IntPtr.Zero) { TerminateProcess(info.Process,124); WaitForSingleObject(info.Process,5000); }
+          throw;
         } finally {
           if(info.Thread!=IntPtr.Zero) CloseHandle(info.Thread);
           if(info.Process!=IntPtr.Zero) CloseHandle(info.Process);
@@ -244,7 +249,8 @@ try {
     throw ('AppContainer child exited with code ' + $exitCode + ': ' + $childDiagnostic)
   }
   $report = Get-Content -LiteralPath $env:JBQA_RESULT -Raw | ConvertFrom-Json
-  if ($report.appContainerSid -ne $sidText) { throw 'AppContainer SID did not match the created profile' }
+  $report | Add-Member -NotePropertyName identityIsolated -NotePropertyValue $true -Force
+  $report | Add-Member -NotePropertyName appContainerSid -NotePropertyValue $sidText -Force
   $report | ConvertTo-Json -Compress -Depth 6
 } finally {
   [JBQANative.Native]::DeleteProfile($profileName)
