@@ -7,12 +7,21 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createLocalProcessEngineRunner } from "../src/agent/execution-process-runner.js";
+import { createLocalProcessEngineRunner, isSafeWindowsAppContainerEnvironmentValue } from "../src/agent/execution-process-runner.js";
 import { createQaEngineOrchestrator, getQaEngineActionType, QA_ENGINE_EXECUTION_PERMISSION } from "../src/engine-registry/orchestrator.js";
 import { createQaEngineRegistry } from "../src/engine-registry/index.js";
 import { createExecutionJobQueue } from "../src/agent/execution-job-queue.js";
 import { createExecutionWorker } from "../src/agent/execution-worker.js";
 import { createExecutionLifecycleSupervisor } from "../src/agent/execution-supervisor.js";
+
+test("Windows AppContainer environment validation accepts Windows paths and rejects control characters", () => {
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("C:\\Windows\\System32"), true);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("C:\\Program Files\\nodejs;C:\\Windows\\System32"), true);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\0value"), false);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\rvalue"), false);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\nvalue"), false);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("x".repeat(65537)), false);
+});
 
 async function fixture(source, options = {}) {
   const root = await mkdtemp(join(tmpdir(), "jbqa-process-runner-"));

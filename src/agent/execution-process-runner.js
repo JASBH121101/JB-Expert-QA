@@ -11,6 +11,12 @@ const PROTOCOL = "jb-expert-qa.local-process/v1";
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
 const EXPORT_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/u;
 const MAX_LOG_BYTES = 16 * 1024;
+
+export function isSafeWindowsAppContainerEnvironmentValue(value) {
+  return typeof value === "string" && value.length <= 65536 &&
+    !/[\0\r\n]/u.test(value);
+}
+
 const CHILD_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-child.js", import.meta.url));
 const SUPERVISOR_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-supervisor.js", import.meta.url));
 
@@ -265,7 +271,7 @@ function readSecurityBoundaryExecution(value) {
   for (const key of ["SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
     "USERPROFILE", "JBQA_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"]) {
     if (typeof environment[key] !== "string" || environment[key].length > 65536 ||
-        /[\\0\\r\\n]/u.test(environment[key])) {
+        !isSafeWindowsAppContainerEnvironmentValue(environment[key])) {
       throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "Windows AppContainer environment is incomplete or unsafe");
     }
   }
