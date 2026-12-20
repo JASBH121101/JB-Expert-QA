@@ -3,7 +3,11 @@ export const ERP_ADMIN_LIMITS = Object.freeze({
   maxFields: 800,
   maxActions: 500,
   maxKpiCards: 120,
-  maxTables: 60
+  maxTables: 60,
+  maxFieldGeometryPerForm: 80,
+  maxOverlapPairsPerForm: 20,
+  maxRowsPerTable: 500,
+  maxColumnsPerTable: 80
 });
 
 export async function collectErpAdminMetrics(page) {
@@ -128,9 +132,12 @@ export async function collectErpAdminMetrics(page) {
 
       const unlabeledActions = unlabeledActionNodes.slice(0, 12).map((action) => selectorFor(action));
 
-      const geometryNodes = fields.filter((field) =>
+      const geometryCandidates = fields.filter((field) =>
         !field.matches("input[type='checkbox'],input[type='radio'],input[type='file'],input[type='color']")
-      ).slice(0, 80);
+      );
+      const fieldGeometryTruncated = geometryCandidates.length > limits.maxFieldGeometryPerForm;
+      if (fieldGeometryTruncated) truncated = true;
+      const geometryNodes = geometryCandidates.slice(0, limits.maxFieldGeometryPerForm);
       const fieldGeometry = geometryNodes.map((field) => {
         const rect = field.getBoundingClientRect();
         return {
@@ -147,9 +154,10 @@ export async function collectErpAdminMetrics(page) {
         };
       });
       const overlapPairs = [];
-      for (let leftIndex = 0; leftIndex < fieldGeometry.length && overlapPairs.length < 20; leftIndex += 1) {
+      let overlapPairsTruncated = false;
+      for (let leftIndex = 0; leftIndex < fieldGeometry.length && !overlapPairsTruncated; leftIndex += 1) {
         for (let rightIndex = leftIndex + 1;
-          rightIndex < fieldGeometry.length && overlapPairs.length < 20; rightIndex += 1) {
+          rightIndex < fieldGeometry.length && !overlapPairsTruncated; rightIndex += 1) {
           const left = fieldGeometry[leftIndex];
           const right = fieldGeometry[rightIndex];
           const overlapWidth = Math.max(0, Math.min(left.rightPx, right.rightPx) -
@@ -160,6 +168,11 @@ export async function collectErpAdminMetrics(page) {
           const smallerArea = Math.min(left.widthPx * left.heightPx, right.widthPx * right.heightPx);
           const overlapRatio = smallerArea > 0 ? overlapArea / smallerArea : 0;
           if (overlapArea >= 24 && overlapRatio >= 0.12) {
+            if (overlapPairs.length >= limits.maxOverlapPairsPerForm) {
+              overlapPairsTruncated = true;
+              truncated = true;
+              break;
+            }
             overlapPairs.push({
               firstSelector: left.selector,
               secondSelector: right.selector,
@@ -244,9 +257,12 @@ export async function collectErpAdminMetrics(page) {
         actionGeometry,
         actionLayoutAnomalies,
         fieldGeometryCount: fieldGeometry.length,
+        fieldGeometryTotalCount: geometryCandidates.length,
+        fieldGeometryTruncated,
         fieldGeometry,
         fieldSizeAnomalies,
-        overlapPairs
+        overlapPairs,
+        overlapPairsTruncated
       });
     }
 
@@ -350,12 +366,22 @@ export async function collectErpAdminMetrics(page) {
     const tableNodes = [...document.querySelectorAll("table,[role='grid'],[data-table]")];
     if (tableNodes.length > limits.maxTables) truncated = true;
     const tables = tableNodes.slice(0, limits.maxTables).filter(visible).map((table) => {
-      const rows = [...table.querySelectorAll("tbody tr,[role='row']")].filter(visible);
-      const headerCells = [...table.querySelectorAll("thead th,[role='columnheader']")].filter(visible);
-      const firstRowCells = rows[0]
-        ? [...rows[0].querySelectorAll("td,th,[role='gridcell']")]
+      const rowNodes = table.querySelectorAll("tbody tr,[role='row']");
+      const rowsTruncated = rowNodes.length > limits.maxRowsPerTable;
+      if (rowsTruncated) truncated = true;
+      const rows = Array.from(rowNodes).slice(0, limits.maxRowsPerTable).filter(visible);
+      const headerNodes = table.querySelectorAll("thead th,[role='columnheader']");
+      const headerTruncated = headerNodes.length > limits.maxColumnsPerTable;
+      const headerCells = Array.from(headerNodes).slice(0, limits.maxColumnsPerTable).filter(visible);
+      const firstRowCellNodes = rows[0]
+        ? rows[0].querySelectorAll("td,th,[role='gridcell']")
         : [];
+      const firstRowCellsTruncated = firstRowCellNodes.length > limits.maxColumnsPerTable;
+      const firstRowCells = Array.from(firstRowCellNodes).slice(0, limits.maxColumnsPerTable);
+      const columnsTruncated = headerTruncated || firstRowCellsTruncated;
+      if (columnsTruncated) truncated = true;
       const columnCount = Math.max(headerCells.length, firstRowCells.length);
+      const columnsObserved = Math.max(headerNodes.length, firstRowCellNodes.length);
       let scope = table;
       for (let depth = 0; depth < 3 && scope.parentElement; depth += 1) {
         scope = scope.parentElement;
@@ -388,7 +414,11 @@ export async function collectErpAdminMetrics(page) {
         containerOverflowX,
         containerClippedHorizontally,
         rowCount: rows.length,
+        rowCountObserved: rowNodes.length,
+        rowsTruncated,
         columnCount,
+        columnCountObserved: columnsObserved,
+        columnsTruncated,
         hasHeader: headerCells.length > 0 || firstRowCells.some((cell) => cell.tagName === "TH"),
         hasSearch,
         hasFilter,
