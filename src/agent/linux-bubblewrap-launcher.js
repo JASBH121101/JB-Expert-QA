@@ -204,6 +204,7 @@ function buildArguments({
     "--setenv", "LANG", "C",
     "--setenv", "JBQA_WORKER_IPC_FD", "3",
     "--setenv", "JBQA_OS_BOUNDARY_MODE", SANDBOX_MODE,
+    "--chmod", "555", "/",
     "--preserve-fds", "1",
     "--",
     "/runtime/node",
