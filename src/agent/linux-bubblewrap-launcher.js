@@ -148,7 +148,7 @@ function hostBoundaryContext() {
 
 function readNamespace(filePath) {
   const value = readlinkSync(filePath);
-  if (typeof value !== "string" || !/^\w+\:\[[0-9]+\]$/u.test(value)) {
+  if (typeof value !== "string" || !/^\w+:\[[0-9]+\]$/u.test(value)) {
     throw new Error("namespace identity has an invalid format");
   }
   return value;
@@ -173,7 +173,9 @@ function buildArguments({
     "--unshare-ipc",
     "--uid", "0",
     "--gid", "0",
-    "--cap-drop", "ALL"
+    "--cap-drop", "ALL",
+    "--info-fd", "4",
+    "--userns-block-fd", "5"
   ];
   const createdDirectories = new Set(["/"]);
 
@@ -311,16 +313,93 @@ export function createLinuxBubblewrapLauncher(options = {}) {
       const child = spawn(bwrapPath, args, {
         cwd: "/",
         env: {},
-        stdio: ["ignore", "pipe", "pipe", "pipe"],
+        stdio: ["ignore", "pipe", "pipe", "pipe", "pipe", "pipe"],
         windowsHide: true,
         detached: false
       });
       activeLaunches += 1;
       let cleaned = false;
+      let resumed = false;
+      let infoBuffer = "";
+      let infoSettled = false;
+      let resolveReady;
+      let rejectReady;
+      const ready = new Promise((resolve, reject) => {
+        resolveReady = resolve;
+        rejectReady = reject;
+      });
+      const infoStream = child.stdio[4];
+      const gateStream = child.stdio[5];
+
+      const settleInfo = (error, value) => {
+        if (infoSettled) return;
+        infoSettled = true;
+        if (error) rejectReady(error);
+        else resolveReady(value);
+      };
+      infoStream.setEncoding("utf8");
+      infoStream.on("data", (chunk) => {
+        infoBuffer += chunk;
+        if (Buffer.byteLength(infoBuffer, "utf8") > 8192) {
+          settleInfo(new LinuxBubblewrapLauncherError(
+            "BUBBLEWRAP_INFO_INVALID",
+            "Bubblewrap process identity report exceeded its limit"
+          ));
+        }
+      });
+      infoStream.once("end", () => {
+        if (infoSettled) return;
+        try {
+          const report = JSON.parse(infoBuffer);
+          if (report === null || typeof report !== "object" ||
+              !Number.isSafeInteger(report["child-pid"]) || report["child-pid"] < 1 ||
+              Object.keys(report).some((key) => key !== "child-pid" && key !== "ns")) {
+            throw new Error("invalid Bubblewrap process identity report");
+          }
+          settleInfo(null, Object.freeze({ pid: report["child-pid"] }));
+        } catch (error) {
+          settleInfo(new LinuxBubblewrapLauncherError(
+            "BUBBLEWRAP_INFO_INVALID",
+            "Bubblewrap did not report a valid host PID for the sandbox process",
+            error
+          ));
+        }
+      });
+      infoStream.once("error", (error) => settleInfo(new LinuxBubblewrapLauncherError(
+        "BUBBLEWRAP_INFO_FAILED",
+        "Bubblewrap process identity could not be read",
+        error
+      )));
+      child.once("error", (error) => settleInfo(new LinuxBubblewrapLauncherError(
+        "BUBBLEWRAP_START_FAILED",
+        "Bubblewrap failed before reporting the sandbox process",
+        error
+      )));
+      child.once("close", (code) => {
+        if (!infoSettled) settleInfo(new LinuxBubblewrapLauncherError(
+          "BUBBLEWRAP_START_FAILED",
+          "Bubblewrap exited before reporting the sandbox process (code " + code + ")"
+        ));
+      });
+
       return Object.freeze({
         child,
         boundaryContext,
         ipc: child.stdio[3],
+        ready,
+        resume() {
+          if (resumed) {
+            throw new LinuxBubblewrapLauncherError("BUBBLEWRAP_ALREADY_RESUMED", "sandbox setup gate was already released");
+          }
+          if (!infoSettled) {
+            throw new LinuxBubblewrapLauncherError("BUBBLEWRAP_NOT_READY", "sandbox process identity has not been verified");
+          }
+          if (!gateStream || gateStream.destroyed || gateStream.writableEnded) {
+            throw new LinuxBubblewrapLauncherError("BUBBLEWRAP_GATE_CLOSED", "Bubblewrap startup gate is unavailable");
+          }
+          resumed = true;
+          gateStream.end(Buffer.from([1]));
+        },
         cleanup() {
           if (cleaned) return;
           cleaned = true;
