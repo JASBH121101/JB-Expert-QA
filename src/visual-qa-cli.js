@@ -11,7 +11,8 @@ const USAGE = [
   "  --profile=quick|standard|full       Default: full",
   "  --themes=light,dark                 Default: light,dark for full; light otherwise",
   "  --timeout=1000..30000               Per-navigation timeout in milliseconds",
-  "  --baseline-dir=ABSOLUTE_PATH        Read-only approved PNG baseline directory",
+  "  --baseline-dir=ABSOLUTE_PATH        Read-only candidate/approved PNG baseline directory",
+  "  --baseline-approval=JSON_PATH       Approval manifest for that baseline",
   "  --capture-dir=ABSOLUTE_PATH         New directory for reviewable PNG candidates",
   "  --design-profile=JSON_PATH          Approved or provisional design-profile JSON",
   "  --design-review=JSON_PATH           Target-specific human review JSON",
@@ -23,7 +24,7 @@ const USAGE = [
 ].join("\n");
 
 const FLAG_NAMES = new Set([
-  "profile", "themes", "timeout", "baseline-dir", "capture-dir",
+  "profile", "themes", "timeout", "baseline-dir", "baseline-approval", "capture-dir",
   "design-profile", "design-review", "output"
 ]);
 const SWITCH_NAMES = new Set(["no-interactions", "no-axe", "require-pass", "help"]);
@@ -103,6 +104,7 @@ export function parseVisualQaCliArgs(argv) {
     themes: Object.freeze(themes),
     timeout,
     baselineDir,
+    baselineApprovalPath: pathOption("baseline-approval"),
     captureDir,
     designProfilePath: pathOption("design-profile"),
     designReviewPath: pathOption("design-review"),
@@ -141,6 +143,9 @@ export async function runVisualQaCli(argv = process.argv.slice(2), dependencies 
   if (typeof adapterFactory !== "function") {
     throw new TypeError("adapterFactory must be a function");
   }
+  const baselineApproval = await readJsonObject(
+    parsed.baselineApprovalPath, "baselineApproval", "baseline approval manifest"
+  );
   const designProfile = await readJsonObject(
     parsed.designProfilePath, "designProfile", "design profile"
   );
@@ -153,6 +158,7 @@ export async function runVisualQaCli(argv = process.argv.slice(2), dependencies 
     themes: parsed.themes,
     timeout: parsed.timeout,
     baselineDir: parsed.baselineDir,
+    baselineApproval,
     captureDir: parsed.captureDir,
     designProfile,
     designReview,
@@ -172,6 +178,7 @@ export async function runVisualQaCli(argv = process.argv.slice(2), dependencies 
     executionProfile: parsed.profile,
     themes: parsed.themes,
     baselinePolicy: "READ_ONLY_NO_WRITES",
+    baselineApproval: report.baselineApproval ?? null,
     screenshotEvidence: report.screenshotEvidence ?? { status: "not-requested", retainedCount: 0 },
     visualCertification: report.visualCertification ?? null,
     designIntelligence: report.designIntelligence ?? null,
