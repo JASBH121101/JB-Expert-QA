@@ -418,8 +418,8 @@ export function createLinuxBubblewrapLauncher(options = {}) {
               Object.entries(report).some(([key, value]) => key.endsWith("-namespace") &&
                 (!Number.isSafeInteger(value) || value < 1)) ||
               Object.keys(report).some((key) => !new Set([
-                "child-pid", "ipc-namespace", "mnt-namespace",
-                "net-namespace", "pid-namespace", "uts-namespace"
+                "child-pid", "ipc-namespace", "mnt-namespace", "net-namespace",
+                "pid-namespace", "uts-namespace", "user-namespace"
               ]).has(key))) {
             throw new Error("invalid Bubblewrap process identity report");
           }
