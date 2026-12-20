@@ -141,7 +141,7 @@ function analyzeModuleImports(file) {
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
     } else if (node.type === "CallExpression" && node.callee?.type === "MemberExpression" &&
-        (isImportMetaMember(node.callee.object, "glob") || isImportMetaMember(node.callee.object, "globEager"))) {
+        (isImportMetaMember(node.callee, "glob") || isImportMetaMember(node.callee, "globEager"))) {
       // Glob expansion depends on bundler configuration and must not imply complete coverage.
       dynamicBoundaries += 1;
     } else if (node.type === "CallExpression" && node.callee?.type === "MemberExpression" &&
