@@ -153,7 +153,7 @@ function buildBubblewrapArguments(message, boundary) {
   args.push("--dir", "/runner", "--ro-bind", boundary.bootstrapDirectory, "/runner");
   args.push("--dir", "/scratch", "--bind", boundary.workDirectory, "/scratch");
 
-  const readOnlyParents = ensureDestinationParents(args, moduleRoot, ["/usr", "/lib", "/lib64", "/tmp"]);
+  const readOnlyParents = ensureDestinationParents(args, moduleRoot, ["/usr", "/lib", "/lib64"]);
   for (const parent of readOnlyParents) args.push("--chmod", "0555", parent);
   args.push("--dir", moduleRoot, "--ro-bind", moduleRoot, moduleRoot);
   args.push(
