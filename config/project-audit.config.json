@@ -18,7 +18,12 @@
   "thresholds": {
     "minimumScore": 80,
     "failOnCritical": true,
-    "maxFileLines": 800
+    "maxFileLines": 800,
+    "maxCyclomaticComplexity": 10,
+    "maxFunctionLines": 80,
+    "maxFunctionParameters": 5,
+    "maxNestingDepth": 4,
+    "maxCognitiveComplexity": 18
   },
   "scan": {
     "maxFiles": 2500,
