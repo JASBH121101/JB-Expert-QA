@@ -814,7 +814,7 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     function countLogs(chunk) {
       logBytes += Buffer.byteLength(chunk);
-      if (windowsAppContainer) {
+      if (securityBoundaryExecution?.launchMode === "windows-appcontainer") {
         const diagnostic = chunk.toString("utf8");
         const failure = diagnostic.match(/\[JBQA_APPCONTAINER_(?:FAILURE|COMPILE_FAILED|CONFIG_FAILED)\]\s+([A-Za-z0-9_]+)/u);
         const broker = diagnostic.match(/\[jbqa-appcontainer-broker\]\s+([A-Z0-9_]+)/u);
