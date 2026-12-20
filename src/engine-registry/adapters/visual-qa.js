@@ -1,3 +1,4 @@
+import { assessVisualQaLevels } from "./visual-qa-certification.js";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, isAbsolute } from "node:path";
@@ -451,7 +452,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
     visualFailures === 0 && baselineMissing === 0 && !hasInconclusiveFindings && !hasConfirmedFailures;
 
-  return Object.freeze({
+  const summary = Object.freeze({
     adapter: ADAPTER_ID,
     mode: "bounded-browser-visual-qa",
     engine: safeText(report.engine, 100),
@@ -525,6 +526,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       "Each browser navigation is capped by the requested timeout; the canonical viewport loop does not expose mid-run AbortSignal cancellation."
     ])
   });
+  const visualCertification = assessVisualQaLevels(summary);
+  return Object.freeze({ ...summary, visualCertification });
 }
 
 /**
