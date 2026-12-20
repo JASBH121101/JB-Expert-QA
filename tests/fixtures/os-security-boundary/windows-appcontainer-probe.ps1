@@ -194,13 +194,13 @@ try {
   if ([string]::IsNullOrWhiteSpace($windowsRoot)) { $windowsRoot = $env:WINDIR }
   $icacls = Join-Path $windowsRoot 'System32\icacls.exe'
 
-  & $icacls $env:JBQA_WORK_ROOT /grant "\${principal}:(X)" | Out-Null
+  & $icacls $env:JBQA_WORK_ROOT /grant "$($principal):(X)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal to the disposable root' }
 
-  & $icacls $env:JBQA_FIXTURE /grant "\${principal}:(OI)(CI)(RX)" | Out-Null
+  & $icacls $env:JBQA_FIXTURE /grant "$($principal):(OI)(CI)(RX)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer read access to the fixture directory' }
 
-  & $icacls $env:JBQA_SCRATCH /grant "\${principal}:(OI)(CI)(M)" | Out-Null
+  & $icacls $env:JBQA_SCRATCH /grant "$($principal):(OI)(CI)(M)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer write access to the scratch directory' }
   $childCommand = '"' + $env:JBQA_POWERSHELL + '" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
     $env:JBQA_CHILD_SCRIPT + '" -ResultPath "' + $env:JBQA_RESULT + '" -SentinelPath "' +
