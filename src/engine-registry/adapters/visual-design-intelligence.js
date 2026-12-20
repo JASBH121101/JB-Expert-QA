@@ -129,7 +129,7 @@ export function validateVisualDesignProfile(value) {
   const typography = readRecord(profile.typography, TYPOGRAPHY_KEYS, "designProfile.typography");
   const fontFamilies = readBoundedArray(typography.fontFamilies, "designProfile.typography.fontFamilies", 1, 8,
     (item, index) => requiredText(item, "designProfile.typography.fontFamilies[" + index + "]", 80).toLowerCase());
-  const allowedWeights = readBoundedArray(typography.allowedWeights, "designProfile.typography.allowedWeights", 1, 9,
+  const allowedWeights = readBoundedArray(typography.allowedWeights, "designProfile.typography.allowedWeights", 1, 16,
     (item, index) => {
       if (!Number.isSafeInteger(item) || item < 1 || item > 1000) {
         throw new TypeError("allowed font weights must be integers from 1 to 1000");
