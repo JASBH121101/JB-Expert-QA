@@ -174,7 +174,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"].includes(file.extension)
     ).length,
     unsupportedModuleFiles: scan.files.filter((file) =>
-      [".vue", ".svelte"].includes(file.extension) && /\\b(?:import|export)\\b/.test(file.content)
+      [".vue", ".svelte"].includes(file.extension) && /\b(?:import|export)\b/.test(file.content)
     ).length
   });
 
