@@ -6,6 +6,7 @@ import path from "node:path";
 import { createServer } from "node:net";
 import { existsSync, realpathSync } from "node:fs";
 import { createLinuxBubblewrapLauncher } from "../src/agent/linux-bubblewrap-launcher.js";
+import { createLocalProcessEngineRunner } from "../src/agent/execution-process-runner.js";
 
 const bwrapAvailable = process.platform === "linux" &&
   ["/usr/bin/bwrap", "/bin/bwrap"].some((file) => {
@@ -171,6 +172,88 @@ test("Linux Bubblewrap launcher rejects untrusted or escaping launch paths", {
       (error) => error.code === "SANDBOX_LAUNCH_FAILED"
     );
   } finally {
+    launcher.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("production local process runner imports and executes the adapter only after Bubblewrap boundary and resource attachment", {
+  skip: !bwrapAvailable
+}, async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "jbqa-bwrap-runner-integration-"));
+  const moduleRoot = path.join(root, "adapter");
+  const modulePath = path.join(moduleRoot, "adapter.mjs");
+  const attachMarker = path.join(moduleRoot, "attach.marker");
+  const hostSentinel = path.join(root, "host-only.txt");
+  const resourceState = { attachCount: 0, closeCount: 0 };
+  await import("node:fs/promises").then(({ mkdir }) => mkdir(moduleRoot));
+  await writeFile(attachMarker, "not-attached", "utf8");
+  await writeFile(hostSentinel, "must-not-be-readable", "utf8");
+  await writeFile(modulePath, `
+    import fs from "node:fs";
+    if (fs.readFileSync(new URL("./attach.marker", import.meta.url), "utf8") !== "attached") {
+      throw Object.assign(new Error("resource scope was not attached before adapter import"), { code: "ATTACH_ORDER_INVALID" });
+    }
+    export async function run() {
+      const readDenied = (() => {
+        try { fs.readFileSync(${JSON.stringify(hostSentinel)}, "utf8"); return false; }
+        catch (error) { return ["ENOENT", "EACCES", "EPERM"].includes(error.code); }
+      })();
+      fs.writeFileSync("/scratch/adapter-result.txt", "scratch-ok");
+      return {
+        uid: process.getuid(),
+        gid: process.getgid(),
+        readDenied,
+        scratchWrite: fs.readFileSync("/scratch/adapter-result.txt", "utf8"),
+        boundaryMode: process.env.JBQA_OS_BOUNDARY_MODE,
+        cwd: process.cwd()
+      };
+    }
+  `, "utf8");
+
+  const launcher = createLinuxBubblewrapLauncher();
+  const resourceController = Object.freeze({
+    getStatus: () => Object.freeze({ mode: "test-resource-scope", available: true, enforced: true }),
+    createScope: () => Object.freeze({
+      async attachProcess(pid) {
+        assert.ok(Number.isSafeInteger(pid) && pid > 0);
+        resourceState.attachCount += 1;
+        await writeFile(attachMarker, "attached", "utf8");
+        return Object.freeze({ attached: true });
+      },
+      async terminateAll() { return Object.freeze({ terminated: true }); },
+      getUsage() { return Object.freeze({ state: "active", processCount: 1 }); },
+      async close() { resourceState.closeCount += 1; }
+    })
+  });
+  const runner = createLocalProcessEngineRunner({
+    engineId: "jb.test.bubblewrap.adapter",
+    moduleRoot,
+    modulePath,
+    cwd: moduleRoot,
+    timeoutMs: 15000,
+    killGraceMs: 100,
+    resourceController,
+    requireResourceContainment: true,
+    osSecurityBoundaryLauncher: launcher,
+    requireOsSecurityBoundary: true
+  });
+
+  try {
+    const result = await runner.run({ probe: "production-worker" });
+    assert.equal(result.uid, 0);
+    assert.equal(result.gid, 0);
+    assert.equal(result.readDenied, true);
+    assert.equal(result.scratchWrite, "scratch-ok");
+    assert.equal(result.boundaryMode, "linux-bubblewrap/v1");
+    assert.equal(result.cwd, "/workspace");
+    assert.equal(resourceState.attachCount, 1);
+    assert.equal(resourceState.closeCount, 1);
+    assert.equal(runner.getStatus().securityBoundary.status, "launcher-configured");
+    assert.equal(runner.getStatus().activeResourceScopes, 0);
+  } finally {
+    await runner.close();
     launcher.close();
     await rm(root, { recursive: true, force: true });
   }
