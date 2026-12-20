@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { adminInterfaceRules } from "../src/specialists/ui-ux/admin-admin.js";
+import { adminInterfaceRules } from "../src/specialists/ui-ux/admin-interface.js";
 
 function evaluate(ruleId, adminInterfaceMetrics, viewport = { width: 1365, height: 900 }) {
   const rule = adminInterfaceRules.find((item) => item.id === ruleId);
@@ -147,7 +147,7 @@ test("clean forms, labeled metrics, and manageable tables do not create administ
 });
 
 test("bounded administrative interface collection reports truncation as inconclusive", () => {
-  const findings = evaluate("ui-ux.admin-admin-scan-completeness", {
+  const findings = evaluate("ui-ux.admin-scan-completeness", {
     status: "truncated",
     formCount: 80,
     fieldsMeasured: 800,
@@ -203,7 +203,7 @@ test("Playwright collector measures a form, KPI cards, and a dense data table", 
         <tbody>${rows}</tbody></table>
       </section>
     `);
-    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-admin.js");
+    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
     const metrics = await collectAdminInterfaceMetrics(page);
     assert.equal(metrics.status, "measured");
     assert.equal(metrics.formCount, 1);
@@ -238,7 +238,7 @@ test("collector preserves total issue counts while bounding report samples", asy
         ${Array.from({ length: 25 }, (_, index) => "<button type='button' id='action-" + index + "'></button>")}
       </form>
     `);
-    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-admin.js");
+    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
     const metrics = await collectAdminInterfaceMetrics(page);
     assert.equal(metrics.status, "measured");
     assert.equal(metrics.forms[0].unlabeledFieldCount, 25);
@@ -251,7 +251,7 @@ test("collector preserves total issue counts while bounding report samples", asy
 });
 
 test("administrative interface collector rejects an invalid page", async () => {
-  const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-admin.js");
+  const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
   await assert.rejects(collectAdminInterfaceMetrics(null), /requires a Playwright page/);
 });
 
@@ -351,7 +351,7 @@ test("Playwright collector measures form overlap, KPI card sizing and table clip
           <tbody><tr><td>1001</td><td>Example</td></tr></tbody></table>
       </div>
     `);
-    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-admin.js");
+    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
     const metrics = await collectAdminInterfaceMetrics(page);
     assert.ok(metrics.forms[0].overlapPairs.some((pair) =>
       pair.firstSelector === "#field-a" && pair.secondSelector === "#field-b"
@@ -428,7 +428,7 @@ test("Playwright collector detects inconsistent sizing among equivalent fields i
         <textarea id="description" aria-label="Description"></textarea>
       </form>
     `);
-    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-admin.js");
+    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
     const metrics = await collectAdminInterfaceMetrics(page);
     assert.ok(metrics.forms[0].fieldSizeAnomalies.some((item) => item.selector === "#sku"));
     const findings = adminInterfaceRules.flatMap((rule) => rule.evaluate({ adminInterfaceMetrics: metrics }));
@@ -481,7 +481,7 @@ test("Playwright collector measures form action button height and alignment", as
       "<button type='button' id='cancel-action'>Cancel</button>",
       "</form>"
     ].join("\n"));
-    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-admin.js");
+    const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
     const metrics = await collectAdminInterfaceMetrics(page);
     assert.ok(metrics.forms[0].actionLayoutAnomalies.some((item) =>
       item.selector === "#save-action" && item.heightOutlier
