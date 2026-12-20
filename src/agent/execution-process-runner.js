@@ -276,11 +276,17 @@ function readSecurityBoundaryExecution(value) {
   for (const key of ["SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
     "USERPROFILE", "JBQA_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"]) {
     const value = environment[key];
-    if (typeof value !== "string" || value.length > 65536 ||
-        !isSafeWindowsAppContainerEnvironmentValue(value)) {
+    const invalidReason = typeof value !== "string"
+      ? "TYPE"
+      : value.length > 65536
+        ? "LENGTH"
+        : !isSafeWindowsAppContainerEnvironmentValue(value)
+          ? "CONTROL_CHARACTER"
+          : null;
+    if (invalidReason !== null) {
       const keyCode = key.replace(/[^A-Z0-9]+/giu, "_").toUpperCase();
       throw new LocalProcessEngineRunnerError(
-        "WINDOWS_SECURITY_BOUNDARY_ENVIRONMENT_INVALID_" + keyCode,
+        "WINDOWS_SECURITY_BOUNDARY_ENVIRONMENT_INVALID_" + keyCode + "_" + invalidReason,
         "Windows AppContainer environment is incomplete or unsafe"
       );
     }
