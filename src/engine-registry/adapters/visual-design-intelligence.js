@@ -274,6 +274,10 @@ export function assessVisualDesignIntelligence({
   let typographyEvidenceIncomplete = false;
   const typographyMismatches = [];
   let visibleImagesMeasured = 0;
+  let productPhotographsMeasured = 0;
+  let productThumbnailsMeasured = 0;
+  let interfaceAssetsMeasured = 0;
+  let unclassifiedAssetsMeasured = 0;
   let photographyEvidenceMissingViewports = 0;
   let imageEvidenceIncomplete = false;
   let hardcodedColorDeclarationCount = 0;
@@ -372,14 +376,27 @@ export function assessVisualDesignIntelligence({
 
     const images = Array.isArray(viewport?.visualAssets) ? viewport.visualAssets : [];
     if (!Array.isArray(viewport?.visualAssets)) imageEvidenceIncomplete = true;
-    if (images.length === 0) photographyEvidenceMissingViewports += 1;
+    const photographyCandidates = images.filter((image) =>
+      image.photographyRole === "product-photography" ||
+      image.photographyRole === "editorial-photography");
+    if (photographyCandidates.length === 0) photographyEvidenceMissingViewports += 1;
     visibleImagesMeasured += images.length;
+    productPhotographsMeasured += photographyCandidates.length;
+    productThumbnailsMeasured += images.filter((image) =>
+      image.photographyRole === "product-thumbnail").length;
+    interfaceAssetsMeasured += images.filter((image) =>
+      image.photographyRole === "interface-asset").length;
+    unclassifiedAssetsMeasured += images.filter((image) =>
+      !["product-photography", "editorial-photography", "product-thumbnail", "interface-asset"].includes(image.photographyRole)).length;
     for (const image of images) {
+      const isPhotography = image.photographyRole === "product-photography" ||
+        image.photographyRole === "editorial-photography";
       if (image.status !== "loaded") {
-        imageEvidenceIncomplete = true;
+        if (isPhotography) imageEvidenceIncomplete = true;
         if (image.status === "broken") {
           photographyIssues.push({
             kind: "broken-image",
+            role: image.photographyRole ?? "unclassified",
             selector: image.selector,
             viewport: viewport.name,
             theme: viewport.theme
@@ -387,6 +404,10 @@ export function assessVisualDesignIntelligence({
         }
         continue;
       }
+      // Logos, icons, badges and product thumbnails are measured for load
+      // integrity but do not have to meet the minimum source resolution of
+      // the primary product photograph.
+      if (!isPhotography) continue;
       if (!Number.isFinite(image.upscaleRatio) || image.naturalWidth < 1 || image.naturalHeight < 1) {
         imageEvidenceIncomplete = true;
         continue;
@@ -397,6 +418,7 @@ export function assessVisualDesignIntelligence({
           image.distorted === true) {
         if (photographyIssues.length < 60) photographyIssues.push({
           kind: "insufficient-source-resolution-or-distorted-render",
+          role: image.photographyRole,
           selector: image.selector,
           naturalWidth: image.naturalWidth,
           naturalHeight: image.naturalHeight,
@@ -422,7 +444,7 @@ export function assessVisualDesignIntelligence({
   const typographyComplete = matrixComplete && typographySamplesMissing === 0 &&
     typographySamplesMeasured >= viewports.length && !typographyScanIncomplete &&
     !typographyEvidenceIncomplete;
-  const photographyComplete = matrixComplete && visibleImagesMeasured > 0 &&
+  const photographyComplete = matrixComplete && productPhotographsMeasured > 0 &&
     photographyEvidenceMissingViewports === 0 && !imageEvidenceIncomplete;
   const compositionComplete = matrixComplete && compositionPairsMeasured > 0 &&
     !compositionEvidenceIncomplete;
@@ -483,6 +505,10 @@ export function assessVisualDesignIntelligence({
       typographyEvidenceIncomplete,
       typographyMismatches: Object.freeze(typographyMismatches),
       visibleImagesMeasured,
+      productPhotographsMeasured,
+      productThumbnailsMeasured,
+      interfaceAssetsMeasured,
+      unclassifiedAssetsMeasured,
       photographyEvidenceMissingViewports,
       photographyIssues: Object.freeze(photographyIssues),
       compositionPairsMeasured,
