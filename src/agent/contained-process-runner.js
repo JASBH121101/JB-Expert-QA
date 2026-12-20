@@ -263,7 +263,10 @@ export function createContainedLocalProcessEngineRunner(options = {}) {
     processRunner = createLocalProcessEngineRunner({
       ...runnerOptions,
       resourceController: observedController,
-      requireResourceContainment: policy.required
+      requireResourceContainment: policy.required,
+      ...(dispatcher.getSecurityBoundaryLauncher() ? {
+        securityBoundaryLauncher: dispatcher.getSecurityBoundaryLauncher()
+      } : {})
     });
   } catch (error) {
     Promise.resolve(dispatcher.close()).catch(() => undefined);
