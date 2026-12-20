@@ -77,7 +77,8 @@ export async function collectThemeContext(page) {
       const weight = Number.parseInt(style.fontWeight, 10) ||
         (style.fontWeight === "bold" ? 700 : 400);
       const tagName = element.tagName.toLowerCase();
-      const semanticKind = /^h[1-6]$/u.test(tagName) ? "heading" :
+      const headingLevel = /^h[1-6]$/u.test(tagName) ? Number(tagName.slice(1)) : null;
+      const semanticKind = headingLevel !== null ? "heading" :
         ["p", "li"].includes(tagName) ? "body" : "ui";
       samples.push({
         selector: selectorFor(element),
@@ -92,6 +93,7 @@ export async function collectThemeContext(page) {
         lineHeightPx: Number.parseFloat(style.lineHeight),
         fontWeight: weight,
         semanticKind,
+        headingLevel,
         state: stateFor(element)
       });
     };
@@ -313,7 +315,8 @@ export async function collectThemeContext(page) {
           fontSizePx: sample.fontSizePx,
           lineHeightPx: sample.lineHeightPx,
           fontWeight: sample.fontWeight,
-          semanticKind: sample.semanticKind
+          semanticKind: sample.semanticKind,
+          headingLevel: sample.headingLevel
         })),
         hardcodedColorDeclarationCount,
         hardcodedColorDeclarations,
