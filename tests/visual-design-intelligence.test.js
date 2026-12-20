@@ -73,7 +73,7 @@ test("design profile schema rejects malformed token, typography and photography 
   }), /CSS custom properties/u);
   assert.throws(() => validateVisualDesignProfile({
     ...profileInput(),
-    typography: { ...profileInput().typography, allowedWeights: [450] }
+    typography: { ...profileInput().typography, allowedWeights: [1001] }
   }), /font weights/u);
   assert.throws(() => validateVisualDesignProfile({
     ...profileInput(),
