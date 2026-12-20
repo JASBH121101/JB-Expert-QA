@@ -2,13 +2,13 @@
 
 ## Purpose
 
-This block extends the existing containment laboratory. It does not replace the Linux cgroup v2 or Windows Job Object labs, and it does not claim that the production contained-process runner is already isolated at the operating-system security boundary.
+This block validates native Linux and Windows OS security boundaries and integrates the Linux boundary into the production contained-process runner. It does not claim that Windows production AppContainer execution is implemented, and it does not close the SCCM certification gate.
 
-The dedicated workflow is `.github/workflows/os-security-boundary-lab.yml`. It runs Ubuntu 24.04 and Windows Server 2022 on Node.js 22 and 24. Reports are bound to `GITHUB_SHA` and retained as 30-day workflow artifacts.
+The dedicated workflow is `.github/workflows/os-security-boundary-lab.yml`. It runs Ubuntu 24.04 and Windows Server 2022 on Node.js 22 and 24. Reports are bound to the exact `GITHUB_SHA` and retained as 30-day workflow artifacts.
 
-## Linux native probe
+## Linux native host probe
 
-The Linux test uses Bubblewrap (`bwrap`) from the Ubuntu package repository and no npm dependency. It runs a disposable Node.js probe in distinct user, mount, PID and network namespaces, maps namespace UID/GID 0 to the unprivileged runner UID/GID, drops all namespace capabilities, and clears the inherited environment.
+The Linux host probe uses Bubblewrap (`bwrap`) from the Ubuntu package repository and no npm dependency. It runs a disposable Node.js probe in distinct user, mount, PID and network namespaces, maps namespace UID/GID 0 to the unprivileged runner UID/GID, drops all namespace capabilities, and clears the inherited environment.
 
 The filesystem view exposes the runtime read-only, mounts one inert fixture read-only, and provides one separate writable scratch directory. It does not mount the host home directory or host `/etc`. The probe checks:
 
@@ -24,101 +24,83 @@ The filesystem view exposes the runtime read-only, mounts one inert fixture read
 
 All paths and the TCP listener are disposable local fixtures. No malware sample is executed, no production target is tested and no external network request is made. The workflow temporarily enables the user-namespace sysctls only on its ephemeral hosted runner, then restores the original values in an `always()` cleanup step.
 
+## Linux production adapter launcher
+
+The production path is now wired for Linux when the policy explicitly sets `required: true`, `allowUncontainedFallback: false`, and `requireOsSecurityBoundary: true`.
+
+1. The launcher resolves Bubblewrap from fixed system locations, copies it to a private per-launcher directory without SUID/SGID bits, and rejects a root host UID/GID. It runs an unprivileged namespace preflight before advertising the launcher as ready.
+2. The parent runner creates per-execution staging and scratch directories. The trusted worker bootstrap is staged read-only; the separate execution scratch directory is writable.
+3. The parent process creates the native cgroup v2 scope and starts a trusted supervisor. It attaches that supervisor to the cgroup and verifies attachment before sending the initialization message.
+4. The supervisor starts the actual Node worker through the non-setuid Bubblewrap binary. Bubblewrap creates user, mount, PID, network, UTS and IPC namespaces; maps namespace UID/GID 0 to the caller's non-root host UID/GID; drops all capabilities; and clears inherited environment variables.
+5. The runtime and worker bootstrap are mounted read-only, the configured trusted adapter module tree is mounted read-only, and a dedicated `/scratch` directory is writable. The sandbox uses a non-writable temporary filesystem view and no network namespace interfaces.
+6. The worker is launched as PID 1 in its PID namespace. Its Node IPC descriptor is retained using Bubblewrap `--as-pid-1` and `--sync-fd`. The adapter module is imported only after the contained worker receives the validated initialization message.
+7. Timeout, cancellation, runner shutdown, protocol errors and normal completion retain bounded cleanup. The cgroup scope is closed before staging/scratch resources are removed; cleanup failures prevent successful completion from being reported.
+
+The adapter integration test validates the actual production runner path from inside the adapter process: namespace identities, UID/GID mapping, zero effective capabilities, read-only adapter files, host sentinel denial, scratch-only writes, environment clearing, loopback denial and attach-before-adapter ordering.
+
+The first production-runner matrix completed successfully on Ubuntu 24.04 with Node.js 22 and 24 (workflow run `50640091993`, source commit `05fecf64b00a93671548ba2d6d16da9337a4643d`). This run used a test resource-controller double to validate the process-runner attachment ordering. It is not, by itself, evidence that the actual adapter process joined a real cgroup v2 scope.
+
+A second test and CI setup now prepare an unprivileged delegated cgroup v2 subtree and run the actual `createContainedLocalProcessEngineRunner` with both Bubblewrap and the real cgroup controller. That combined real-cgroup result remains **PENDING** until its own Node 22/24 workflow lanes pass and its evidence is reviewed.
+
 ## Windows native AppContainer probe
 
 The Windows lane creates a uniquely named disposable AppContainer profile and launches a child PowerShell process with `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` and an empty capability list. The test grants that package SID only traversal to a temporary root, read/execute access to one inert fixture directory, and modify access to a separate scratch directory. The child receives a deliberately reduced environment block.
 
 The worker verifies its token's AppContainer flag and package SID, reads the allowlisted marker, cannot write to the read-only fixture, cannot read or write a host-private sentinel directory, can write only in scratch, cannot reach a host loopback TCP fixture without network capabilities, and does not inherit a synthetic host environment secret. The profile is deleted during cleanup. This tests the native Windows boundary; it does not reinterpret Job Object resource limits as security isolation.
 
-The Windows lane also reruns Job Object process-tree/resource regressions and checks that `requireOsSecurityBoundary: true` still fails closed with `OS_SECURITY_BOUNDARY_UNAVAILABLE` until a production controller is wired.
+Windows production AppContainer launch is not wired to the production contained-process runner. A strict request on Windows therefore remains **fail-closed** with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. The Windows Node 22/24 successes in the current matrix represent the host AppContainer probe and Job Object regressions only.
 
-## Production runner architecture audit
+## Shared runner protocol and lifecycle
 
-The production path was traced on the PR branch at the time of this review. The findings below are implementation facts, not a certification result:
+- The launcher, module paths, mount/ACL policy and OS controller selection are host-controlled. Job input cannot choose a process, command, path, mount or permission.
+- Input/output JSON remains bounded; messages retain exact schemas and request correlation.
+- Launcher/worker protocol errors, timeout, cancellation and shutdown terminate the contained process tree and propagate controlled error codes.
+- The event journal records fixed lifecycle metadata only. It must not include input/output payloads, credentials, PIDs, unrestricted paths or raw adapter errors.
+- No uncontained fallback is permitted when a strict OS security boundary is requested.
 
-1. `createLocalProcessEngineRunner()` starts `execution-process-runner-child.js` with Node's `fork()`. The worker process therefore starts before a native security boundary has been established.
-2. On the child's `spawn` event, the runner awaits `resourceScope.attachProcess(child.pid)` and only then sends the `initialize` IPC message. The child imports the configured adapter module during handling of that message. This correctly delays adapter import until resource attachment, but it does not retroactively change the already-running worker's OS identity, mount/filesystem view or network namespace.
-3. `createContainmentControllerDispatcher()` currently selects Linux cgroup v2 or Windows Job Object resource controllers. The dispatcher explicitly reports identity, filesystem and network isolation as false.
-4. The resource-scope contract exposes process attachment, tree termination, usage and cleanup. It does not expose a native create-suspended/launch-inside-boundary operation.
-5. `requireOsSecurityBoundary: true` is rejected before native resource-controller initialization with `OS_SECURITY_BOUNDARY_UNAVAILABLE`. This fail-closed behavior is intentional and must remain in place until a production launcher is verified.
+## Required remaining production tests
 
-The existing OS-boundary probes and production execution path are therefore separate. The probes validate native host capabilities; they do not prove that the production runner's adapter process is launched inside those boundaries.
+Before the Threat Lab isolation node can be certified, the following evidence is still required:
 
-## Required production launcher contract
+- Linux production runner plus real delegated cgroup v2, verified from inside the adapter process, under Node 22 and Node 24;
+- real descendant termination, cancellation, timeout and shutdown while Bubblewrap and cgroup enforcement are active;
+- negative startup tests for missing Bubblewrap, unavailable user namespaces, failed cgroup attachment, malformed launcher protocol and cleanup failure; and
+- Windows production AppContainer launcher integration using native suspended process creation, token/AppContainer SID verification, Job Object assignment before resume, explicit ACLs, reduced environment and default-deny network.
 
-Production integration must introduce a trusted platform launcher that owns process creation, rather than treating a post-spawn resource attachment as a security boundary.
-
-### Linux
-
-- Launch the worker itself through Bubblewrap, not as a normal host child followed by a later namespace operation.
-- Create distinct user, mount, PID and network namespaces; drop all capabilities; clear the inherited environment; and deny network access by default.
-- Expose only the required Node runtime and trusted worker/adapter files as read-only mounts, inert fixtures as read-only, and one dedicated scratch area as writable.
-- Apply the configured cgroup resource scope to the contained process tree before adapter initialization. Any launcher/supervisor handshake must fail closed if resource attachment or boundary verification fails.
-- Terminate the full contained process tree and remove the disposable mount/scratch/cgroup resources on success, failure, timeout, cancellation and runner shutdown.
-
-### Windows
-
-- Use native `CreateProcess` with `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES`, an AppContainer profile SID and an empty capability list; do not run the adapter under the unrestricted PowerShell probe host.
-- Create the worker suspended, verify `TokenIsAppContainer` and the exact expected package SID, assign it to the configured Job Object, and only then resume its primary thread.
-- Grant the AppContainer SID only the traversal/read/execute ACLs required for the Node runtime, worker bootstrap and trusted adapter tree, plus write access to a dedicated scratch directory. Do not grant access to host-private paths or credentials.
-- Use a reduced explicit environment and a narrowly scoped inherited-handle list. Fail closed if identity verification, ACL setup, Job Object assignment or cleanup fails.
-
-### Shared runner protocol and lifecycle
-
-- Preserve bounded input/output, exact message schemas, request correlation, adapter readiness, failure normalization, timeout, abort, forced termination and cleanup semantics.
-- The launcher-to-worker control channel must be framed, bounded and separate from adapter stdout/stderr. It must not allow adapter-controlled text to become protocol messages.
-- Keep executable paths, module paths, mount/ACL policy and OS controller selection host-controlled. Job input must never choose a process, command, path, mount or permission.
-- Record only fixed lifecycle metadata in the event journal. Do not log input/output payloads, credentials, PIDs, unrestricted paths or raw adapter errors.
-- Do not add an uncontained fallback when the requested OS security boundary is unavailable.
-
-## Required production integration tests
-
-The certification lane must execute the actual production runner and a trusted synthetic adapter through the native launcher on Ubuntu 24.04 and Windows Server 2022, under Node.js 22 and 24. The adapter itself must report and verify, from inside its own process:
-
-- the expected isolated identity/namespaces and the expected cgroup/Job Object membership;
-- read access to the allowlisted runtime and fixture, denied writes to read-only files;
-- denied reads/writes to host-private sentinels and paths outside the scratch area;
-- successful scratch writes and no inherited synthetic host secret;
-- default-deny network behavior, including denial of the host loopback fixture;
-- correct child/descendant containment and termination on timeout, cancellation and shutdown; and
-- successful resource, profile, mount, scratch and controller cleanup with no active scopes remaining.
-
-Tests must include negative startup cases: missing Bubblewrap or namespace support, missing AppContainer support, invalid ACLs, failed token verification, failed cgroup/Job Object assignment and launcher protocol corruption. Each must fail closed before adapter import. Evidence must identify the exact source commit and runtime for every matrix lane.
+The Windows implementation must create the worker suspended with `CreateProcess` and `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES`, verify `TokenIsAppContainer` and the exact expected package SID, assign the process to its configured Job Object, and only then resume the primary thread. It must grant only the runtime/bootstrap/adapter read access and dedicated scratch write access. A probe process launched separately from the production runner does not satisfy this criterion.
 
 ## Certification interpretation
 
-Evidence deliberately separates these states:
+Evidence is separated by platform and by execution path:
 
 - Linux `hostBoundaryProbe: pass`: native namespace/filesystem/network assertions passed on that exact Linux runner and Node runtime.
+- Linux `adapterExecutionIntegration: pass`: the production runner launched and executed the adapter inside Bubblewrap; this result is recorded for the host's real Node 22/24 integration matrix.
+- Linux `realCgroupAdapterIntegration: pending`: the combined production adapter plus actual cgroup v2 test is not yet accepted until its new matrix and exact-SHA evidence pass.
 - Windows `hostBoundaryProbe: pass`: native AppContainer identity/filesystem/network assertions passed on that exact Windows runner and Node runtime.
-- Both platforms `adapterExecutionIntegration: pending`: the production JB Expert QA contained-process runner has not yet demonstrated that it launches adapters in the OS security boundary.
-
-A passing Linux probe is necessary evidence, not integral certification. This block does not yet drive `execution-process-runner.js` through the isolated boundary or combine OS isolation with cgroup v2 / Job Object enforcement, event journal, descendant termination and cleanup in one adapter execution.
+- Windows `adapterExecutionIntegration: pending`: the production runner has not yet launched adapters inside an AppContainer.
 
 Consequently:
 
 - SCCM node `jb.threat-lab.simulation.isolation` remains **PENDING**.
 - Its five dependent ancestors remain **PENDING** under the strict hierarchy gate.
-- `requireOsSecurityBoundary` must remain fail-closed.
-- Do not enable uncontained fallback, convert missing evidence to PASS, or close issue #359 until Windows AppContainer probes, production runner integration, cross-platform negative tests, lifecycle/cleanup evidence and exact-SHA recertification have all passed.
+- Windows `requireOsSecurityBoundary` must remain fail-closed.
+- Do not close issue #359, weaken required policy, or convert unverified evidence to PASS.
+- CI success is necessary evidence, not integral certification. Exact-SHA recertification across all hierarchy levels remains required after all platform and lifecycle blockers are resolved.
 
 ## Local execution
 
-Linux requires Bubblewrap and host support for unprivileged user namespaces:
+Linux requires Bubblewrap, a non-root host user, support for unprivileged user namespaces, and a host-prepared delegated cgroup v2 child directory for the real-cgroup integration:
 
 ```bash
 JBQA_REQUIRE_OS_BOUNDARY_LAB=1 \
+JBQA_CGROUP_V2_TEST_ROOT=/sys/fs/cgroup/<delegated-child> \
 JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH=/tmp/jbqa-os-boundary.json \
-node --test tests/os-security-boundary-lab.test.js
+node --test \
+  tests/os-security-boundary-lab.test.js \
+  tests/contained-process-runner-os-boundary.integration.test.js \
+  tests/contained-process-runner-real-cgroup-os-boundary.integration.test.js
 ```
 
-Unsupported developer hosts may skip the Linux probe. The CI Linux lane sets `JBQA_REQUIRE_OS_BOUNDARY_LAB=1`, so missing Bubblewrap or namespace support is a failure, not a skip.
+Unsupported developer hosts may skip host-native probes only when the required CI environment flag is not set. The CI matrix treats unavailable required Bubblewrap, namespaces or delegated cgroup controllers as a failure.
 
-Windows runs the policy regression plus existing Job Object tests:
-
-```powershell
-$env:JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH = "$env:TEMP\jbqa-os-boundary.json"
-node --test tests/os-security-boundary-lab.test.js
-```
-
-The native Windows AppContainer probe is implemented in this block. The remaining PENDING item is production adapter execution inside the AppContainer boundary; the probe alone does not certify the production runner.
+Windows currently runs the native AppContainer host probe, Job Object resource regressions and strict fail-closed policy checks. Production AppContainer adapter execution remains pending.
