@@ -42,7 +42,7 @@ The first production-runner matrix completed successfully on Ubuntu 24.04 with N
 
 The combined production runner plus real cgroup v2 test subsequently passed on Ubuntu 24.04 with Node.js 22 and 24. The test places the runner in a delegated parent cgroup, starts the contained runner with the real cgroup v2 controller and Bubblewrap launcher, and verifies from inside the adapter's `/proc/self/cgroup` that the adapter belongs to its per-execution `jbqa-<uuid>` cgroup. It also verifies the namespace UID/GID mapping, zero effective capabilities, PID namespace identity, lifecycle journal events, no fallback, and cleanup to zero active cgroup scopes and staging executions.
 
-The exact-SHA matrix is workflow run `50641696613` on source commit `881d060b0eed2432a010c5477050240a319f2929`. Both Linux lanes passed 35/37 tests with 0 failures (the two skips are platform-specific); both Windows lanes passed 36/37 tests with 0 failures (the skip is Linux-specific). All four jobs completed successfully. The run is available at https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50641696613.
+The baseline exact-SHA matrix is workflow run `50641696613` on source commit `881d060b0eed2432a010c5477050240a319f2929`. The expanded lifecycle matrix then passed on source commit `50060e97af6c6ad04ddd75c935ebaa5993084bdd` in workflow run `50642362501` (push) and run `50642367563` (pull request); all four jobs completed successfully in both events. Each Linux lane passed 35/37 tests with 0 failures (two platform-specific skips); each Windows lane passed 36/37 tests with 0 failures (one Linux-specific skip). The expanded Linux integration also starts a real descendant inside the adapter's execution cgroup, cancels the execution and verifies the cgroup scope is cleaned, then repeats with runner shutdown and verifies the active scope and boundary staging are closed. The push run is available at https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50642362501 and the PR run at https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50642367563.
 
 ## Windows native AppContainer probe
 
@@ -64,7 +64,7 @@ Windows production AppContainer launch is not wired to the production contained-
 
 Before the Threat Lab isolation node can be certified, the following evidence is still required:
 
-- real descendant termination, cancellation, timeout and shutdown through the production Bubblewrap runner while cgroup enforcement is active;
+- timeout and additional negative-startup tests through the production Bubblewrap runner while cgroup enforcement is active;
 - negative startup tests for missing Bubblewrap, unavailable user namespaces, failed cgroup attachment, malformed launcher protocol and cleanup failure; and
 - Windows production AppContainer launcher integration using native suspended process creation, token/AppContainer SID verification, Job Object assignment before resume, explicit ACLs, reduced environment and default-deny network.
 
