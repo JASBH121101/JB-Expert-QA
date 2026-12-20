@@ -21,7 +21,7 @@ try {
   try { [IO.File]::WriteAllText(([IO.Path]::Combine($PSScriptRoot, 'must-not-write.txt')), 'must-not-write') } catch { $fixtureWriteDenied = $true }
 
   $stage = 'scratch_write_probe'
-  $scratchFile = Join-Path $ScratchPath 'scratch-probe.txt'
+  $scratchFile = [IO.Path]::Combine($ScratchPath, 'scratch-probe.txt')
   [IO.File]::WriteAllText($scratchFile, 'scratch-write-allowed')
   $scratchWriteAllowed = [IO.File]::ReadAllText($scratchFile) -eq 'scratch-write-allowed'
 
