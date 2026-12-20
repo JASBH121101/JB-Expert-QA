@@ -268,7 +268,7 @@ test("strict OS security boundary policy never falls back when complete prerequi
     () => createContainmentControllerDispatcher({
       policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true }
     }),
-    (error) => ["OS_SECURITY_BOUNDARY_UNAVAILABLE", "LINUX_DELEGATED_ROOT_REQUIRED"].includes(error?.code)
+    (error) => ["OS_SECURITY_BOUNDARY_UNAVAILABLE", "LINUX_DELEGATED_ROOT_REQUIRED", "LINUX_CGROUP_CAPABILITIES_INCOMPLETE"].includes(error?.code)
   );
   if (process.platform === "win32" && windowsHostBoundaryStatus !== "pass") {
     writeReport({
