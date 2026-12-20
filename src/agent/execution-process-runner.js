@@ -191,40 +191,109 @@ function readResourceScope(value) {
   });
 }
 
+function readOptionalTrustedMethod(target, name, label) {
+  const descriptor = Object.getOwnPropertyDescriptor(target, name);
+  if (!descriptor) return null;
+  if (!Object.hasOwn(descriptor, "value") || typeof descriptor.value !== "function") {
+    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY_LAUNCHER", label + " must expose a trusted " + name + "() method");
+  }
+  return descriptor.value.bind(target);
+}
+
 function readSecurityBoundaryLauncher(value) {
   if (value === undefined || value === null) return null;
   return Object.freeze({
     createExecution: readTrustedMethod(value, "createExecution", "securityBoundaryLauncher"),
     getStatus: readTrustedMethod(value, "getStatus", "securityBoundaryLauncher"),
-    close: readTrustedMethod(value, "close", "securityBoundaryLauncher")
+    close: readTrustedMethod(value, "close", "securityBoundaryLauncher"),
+    recordAttestation: readOptionalTrustedMethod(value, "recordAttestation", "securityBoundaryLauncher"),
+    recordFailure: readOptionalTrustedMethod(value, "recordFailure", "securityBoundaryLauncher")
   });
 }
 
 function readSecurityBoundaryExecution(value) {
-  const config = readRecord(value, "security boundary execution", new Set([
-    "mode", "bwrapPath", "bootstrapDirectory", "bootstrapPath",
-    "scratchRoot", "workDirectory", "cleanup"
-  ]));
-  if (config.mode !== "linux-bubblewrap") {
-    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "security boundary mode is unsupported");
-  }
-  for (const key of ["bwrapPath", "bootstrapDirectory", "bootstrapPath", "scratchRoot", "workDirectory"]) {
-    if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
-      throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "security boundary paths must be absolute host-controlled paths");
-    }
-  }
+  const allowed = new Set([
+    "mode", "bwrapPath", "bootstrapDirectory", "bootstrapPath", "scratchRoot",
+    "workDirectory", "cleanup", "launchMode", "execPath", "brokerScript",
+    "execArgv", "moduleRoot", "modulePath", "expectation", "environment"
+  ]);
+  const config = readRecord(value, "security boundary execution", allowed);
   if (typeof config.cleanup !== "function") {
     throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "security boundary execution must expose cleanup()");
   }
+  if (config.mode === "linux-bubblewrap") {
+    for (const key of ["bwrapPath", "bootstrapDirectory", "bootstrapPath", "scratchRoot", "workDirectory"]) {
+      if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
+        throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "Linux security boundary paths must be absolute host-controlled paths");
+      }
+    }
+    return Object.freeze({
+      mode: config.mode,
+      bwrapPath: config.bwrapPath,
+      bootstrapDirectory: config.bootstrapDirectory,
+      bootstrapPath: config.bootstrapPath,
+      scratchRoot: config.scratchRoot,
+      workDirectory: config.workDirectory,
+      cleanup: config.cleanup
+    });
+  }
+  if (config.launchMode !== "windows-appcontainer" ||
+      config.mode !== undefined ||
+      !Array.isArray(config.execArgv) || config.execArgv.length !== 0) {
+    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "security boundary mode is unsupported");
+  }
+  for (const key of ["execPath", "bootstrapPath", "brokerScript", "moduleRoot", "modulePath"]) {
+    if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
+      throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "Windows AppContainer paths must be absolute host-controlled paths");
+    }
+  }
+  if (!config.expectation || typeof config.expectation !== "object" ||
+      config.expectation.schemaVersion !== 1 || config.expectation.platform !== "win32" ||
+      typeof config.expectation.appContainerProfile !== "string") {
+    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "Windows AppContainer expectation is invalid");
+  }
+  const environmentKeys = new Set([
+    "SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
+    "USERPROFILE", "JBQA_WINDOWS_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"
+  ]);
+  const environment = readRecord(config.environment, "Windows AppContainer environment", environmentKeys);
+  for (const key of ["SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
+    "USERPROFILE", "JBQA_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"]) {
+    if (typeof environment[key] !== "string" || environment[key].length > 65536 ||
+        /[\\0\\r\\n]/u.test(environment[key])) {
+      throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "Windows AppContainer environment is incomplete or unsafe");
+    }
+  }
+  if (environment.JBQA_WINDOWS_APPCONTAINER_BROKER !== "1" ||
+      environment.JBQA_APPCONTAINER_CONFIG_B64.length < 16) {
+    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY", "Windows AppContainer broker configuration is invalid");
+  }
   return Object.freeze({
-    mode: config.mode,
-    bwrapPath: config.bwrapPath,
-    bootstrapDirectory: config.bootstrapDirectory,
+    launchMode: config.launchMode,
+    execPath: config.execPath,
     bootstrapPath: config.bootstrapPath,
-    scratchRoot: config.scratchRoot,
-    workDirectory: config.workDirectory,
+    brokerScript: config.brokerScript,
+    execArgv: Object.freeze([]),
+    moduleRoot: config.moduleRoot,
+    modulePath: config.modulePath,
+    expectation: Object.freeze({ ...config.expectation }),
+    environment: Object.freeze({ ...environment }),
     cleanup: config.cleanup
   });
+}
+
+function validBoundaryAttestation(value, platform) {
+  const keys = new Set([
+    "schemaVersion", "platform", "identityIsolation",
+    "filesystemIsolation", "networkIsolation", "processIsolation"
+  ]);
+  return messageShape(value, keys) &&
+    value.schemaVersion === 1 &&
+    value.platform === platform &&
+    value.identityIsolation === true &&
+    value.filesystemIsolation === true &&
+    value.networkIsolation === true &&
+    value.processIsolation === true;
 }
 
 function normalizeSignal(signal) {
