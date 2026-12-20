@@ -76,20 +76,32 @@ export function startWindowsAppContainerProcessBroker() {
     });
   }
 
+let launcherDiagnosticCarry = "";
+
 function recordLauncherDiagnostics(chunk) {
-  const text = chunk.toString("utf8");
+  const incoming = chunk.toString("utf8");
+  const combined = launcherDiagnosticCarry + incoming;
+  // Stream boundaries are arbitrary; only parse complete diagnostic lines.
+  const lines = combined.split(/\r?\n|\\n/u);
+  launcherDiagnosticCarry = lines.pop() ?? "";
+  if (Buffer.byteLength(launcherDiagnosticCarry, "utf8") > 8192) {
+    launcherDiagnosticCarry = launcherDiagnosticCarry.slice(-8192);
+  }
+
   const marker = "[JBQA_APPCONTAINER_PHASE] ";
-  const powershellFailure = text.match(/\[JBQA_APPCONTAINER_FAILURE\]\s+([A-Za-z0-9_]+)\s+0x([A-Fa-f0-9]{8})\s+line=(\d+)\s+inner=([A-Za-z0-9_>]+)\s+win32=(none|\d+)/u);
-  if (powershellFailure) {
-    const lineNumber = Number(powershellFailure[3]);
-    if (Number.isSafeInteger(lineNumber) && lineNumber > 0 && lineNumber < 10000) {
-      lastPowerShellFailurePhase = "PS_LINE_" + String(lineNumber);
-      if (powershellFailure[2].toUpperCase() === "80070005" || powershellFailure[5] === "5") {
-        lastWorkerErrorClass = "ACCESS_DENIED";
+  const workerMarker = "[jbqa-appcontainer-worker] ";
+  for (const line of lines) {
+    const powershellFailure = line.match(/\[JBQA_APPCONTAINER_FAILURE\]\s+([A-Za-z0-9_]+)\s+0x([A-Fa-f0-9]{8})\s+line=(\d+)\s+inner=([A-Za-z0-9_>]+)\s+win32=(none|\d+)/u);
+    if (powershellFailure) {
+      const lineNumber = Number(powershellFailure[3]);
+      if (Number.isSafeInteger(lineNumber) && lineNumber > 0 && lineNumber < 10000) {
+        lastPowerShellFailurePhase = "PS_LINE_" + String(lineNumber);
+        if (powershellFailure[2].toUpperCase() === "80070005" || powershellFailure[5] === "5") {
+          lastWorkerErrorClass = "ACCESS_DENIED";
+        }
       }
     }
-  }
-  for (const line of text.split(/\r?\n|\\n/u)) {
+
     const at = line.indexOf(marker);
     if (at >= 0) {
       const candidate = line.slice(at + marker.length).trim().split(/\s/u)[0];
@@ -99,51 +111,38 @@ function recordLauncherDiagnostics(chunk) {
         else lastLauncherPhase = candidate;
       }
     }
-    const workerMarker = "[jbqa-appcontainer-worker] ";
     const workerAt = line.indexOf(workerMarker);
     if (workerAt >= 0) {
       const workerStage = line.slice(workerAt + workerMarker.length).trim().split(/\s/u)[0];
-      if (/^[A-Z0-9_]{1,40}$/u.test(workerStage)) {
-        lastWorkerPhase = workerStage.slice(0, 26);
-      }
+      if (/^[A-Z0-9_]{1,40}$/u.test(workerStage)) lastWorkerPhase = workerStage.slice(0, 26);
     }
-  }
-  if (text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) lastLauncherPhase = "COMPILE_FAILED";
-  else if (text.includes("[JBQA_APPCONTAINER_FAILURE]")) lastLauncherPhase = "LAUNCHER_FAILURE";
-  else if (text.includes("[JBQA_APPCONTAINER_CONFIG_FAILED]")) lastLauncherPhase = "CONFIG_FAILED";
-  else {
-    const unmarkedText = text
+
+    const unmarkedText = line
       .replace(/\[JBQA_APPCONTAINER_PHASE\]\s+[A-Z0-9_]+/gu, " ")
       .replace(/\[jbqa-appcontainer-worker\]\s+[A-Z0-9_]+/gu, " ")
       .replace(/\[jbqa-appcontainer-broker\]\s+[A-Z0-9_]+/gu, " ")
+      .replace(/\[JBQA_APPCONTAINER_FAILURE\].*/u, " ")
       .trim();
     if (unmarkedText) {
       const normalized = unmarkedText.toLowerCase();
       if (normalized.includes("cannot find module") || normalized.includes("cannot find package") ||
-          normalized.includes("err_module_not_found")) {
-        lastWorkerErrorClass = "MODULE_NOT_FOUND";
-      } else if (normalized.includes("access is denied") || normalized.includes("access denied") ||
-                 normalized.includes("eacces") || normalized.includes("eperm")) {
-        lastWorkerErrorClass = "ACCESS_DENIED";
-      } else if (normalized.includes("unknown file extension") ||
-                 normalized.includes("err_unknown_file_extension")) {
-        lastWorkerErrorClass = "UNSUPPORTED_EXTENSION";
-      } else if (normalized.includes("syntaxerror") || normalized.includes("unexpected token")) {
-        lastWorkerErrorClass = "SYNTAX_ERROR";
-      } else if (normalized.includes("not a valid win32 application")) {
-        lastWorkerErrorClass = "RUNTIME_IMAGE_INVALID";
-      } else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
-                 normalized.includes("cannot be found")) {
+          normalized.includes("err_module_not_found")) lastWorkerErrorClass = "MODULE_NOT_FOUND";
+      else if (normalized.includes("access is denied") || normalized.includes("access denied") ||
+               normalized.includes("eacces") || normalized.includes("eperm")) lastWorkerErrorClass = "ACCESS_DENIED";
+      else if (normalized.includes("unknown file extension") ||
+               normalized.includes("err_unknown_file_extension")) lastWorkerErrorClass = "UNSUPPORTED_EXTENSION";
+      else if (normalized.includes("syntaxerror") || normalized.includes("unexpected token")) lastWorkerErrorClass = "SYNTAX_ERROR";
+      else if (normalized.includes("not a valid win32 application")) lastWorkerErrorClass = "RUNTIME_IMAGE_INVALID";
+      else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
+               normalized.includes("cannot be found")) {
         lastWorkerErrorClass = lastLauncherPhase === "WORKER_RESUMED"
           ? "ENTRYPOINT_NOT_FOUND" : "SCRIPT_PATH_NOT_FOUND";
       } else if (lastLauncherPhase === "WORKER_RESUMED" && lastWorkerPhase === null) {
         lastWorkerErrorClass = "STDERR_PRESENT";
-      } else if (lastLauncherPhase === null) {
-        lastLauncherPhase = "POWERSHELL_STDERR";
-      }
+      } else if (lastLauncherPhase === null) lastLauncherPhase = "POWERSHELL_STDERR";
     }
   }
-  process.stderr.write(text);
+  process.stderr.write(incoming);
 }
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
   if (!systemRoot) { fail("SYSTEM_ROOT_MISSING"); return; }
