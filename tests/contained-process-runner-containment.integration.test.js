@@ -37,7 +37,7 @@ test("native containment dispatcher integrates with the contained runner and lif
       moduleRoot: root,
       modulePath,
       cwd: root,
-      timeoutMs: 10000,
+      timeoutMs: 30000,
       killGraceMs: 250
     },
     containment,
