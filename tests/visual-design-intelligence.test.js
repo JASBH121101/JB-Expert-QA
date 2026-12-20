@@ -208,6 +208,45 @@ test("unapproved references remain PENDING even when measured signals match", ()
   assert.equal(result.status, "PENDING");
 });
 
+test("actual image upscaling and aspect-ratio distortion are separate photography failures", () => {
+  const upscaled = viewport("upscaled");
+  upscaled.visualAssets[0].upscaleRatio = 2;
+  const upscaledResult = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [upscaled],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(upscaledResult.evidence.photographyStatus, "FAIL");
+
+  const distorted = viewport("distorted");
+  distorted.visualAssets[0].distorted = true;
+  const distortedResult = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [distorted],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(distortedResult.evidence.photographyStatus, "FAIL");
+});
+
+test("incomplete computed typography stays PENDING instead of being mislabeled as a font mismatch", () => {
+  const mobile = viewport("mobile");
+  mobile.themeAudit.typographySamples[0].fontFamily = "";
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.status, "PENDING");
+  assert.equal(result.evidence.typographyEvidenceIncomplete, true);
+  assert.equal(result.evidence.typographyStatus, "PENDING");
+});
+
 test("insufficient photography resolution and composition failures are reported", () => {
   const mobile = viewport("mobile");
   mobile.visualAssets[0].naturalWidth = 400;
