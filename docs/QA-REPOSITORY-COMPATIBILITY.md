@@ -32,7 +32,7 @@ The extended parser is used by:
 - Static relative import/re-export graph analysis used by change-impact test recommendations.
 - Unused-export reachability, unresolved relative import checks and circular module graph analysis.
 
-The change-impact graph remains recommendation-only: it selects connected test files; it does not execute them. The graph resolves extensionless paths, common JS-to-TS/TSX source extensions, and TypeScript `import = require()` declarations with literal module targets. It does not resolve arbitrary compiler aliases such as `@/`, `~/`, `#/` or `src/`, package imports, or non-literal runtime loading. Those boundaries are reported as partial where detected.
+The change-impact graph remains recommendation-only: it selects connected test files; it does not execute them. The graph resolves extensionless paths, common JS-to-TS/TSX source extensions, TypeScript `import = require()` and `import("...")` type references, literal `require.resolve()` references, and `new URL("./module", import.meta.url)` references. Query and hash suffixes are removed for local path matching. It uses scanned `package.json` dependency declarations to distinguish known external packages from bare imports that may be custom aliases or virtual modules; undeclared non-relative imports are reported as partial rather than silently ignored. It does not resolve arbitrary compiler/bundler alias maps, package `imports` mappings, or bundler glob expansion such as `import.meta.glob()`. Non-literal runtime loading and unresolved aliases remain coverage boundaries.
 
 ## Deliberately scoped analyses
 
