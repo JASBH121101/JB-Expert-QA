@@ -408,6 +408,22 @@ test("standalone package exposes Visual Design Intelligence through its public s
   assert.equal(profile.referenceApproved, false);
 });
 
+test("standalone Expert QA package publishes the visual QA command", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { resolve, dirname } = await import("node:path");
+  const { spawnSync } = await import("node:child_process");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const manifest = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
+  assert.equal(manifest.bin["jb-qa-visual"], "./src/visual-qa-cli.js");
+  const help = spawnSync(process.execPath, [resolve(root, "src/visual-qa-cli.js"), "--help"], {
+    encoding: "utf8",
+    timeout: 10000
+  });
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /jb-qa-visual/u);
+});
+
 test("standalone Expert QA package exposes Visual QA and blocks private destinations", async () => {
   const registry = engine.createQaEngineRegistry();
   const metadata = engine.registerVisualQaEngine(registry);
