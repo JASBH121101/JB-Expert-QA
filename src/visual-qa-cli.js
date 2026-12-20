@@ -40,6 +40,9 @@ export function parseVisualQaCliArgs(argv) {
   if (!Array.isArray(argv) || argv.length === 0) {
     throw new Error(USAGE);
   }
+  if (argv.length === 1 && argv[0] === "--help") {
+    return Object.freeze({ help: true });
+  }
   const url = argv[0];
   if (typeof url !== "string" || !url.trim() || url.startsWith("--")) {
     throw new Error(USAGE);
