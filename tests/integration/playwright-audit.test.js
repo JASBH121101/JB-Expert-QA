@@ -324,7 +324,7 @@ test("visual readiness finds below-the-fold lazy images and restores the exact s
     const readiness = await collectVisualReadiness(page, {
       maxWaitMs: 1800,
       maxImages: 20,
-      maxScrollCheckpoints: 8,
+      maxScrollCheckpoints: 12,
       scrollSettleMs: 25
     });
     const restoredScroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
@@ -338,10 +338,23 @@ test("visual readiness finds below-the-fold lazy images and restores the exact s
     assert.equal(readiness.pendingImages, 0);
     assert.equal(readiness.truncated, false);
     assert.equal(readiness.verticalCheckpoints > 1, true);
+    assert.equal(readiness.scrollCoverageTruncated, false);
+    assert.equal(readiness.requiredScrollCheckpoints <= 12, true);
     assert.equal(readiness.initialViewportImages, 2, "the initial viewport contains the brand mark and the first product image");
     assert.equal(readiness.images.filter((image) => image.photographyRole === "product-photography").length, 6);
     assert.equal(readiness.images.filter((image) => image.photographyRole === "interface-asset").length, 1);
     assert.equal(requestedImages, 7, "all native lazy product images should load and the brand mark should remain measurable");
+
+    const truncated = await collectVisualReadiness(page, {
+      maxWaitMs: 1200,
+      maxImages: 20,
+      maxScrollCheckpoints: 2,
+      scrollSettleMs: 0
+    });
+    assert.equal(truncated.status, "incomplete");
+    assert.equal(truncated.scrollCoverageTruncated, true);
+    assert.equal(await page.evaluate(() => window.scrollY), initialScroll.y,
+      "even an incomplete bounded pass must restore the exact original scroll position");
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));
