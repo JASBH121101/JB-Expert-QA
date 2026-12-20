@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { QUICK_VIEWPORTS, resolveVisualAuditProfile } from "../src/cli-profiles.js";
+import { FAST_VIEWPORTS, QUICK_VIEWPORTS, resolveVisualAuditProfile } from "../src/cli-profiles.js";
+
+test("fast profile checks one desktop viewport without axe or interaction exploration", () => {
+  const profile = resolveVisualAuditProfile("fast");
+  assert.equal(profile.viewportMode, "fast");
+  assert.deepEqual(profile.themes, ["light"]);
+  assert.equal(profile.interactionExploration, false);
+  assert.equal(profile.runAxe, false);
+  assert.equal(profile.networkIdleTimeoutMs, 1200);
+  assert.deepEqual(profile.viewports, FAST_VIEWPORTS);
+  assert.equal(FAST_VIEWPORTS.length, 1);
+});
 
 test("quick visual profile checks mobile and desktop in one light theme", () => {
   const profile = resolveVisualAuditProfile("quick");
@@ -28,5 +39,5 @@ test("full visual profile preserves the sixteen-viewport dual-theme interaction 
 });
 
 test("unknown visual profiles fail explicitly", () => {
-  assert.throws(() => resolveVisualAuditProfile("fastest"), /quick, standard or full/u);
+  assert.throws(() => resolveVisualAuditProfile("fastest"), /fast, quick, standard or full/u);
 });

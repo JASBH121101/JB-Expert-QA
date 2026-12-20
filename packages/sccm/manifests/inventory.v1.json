@@ -1,7 +1,7 @@
 {
   "schema": "jb.sccm.inventory/v1",
-  "inventoryVersion": "1.2.10",
-  "generatedAt": "2026-12-19T05:35:00Z",
+  "inventoryVersion": "1.2.12",
+  "generatedAt": "2026-12-20T01:45:18.598Z",
   "sources": [
     {
       "id": "jb-expert-qa-main",
@@ -134,6 +134,18 @@
       "repository": "JASBH121101/JB-Expert-QA",
       "ref": "main",
       "commitSha": "25e70b589909999401160b6d85354a44d8374dba"
+    },
+    {
+      "id": "jb-expert-qa-pr378-phase6",
+      "repository": "JASBH121101/JB-Expert-QA",
+      "ref": "refs/pull/378/head",
+      "commitSha": "7978abc6d1e95bc36ed81d106d0d15dda1704536"
+    },
+    {
+      "id": "jb-expert-qa-pr378-recert-54c42c7",
+      "repository": "JASBH121101/JB-Expert-QA",
+      "ref": "refs/pull/378/head",
+      "commitSha": "54c42c73ad54de2e91b0404418de6ab7d1c9ff2f"
     }
   ],
   "nodes": [
@@ -1604,6 +1616,226 @@
       "parentId": "jb.ecosystem",
       "sourceId": "jb-expert-qa-main-77352d6",
       "version": "0.1.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit",
+      "name": "Project Audit and repository certification",
+      "level": "branch",
+      "parentId": "jb.expert-qa",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.compatibility",
+      "name": "Source compatibility and dependency analysis",
+      "level": "subbranch",
+      "parentId": "jb.expert-qa.project-audit",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.integration",
+      "name": "End-to-end audit and report integration",
+      "level": "subbranch",
+      "parentId": "jb.expert-qa.project-audit",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.safety",
+      "name": "Coverage, privacy and fail-closed controls",
+      "level": "subbranch",
+      "parentId": "jb.expert-qa.project-audit",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.compatibility.ast-analysis",
+      "name": "AST parsing and source fixtures",
+      "level": "module",
+      "parentId": "jb.expert-qa.project-audit.compatibility",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.compatibility.dependency-graph",
+      "name": "Static dependency and change-impact graph",
+      "level": "module",
+      "parentId": "jb.expert-qa.project-audit.compatibility",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.integration.cli-reporting",
+      "name": "CLI input and report serialization",
+      "level": "module",
+      "parentId": "jb.expert-qa.project-audit.integration",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.integration.error-recovery",
+      "name": "Error handling and audit recovery",
+      "level": "module",
+      "parentId": "jb.expert-qa.project-audit.integration",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.safety.read-only-scan",
+      "name": "Read-only scan and sensitive-data handling",
+      "level": "module",
+      "parentId": "jb.expert-qa.project-audit.safety",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.safety.coverage-gate",
+      "name": "Scan limits and coverage decision gate",
+      "level": "module",
+      "parentId": "jb.expert-qa.project-audit.safety",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.compatibility.ast-analysis.parser",
+      "name": "Acorn and Babel AST parser adapter",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.compatibility.ast-analysis",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.compatibility.ast-analysis.fixtures",
+      "name": "JavaScript JSX TypeScript and TSX fixture suite",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.compatibility.ast-analysis",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.compatibility.dependency-graph.resolution",
+      "name": "Static module resolution and re-export traversal",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.compatibility.dependency-graph",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.compatibility.dependency-graph.test-impact",
+      "name": "Changed-file impact and regression test recommendations",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.compatibility.dependency-graph",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.integration.cli-reporting.formats",
+      "name": "JSON Markdown and HTML report equivalence",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.integration.cli-reporting",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.integration.cli-reporting.exit-policy",
+      "name": "Coverage-aware CLI exit policy",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.integration.cli-reporting",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.integration.error-recovery.errors",
+      "name": "Explicit CLI errors and redacted diagnostics",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.integration.error-recovery",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.integration.error-recovery.recovery",
+      "name": "Recovery after invalid input and output failures",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.integration.error-recovery",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.safety.read-only-scan.sensitive-files",
+      "name": "Environment and private-key exclusion from reports",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.safety.read-only-scan",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.safety.read-only-scan.no-mutation",
+      "name": "Consumer repository non-mutation invariants",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.safety.read-only-scan",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.safety.coverage-gate.scan-limits",
+      "name": "File count byte and depth limits fail closed",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.safety.coverage-gate",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
+      "critical": true,
+      "dependencies": []
+    },
+    {
+      "id": "jb.expert-qa.project-audit.safety.coverage-gate.partial-coverage",
+      "name": "Partial analysis returns review-required status",
+      "level": "component",
+      "parentId": "jb.expert-qa.project-audit.safety.coverage-gate",
+      "sourceId": "jb-expert-qa-pr378-phase6",
+      "version": "0.8.0",
       "critical": true,
       "dependencies": []
     }
