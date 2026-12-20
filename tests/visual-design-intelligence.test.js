@@ -86,8 +86,8 @@ test("the checked-in MAISON JB profile is source-grounded but explicitly provisi
   assert.equal(profile.referenceApproved, false);
   assert.equal(profile.referenceApprovedBy, null);
   assert.equal(profile.typography.minimumCaptionFontPx, 12);
-  assert.equal(profile.typography.fontFamilies.includes("Avenir Next"), true);
-  assert.equal(profile.typography.fontFamilies.includes("Georgia"), true);
+  assert.equal(profile.typography.fontFamilies.includes("avenir next"), true);
+  assert.equal(profile.typography.fontFamilies.includes("georgia"), true);
   assert.equal(profile.typography.allowedWeights.includes(450), true);
   assert.equal(profile.typography.allowedWeights.includes(550), true);
   assert.equal(profile.colorTokens.find((token) => token.name === "--gold").value, "#D4AF37");
