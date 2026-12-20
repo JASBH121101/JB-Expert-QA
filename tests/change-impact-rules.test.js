@@ -162,7 +162,7 @@ test("reports common source alias imports as unresolved graph boundaries", () =>
 });
 
 
-test("resolves query/hash-suffixed modules, require.resolve, import.meta URL and TS import types", () => {
+test("resolves query/hash modules and TypeScript import types without runtime-boundary false positives", () => {
   const result = evaluate({
     changedFiles: ["src/target.ts"],
     projectFiles: [
