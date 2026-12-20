@@ -106,6 +106,7 @@ jobs:
             fi
           done
           DELEGATED="$CGROUP_MOUNT/jbqa-os-boundary-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.node-version }}"
+          RUNNER_CGROUP="$DELEGATED/runner"
           sudo mkdir "$DELEGATED"
           for controller in cpu memory pids; do
             if ! grep -qw "$controller" "$DELEGATED/cgroup.subtree_control"; then
@@ -113,23 +114,29 @@ jobs:
               printf "+%s\n" "$controller" | sudo tee "$DELEGATED/cgroup.subtree_control" >/dev/null
             fi
           done
+          sudo mkdir "$RUNNER_CGROUP"
           sudo chown -R "$(id -u):$(id -g)" "$DELEGATED"
           sudo chmod u+rwx "$DELEGATED"
           test "$(cat "$DELEGATED/cgroup.type")" = "domain"
           for controller in cpu memory pids; do
             grep -qw "$controller" "$DELEGATED/cgroup.controllers"
             grep -qw "$controller" "$DELEGATED/cgroup.subtree_control"
+            grep -qw "$controller" "$RUNNER_CGROUP/cgroup.controllers"
           done
           test -w "$DELEGATED/cgroup.procs"
+          test -w "$RUNNER_CGROUP/cgroup.procs"
           echo "JBQA_CGROUP_V2_TEST_ROOT=$DELEGATED" >> "$GITHUB_ENV"
+          echo "JBQA_CGROUP_V2_RUNNER_PATH=$RUNNER_CGROUP" >> "$GITHUB_ENV"
       - name: Run native OS boundary and existing Linux containment regressions
         env:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
           JBQA_OS_BOUNDARY_DEBUG: "1"
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
-        run: >-
-          node --test
-          tests/os-security-boundary-lab.test.js
+        run: |
+          set -euo pipefail
+          echo "$" | sudo tee "$JBQA_CGROUP_V2_RUNNER_PATH/cgroup.procs" >/dev/null
+          exec node --test
+            tests/os-security-boundary-lab.test.js
           tests/contained-process-runner-os-boundary.integration.test.js
           tests/contained-process-runner-real-cgroup-os-boundary.integration.test.js
           tests/linux-cgroup-v2-resource-controller.test.js
@@ -150,6 +157,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [ -n "${JBQA_CGROUP_V2_RUNNER_PATH:-}" ] && [ -d "$JBQA_CGROUP_V2_RUNNER_PATH" ]; then
+            sudo rmdir "$JBQA_CGROUP_V2_RUNNER_PATH"
+          fi
           if [ -n "${JBQA_CGROUP_V2_TEST_ROOT:-}" ] && [ -d "$JBQA_CGROUP_V2_TEST_ROOT" ]; then
             sudo rmdir "$JBQA_CGROUP_V2_TEST_ROOT"
           fi
