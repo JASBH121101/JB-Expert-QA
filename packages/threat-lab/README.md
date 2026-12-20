@@ -153,6 +153,10 @@ The native host probes and production runner integration are covered by `tests/o
 
 See `docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md`. Issue #359 remains open and SCCM node `jb.threat-lab.simulation.isolation` remains PENDING until Windows production AppContainer integration, additional negative-startup tests and exact-SHA hierarchy recertification are complete.
 
+The latest Linux production-launcher revision, source commit `515ac95741382b6f8f8a84034c197aa766ca12c9`, passed the dedicated four-job native workflow on the push event (`50648248341`): Ubuntu 24.04 Node 22 and 24 each passed 36 tests with 0 failures and 2 platform-specific skips; Windows Server 2022 Node 22 and 24 each passed 37 tests with 0 failures and 1 Linux-specific skip. This run also includes the negative resource-attachment test proving that a failed cgroup attach prevents adapter import and leaves no active resource scope. Pull-request merge validation is tracked separately from this head-only push run; do not treat the push result as a substitute for merge-ref validation.
+
+The production contained-runner prerequisite test is intentionally phrased as fail-closed before worker startup, not necessarily before host capability discovery. On Linux, the dispatcher may perform bounded capability discovery and then reject a missing delegated cgroup path; on Windows, platform-specific Job Object/AppContainer prerequisites may produce a different controlled error code. The invariant is that unavailable OS-boundary prerequisites prevent the adapter from being imported or executed, with no uncontained fallback.
+
 ## Certification readiness status
 
 The unified report exposes `assessment.status`:
