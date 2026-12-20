@@ -209,6 +209,7 @@ jobs:
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
         run: >-
           node --test
+          --test-concurrency=1
           tests/os-security-boundary-lab.test.js
           tests/contained-process-runner-windows-appcontainer.integration.test.js
           tests/windows-job-object-resource-controller.test.js
