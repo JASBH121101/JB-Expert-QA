@@ -124,7 +124,7 @@ test("TAP summary parser aggregates multiple suites and rejects incomplete evide
   ].join("\n"));
   assert.deepEqual(summary, {
     found: true, complete: true, summaryCount: 2,
-    tests: 12, passed: 11, failed: 0, skipped: 1, cancelled: 0
+    tests: 12, passed: 11, failed: 0, skipped: 1, cancelled: 0, todo: 0
   });
 
   const incomplete = parseNodeTestSummary("# tests 4\n# pass 4\n# fail 0\n");
