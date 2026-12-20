@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "node:net";
 import {
-  mkdtempSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync
+  existsSync, mkdtempSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync, writeFileSync
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,6 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { createContainmentControllerDispatcher } from "../src/agent/containment-controller-dispatch.js";
+import { mergeProductionAdapterEvidence } from "./fixtures/os-security-boundary/report-evidence.js";
 
 const reportPath = process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH;
 let windowsHostBoundaryStatus = "pending";
@@ -17,7 +18,8 @@ let windowsHostBoundaryStatus = "pending";
 function writeReport(report) {
   if (!reportPath) return;
   mkdirSync(path.dirname(reportPath), { recursive: true });
-  writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
+  const merged = mergeProductionAdapterEvidence(report, { reportPath });
+  writeFileSync(reportPath, JSON.stringify(merged, null, 2) + "\n", { mode: 0o600 });
 }
 
 function listenLoopback() {
