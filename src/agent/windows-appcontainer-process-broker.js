@@ -134,3 +134,8 @@ export function startWindowsAppContainerProcessBroker() {
     try { launcher?.kill(); } catch {}
   });
 }
+
+
+if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
+  startWindowsAppContainerProcessBroker();
+}
