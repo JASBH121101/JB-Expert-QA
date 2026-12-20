@@ -5,6 +5,7 @@ import {
 import { detectContainmentCapabilities } from "./containment-capability-detection.js";
 import { createLinuxCgroupV2ResourceController } from "./linux-cgroup-v2-resource-controller.js";
 import { createWindowsJobObjectResourceController } from "./windows-job-object-resource-controller.js";
+import { createLinuxBubblewrapLauncher } from "./linux-bubblewrap-launcher.js";
 
 const PROBE_KEYS = new Set(["platform", "exists", "readText", "cgroupRoot", "powershellCandidates"]);
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
@@ -113,7 +114,8 @@ export function createContainmentControllerDispatcher(options = {}) {
     config = readRecord(options, "options", new Set([
       "policy",
       "cgroupRoot",
-      "capabilityProbeOptions"
+      "capabilityProbeOptions",
+      "bwrapPath"
     ]));
   } catch (error) {
     if (error instanceof ContainmentControllerDispatchError) throw error;
@@ -130,17 +132,16 @@ export function createContainmentControllerDispatcher(options = {}) {
     throw new ContainmentControllerDispatchError("INVALID_POLICY", "containment policy could not be normalized", error);
   }
 
-  // The current Linux cgroup and Windows Job Object adapters enforce process
-  // resource limits only. They do not isolate OS identity, filesystem or network.
-  // Reject a stronger request before probing or initializing any host controller.
-  if (policy.requireOsSecurityBoundary) {
+  const probeOptions = normalizeProbeOptions(config.capabilityProbeOptions ?? {});
+  const requestedPlatform = probeOptions.platform ?? process.platform;
+  if (policy.requireOsSecurityBoundary && requestedPlatform !== "linux") {
     throw new ContainmentControllerDispatchError(
       "OS_SECURITY_BOUNDARY_UNAVAILABLE",
-      "the requested OS identity, filesystem and network security boundary is not implemented or verified on this host"
+      "a production OS security-boundary launcher is not available for this platform"
     );
   }
 
-  const probeOptions = normalizeProbeOptions(config.capabilityProbeOptions ?? {});
+  let osSecurityBoundaryLauncher = null;
   let capabilities;
   let capabilityProbeError = null;
   try {
@@ -187,6 +188,19 @@ export function createContainmentControllerDispatcher(options = {}) {
           "Linux containment requires an absolute host-configured delegated cgroup v2 child path"
         );
       }
+      if (policy.requireOsSecurityBoundary) {
+        try {
+          osSecurityBoundaryLauncher = createLinuxBubblewrapLauncher({
+            ...(config.bwrapPath !== undefined ? { bwrapPath: config.bwrapPath } : {})
+          });
+        } catch (error) {
+          throw new ContainmentControllerDispatchError(
+            "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+            "the Linux Bubblewrap security-boundary launcher is not available or verified",
+            error
+          );
+        }
+      }
       nativeController = createLinuxCgroupV2ResourceController({
         cgroupRoot: config.cgroupRoot,
         limits: {
@@ -229,6 +243,8 @@ export function createContainmentControllerDispatcher(options = {}) {
     fallbackReason = error?.code ?? "NATIVE_CONTROLLER_INITIALIZATION_FAILED";
     nativeController = null;
     if (!policy.allowUncontainedFallback || policy.required) {
+      try { osSecurityBoundaryLauncher?.close(); } catch {}
+      osSecurityBoundaryLauncher = null;
       if (error instanceof ContainmentControllerDispatchError) throw error;
       throw new ContainmentControllerDispatchError(
         "NATIVE_CONTROLLER_INITIALIZATION_FAILED",
@@ -254,10 +270,13 @@ export function createContainmentControllerDispatcher(options = {}) {
       enforced: nativeController !== null,
       resourceControllerReady: nativeController !== null,
       securityBoundary: Object.freeze({
-        status: nativeController ? "resource-limits-only" : "uncontained",
-        identityIsolation: false,
-        filesystemIsolation: false,
-        networkIsolation: false
+        status: osSecurityBoundaryLauncher
+          ? "linux-bubblewrap-launcher-ready"
+          : nativeController ? "resource-limits-only" : "uncontained",
+        launcherConfigured: osSecurityBoundaryLauncher !== null,
+        identityIsolation: osSecurityBoundaryLauncher !== null,
+        filesystemIsolation: osSecurityBoundaryLauncher !== null,
+        networkIsolation: osSecurityBoundaryLauncher !== null
       }),
       required: policy.required,
       allowUncontainedFallback: policy.allowUncontainedFallback,
@@ -280,10 +299,21 @@ export function createContainmentControllerDispatcher(options = {}) {
     if (closePromise) return closePromise;
     closed = true;
     closePromise = (async () => {
-      if (nativeController) {
-        await nativeController.close();
-      } else {
-        await Promise.all([...fallbackScopes].map((scope) => scope.close()));
+      const failures = [];
+      try {
+        if (nativeController) await nativeController.close();
+        else await Promise.all([...fallbackScopes].map((scope) => scope.close()));
+      } catch (error) {
+        failures.push(error);
+      }
+      try {
+        await osSecurityBoundaryLauncher?.close();
+      } catch (error) {
+        failures.push(error);
+      }
+      if (failures.length === 1) throw failures[0];
+      if (failures.length > 1) {
+        throw new AggregateError(failures, "containment dispatcher cleanup encountered multiple failures");
       }
       return getStatus();
     })();
@@ -294,6 +324,7 @@ export function createContainmentControllerDispatcher(options = {}) {
     getPolicy: () => policy,
     getCapabilities: () => capabilities,
     getStatus,
+    getOsSecurityBoundaryLauncher: () => osSecurityBoundaryLauncher,
     createScope,
     close
   });
