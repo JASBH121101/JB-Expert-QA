@@ -155,11 +155,11 @@ test("production contained-runner factory fails closed before worker startup whe
             platform: process.platform,
             exists() {
               capabilityProbeCalls += 1;
-              return true;
+              return false;
             },
             readText() {
               capabilityProbeCalls += 1;
-              return "cpu memory pids";
+              return "";
             }
           }
         }
