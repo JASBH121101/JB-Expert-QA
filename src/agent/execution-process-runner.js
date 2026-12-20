@@ -765,9 +765,13 @@ export function createLocalProcessEngineRunner(options = {}) {
         return;
       }
       failedProcesses += 1;
+      const exitCode = Number.isInteger(exitInfo.code)
+        ? "PROCESS_EXIT_CODE_" + String(exitInfo.code)
+        : "PROCESS_EXIT_SIGNAL_" + String(exitInfo.signal ?? "UNKNOWN").replace(/[^A-Z0-9_]/gu, "_").toUpperCase();
       finish(new LocalProcessEngineRunnerError(
         "PROCESS_EXITED",
-        "isolated engine process exited before returning a valid result"
+        "isolated engine process exited before returning a valid result",
+        exitCode
       ));
     }
 
