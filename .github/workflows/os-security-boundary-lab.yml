@@ -12,6 +12,7 @@ on:
       - "tests/linux-cgroup-v2-resource-controller.test.js"
       - "tests/windows-job-object-resource-controller.test.js"
       - "tests/contained-process-runner-containment.integration.test.js"
+      - "tests/execution-process-runner.test.js"
       - "src/agent/containment-controller-dispatch.js"
       - "src/agent/execution-process-runner.js"
       - "src/agent/execution-process-runner-child.js"
@@ -41,6 +42,7 @@ on:
       - ".github/workflows/os-security-boundary-lab.yml"
       - "tests/contained-process-runner-os-boundary.integration.test.js"
       - "tests/contained-process-runner-real-cgroup-os-boundary.integration.test.js"
+      - "tests/execution-process-runner.test.js"
   workflow_dispatch:
 
 permissions:
