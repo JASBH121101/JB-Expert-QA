@@ -125,7 +125,7 @@ jobs:
             --themes=light,dark \
             --baseline-dir="$RUNNER_TEMP/maison-jb-baseline/maison-jb-visual-candidates" \
             --baseline-approval=examples/visual-baselines/maison-jb-candidate-manifest.json \
-            --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
+            --design-profile=examples/visual-design-profiles/maison-jb.approved.json \
             --design-review=examples/visual-design-profiles/maison-jb-approved-design-review-2026-12-20.json \
             --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \
             --output="$RUNNER_TEMP/maison-jb-visual-report.json"
