@@ -214,6 +214,7 @@ function buildImpact(context, changedFiles) {
   if (unresolvedChangedFiles.length) coverageGaps.push("One or more changed paths are not present in the current scan.");
   if (unsupportedTestFiles.length) coverageGaps.push("Some test files use Vue or Svelte component syntax outside the supported module profile.");
   if (nonModuleChangedFiles.length) coverageGaps.push("Some changed files are not supported source modules, so asset/configuration/data dependencies are not selected.");
+  if (impactedModules.length > 100) coverageGaps.push("The impact graph exceeds the 100-path report limit; some impacted paths are omitted.");
   if (nonRelativeAliasReferences.length) coverageGaps.push("Some common source aliases or package-import specifiers could not be resolved as relative module paths.");
 
   return {
