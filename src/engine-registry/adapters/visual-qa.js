@@ -480,6 +480,7 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       findingsReturned: findings.length,
       findingsTruncated: totalFindings > findings.length,
       rulesWithErrors,
+      interactionCoverageRequested: interactionExplorationRequested,
       interactionCoverageComplete,
       interactionCandidates,
       interactionActions,
