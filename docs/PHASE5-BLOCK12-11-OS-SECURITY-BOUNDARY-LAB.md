@@ -44,7 +44,7 @@ The combined production runner plus real cgroup v2 test subsequently passed on U
 
 The baseline exact-SHA matrix is workflow run `50641696613` on source commit `881d060b0eed2432a010c5477050240a319f2929`. The expanded lifecycle matrix passed on source commit `50060e97af6c6ad04ddd75c935ebaa5993084bdd` in workflow run `50642362501` (push) and run `50642367563` (pull request). The timeout-extended matrix then passed on exact source commit `81e79c92a5b7cc4d4e5470c93ebff1e20913c117` in workflow run `50642735874` (push) and run `50642741782` (pull request); all four jobs completed successfully in both events. Each Linux lane passed 35/37 tests with 0 failures (two platform-specific skips); each Windows lane passed 36/37 tests with 0 failures (one Linux-specific skip). The combined Linux integration verifies a real adapter and descendant in the per-execution cgroup, cancellation cleanup, runner-shutdown cleanup, and timeout cleanup with the cgroup scope removed and no active boundary staging. The latest runs are https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50642735874 (push) and https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50642741782 (pull request).
 
-The current production-launcher head is exact source commit `8b4f9166e244d779e4a3826f86b82c160de593bc`, validated by pull-request workflow run `50642963425`. All four jobs passed on that exact SHA: Linux Node.js 22 and 24 each passed 35/37 tests (0 failed, 2 platform-specific skips); Windows Node.js 22 and 24 each passed 36/37 tests (0 failed, 1 Linux-specific skip). The Linux tests include the production adapter + real delegated cgroup v2 integration and descendant cancellation/shutdown/timeout cleanup. Windows jobs in this run validate the native AppContainer host probe, Job Object regressions and fail-closed policy only; they do **not** launch the production adapter inside AppContainer. Exact-SHA evidence artifacts: Linux Node 22 `17372513800`, Linux Node 24 `17372568186`, Windows Node 22 `17373440318`, Windows Node 24 `17372892315`.
+A previous production-launcher baseline was exact source commit `8b4f9166e244d779e4a3826f86b82c160de593bc`, validated by pull-request workflow run `50642963425`. All four jobs passed on that exact SHA: Linux Node.js 22 and 24 each passed 35/37 tests (0 failed, 2 platform-specific skips); Windows Node.js 22 and 24 each passed 36/37 tests (0 failed, 1 Linux-specific skip). The Linux tests include the production adapter + real delegated cgroup v2 integration and descendant cancellation/shutdown/timeout cleanup. Windows jobs in this run validate the native AppContainer host probe, Job Object regressions and fail-closed policy only; they do **not** launch the production adapter inside AppContainer. Exact-SHA evidence artifacts: Linux Node 22 `17372513800`, Linux Node 24 `17372568186`, Windows Node 22 `17373440318`, Windows Node 24 `17372892315`.
 
 ## Windows native AppContainer probe
 
@@ -106,3 +106,22 @@ node --test \
 Unsupported developer hosts may skip host-native probes only when the required CI environment flag is not set. The CI matrix treats unavailable required Bubblewrap, namespaces or delegated cgroup controllers as a failure.
 
 Windows currently runs the native AppContainer host probe, Job Object resource regressions and strict fail-closed policy checks. Production AppContainer adapter execution remains pending.
+
+
+## Current consolidation checkpoint — 2026-12-20
+
+The canonical production Linux implementation is PR #390. The competing alternate launcher PR #392 was closed as superseded; no code was merged and `main` was not changed.
+
+Current PR #390 source commit `5d837adab67e0cec05c3c429dbd5c34208c4ab28` completed all four jobs in the native OS-boundary matrix (workflow run `50650391560`):
+- Ubuntu 24.04 / Node.js 22: PASS.
+- Ubuntu 24.04 / Node.js 24: PASS.
+- Windows Server 2022 / Node.js 22: PASS.
+- Windows Server 2022 / Node.js 24: PASS.
+
+Both Linux jobs prepared a delegated cgroup v2 subtree and completed the native boundary, production runner, real-cgroup adapter integration and lifecycle tests, followed by cgroup cleanup and runner namespace restoration. The evidence verifies the Linux adapter's actual per-execution cgroup membership and cleanup paths. This is exact-SHA CI evidence, not the final SCCM/Threat Lab hierarchy certification.
+
+The Windows jobs validate the native AppContainer host probe, Job Object regressions and the strict fail-closed policy. They do **not** prove production adapter execution inside AppContainer. Although Windows AppContainer implementation files are present in PR #390, the current production dispatcher still selects only the Linux Bubblewrap launcher and rejects strict OS-boundary execution on Windows. Windows `adapterExecutionIntegration` therefore remains **PENDING** and must remain fail-closed.
+
+The current PR #390 branch is three commits behind the current `feat/threat-lab-appcontainer-native-probe-pr383` base branch. Synchronize/rebase it and rerun exact-SHA and merge-ref validation before merge. Required negative-startup tests also remain open: missing Bubblewrap, unavailable namespaces, failed cgroup attachment, malformed supervisor/worker protocol and cleanup failure.
+
+Consequently, SCCM node `jb.threat-lab.simulation.isolation` remains **PENDING**. Do not close issue #359, merge to `main`, enable an uncontained fallback, or treat this native matrix as integral motor/ecosystem certification.
