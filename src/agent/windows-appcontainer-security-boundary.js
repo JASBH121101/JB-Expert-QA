@@ -194,7 +194,9 @@ public static class JBQAProfileBootstrap {
     } finally { FreeSid(sid); }
   }
 }`;
-  const script = "$ErrorActionPreference = 'Stop'\n$source = @'\n" + source +
+  const script = "$ErrorActionPreference = 'Stop'\n" +
+    "[Console]::Error.WriteLine('JBQA_PROFILE_PHASE_POWERSHELL_START')\n" +
+    "$source = @'\n" + source +
     "\n'@\nAdd-Type -TypeDefinition $source -Language CSharp -ErrorAction Stop\n" +
     "[Console]::Error.WriteLine('JBQA_PROFILE_PHASE_TYPE_READY')\n" +
     "[JBQAProfileBootstrap]::CreateAndResolve($env:JBQA_PROFILE_NAME)\n";
