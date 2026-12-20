@@ -26,8 +26,17 @@ test("production contained runner executes the adapter in Bubblewrap and its rea
   const hostGid = process.getgid();
   writeFileSync(modulePath, `
     import { readFileSync, readlinkSync } from "node:fs";
+    import { spawn } from "node:child_process";
 
     export async function run(input) {
+      if (input.mode === "hang-with-descendant") {
+        const descendant = spawn(process.execPath, [
+          "-e",
+          "setInterval(() => {}, 1000)"
+        ], { stdio: "ignore" });
+        descendant.unref();
+        return await new Promise(() => {});
+      }
       const cgroupLines = readFileSync("/proc/self/cgroup", "utf8").split(/\\r?\\n/u);
       const ownCgroup = cgroupLines.find((line) => line.startsWith("0::")) ?? "";
       const status = readFileSync("/proc/self/status", "utf8");
@@ -104,7 +113,44 @@ test("production contained runner executes the adapter in Bubblewrap and its rea
     assert.equal(types.includes("CONTAINMENT_FALLBACK_ACTIVE"), false);
     assert.equal(types.includes("CONTAINMENT_FALLBACK_USED"), false);
 
-    const closed = await runner.close();
+    async function startDescendantWork() {
+      const controller = new AbortController();
+      const active = runner.run({ mode: "hang-with-descendant" }, { signal: controller.signal });
+      const deadline = Date.now() + 7000;
+      let processCount = 0;
+      while (Date.now() < deadline) {
+        processCount = runner.getStatus().resourceContainment.activeUsage?.processCount ?? 0;
+        if (processCount >= 3) break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      assert.ok(
+        processCount >= 3,
+        "supervisor, adapter worker and descendant must all be present in the real cgroup before termination"
+      );
+      return { active, controller };
+    }
+
+    const cancellable = await startDescendantWork();
+    cancellable.controller.abort();
+    await assert.rejects(
+      cancellable.active,
+      (error) => error.code === "EXECUTION_CANCELLED"
+    );
+    assert.equal(runner.getStatus().activeResourceScopes, 0);
+    assert.equal(runner.getStatus().containmentDispatcher.activeScopes, 0);
+    assert.equal(runner.getStatus().securityBoundary.active, false);
+    assert.ok(
+      journal.getEventsForEngine("jb.test.real-cgroup-os-boundary")
+        .some((event) => event.eventType === "CONTAINMENT_SCOPE_TERMINATED")
+    );
+
+    const shutdownWork = await startDescendantWork();
+    const closePromise = runner.close();
+    await assert.rejects(
+      shutdownWork.active,
+      (error) => error.code === "RUNNER_CLOSED"
+    );
+    const closed = await closePromise;
     assert.equal(closed.containmentDispatcher.state, "closed");
     assert.equal(closed.containmentDispatcher.activeScopes, 0);
     assert.equal(closed.securityBoundary.launcher.activeExecutions, 0);
