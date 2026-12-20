@@ -176,6 +176,8 @@ test("resolves query/hash-suffixed modules, require.resolve, import.meta URL and
   });
   const summary = result[0].evidence.summary;
   assert.equal(summary.status, "complete", JSON.stringify(summary.coverageGaps));
+  assert.equal(summary.dynamicImportBoundaries, 0,
+    "TypeScript import types must not be counted as runtime dynamic imports");
   for (const expected of [
     "src/query-consumer.js",
     "src/resolve-consumer.cjs",
