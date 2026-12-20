@@ -272,7 +272,7 @@ function buildImpact(context, changedFiles) {
   if (parseSkippedFiles.length) coverageGaps.push("Some supported JavaScript, JSX or TypeScript modules could not be parsed.");
   if (dynamicImportBoundaries > 0) coverageGaps.push("Non-literal import() or require() calls create unresolved runtime boundaries.");
   if (unsupportedSourceFiles.length || unsupportedImportEdges.length) {
-    coverageGaps.push("Some imported targets use Vue or Svelte component syntax outside the supported module profile.");
+    coverageGaps.push("Some imported targets use Vue/Svelte components, stylesheets, data files or other asset formats outside the supported static module graph.");
   }
   if (unresolvedRelativeImports.length) coverageGaps.push("Some relative module specifiers could not be resolved within the scan.");
   if (outsideProjectReferences.length) coverageGaps.push("Some relative imports resolve outside the scanned project root.");
