@@ -156,6 +156,55 @@ test("production contained runner executes the adapter in Bubblewrap and its rea
     assert.equal(closed.securityBoundary.launcher.activeExecutions, 0);
     assert.equal(closed.securityBoundary.launcher.status, "closed");
     assert.equal(closed.eventJournal.emissionFailures, 0);
+
+    const timeoutRunner = createContainedLocalProcessEngineRunner({
+      runner: {
+        engineId: "jb.test.real-cgroup-os-boundary-timeout",
+        moduleRoot: root,
+        modulePath,
+        cwd: root,
+        timeoutMs: 4000,
+        killGraceMs: 200
+      },
+      containment: {
+        policy: {
+          required: true,
+          allowUncontainedFallback: false,
+          requireOsSecurityBoundary: true,
+          memoryLimit: "256MiB",
+          cpuLimit: 50,
+          processLimit: 16
+        },
+        cgroupRoot
+      },
+      eventJournal: journal
+    });
+    try {
+      const timedOut = timeoutRunner.run({ mode: "hang-with-descendant" });
+      const deadline = Date.now() + 2500;
+      let processCount = 0;
+      while (Date.now() < deadline) {
+        processCount = timeoutRunner.getStatus().resourceContainment.activeUsage?.processCount ?? 0;
+        if (processCount >= 3) break;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      assert.ok(
+        processCount >= 3,
+        "the timeout scenario must launch a real adapter descendant inside its cgroup"
+      );
+      await assert.rejects(
+        timedOut,
+        (error) => error.code === "EXECUTION_TIMEOUT"
+      );
+      assert.equal(timeoutRunner.getStatus().activeResourceScopes, 0);
+      assert.equal(timeoutRunner.getStatus().containmentDispatcher.activeScopes, 0);
+      assert.equal(timeoutRunner.getStatus().securityBoundary.active, false);
+      const timeoutClosed = await timeoutRunner.close();
+      assert.equal(timeoutClosed.containmentDispatcher.activeScopes, 0);
+      assert.equal(timeoutClosed.securityBoundary.launcher.activeExecutions, 0);
+    } finally {
+      await timeoutRunner.close().catch(() => undefined);
+    }
   } finally {
     await runner.close().catch(() => undefined);
     rmSync(root, { recursive: true, force: true });
