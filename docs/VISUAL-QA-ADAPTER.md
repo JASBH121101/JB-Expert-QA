@@ -63,6 +63,21 @@ Profiles are opt-in; legacy `--matrix` and `--full-matrix` flags retain their ex
 A matrix run launches Chromium once and creates a fresh browser context for each viewport/theme pair. Contexts are closed sequentially to avoid state leakage, while the shared browser process avoids repeated cold launches. The generated report exposes `execution.browserLaunches`, `execution.browserContextsCreated` and the execution strategy so the optimization can be measured. The full profile remains the integral visual gate; quick and standard are scoped feedback profiles, not substitutes for full certification.
 
 
+
+## Five-level visual certification
+
+Every summarized browser report now includes `visualCertification`, produced by the deterministic `jb.visual-qa-five-levels/v1` assessment:
+
+1. **Visual Structure QA** — reports structural measurement coverage and classifies measured layout, spacing, overlap, form, toolbar, KPI and table findings.
+2. **Visual Responsive QA** — requires completed viewport, overflow and visible-asset readiness evidence before it can pass.
+3. **Visual Regression QA** — requires a supplied read-only baseline and completed comparison for every requested viewport/theme. No baseline is always `PENDING`, never `PASS`.
+4. **Visual Experience QA** — requires completed interaction exploration and axe evidence. A quick or standard run that omits interaction exploration cannot pass this level.
+5. **Visual Design Intelligence** — remains `PENDING` until an approved brand reference system and contextual human sign-off exist. Deterministic geometry and heuristics do not claim to certify brand identity or aesthetic quality by themselves.
+
+Each level returns an independent `PASS`, `FAIL` or `PENDING`, a bounded reason and the evidence counters used. The aggregate is `FAIL` if any level fails, `PASS` only when all five pass, and otherwise `PENDING`. A completed browser run is therefore not equivalent to full visual certification.
+
+The assessment is local and deterministic. It does not call AI providers, upload screenshots or modify baseline images.
+
 ## Responsive typography legibility
 
 Visual QA records CSS-computed and estimated effective rendered font sizes. The
