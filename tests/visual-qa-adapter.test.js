@@ -182,7 +182,8 @@ test("URL, credentials, matrix, themes, timeout and baseline mutation validation
     [{ url: validUrl, allowPrivateNetworks: true }, "UNSUPPORTED_FIELD"],
     [{ url: validUrl, designProfile: {} }, "INVALID_DESIGN_PROFILE"],
     [{ url: validUrl, designReview: { approved: true } }, "INVALID_DESIGN_REVIEW"],
-    [{ url: validUrl, captureDir: "relative/captures" }, "INVALID_CAPTURE_DIRECTORY"]
+    [{ url: validUrl, captureDir: "relative/captures" }, "INVALID_CAPTURE_DIRECTORY"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", captureDir: "/tmp/visual/candidates" }, "OVERLAPPING_VISUAL_DIRECTORIES"]
   ];
   for (const [command, code] of invalidCases) {
     await assert.rejects(
