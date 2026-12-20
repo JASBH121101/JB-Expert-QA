@@ -119,8 +119,8 @@ test("TAP skip summaries are counted in the standard and Unicode Node reporters"
 
 test("TAP summary parser aggregates multiple suites and rejects incomplete evidence", () => {
   const summary = parseNodeTestSummary([
-    "# tests 8", "# pass 7", "# fail 0", "# cancelled 0", "# skipped 1",
-    "ℹ tests 4", "ℹ pass 4", "ℹ fail 0", "ℹ cancelled 0", "ℹ skipped 0"
+    "# tests 8", "# pass 7", "# fail 0", "# cancelled 0", "# skipped 1", "# todo 0",
+    "ℹ tests 4", "ℹ pass 4", "ℹ fail 0", "ℹ cancelled 0", "ℹ skipped 0", "ℹ todo 0"
   ].join("\n"));
   assert.deepEqual(summary, {
     found: true, complete: true, summaryCount: 2,
@@ -131,7 +131,11 @@ test("TAP summary parser aggregates multiple suites and rejects incomplete evide
   assert.equal(incomplete.found, true);
   assert.equal(incomplete.complete, false);
   assert.equal(parseNodeTestSummary("build completed").found, false);
-  assert.equal(parseNodeTestSummary("# tests 0\n# pass 0\n# fail 0\n# skipped 0").complete, false);
+  assert.equal(parseNodeTestSummary("# tests 0\n# pass 0\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0").complete, false);
+  const todo = parseNodeTestSummary("# tests 1\n# pass 0\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 1");
+  assert.equal(todo.complete, true);
+  assert.equal(todo.todo, 1);
+  assert.equal(parseNodeTestSummary("# tests 3\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0").complete, false, "all TAP cases must be accounted for");
   assert.throws(() => parseNodeTestSummary(null), /output must be a string/u);
 });
 
@@ -380,13 +384,13 @@ test("markdown report separates passed, failed, timed-out and skipped states", (
     summary: {
       total: 2, passed: 1, partial: 0, failed: 0, timedOut: 1, skipped: 0,
       testCases: 8, testsPassed: 7, testFailures: 0, testSkips: 1,
-      testCancellations: 0, incompleteTestEvidence: 0
+      testCancellations: 0, testTodos: 0, incompleteTestEvidence: 0
     },
     checks: [
       {
         title: "Unit tests", status: "PASS", durationMs: 100, exitCode: 0,
         evidenceMode: "tap",
-        testSummary: { found: true, complete: true, tests: 8, skipped: 1 }
+        testSummary: { found: true, complete: true, tests: 8, skipped: 1, todo: 0 }
       },
       { title: "Integration tests", status: "TIMEOUT", durationMs: 900, exitCode: null, evidenceMode: "exit-code" }
     ]
