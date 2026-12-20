@@ -273,7 +273,7 @@ export function createLinuxBubblewrapLauncher(options = {}) {
     });
   }
 
-  function launch(paths) {
+  async function launch(paths) {
     if (closed) {
       throw new LinuxBubblewrapLauncherError("LAUNCHER_CLOSED", "Bubblewrap launcher is closed");
     }
@@ -285,6 +285,10 @@ export function createLinuxBubblewrapLauncher(options = {}) {
     }
 
     let scratchPath;
+    let socketPath = null;
+    let ipcServer = null;
+    let acceptedSocket = null;
+    let child = null;
     try {
       const moduleRoot = realpathSync(input.moduleRoot);
       const modulePath = realpathSync(input.modulePath);
@@ -313,10 +317,9 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         cwd,
         scratchPath
       });
-      const socketPath = path.join(scratchPath, IPC_SOCKET_NAME);
-      const ipcServer = createServer();
+      socketPath = path.join(scratchPath, IPC_SOCKET_NAME);
+      ipcServer = createServer();
       ipcServer.maxConnections = 1;
-      let acceptedSocket = null;
       let ipcSettled = false;
       let resolveIpc;
       let rejectIpc;
@@ -324,6 +327,9 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         resolveIpc = resolve;
         rejectIpc = reject;
       });
+      // The launcher can fail before the runner begins awaiting this channel.
+      // Mark the original promise handled without changing its rejection result.
+      ipcReady.catch(() => undefined);
       const settleIpc = (error, socket) => {
         if (ipcSettled) {
           socket?.destroy();
@@ -345,16 +351,22 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         ipcServer.close();
         settleIpc(null, socket);
       });
-      ipcServer.once("error", (error) => settleIpc(new LinuxBubblewrapLauncherError(
-        "BUBBLEWRAP_IPC_SOCKET_FAILED",
-        "the private one-shot local control socket could not be created",
-        error
-      )));
-      // listen() binds synchronously before its "listening" event is emitted;
-      // the sandboxed worker cannot race ahead of this host-side endpoint.
+      const serverReady = new Promise((resolve, reject) => {
+        ipcServer.once("listening", resolve);
+        ipcServer.once("error", (error) => {
+          const wrapped = new LinuxBubblewrapLauncherError(
+            "BUBBLEWRAP_IPC_SOCKET_FAILED",
+            "the private one-shot local control socket could not be created",
+            error
+          );
+          settleIpc(wrapped);
+          reject(wrapped);
+        });
+      });
       ipcServer.listen(socketPath);
+      await serverReady;
 
-      const child = spawn(bwrapPath, args, {
+      child = spawn(bwrapPath, args, {
         cwd: "/",
         env: {},
         stdio: ["ignore", "pipe", "pipe", "ignore", "pipe", "pipe"],
@@ -372,6 +384,7 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         resolveReady = resolve;
         rejectReady = reject;
       });
+      ready.catch(() => undefined);
       const infoStream = child.stdio[4];
       const gateStream = child.stdio[5];
       let startupStderr = "";
@@ -431,10 +444,12 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         error
       )));
       child.once("close", (code) => {
-        if (!infoSettled) settleInfo(new LinuxBubblewrapLauncherError(
+        const closedError = new LinuxBubblewrapLauncherError(
           "BUBBLEWRAP_START_FAILED",
-          "Bubblewrap exited before reporting the sandbox process (code " + code + ")"
-        ));
+          "Bubblewrap exited before its startup handshake completed (code " + code + ")"
+        );
+        if (!ipcSettled) settleIpc(closedError);
+        if (!infoSettled) settleInfo(closedError);
       });
 
       return Object.freeze({
@@ -472,6 +487,12 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         }
       });
     } catch (error) {
+      try { ipcServer?.close(); } catch {}
+      try { acceptedSocket?.destroy(); } catch {}
+      try { if (socketPath) unlinkSync(socketPath); } catch {}
+      if (child && child.exitCode === null && child.signalCode === null) {
+        try { child.kill("SIGKILL"); } catch {}
+      }
       if (scratchPath) {
         try { rmSync(scratchPath, { recursive: true, force: true }); } catch {}
       }
