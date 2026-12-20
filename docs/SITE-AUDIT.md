@@ -19,6 +19,12 @@ This workflow lets you run JB Expert QA from a browser without installing Node.j
 
 The HTML report can be opened directly in a browser. Reports are retained by GitHub Actions for seven days in this workflow.
 
+## Administrative interface coverage
+
+The normal non-performance-only Playwright audit also collects read-only administrative interface metrics for visible forms, fields, actions, KPI/statistic cards and data tables. It reports labels, action names, table headers and workflow controls, geometric overlaps, peer sizing/alignment anomalies and horizontal clipping. Collection is bounded; a truncated scan is reported as inconclusive.
+
+This does not submit forms, change records, authenticate, or validate backend workflows. See [Admin Interface Quality Audit](ADMIN-INTERFACE-QA.md) for the precise scope, finding classifications and limitations.
+
 ## Important limitations
 
 - This workflow audits websites reachable from GitHub's hosted runner. It cannot reach a development server running only on your work computer.
