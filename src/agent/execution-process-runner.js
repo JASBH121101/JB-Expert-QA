@@ -232,6 +232,112 @@ function messageShape(value, requiredKeys) {
     [...requiredKeys].every((key) => Object.hasOwn(value, key));
 }
 
+
+const MAX_CONTROL_FRAME_BYTES = 2097152;
+
+function readSecurityBoundaryLauncher(value) {
+  if (value === undefined) return null;
+  return Object.freeze({
+    launch: readTrustedMethod(value, "launch", "osSecurityBoundaryLauncher"),
+    getStatus: readTrustedMethod(value, "getStatus", "osSecurityBoundaryLauncher")
+  });
+}
+
+function createFramedIpcTransport(stream) {
+  if (!stream || typeof stream.write !== "function" || typeof stream.on !== "function") {
+    throw new LocalProcessEngineRunnerError("PROCESS_IPC_UNAVAILABLE", "the isolated worker control descriptor is unavailable");
+  }
+  let pending = Buffer.alloc(0);
+  let messageHandler = () => undefined;
+  let protocolErrorHandler = () => undefined;
+  let failed = false;
+
+  function failProtocol() {
+    if (failed) return;
+    failed = true;
+    protocolErrorHandler();
+  }
+
+  stream.on("data", (chunk) => {
+    if (!Buffer.isBuffer(chunk) ||
+        chunk.length > MAX_CONTROL_FRAME_BYTES + 4 ||
+        pending.length + chunk.length > MAX_CONTROL_FRAME_BYTES + 4) {
+      failProtocol();
+      return;
+    }
+    pending = Buffer.concat([pending, chunk]);
+    while (pending.length >= 4) {
+      const length = pending.readUInt32BE(0);
+      if (length < 2 || length > MAX_CONTROL_FRAME_BYTES) {
+        failProtocol();
+        return;
+      }
+      if (pending.length < length + 4) return;
+      let message;
+      try {
+        message = JSON.parse(pending.subarray(4, length + 4).toString("utf8"));
+      } catch {
+        failProtocol();
+        return;
+      }
+      pending = pending.subarray(length + 4);
+      messageHandler(message);
+    }
+  });
+  stream.on("error", failProtocol);
+
+  return Object.freeze({
+    send(message, callback = () => undefined) {
+      let frame;
+      try {
+        const body = Buffer.from(JSON.stringify(message), "utf8");
+        if (body.length < 2 || body.length > MAX_CONTROL_FRAME_BYTES) {
+          throw new LocalProcessEngineRunnerError("PROCESS_PROTOCOL_INVALID", "worker control frame exceeds its byte limit");
+        }
+        const header = Buffer.allocUnsafe(4);
+        header.writeUInt32BE(body.length, 0);
+        frame = Buffer.concat([header, body]);
+      } catch (error) {
+        callback(error);
+        return;
+      }
+      if (failed || stream.destroyed || stream.writableEnded) {
+        callback(new LocalProcessEngineRunnerError("PROCESS_IPC_CLOSED", "worker control descriptor is closed"));
+        return;
+      }
+      stream.write(frame, callback);
+    },
+    onMessage(handler) {
+      if (typeof handler !== "function") throw new TypeError("message handler must be a function");
+      messageHandler = handler;
+    },
+    onProtocolError(handler) {
+      if (typeof handler !== "function") throw new TypeError("protocol error handler must be a function");
+      protocolErrorHandler = handler;
+    }
+  });
+}
+
+function createForkIpcTransport(child) {
+  return Object.freeze({
+    send(message, callback = () => undefined) {
+      if (!child.connected) {
+        callback(new LocalProcessEngineRunnerError("PROCESS_IPC_CLOSED", "worker IPC channel is disconnected"));
+        return;
+      }
+      try {
+        child.send(message, callback);
+      } catch (error) {
+        callback(error);
+      }
+    },
+    onMessage(handler) {
+      child.on("message", handler);
+    },
+    onProtocolError() {}
+  });
+}
+
 /**
  * Creates a host-configured runner that executes one trusted adapter module
  * inside a fresh Node child process per invocation. The runner is compatible
@@ -244,7 +350,8 @@ export function createLocalProcessEngineRunner(options = {}) {
   const config = readRecord(options, "options", new Set([
     "engineId", "moduleRoot", "modulePath", "exportName", "cwd",
     "timeoutMs", "killGraceMs", "maxInputBytes", "maxOutputBytes",
-    "resourceController", "requireResourceContainment"
+    "resourceController", "requireResourceContainment",
+    "osSecurityBoundaryLauncher", "requireOsSecurityBoundary"
   ]));
 
   if (typeof config.engineId !== "string" || !ENGINE_ID_PATTERN.test(config.engineId)) {
@@ -275,6 +382,24 @@ export function createLocalProcessEngineRunner(options = {}) {
     throw new LocalProcessEngineRunnerError("INVALID_RESOURCE_REQUIREMENT", "requireResourceContainment must be boolean");
   }
   const resourceController = readResourceController(config.resourceController);
+  const requireOsSecurityBoundary = config.requireOsSecurityBoundary ?? false;
+  if (typeof requireOsSecurityBoundary !== "boolean") {
+    throw new LocalProcessEngineRunnerError("INVALID_OS_SECURITY_BOUNDARY_REQUIREMENT", "requireOsSecurityBoundary must be boolean");
+  }
+  const osSecurityBoundaryLauncher = readSecurityBoundaryLauncher(config.osSecurityBoundaryLauncher);
+  if (requireOsSecurityBoundary &&
+      (osSecurityBoundaryLauncher === null || resourceController === null || !requireResourceContainment)) {
+    throw new LocalProcessEngineRunnerError(
+      "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+      "a verified OS security-boundary launcher and required resource controller must both be configured"
+    );
+  }
+  if (!requireOsSecurityBoundary && osSecurityBoundaryLauncher !== null) {
+    throw new LocalProcessEngineRunnerError(
+      "OS_SECURITY_BOUNDARY_POLICY_REQUIRED",
+      "an OS security-boundary launcher can only be used when requireOsSecurityBoundary is true"
+    );
+  }
   if (requireResourceContainment && resourceController === null) {
     throw new LocalProcessEngineRunnerError("RESOURCE_CONTAINMENT_REQUIRED", "resource containment was required but no trusted OS resource controller was supplied");
   }
@@ -307,6 +432,15 @@ export function createLocalProcessEngineRunner(options = {}) {
       maxInputBytes,
       maxOutputBytes,
       activeResourceScopes,
+      securityBoundary: Object.freeze({
+        required: requireOsSecurityBoundary,
+        configured: osSecurityBoundaryLauncher !== null,
+        status: requireOsSecurityBoundary ? "launcher-configured" : "not-requested",
+        mode: osSecurityBoundaryLauncher ? osSecurityBoundaryLauncher.getStatus().mode : "none",
+        identityIsolation: osSecurityBoundaryLauncher !== null,
+        filesystemIsolation: osSecurityBoundaryLauncher !== null,
+        networkIsolation: osSecurityBoundaryLauncher !== null
+      }),
       resourceContainment: Object.freeze({
         required: requireResourceContainment,
         configured: resourceController !== null,
@@ -383,6 +517,8 @@ export function createLocalProcessEngineRunner(options = {}) {
     });
 
     let child;
+    let transport = null;
+    let sandboxExecution = null;
     let exitInfo = null;
     let resultValue;
     let failureCode = null;
@@ -414,6 +550,17 @@ export function createLocalProcessEngineRunner(options = {}) {
       finishing = true;
       clearTimersAndListeners();
       let finalError = error;
+      if (sandboxExecution) {
+        try {
+          sandboxExecution.cleanup();
+        } catch {
+          if (!finalError) failedProcesses += 1;
+          finalError = new LocalProcessEngineRunnerError(
+            "SANDBOX_CLEANUP_FAILED",
+            "the OS security-boundary scratch resources could not be fully cleaned up"
+          );
+        }
+      }
       if (resourceScope) {
         try {
           await resourceScope.close();
@@ -436,13 +583,11 @@ export function createLocalProcessEngineRunner(options = {}) {
       if (terminationReason || exitInfo || !child) return;
       terminationReason = reason;
       try {
-        if (child.connected) {
-          child.send({
-            protocol: PROTOCOL,
-            type: "cancel",
-            requestId
-          }, () => undefined);
-        }
+        transport?.send({
+          protocol: PROTOCOL,
+          type: "cancel",
+          requestId
+        }, () => undefined);
       } catch {
         // A disconnected child is terminated by the bounded kill timer below.
       }
@@ -508,21 +653,38 @@ export function createLocalProcessEngineRunner(options = {}) {
     timeoutHandle = setTimeout(() => terminate("EXECUTION_TIMEOUT"), timeoutMs);
 
     try {
-      child = fork(CHILD_BOOTSTRAP, [], {
-        cwd: paths.cwd,
-        env,
-        execPath: process.execPath,
-        execArgv: [],
-        stdio: ["ignore", "pipe", "pipe", "ipc"],
-        serialization: "json",
-        windowsHide: true,
-        detached: false
-      });
+      if (requireOsSecurityBoundary) {
+        sandboxExecution = osSecurityBoundaryLauncher.launch(paths);
+        child = sandboxExecution.child;
+        transport = createFramedIpcTransport(sandboxExecution.ipc);
+      } else {
+        child = fork(CHILD_BOOTSTRAP, [], {
+          cwd: paths.cwd,
+          env,
+          execPath: process.execPath,
+          execArgv: [],
+          stdio: ["ignore", "pipe", "pipe", "ipc"],
+          serialization: "json",
+          windowsHide: true,
+          detached: false
+        });
+        transport = createForkIpcTransport(child);
+      }
       execution.child = child;
       startedProcesses += 1;
-    } catch {
+      transport.onProtocolError(() => {
+        failureCode = "PROCESS_PROTOCOL_INVALID";
+        terminate("PROCESS_PROTOCOL_INVALID");
+      });
+    } catch (error) {
       failedProcesses += 1;
-      finish(new LocalProcessEngineRunnerError("PROCESS_SPAWN_FAILED", "isolated engine process could not be started"));
+      if (sandboxExecution) {
+        try { sandboxExecution.cleanup(); } catch {}
+      }
+      finish(new LocalProcessEngineRunnerError(
+        error?.code === "BUBBLEWRAP_UNAVAILABLE" ? "OS_SECURITY_BOUNDARY_UNAVAILABLE" : "PROCESS_SPAWN_FAILED",
+        "the isolated engine worker could not be started"
+      ));
       return completion;
     }
 
@@ -538,17 +700,21 @@ export function createLocalProcessEngineRunner(options = {}) {
       const sendInitialize = () => {
         if (terminationReason || finished || child.exitCode !== null || child.signalCode !== null) return;
         try {
-          child.send({
+          const initializeMessage = {
             protocol: PROTOCOL,
             type: "initialize",
             requestId,
             engineId: config.engineId,
-            moduleRoot: paths.moduleRoot,
-            modulePath: paths.modulePath,
+            moduleRoot: sandboxExecution ? "/workspace" : paths.moduleRoot,
+            modulePath: sandboxExecution
+              ? path.posix.join("/workspace", path.relative(paths.moduleRoot, paths.modulePath).split(path.sep).join("/"))
+              : paths.modulePath,
             exportName,
             maxInputBytes,
-            maxOutputBytes
-          }, (error) => {
+            maxOutputBytes,
+            ...(sandboxExecution ? { boundary: sandboxExecution.boundaryContext } : {})
+          };
+          transport.send(initializeMessage, (error) => {
             if (error) {
               failureCode = "PROCESS_IPC_FAILED";
               terminate("PROCESS_IPC_FAILED");
@@ -576,9 +742,11 @@ export function createLocalProcessEngineRunner(options = {}) {
         });
     });
 
-    child.on("message", (message) => {
+    transport.onMessage((message) => {
       const exactSchema = message?.type === "ready"
-        ? new Set(["protocol", "type", "requestId", "engineId"])
+        ? (sandboxExecution
+          ? new Set(["protocol", "type", "requestId", "engineId", "boundary"])
+          : new Set(["protocol", "type", "requestId", "engineId"]))
         : message?.type === "result"
           ? new Set(["protocol", "type", "requestId", "output"])
           : message?.type === "failure"
@@ -596,9 +764,23 @@ export function createLocalProcessEngineRunner(options = {}) {
           terminate("PROCESS_PROTOCOL_INVALID");
           return;
         }
+        if (sandboxExecution) {
+          const expectedBoundary = new Set([
+            "mode", "identityNamespace", "uidMapping", "gidMapping",
+            "mountNamespace", "pidNamespace", "networkNamespace",
+            "capabilitiesDropped", "defaultRouteAbsent"
+          ]);
+          if (!messageShape(message.boundary, expectedBoundary) ||
+              message.boundary.mode !== "linux-bubblewrap/v1" ||
+              [...expectedBoundary].some((key) => key !== "mode" && message.boundary[key] !== true)) {
+            failureCode = "PROCESS_BOUNDARY_VERIFICATION_FAILED";
+            terminate("PROCESS_BOUNDARY_VERIFICATION_FAILED");
+            return;
+          }
+        }
         phase = "running";
         try {
-          child.send({
+          transport.send({
             protocol: PROTOCOL,
             type: "execute",
             requestId,
