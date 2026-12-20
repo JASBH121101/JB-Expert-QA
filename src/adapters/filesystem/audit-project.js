@@ -149,9 +149,19 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"].includes(file.extension)
     ).length,
     unsupportedModuleFiles: scan.files.filter((file) =>
-      [".vue", ".svelte"].includes(file.extension) && /\b(?:import|export)\b/.test(file.content)
+      [".vue", ".svelte"].includes(file.extension) && /\\b(?:import|export)\\b/.test(file.content)
+    ).length
+  });
+  // Preserve the original JavaScript-only field shape and meaning for existing consumers.
+  const legacyJavaScriptModuleGraphCoverage = Object.freeze({
+    supportedExtensions: Object.freeze([".js", ".mjs", ".cjs"]),
+    scannedFiles: scan.files.filter((file) =>
+      [".js", ".mjs", ".cjs"].includes(file.extension)
     ).length,
-    legacyField: "javascriptModuleGraph is retained as a backwards-compatible alias"
+    unsupportedModuleFiles: scan.files.filter((file) =>
+      [".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"].includes(file.extension) &&
+      /\\b(?:import|export)\\b/.test(file.content)
+    ).length
   });
   const changeImpactSummary = changeImpactFinding?.evidence?.summary ?? {
     status: "not-requested",
@@ -212,7 +222,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
         (!scanComplete || deadCodeWarnings.length || codeMetricsCoverageWarnings.length || changeImpactSummary.status === "partial" ? "partial" : "scanned"),
       languageCoverage: Object.freeze({
         staticModuleGraph: staticModuleGraphCoverage,
-        javascriptModuleGraph: staticModuleGraphCoverage,
+        javascriptModuleGraph: legacyJavaScriptModuleGraphCoverage,
         cssSelectors: Object.freeze({
           parsedExtensions: Object.freeze([".css", ".scss", ".less"]),
           scannedFiles: scan.files.filter((file) => [".css", ".scss", ".sass", ".less"].includes(file.extension)).length,
