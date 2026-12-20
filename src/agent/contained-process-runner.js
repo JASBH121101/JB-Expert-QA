@@ -15,7 +15,8 @@ const RUNNER_KEYS = new Set([
 const CONTAINMENT_KEYS = new Set([
   "policy",
   "cgroupRoot",
-  "capabilityProbeOptions"
+  "capabilityProbeOptions",
+  "bwrapPath"
 ]);
 const EVENT_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,79}$/u;
 
