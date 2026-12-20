@@ -14,10 +14,12 @@ const CGROUP_MOUNT = "/sys/fs/cgroup";
 const SCOPE_PREFIX = "jbqa-";
 
 export class LinuxCgroupV2ResourceControllerError extends Error {
-  constructor(code, message) {
-    super(message);
+  constructor(code, message, cause) {
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "LinuxCgroupV2ResourceControllerError";
     this.code = code;
+    this.nativeCode = typeof cause?.code === "string" &&
+      /^[A-Z0-9_]{1,32}$/u.test(cause.code) ? cause.code : null;
   }
 }
 
@@ -60,8 +62,12 @@ function readText(filePath, code) {
 function writeText(filePath, value, code) {
   try {
     writeFileSync(filePath, String(value), { encoding: "utf8" });
-  } catch {
-    throw new LinuxCgroupV2ResourceControllerError(code, "cgroup v2 control update was rejected");
+  } catch (error) {
+    throw new LinuxCgroupV2ResourceControllerError(
+      code,
+      "cgroup v2 control update was rejected",
+      error
+    );
   }
 }
 

@@ -8,8 +8,31 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { createContainmentControllerDispatcher } from "../src/agent/containment-controller-dispatch.js";
+import { createExecutionEventJournal } from "../src/agent/execution-event-journal.js";
+import { createContainedLocalProcessEngineRunner } from "../src/agent/contained-process-runner.js";
+import { parseWindowsAppContainerProfileRecord } from "../src/agent/windows-appcontainer-security-boundary.js";
 
 const reportPath = process.env.JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH;
+
+test("Windows AppContainer profile parser preserves the first path character", () => {
+  const sid = "S-1-15-2-123-456";
+  const profileRoot = ["C:", "Users", "runneradmin", "AppData", "Local", "Packages", sid].join("\\");
+  const parsed = parseWindowsAppContainerProfileRecord(sid + "\n" + profileRoot);
+  assert.equal(parsed.sid, sid);
+  assert.equal(parsed.profileRoot, profileRoot);
+});
+
+test("Windows AppContainer profile parser rejects malformed or truncated records", () => {
+  assert.throws(
+    () => parseWindowsAppContainerProfileRecord("not-a-sid\nC:\\Temp"),
+    (error) => error?.code === "APPCONTAINER_PROFILE_RECORD_INVALID"
+  );
+  assert.throws(
+    () => parseWindowsAppContainerProfileRecord("S-1-15-2-123\n:loor"),
+    (error) => error?.code === "APPCONTAINER_PROFILE_RECORD_INVALID"
+  );
+});
+
 
 function writeReport(report) {
   if (!reportPath) return;
@@ -164,27 +187,148 @@ test("Linux native namespace, filesystem and network boundary", async (t) => {
   });
 });
 
-test("strict OS security boundary policy remains fail-closed", () => {
+test("strict OS security boundary policy remains fail-closed on unsupported platforms", () => {
   assert.throws(
     () => createContainmentControllerDispatcher({
-      policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true }
+      policy: { required: true, allowUncontainedFallback: false, requireOsSecurityBoundary: true },
+      capabilityProbeOptions: { platform: "freebsd" }
     }),
     (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
   );
-  if (process.platform === "win32") {
+});
+
+test("Windows AppContainer isolates the real adapter under a Job Object", {
+  skip: process.platform !== "win32"
+}, async () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "jbqa-windows-appcontainer-fixture-"));
+  const modulePath = path.join(root, "runner.mjs");
+  const { server, port } = await listenLoopback();
+  const hostSecretName = "JBQA_BOUNDARY_TEST_SECRET";
+  const previousSecret = process.env[hostSecretName];
+  process.env[hostSecretName] = "must-not-enter-appcontainer";
+  writeFileSync(modulePath, [
+    'import { readFileSync, writeFileSync, unlinkSync } from "node:fs";',
+    'export async function run(input) {',
+    '  const marker = process.env.JBQA_APP_CONTAINER_WORKSPACE_ROOT + "/.adapter-write-" + process.pid;',
+    '  let workspaceWriteDenied = false;',
+    '  try { writeFileSync(marker, "no", { flag: "wx" }); }',
+    '  catch (error) { workspaceWriteDenied = ["EACCES", "EPERM"].includes(error.code); }',
+    '  finally { try { unlinkSync(marker); } catch {} }',
+    '  const scratch = process.env.JBQA_APP_CONTAINER_SCRATCH_ROOT + "/.adapter-scratch-" + process.pid;',
+    '  writeFileSync(scratch, "ok", { flag: "wx" });',
+    '  const scratchWriteAllowed = readFileSync(scratch, "utf8") === "ok";',
+    '  unlinkSync(scratch);',
+    '  let originalModuleReadDenied = false;',
+    '  try { readFileSync(input.originalModulePath, "utf8"); }',
+    '  catch (error) { originalModuleReadDenied = ["EACCES", "EPERM"].includes(error.code); }',
+    '  let hostProcessHidden = false;',
+    '  try { process.kill(Number(process.env.JBQA_APP_CONTAINER_HOST_PID), 0); }',
+    '  catch (error) { hostProcessHidden = ["EPERM", "EACCES", "ESRCH"].includes(error.code); }',
+    '  return {',
+    '    workspaceWriteDenied, scratchWriteAllowed, originalModuleReadDenied, hostProcessHidden,',
+    '    tokenMarker: process.env.JBQA_APP_CONTAINER_TOKEN_VERIFIED === "1",',
+    '    capabilities: process.env.JBQA_APP_CONTAINER_CAPABILITY_COUNT,',
+    '    sidShape: /^S-1-15-2-/.test(process.env.JBQA_APP_CONTAINER_SID || ""),',
+    '    secretAbsent: process.env.JBQA_BOUNDARY_TEST_SECRET === undefined',
+    '  };',
+    '}'
+  ].join("\n"), "utf8");
+
+  const journal = createExecutionEventJournal({ maxEvents: 100 });
+  let runner;
+  try {
+    runner = createContainedLocalProcessEngineRunner({
+      runner: {
+        engineId: "jb.test.windows-appcontainer",
+        moduleRoot: root,
+        modulePath,
+        cwd: root,
+        timeoutMs: 60000,
+        killGraceMs: 500
+      },
+      containment: {
+        policy: {
+          required: true,
+          allowUncontainedFallback: false,
+          requireOsSecurityBoundary: true,
+          memoryLimit: "256MiB",
+          cpuLimit: 50,
+          processLimit: 16
+        },
+        windowsAppContainerOptions: { networkProbePort: port }
+      },
+      eventJournal: journal
+    });
+
+    const before = runner.getStatus().containmentDispatcher;
+    assert.equal(before.state, "ready");
+    assert.equal(before.platform, "win32");
+    assert.equal(before.mode, "windows-job-object+windows-appcontainer");
+    assert.equal(before.enforced, true);
+    assert.equal(before.securityBoundary.identityIsolation, false);
+
+    const result = await runner.run({ originalModulePath: modulePath });
+    assert.deepEqual(result, {
+      workspaceWriteDenied: true,
+      scratchWriteAllowed: true,
+      originalModuleReadDenied: true,
+      hostProcessHidden: true,
+      tokenMarker: true,
+      capabilities: "0",
+      sidShape: true,
+      secretAbsent: true
+    });
+
+    const status = runner.getStatus().containmentDispatcher;
+    assert.equal(status.securityBoundary.status, "verified-for-last-execution");
+    assert.equal(status.securityBoundary.identityIsolation, true);
+    assert.equal(status.securityBoundary.filesystemIsolation, true);
+    assert.equal(status.securityBoundary.networkIsolation, true);
+    assert.equal(status.securityBoundary.processIsolation, true);
+    assert.equal(status.securityBoundary.attestedExecutions, 1);
+    assert.equal(status.securityBoundary.activeExecutions, 0);
+    assert.equal(status.activeScopes, 0);
+    assert.equal(server.listening, true);
+
+    const lifecycle = journal.getEventsForEngine("jb.test.windows-appcontainer");
+    assert.ok(lifecycle.some((event) => event.eventType === "CONTAINMENT_PROCESS_ATTACHED"));
+    assert.ok(lifecycle.some((event) => event.eventType === "CONTAINMENT_RESOURCE_SNAPSHOT"));
+    assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_ACTIVE"), false);
+    assert.equal(lifecycle.some((event) => event.eventType === "CONTAINMENT_FALLBACK_USED"), false);
+    assert.equal(JSON.stringify(lifecycle).includes("must-not-enter-appcontainer"), false);
+    const closed = await runner.close();
+    assert.equal(closed.containmentDispatcher.state, "closed");
+    assert.equal(closed.containmentDispatcher.activeScopes, 0);
+    assert.equal(closed.osSecurityBoundary.activeExecutions, 0);
+    assert.equal(closed.eventJournal.emissionFailures, 0);
+
     writeReport({
       schema: "jb.expert-qa.os-security-boundary-lab/v1",
       commit: process.env.GITHUB_SHA ?? null,
       runtime: process.version,
       platform: process.platform,
       architecture: process.arch,
-      hostBoundaryProbe: "pending",
-      adapterExecutionIntegration: "pending",
+      hostBoundaryProbe: "pass",
+      adapterExecutionIntegration: "pass",
       strictPolicyFailClosed: "pass",
       scope: {
-        appContainerBoundaryVerified: false,
-        reason: "Windows AppContainer launch and filesystem/network negative probes are not yet integrated."
+        appContainerBoundaryVerified: true,
+        jobObjectVerified: true,
+        tokenVerified: true,
+        capabilities: 0,
+        filesystemNegativeProbe: "pass",
+        scratchPositiveProbe: "pass",
+        networkNegativeProbe: "pass",
+        hostProcessNegativeProbe: "pass",
+        profileCleanup: "pass",
+        aclRestoration: "pass"
       }
     });
+  } finally {
+    await runner?.close().catch(() => undefined);
+    server.close();
+    if (previousSecret === undefined) delete process.env[hostSecretName];
+    else process.env[hostSecretName] = previousSecret;
+    rmSync(root, { recursive: true, force: true });
   }
 });

@@ -9,7 +9,19 @@ on:
       - "tests/linux-cgroup-v2-resource-controller.test.js"
       - "tests/windows-job-object-resource-controller.test.js"
       - "tests/contained-process-runner-containment.integration.test.js"
+      - "tests/execution-process-runner-child-security-boundary.test.js"
       - "src/agent/containment-controller-dispatch.js"
+      - "tests/contained-process-runner-containment.integration.test.js"
+      - "tests/containment-controller-dispatch.test.js"
+      - "tests/containment-capability-detection.test.js"
+      - "src/agent/contained-process-runner.js"
+      - "src/agent/containment-capability-detection.js"
+      - "src/agent/execution-process-runner.js"
+      - "src/agent/execution-process-runner-child.js"
+      - "src/agent/linux-bubblewrap-security-boundary.js"
+      - "src/agent/windows-appcontainer-security-boundary.js"
+      - "src/agent/windows-appcontainer-process-broker.js"
+      - "src/agent/windows-appcontainer-launcher.ps1"
       - "packages/threat-lab/README.md"
       - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
       - ".github/workflows/os-security-boundary-lab.yml"
@@ -22,6 +34,16 @@ on:
       - "tests/windows-job-object-resource-controller.test.js"
       - "tests/contained-process-runner-containment.integration.test.js"
       - "src/agent/containment-controller-dispatch.js"
+      - "src/agent/linux-bubblewrap-security-boundary.js"
+      - "src/agent/windows-appcontainer-security-boundary.js"
+      - "src/agent/windows-appcontainer-process-broker.js"
+      - "src/agent/windows-appcontainer-launcher.ps1"
+      - "src/agent/execution-process-runner-child.js"
+      - "src/agent/execution-process-runner.js"
+      - "src/agent/containment-capability-detection.js"
+      - "src/agent/contained-process-runner.js"
+      - "tests/containment-capability-detection.test.js"
+      - "tests/containment-controller-dispatch.test.js"
       - "packages/threat-lab/README.md"
       - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
       - ".github/workflows/os-security-boundary-lab.yml"
@@ -70,18 +92,86 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
           bwrap --version
-      - name: Run native OS boundary and existing Linux containment regressions
+      - name: Prepare ephemeral delegated cgroup v2 subtree
+        shell: bash
+        run: |
+          set -euo pipefail
+          CGROUP_ROOT=/sys/fs/cgroup
+          for controller in cpu memory pids; do
+            if ! grep -qw "$controller" "$CGROUP_ROOT/cgroup.controllers"; then
+              echo "Required cgroup v2 controller is unavailable: $controller" >&2
+              exit 1
+            fi
+          done
+          printf '+cpu +memory +pids\n' | sudo tee "$CGROUP_ROOT/cgroup.subtree_control" >/dev/null
+          DELEGATED="$CGROUP_ROOT/jbqa-os-boundary-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.node-version }}"
+          sudo mkdir "$DELEGATED"
+          printf '+cpu +memory +pids\n' | sudo tee "$DELEGATED/cgroup.subtree_control" >/dev/null
+          test "$(cat "$DELEGATED/cgroup.type")" = "domain"
+          sudo chown "$(id -u):$(id -g)" "$DELEGATED"
+          # A delegated cgroup subtree must grant the unprivileged runner
+          # write access to membership and subtree-control interfaces.
+          sudo chown "$(id -u):$(id -g)" "$DELEGATED/cgroup.procs" "$DELEGATED/cgroup.subtree_control"
+          if [ -e "$DELEGATED/cgroup.threads" ]; then
+            sudo chown "$(id -u):$(id -g)" "$DELEGATED/cgroup.threads"
+          fi
+          test -w "$DELEGATED/cgroup.procs"
+          test -w "$DELEGATED/cgroup.subtree_control"
+          # The unprivileged runner must live below the delegated root.
+          # This keeps later process migration between sibling execution scopes
+          # inside the delegated subtree and avoids EACCES at cgroup.procs.
+          RUNNER_CGROUP="$DELEGATED/runner"
+          mkdir "$RUNNER_CGROUP"
+          test -w "$RUNNER_CGROUP/cgroup.procs"
+          echo "JBQA_CGROUP_V2_TEST_ROOT=$DELEGATED" >> "$GITHUB_ENV"
+          echo "JBQA_CGROUP_V2_RUNNER_CGROUP=$RUNNER_CGROUP" >> "$GITHUB_ENV"
+      - name: Run native OS boundary and real contained-adapter integration
         env:
           JBQA_REQUIRE_OS_BOUNDARY_LAB: "1"
+          JBQA_OS_BOUNDARY_RUNNER_INTEGRATION: "1"
+          JBQA_OS_BOUNDARY_DIAGNOSTICS: "1"
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
-        run: >-
-          node --test
-          tests/os-security-boundary-lab.test.js
-          tests/linux-cgroup-v2-resource-controller.test.js
-          tests/execution-process-runner.test.js
-          tests/containment-policy.test.js
-          tests/containment-controller-dispatch.test.js
-          tests/contained-process-runner-containment.integration.test.js
+          JBQA_OS_SECURITY_BOUNDARY_ADAPTER_REPORT_PATH: ${{ runner.temp }}/jbqa-os-boundary-adapter-linux-node-${{ matrix.node-version }}.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Move this shell (which is replaced by Node below) into a manager
+          # child cgroup. The privileged helper performs only this one move;
+          # the test process and its adapters remain unprivileged.
+          sudo -- sh -c 'printf "%s" "$1" > "$2/cgroup.procs"' sh "$BASHPID" "$JBQA_CGROUP_V2_RUNNER_CGROUP"
+          echo "JBQA native runner identity: uid=$(id -u) gid=$(id -g)"
+          printf "uid_map: "; tr "\n" " " < /proc/self/uid_map; echo
+          printf "gid_map: "; tr "\n" " " < /proc/self/gid_map; echo
+          NODE_BIN="$(realpath "$(command -v node)")"
+          NODE_ROOT="$(dirname "$(dirname "$NODE_BIN")")"
+          echo "Node runtime root: $NODE_ROOT"
+          stat -c "Node runtime ownership: uid=%u gid=%g mode=%a" "$NODE_ROOT" "$NODE_BIN"
+          CURRENT_CGROUP="$(awk -F: '$1 == "0" { print $3 }' /proc/self/cgroup)"
+          EXPECTED_CGROUP="${JBQA_CGROUP_V2_RUNNER_CGROUP#/sys/fs/cgroup}"
+          if [ "$CURRENT_CGROUP" != "$EXPECTED_CGROUP" ]; then
+            echo "The native lab runner is outside its delegated manager cgroup" >&2
+            exit 1
+          fi
+          exec node --test \
+            tests/os-security-boundary-lab.test.js \
+            tests/linux-cgroup-v2-resource-controller.test.js \
+            tests/execution-process-runner.test.js \
+            tests/containment-policy.test.js \
+            tests/containment-capability-detection.test.js \
+            tests/containment-controller-dispatch.test.js \
+            tests/contained-process-runner-containment.integration.test.js \
+            tests/execution-process-runner-child-security-boundary.test.js
+      - name: Remove ephemeral delegated cgroup subtree
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${JBQA_CGROUP_V2_RUNNER_CGROUP:-}" ] && [ -d "$JBQA_CGROUP_V2_RUNNER_CGROUP" ]; then
+            sudo rmdir "$JBQA_CGROUP_V2_RUNNER_CGROUP"
+          fi
+          if [ -n "${JBQA_CGROUP_V2_TEST_ROOT:-}" ] && [ -d "$JBQA_CGROUP_V2_TEST_ROOT" ]; then
+            sudo rmdir "$JBQA_CGROUP_V2_TEST_ROOT"
+          fi
       - name: Upload Linux native evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -89,6 +179,14 @@ jobs:
           name: os-boundary-linux-node-${{ matrix.node-version }}
           path: ${{ runner.temp }}/jbqa-os-boundary-linux-node-${{ matrix.node-version }}.json
           if-no-files-found: warn
+          retention-days: 30
+      - name: Upload exact-SHA contained adapter evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: os-boundary-adapter-linux-node-${{ matrix.node-version }}
+          path: ${{ runner.temp }}/jbqa-os-boundary-adapter-linux-node-${{ matrix.node-version }}.json
+          if-no-files-found: error
           retention-days: 30
       - name: Restore ephemeral runner namespace settings
         if: always()
@@ -121,7 +219,8 @@ jobs:
           package-manager-cache: false
       - name: Run Windows resource containment regressions and fail-closed policy check
         env:
-          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
+          JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-appcontainer-node-${{ matrix.node-version }}.json
+          JBQA_OS_BOUNDARY_DIAGNOSTICS: "1"
         run: >-
           node --test
           tests/os-security-boundary-lab.test.js
@@ -130,11 +229,11 @@ jobs:
           tests/containment-policy.test.js
           tests/containment-controller-dispatch.test.js
           tests/contained-process-runner-containment.integration.test.js
-      - name: Upload Windows pending/readiness evidence
+      - name: Upload Windows AppContainer exact-SHA evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: os-boundary-windows-node-${{ matrix.node-version }}
-          path: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
+          path: ${{ runner.temp }}\jbqa-os-boundary-windows-appcontainer-node-${{ matrix.node-version }}.json
           if-no-files-found: warn
           retention-days: 30

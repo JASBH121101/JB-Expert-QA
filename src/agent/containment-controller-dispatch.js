@@ -5,8 +5,10 @@ import {
 import { detectContainmentCapabilities } from "./containment-capability-detection.js";
 import { createLinuxCgroupV2ResourceController } from "./linux-cgroup-v2-resource-controller.js";
 import { createWindowsJobObjectResourceController } from "./windows-job-object-resource-controller.js";
+import { createLinuxBubblewrapSecurityBoundary } from "./linux-bubblewrap-security-boundary.js";
+import { createWindowsAppContainerSecurityBoundary } from "./windows-appcontainer-security-boundary.js";
 
-const PROBE_KEYS = new Set(["platform", "exists", "readText", "cgroupRoot", "powershellCandidates"]);
+const PROBE_KEYS = new Set(["platform", "exists", "readText", "cgroupRoot", "powershellCandidates", "bubblewrapCandidates"]);
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
 const REQUEST_ID_PATTERN = /^[0-9a-f-]{36}$/iu;
 
@@ -54,10 +56,12 @@ function normalizeProbeOptions(value) {
   if (options.cgroupRoot !== undefined && typeof options.cgroupRoot !== "string") {
     throw new ContainmentControllerDispatchError("INVALID_CAPABILITY_PROBE", "capability probe cgroupRoot must be a string");
   }
-  if (options.powershellCandidates !== undefined &&
-      (!Array.isArray(options.powershellCandidates) ||
-       options.powershellCandidates.some((item) => typeof item !== "string"))) {
-    throw new ContainmentControllerDispatchError("INVALID_CAPABILITY_PROBE", "powershellCandidates must be an array of paths");
+  for (const name of ["powershellCandidates", "bubblewrapCandidates"]) {
+    if (options[name] !== undefined &&
+        (!Array.isArray(options[name]) ||
+         options[name].some((item) => typeof item !== "string" || !item.startsWith("/")))) {
+      throw new ContainmentControllerDispatchError("INVALID_CAPABILITY_PROBE", name + " must be an array of absolute paths");
+    }
   }
   return options;
 }
@@ -113,7 +117,8 @@ export function createContainmentControllerDispatcher(options = {}) {
     config = readRecord(options, "options", new Set([
       "policy",
       "cgroupRoot",
-      "capabilityProbeOptions"
+      "capabilityProbeOptions",
+      "windowsAppContainerOptions"
     ]));
   } catch (error) {
     if (error instanceof ContainmentControllerDispatchError) throw error;
@@ -130,17 +135,35 @@ export function createContainmentControllerDispatcher(options = {}) {
     throw new ContainmentControllerDispatchError("INVALID_POLICY", "containment policy could not be normalized", error);
   }
 
-  // The current Linux cgroup and Windows Job Object adapters enforce process
-  // resource limits only. They do not isolate OS identity, filesystem or network.
-  // Reject a stronger request before probing or initializing any host controller.
-  if (policy.requireOsSecurityBoundary) {
+  const probeOptions = normalizeProbeOptions(config.capabilityProbeOptions ?? {});
+  const requestedPlatform = probeOptions.platform ?? process.platform;
+  if (policy.requireOsSecurityBoundary && !["linux", "win32"].includes(requestedPlatform)) {
     throw new ContainmentControllerDispatchError(
       "OS_SECURITY_BOUNDARY_UNAVAILABLE",
-      "the requested OS identity, filesystem and network security boundary is not implemented or verified on this host"
+      "a verified OS security-boundary launcher is not implemented for this platform"
     );
   }
-
-  const probeOptions = normalizeProbeOptions(config.capabilityProbeOptions ?? {});
+  const windowsAppContainerOptions = readRecord(
+    config.windowsAppContainerOptions ?? {},
+    "windowsAppContainerOptions",
+    new Set(["networkProbePort"])
+  );
+  if (policy.requireOsSecurityBoundary && requestedPlatform === "win32" &&
+      windowsAppContainerOptions.networkProbePort === undefined) {
+    throw new ContainmentControllerDispatchError(
+      "WINDOWS_APPCONTAINER_NETWORK_PROBE_REQUIRED",
+      "strict Windows AppContainer policy requires a host loopback probe port for network-denial attestation"
+    );
+  }
+  if (windowsAppContainerOptions.networkProbePort !== undefined &&
+      (!Number.isInteger(windowsAppContainerOptions.networkProbePort) ||
+       windowsAppContainerOptions.networkProbePort < 1 ||
+       windowsAppContainerOptions.networkProbePort > 65535)) {
+    throw new ContainmentControllerDispatchError(
+      "INVALID_APPCONTAINER_NETWORK_PROBE_PORT",
+      "windowsAppContainerOptions.networkProbePort must be a valid TCP port"
+    );
+  }
   let capabilities;
   let capabilityProbeError = null;
   try {
@@ -156,6 +179,10 @@ export function createContainmentControllerDispatcher(options = {}) {
         requiredControllersAvailable: false,
         writableControlFileDetected: false
       }),
+      linuxBubblewrap: Object.freeze({
+        binaryDetected: false,
+        executablePath: null
+      }),
       windowsJobObjects: Object.freeze({
         platformSupported: false,
         powershellAvailable: false
@@ -163,7 +190,16 @@ export function createContainmentControllerDispatcher(options = {}) {
     });
   }
 
+  if (policy.requireOsSecurityBoundary && capabilities.platform === "linux" &&
+      !capabilities.linuxBubblewrap?.binaryDetected) {
+    throw new ContainmentControllerDispatchError(
+      "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+      "Bubblewrap is required for the Linux identity, filesystem, PID and network security boundary"
+    );
+  }
+
   let nativeController = null;
+  let securityBoundaryController = null;
   let fallbackReason = null;
   try {
     if (capabilityProbeError) {
@@ -218,6 +254,17 @@ export function createContainmentControllerDispatcher(options = {}) {
       );
     }
 
+    if (policy.requireOsSecurityBoundary && capabilities.platform === "linux") {
+      securityBoundaryController = createLinuxBubblewrapSecurityBoundary({
+        executablePath: capabilities.linuxBubblewrap.executablePath,
+        runtimeReadOnlyPaths: policy.osSecurityBoundary.runtimeReadOnlyPaths
+      });
+    } else if (policy.requireOsSecurityBoundary && capabilities.platform === "win32") {
+      securityBoundaryController = createWindowsAppContainerSecurityBoundary(
+        windowsAppContainerOptions
+      );
+    }
+
     const status = nativeController.getStatus();
     if (status?.available !== true || typeof status.mode !== "string") {
       throw new ContainmentControllerDispatchError(
@@ -228,6 +275,10 @@ export function createContainmentControllerDispatcher(options = {}) {
   } catch (error) {
     fallbackReason = error?.code ?? "NATIVE_CONTROLLER_INITIALIZATION_FAILED";
     nativeController = null;
+    if (securityBoundaryController) {
+      try { securityBoundaryController.close(); } catch {}
+      securityBoundaryController = null;
+    }
     if (!policy.allowUncontainedFallback || policy.required) {
       if (error instanceof ContainmentControllerDispatchError) throw error;
       throw new ContainmentControllerDispatchError(
@@ -242,6 +293,31 @@ export function createContainmentControllerDispatcher(options = {}) {
   let closed = false;
   let closePromise = null;
 
+  function getSecurityBoundaryStatus() {
+    if (securityBoundaryController) {
+      const boundary = securityBoundaryController.getStatus();
+      const verified = boundary.lastExecutionStatus === "pass";
+      return Object.freeze({
+        status: verified ? "verified-for-last-execution" : "configured-not-yet-attested",
+        identityIsolation: verified,
+        filesystemIsolation: verified,
+        networkIsolation: verified,
+        processIsolation: verified,
+        activeExecutions: boundary.activeExecutions,
+        attestedExecutions: boundary.attestedExecutions,
+        failedExecutions: boundary.failedExecutions,
+        mode: boundary.mode
+      });
+    }
+    return Object.freeze({
+      status: nativeController ? "resource-limits-only" : "uncontained",
+      identityIsolation: false,
+      filesystemIsolation: false,
+      networkIsolation: false,
+      processIsolation: false
+    });
+  }
+
   function getStatus() {
     const nativeStatus = nativeController ? nativeController.getStatus() : null;
     return Object.freeze({
@@ -249,16 +325,15 @@ export function createContainmentControllerDispatcher(options = {}) {
       state: closed ? "closed" : nativeController ? "ready" : "fallback",
       accepting: !closed && (nativeController === null || nativeStatus.accepting !== false),
       platform: capabilities.platform,
-      mode: nativeController ? nativeStatus.mode : "uncontained-fallback",
+      mode: nativeController
+        ? (securityBoundaryController
+          ? nativeStatus.mode + "+" + securityBoundaryController.getStatus().mode
+          : nativeStatus.mode)
+        : "uncontained-fallback",
       available: nativeController !== null,
       enforced: nativeController !== null,
       resourceControllerReady: nativeController !== null,
-      securityBoundary: Object.freeze({
-        status: nativeController ? "resource-limits-only" : "uncontained",
-        identityIsolation: false,
-        filesystemIsolation: false,
-        networkIsolation: false
-      }),
+      securityBoundary: getSecurityBoundaryStatus(),
       required: policy.required,
       allowUncontainedFallback: policy.allowUncontainedFallback,
       fallbackReason,
@@ -276,6 +351,28 @@ export function createContainmentControllerDispatcher(options = {}) {
     return createUncontainedScope(fallbackScopes, request);
   }
 
+  function createExecutionBoundary(input) {
+    if (closed) {
+      throw new ContainmentControllerDispatchError("CONTROLLER_CLOSED", "containment dispatcher is closed");
+    }
+    if (!securityBoundaryController) {
+      throw new ContainmentControllerDispatchError(
+        "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+        "no OS security-boundary execution launcher is configured"
+      );
+    }
+    return securityBoundaryController.createExecution(input);
+  }
+
+  function recordExecutionBoundaryAttestation(report) {
+    if (!securityBoundaryController) return false;
+    return securityBoundaryController.recordAttestation(report);
+  }
+
+  function recordExecutionBoundaryFailure() {
+    if (securityBoundaryController) securityBoundaryController.recordFailure();
+  }
+
   function close() {
     if (closePromise) return closePromise;
     closed = true;
@@ -285,6 +382,7 @@ export function createContainmentControllerDispatcher(options = {}) {
       } else {
         await Promise.all([...fallbackScopes].map((scope) => scope.close()));
       }
+      if (securityBoundaryController) securityBoundaryController.close();
       return getStatus();
     })();
     return closePromise;
@@ -295,6 +393,9 @@ export function createContainmentControllerDispatcher(options = {}) {
     getCapabilities: () => capabilities,
     getStatus,
     createScope,
+    createExecutionBoundary,
+    recordExecutionBoundaryAttestation,
+    recordExecutionBoundaryFailure,
     close
   });
 }
