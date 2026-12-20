@@ -190,7 +190,9 @@ try {
     throw ('CreateAppContainerProfile returned an invalid AppContainer SID: ' + $sidText)
   }
   $principal = '*' + $sidText
-  $icacls = Join-Path ($env:SystemRoot ?? $env:WINDIR) 'System32\icacls.exe'
+  $windowsRoot = $env:SystemRoot
+  if ([string]::IsNullOrWhiteSpace($windowsRoot)) { $windowsRoot = $env:WINDIR }
+  $icacls = Join-Path $windowsRoot 'System32\icacls.exe'
 
   & $icacls $env:JBQA_WORK_ROOT /grant "\${principal}:(X)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal to the disposable root' }
