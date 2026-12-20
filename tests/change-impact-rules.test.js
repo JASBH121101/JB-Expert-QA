@@ -164,9 +164,9 @@ test("reports common source alias imports as unresolved graph boundaries", () =>
 
 test("resolves query/hash-suffixed modules, require.resolve, import.meta URL and TS import types", () => {
   const result = evaluate({
-    changedFiles: ["src/target.js"],
+    changedFiles: ["src/target.ts"],
     projectFiles: [
-      file("src/target.js", "export type Target = string; export const target = true;"),
+      file("src/target.ts", "export type Target = string; export const target = true;", ".ts"),
       file("src/query-consumer.js", 'import target from "./target.js?raw#preview";'),
       file("src/resolve-consumer.cjs", 'const target = require.resolve("./target.js?worker");', ".cjs"),
       file("src/url-consumer.js", 'const target = new URL("./target.js?worker", import.meta.url);'),
@@ -209,9 +209,9 @@ test("bounds impact diagnostic samples and reports exact omitted counts", () => 
 
 test("marks bundler glob expansion and unrecognised custom aliases as partial", () => {
   const result = evaluate({
-    changedFiles: ["src/target.js"],
+    changedFiles: ["src/target.ts"],
     projectFiles: [
-      file("src/target.js", "export const target = true;"),
+      file("src/target.ts", "export const target = true;"),
       file("src/glob-consumer.js", 'const pages = import.meta.glob("./pages/*.js");'),
       file("src/alias-consumer.js", 'import Panel from "@components/Panel"; export default Panel;'),
       file("src/virtual-consumer.js", 'import template from "virtual:generated";'),
