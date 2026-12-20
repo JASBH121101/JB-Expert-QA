@@ -186,55 +186,28 @@ Add-Type -TypeDefinition $nativeSource -Language CSharp
 $profileName = $env:JBQA_PROFILE_NAME
 $sidText = [string][JBQANative.Native]::CreateProfileSid($profileName)
 try {
-  if ($sidText -notmatch '^S-1-15-2(?:-\\d+)+ [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
-$traverseRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Traverse,[System.Security.AccessControl.InheritanceFlags]::None,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
-$readRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::ReadAndExecute,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
-$writeRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Modify,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
-$rootAcl = Get-Acl -LiteralPath $env:JBQA_WORK_ROOT
-$rootAcl.AddAccessRule($traverseRule)
-Set-Acl -LiteralPath $env:JBQA_WORK_ROOT -AclObject $rootAcl
-$fixtureAcl = Get-Acl -LiteralPath $env:JBQA_FIXTURE
-$fixtureAcl.AddAccessRule($readRule)
-Set-Acl -LiteralPath $env:JBQA_FIXTURE -AclObject $fixtureAcl
-$scratchAcl = Get-Acl -LiteralPath $env:JBQA_SCRATCH
-$scratchAcl.AddAccessRule($writeRule)
-Set-Acl -LiteralPath $env:JBQA_SCRATCH -AclObject $scratchAcl
-
-  $childCommand = '"' + $env:JBQA_POWERSHELL + '" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-  $env:JBQA_CHILD_SCRIPT + '" -ResultPath "' + $env:JBQA_RESULT + '" -SentinelPath "' +
-  $env:JBQA_SENTINEL + '" -DeniedWritePath "' + $env:JBQA_DENIED_WRITE + '" -ScratchPath "' +
-  $env:JBQA_SCRATCH + '" -LoopbackPort ' + $env:JBQA_LOOPBACK_PORT
-  $exitCode = [JBQANative.Native]::Launch($env:JBQA_POWERSHELL,$childCommand,$env:JBQA_FIXTURE,$sidText,$env:JBQA_SCRATCH)
-  if ($exitCode -ne 0) { throw ('AppContainer child exited with code ' + $exitCode) }
-  $report = Get-Content -LiteralPath $env:JBQA_RESULT -Raw | ConvertFrom-Json
-  if ($report.appContainerSid -ne $sidText) { throw 'AppContainer SID did not match the created profile' }
-  $report | ConvertTo-Json -Compress -Depth 6
-} finally {
-  [JBQANative.Native]::DeleteProfile($profileName)
-}
-) {
+  if ($sidText -notmatch '^S-1-15-2(?:-\d+)+$') {
     throw ('CreateAppContainerProfile returned an invalid AppContainer SID: ' + $sidText)
   }
   $sid = [System.Security.Principal.SecurityIdentifier]::new($sidText.Trim())
   $inherit = [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit
-$traverseRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Traverse,[System.Security.AccessControl.InheritanceFlags]::None,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
-$readRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::ReadAndExecute,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
-$writeRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Modify,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
-$rootAcl = Get-Acl -LiteralPath $env:JBQA_WORK_ROOT
-$rootAcl.AddAccessRule($traverseRule)
-Set-Acl -LiteralPath $env:JBQA_WORK_ROOT -AclObject $rootAcl
-$fixtureAcl = Get-Acl -LiteralPath $env:JBQA_FIXTURE
-$fixtureAcl.AddAccessRule($readRule)
-Set-Acl -LiteralPath $env:JBQA_FIXTURE -AclObject $fixtureAcl
-$scratchAcl = Get-Acl -LiteralPath $env:JBQA_SCRATCH
-$scratchAcl.AddAccessRule($writeRule)
-Set-Acl -LiteralPath $env:JBQA_SCRATCH -AclObject $scratchAcl
+  $traverseRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Traverse,[System.Security.AccessControl.InheritanceFlags]::None,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
+  $readRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::ReadAndExecute,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
+  $writeRule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,[System.Security.AccessControl.FileSystemRights]::Modify,$inherit,[System.Security.AccessControl.PropagationFlags]::None,[System.Security.AccessControl.AccessControlType]::Allow)
+  $rootAcl = Get-Acl -LiteralPath $env:JBQA_WORK_ROOT
+  $rootAcl.AddAccessRule($traverseRule)
+  Set-Acl -LiteralPath $env:JBQA_WORK_ROOT -AclObject $rootAcl
+  $fixtureAcl = Get-Acl -LiteralPath $env:JBQA_FIXTURE
+  $fixtureAcl.AddAccessRule($readRule)
+  Set-Acl -LiteralPath $env:JBQA_FIXTURE -AclObject $fixtureAcl
+  $scratchAcl = Get-Acl -LiteralPath $env:JBQA_SCRATCH
+  $scratchAcl.AddAccessRule($writeRule)
+  Set-Acl -LiteralPath $env:JBQA_SCRATCH -AclObject $scratchAcl
 
-$childCommand = '"' + $env:JBQA_POWERSHELL + '" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
-  $env:JBQA_CHILD_SCRIPT + '" -ResultPath "' + $env:JBQA_RESULT + '" -SentinelPath "' +
-  $env:JBQA_SENTINEL + '" -DeniedWritePath "' + $env:JBQA_DENIED_WRITE + '" -ScratchPath "' +
-  $env:JBQA_SCRATCH + '" -LoopbackPort ' + $env:JBQA_LOOPBACK_PORT
-try {
+  $childCommand = '"' + $env:JBQA_POWERSHELL + '" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+    $env:JBQA_CHILD_SCRIPT + '" -ResultPath "' + $env:JBQA_RESULT + '" -SentinelPath "' +
+    $env:JBQA_SENTINEL + '" -DeniedWritePath "' + $env:JBQA_DENIED_WRITE + '" -ScratchPath "' +
+    $env:JBQA_SCRATCH + '" -LoopbackPort ' + $env:JBQA_LOOPBACK_PORT
   $exitCode = [JBQANative.Native]::Launch($env:JBQA_POWERSHELL,$childCommand,$env:JBQA_FIXTURE,$sidText,$env:JBQA_SCRATCH)
   if ($exitCode -ne 0) { throw ('AppContainer child exited with code ' + $exitCode) }
   $report = Get-Content -LiteralPath $env:JBQA_RESULT -Raw | ConvertFrom-Json
