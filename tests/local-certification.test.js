@@ -252,7 +252,7 @@ test("a successful command with skipped TAP tests is reported as PARTIAL", async
   const originalLog = console.log;
   console.log = () => {};
   try {
-    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0" }));
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0", scripts: FIXTURE_SCRIPTS }));
     let calls = 0;
     const report = await runLocalCertification({
       profile: "core",
