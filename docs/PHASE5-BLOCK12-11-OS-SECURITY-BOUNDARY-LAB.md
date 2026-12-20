@@ -38,9 +38,11 @@ The production path is now wired for Linux when the policy explicitly sets `requ
 
 The adapter integration test validates the actual production runner path from inside the adapter process: namespace identities, UID/GID mapping, zero effective capabilities, read-only adapter files, host sentinel denial, scratch-only writes, environment clearing, loopback denial and attach-before-adapter ordering.
 
-The first production-runner matrix completed successfully on Ubuntu 24.04 with Node.js 22 and 24 (workflow run `50640091993`, source commit `05fecf64b00a93671548ba2d6d16da9337a4643d`). This run used a test resource-controller double to validate the process-runner attachment ordering. It is not, by itself, evidence that the actual adapter process joined a real cgroup v2 scope.
+The first production-runner matrix completed successfully on Ubuntu 24.04 with Node.js 22 and 24 using a resource-controller test double (workflow run `50640091993`, source commit `05fecf64b00a93671548ba2d6d16da9337a4643d`). It validated Bubblewrap isolation and attach-before-adapter ordering, but did not prove real cgroup membership.
 
-A second test and CI setup now prepare an unprivileged delegated cgroup v2 subtree and run the actual `createContainedLocalProcessEngineRunner` with both Bubblewrap and the real cgroup controller. That combined real-cgroup result remains **PENDING** until its own Node 22/24 workflow lanes pass and its evidence is reviewed.
+The combined production runner plus real cgroup v2 test subsequently passed on Ubuntu 24.04 with Node.js 22 and 24. The test places the runner in a delegated parent cgroup, starts the contained runner with the real cgroup v2 controller and Bubblewrap launcher, and verifies from inside the adapter's `/proc/self/cgroup` that the adapter belongs to its per-execution `jbqa-<uuid>` cgroup. It also verifies the namespace UID/GID mapping, zero effective capabilities, PID namespace identity, lifecycle journal events, no fallback, and cleanup to zero active cgroup scopes and staging executions.
+
+The exact-SHA matrix is workflow run `50641696613` on source commit `881d060b0eed2432a010c5477050240a319f2929`. Both Linux lanes passed 35/37 tests with 0 failures (the two skips are platform-specific); both Windows lanes passed 36/37 tests with 0 failures (the skip is Linux-specific). All four jobs completed successfully. The run is available at https://github.com/JASBH121101/JB-Expert-QA/actions/runs/50641696613.
 
 ## Windows native AppContainer probe
 
@@ -62,8 +64,7 @@ Windows production AppContainer launch is not wired to the production contained-
 
 Before the Threat Lab isolation node can be certified, the following evidence is still required:
 
-- Linux production runner plus real delegated cgroup v2, verified from inside the adapter process, under Node 22 and Node 24;
-- real descendant termination, cancellation, timeout and shutdown while Bubblewrap and cgroup enforcement are active;
+- real descendant termination, cancellation, timeout and shutdown through the production Bubblewrap runner while cgroup enforcement is active;
 - negative startup tests for missing Bubblewrap, unavailable user namespaces, failed cgroup attachment, malformed launcher protocol and cleanup failure; and
 - Windows production AppContainer launcher integration using native suspended process creation, token/AppContainer SID verification, Job Object assignment before resume, explicit ACLs, reduced environment and default-deny network.
 
@@ -75,13 +76,13 @@ Evidence is separated by platform and by execution path:
 
 - Linux `hostBoundaryProbe: pass`: native namespace/filesystem/network assertions passed on that exact Linux runner and Node runtime.
 - Linux `adapterExecutionIntegration: pass`: the production runner launched and executed the adapter inside Bubblewrap; this result is recorded for the host's real Node 22/24 integration matrix.
-- Linux `realCgroupAdapterIntegration: pending`: the combined production adapter plus actual cgroup v2 test is not yet accepted until its new matrix and exact-SHA evidence pass.
+- Linux `realCgroupAdapterIntegration: pass`: the production adapter's membership in its actual per-execution cgroup v2 scope was verified on Ubuntu 24.04 with Node.js 22 and 24 at the exact SHA and workflow run above.
 - Windows `hostBoundaryProbe: pass`: native AppContainer identity/filesystem/network assertions passed on that exact Windows runner and Node runtime.
 - Windows `adapterExecutionIntegration: pending`: the production runner has not yet launched adapters inside an AppContainer.
 
 Consequently:
 
-- SCCM node `jb.threat-lab.simulation.isolation` remains **PENDING**.
+- SCCM node `jb.threat-lab.simulation.isolation` remains **PENDING** because Windows production AppContainer execution and combined Bubblewrap lifecycle/negative-startup evidence are still incomplete.
 - Its five dependent ancestors remain **PENDING** under the strict hierarchy gate.
 - Windows `requireOsSecurityBoundary` must remain fail-closed.
 - Do not close issue #359, weaken required policy, or convert unverified evidence to PASS.
