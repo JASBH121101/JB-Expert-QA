@@ -984,13 +984,15 @@ export function createLocalProcessEngineRunner(options = {}) {
     child.on("error", () => {
       failureCode = "PROCESS_SPAWN_FAILED";
     });
-    const onProcessExit = (code, signalName) => {
+    child.on("exit", (code, signalName) => {
+      if (exitInfo === null) exitInfo = { code, signal: signalName };
+    });
+    // Wait for close, not exit: the IPC channel and stdio must drain so a final
+    // broker failure/result message cannot lose a race against the process exit.
+    child.on("close", (code, signalName) => {
       if (exitInfo === null) exitInfo = { code, signal: signalName };
       maybeFinishAfterExit();
-    };
-    child.on("exit", onProcessExit);
-    // A spawn error is not guaranteed to emit "exit"; "close" is the fallback.
-    child.on("close", onProcessExit);
+    });
 
     return completion;
   }
