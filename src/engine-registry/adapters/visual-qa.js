@@ -6,7 +6,7 @@ import {
 } from "./visual-design-intelligence.js";
 import { copyFile, lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, isAbsolute } from "node:path";
+import { dirname, join, isAbsolute, relative, sep } from "node:path";
 import { ENGINE_VERSION } from "../../core/version.js";
 import { FINDING_CLASSIFICATIONS } from "../../core/classifications.js";
 import { redactSensitiveText } from "../../core/redaction.js";
@@ -175,6 +175,20 @@ function validateCommand(value) {
        /[\u0000-\u001f\u007f]/.test(captureDir))) {
     throw new VisualQaAdapterError("INVALID_CAPTURE_DIRECTORY", "captureDir must be a new absolute directory path");
   }
+  if (baselineDir && captureDir) {
+    const baselinePath = baselineDir.trim();
+    const capturePath = captureDir.trim();
+    const captureFromBaseline = relative(baselinePath, capturePath);
+    const baselineFromCapture = relative(capturePath, baselinePath);
+    const overlaps = (value) => value === "" ||
+      (value !== ".." && !value.startsWith(".." + sep) && !isAbsolute(value));
+    if (overlaps(captureFromBaseline) || overlaps(baselineFromCapture)) {
+      throw new VisualQaAdapterError(
+        "OVERLAPPING_VISUAL_DIRECTORIES",
+        "captureDir and baselineDir must be separate, non-overlapping directories"
+      );
+    }
+  }
 
   if (command.updateBaselines !== undefined && command.updateBaselines !== false) {
     throw new VisualQaAdapterError("BASELINE_WRITES_DISABLED", "Visual QA adapter does not permit baseline updates");
@@ -260,6 +274,7 @@ async function retainScreenshotEvidence(sourceDirectory, captureDirectory) {
 
   let outputDirectoryCreated = false;
   try {
+    await mkdir(dirname(captureDirectory), { recursive: true });
     await mkdir(captureDirectory, { recursive: false });
     outputDirectoryCreated = true;
     const entries = await readdir(sourceDirectory, { withFileTypes: true });
