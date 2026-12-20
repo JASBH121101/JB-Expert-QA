@@ -194,6 +194,25 @@ test("h1/h2 and h3-h6 use separate approved typography floors", () => {
     item.kind === "font-size" && item.headingLevel === 3), false);
 });
 
+test("effective body-scoped brand tokens take precedence over root fallback tokens", () => {
+  const mobile = viewport("mobile");
+  mobile.themeAudit.colorTokens = [
+    { name: "--brand-background", value: "#ffffff", scope: "root" },
+    { name: "--brand-background", value: "#121212", scope: "body" },
+    { name: "--brand-accent", value: "#800020", scope: "root" },
+    { name: "--brand-accent", value: "#800020", scope: "body" }
+  ];
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.evidence.paletteStatus, "PASS");
+  assert.equal(result.evidence.paletteMismatches.length, 0);
+});
+
 test("measured color-token mismatch fails the approved brand assessment", () => {
   const mobile = viewport("mobile");
   mobile.themeAudit.colorTokens[0].value = "#ffffff";
