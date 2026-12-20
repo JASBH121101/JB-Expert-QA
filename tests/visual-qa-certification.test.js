@@ -116,3 +116,12 @@ test("Truncated findings cannot produce a false structural or responsive PASS", 
   assert.equal(result.levels[1].status, "PENDING");
   assert.equal(result.levels[3].status, "PENDING");
 });
+
+
+test("Visual structure cannot PASS from an empty viewport matrix", () => {
+  const source = report();
+  source.viewports = [];
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "PENDING");
+  assert.equal(result.levels[3].status, "PENDING");
+});
