@@ -132,7 +132,7 @@ export function parseWindowsAppContainerProfileRecord(decoded) {
   if (typeof decoded !== "string") {
     throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_RECORD_INVALID", "profile bootstrap returned an invalid record");
   }
-  const separator = decoded.indexOf("\\n");
+  const separator = decoded.indexOf("\n");
   if (separator < 1) {
     throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_RECORD_INVALID", "profile bootstrap returned an invalid record");
   }
@@ -140,7 +140,7 @@ export function parseWindowsAppContainerProfileRecord(decoded) {
   // The native record contains one LF separator; preserve the first path character.
   const profileRoot = decoded.slice(separator + 1);
   if (!/^S-1-15-2-(?:[0-9]+-)*[0-9]+$/u.test(sid) ||
-      !path.win32.isAbsolute(profileRoot) || profileRoot.includes("\\0")) {
+      !path.win32.isAbsolute(profileRoot) || profileRoot.includes("\0")) {
     throw new WindowsAppContainerSecurityBoundaryError("APPCONTAINER_PROFILE_RECORD_INVALID", "profile bootstrap returned an invalid identity or folder path");
   }
   return Object.freeze({ sid, profileRoot });
