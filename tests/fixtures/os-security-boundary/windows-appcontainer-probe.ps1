@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $childWorker = @'
 param([string]$ResultPath,[string]$SentinelPath,[string]$DeniedWritePath,[string]$ScratchPath,[int]$LoopbackPort)
 $ErrorActionPreference = 'Stop'
+try {
 $tokenSource = @"
 using System;
 using System.ComponentModel;
@@ -69,6 +70,11 @@ $report = [ordered]@{
 [IO.File]::WriteAllText($ResultPath, ($report | ConvertTo-Json -Compress))
 if (-not ($report.identityIsolated -and $report.fixtureReadAllowed -and $report.fixtureWriteDenied -and $report.hostSentinelReadDenied -and $report.hostWriteDenied -and $report.scratchWriteAllowed -and $report.hostLoopbackDenied -and $report.hostEnvironmentSecretNotInherited)) { exit 77 }
 exit 0
+} catch {
+  $diagnostic = ($_ | Out-String)
+  try { [IO.File]::WriteAllText($ResultPath, 'CHILD_ERROR' + [Environment]::NewLine + $diagnostic) } catch {}
+  exit 88
+}
 '@
 [IO.File]::WriteAllText($env:JBQA_CHILD_SCRIPT, $childWorker)
 
@@ -213,7 +219,12 @@ try {
     $env:JBQA_SENTINEL + '" -DeniedWritePath "' + $env:JBQA_DENIED_WRITE + '" -ScratchPath "' +
     $env:JBQA_SCRATCH + '" -LoopbackPort ' + $env:JBQA_LOOPBACK_PORT
   $exitCode = [JBQANative.Native]::Launch($env:JBQA_POWERSHELL,$childCommand,$env:JBQA_FIXTURE,$sidText,$env:JBQA_SCRATCH)
-  if ($exitCode -ne 0) { throw ('AppContainer child exited with code ' + $exitCode) }
+  if ($exitCode -ne 0) {
+    $childDiagnostic = ''
+    if ([IO.File]::Exists($env:JBQA_RESULT)) { $childDiagnostic = [IO.File]::ReadAllText($env:JBQA_RESULT) }
+    if ($childDiagnostic.Length -gt 2000) { $childDiagnostic = $childDiagnostic.Substring(0, 2000) }
+    throw ('AppContainer child exited with code ' + $exitCode + ': ' + $childDiagnostic)
+  }
   $report = Get-Content -LiteralPath $env:JBQA_RESULT -Raw | ConvertFrom-Json
   if ($report.appContainerSid -ne $sidText) { throw 'AppContainer SID did not match the created profile' }
   $report | ConvertTo-Json -Compress -Depth 6
