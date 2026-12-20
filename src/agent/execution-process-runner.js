@@ -612,9 +612,6 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     function countLogs(chunk) {
       logBytes += Buffer.byteLength(chunk);
-      if (securityBoundaryExecution && process.env.JBQA_OS_BOUNDARY_DEBUG === "1") {
-        process.stderr.write(chunk);
-      }
       if (logBytes > MAX_LOG_BYTES) terminate("PROCESS_OUTPUT_LIMIT");
     }
     child.stdout?.on("data", countLogs);
