@@ -25,6 +25,13 @@ const stdioControl = process.env.JBQA_APP_CONTAINER_STDIO === "1";
 const controlStdoutWrite = process.stdout.write.bind(process.stdout);
 const MAX_CONTROL_LINE_BYTES = 1024 * 1024;
 
+function emitAppContainerDiagnostic(stage) {
+  if (!stdioControl || typeof stage !== "string" || !/^[A-Z0-9_]{1,64}$/u.test(stage)) return;
+  try { process.stderr.write("[jbqa-appcontainer-worker] " + stage + "\\n"); } catch {}
+}
+
+emitAppContainerDiagnostic("BOOTSTRAP_STARTED");
+
 function validRecord(value, allowedKeys) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
@@ -345,6 +352,7 @@ function safeCode(value) {
 }
 
 async function initialize(message) {
+  emitAppContainerDiagnostic("INITIALIZE_RECEIVED");
   const allowed = new Set([
     "protocol", "type", "requestId", "engineId", "moduleRoot",
     "modulePath", "exportName", "maxInputBytes", "maxOutputBytes",
@@ -376,6 +384,7 @@ async function initialize(message) {
         throw codedError("OS_SECURITY_BOUNDARY_PLATFORM_UNSUPPORTED");
       }
     }
+    emitAppContainerDiagnostic("BOUNDARY_VERIFIED");
     const rootInfo = lstatSync(message.moduleRoot);
     const fileInfo = lstatSync(message.modulePath);
     if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory() ||
@@ -392,6 +401,7 @@ async function initialize(message) {
       process.stdout.write = (...args) => process.stderr.write(...args);
     }
     const imported = await import(pathToFileURL(modulePath).href);
+    emitAppContainerDiagnostic("ADAPTER_IMPORTED");
     const candidate = imported[message.exportName];
     if (typeof candidate !== "function") throw new Error("RUNNER_EXPORT_MISSING");
     engineId = message.engineId;
@@ -400,6 +410,7 @@ async function initialize(message) {
     maxOutputBytes = message.maxOutputBytes;
     runner = candidate;
     initialization = "ready";
+    emitAppContainerDiagnostic("READY_SENDING");
     send({
       protocol: PROTOCOL,
       type: "ready",
@@ -409,6 +420,7 @@ async function initialize(message) {
     });
     process.once("message", execute);
   } catch (error) {
+    emitAppContainerDiagnostic("INITIALIZE_FAILED");
     sendAndExit({
       protocol: PROTOCOL,
       type: "failure",
@@ -440,6 +452,7 @@ function send(message) {
 }
 
 async function execute(message) {
+  emitAppContainerDiagnostic("EXECUTE_RECEIVED");
   const allowed = new Set(["protocol", "type", "requestId", "input"]);
   if (!validRecord(message, allowed) || message.protocol !== PROTOCOL ||
       message.type !== "execute" || message.requestId !== requestId ||
@@ -456,6 +469,7 @@ async function execute(message) {
     }
     const output = await runner(input, { signal: controller.signal });
     const safeOutput = cloneJson(output, maxOutputBytes);
+    emitAppContainerDiagnostic("RESULT_READY");
     sendAndExit({
       protocol: PROTOCOL,
       type: "result",
@@ -463,6 +477,7 @@ async function execute(message) {
       output: safeOutput
     });
   } catch (error) {
+    emitAppContainerDiagnostic("EXECUTE_FAILED");
     sendAndExit({
       protocol: PROTOCOL,
       type: "failure",
@@ -473,10 +488,8 @@ async function execute(message) {
 }
 
 function handleInboundMessage(message) {
-  if (stdioControl) {
-    process.stderr.write("[jbqa-appcontainer-worker] CONTROL_MESSAGE_" +
-      (typeof message?.type === "string" ? message.type.toUpperCase() : "INVALID") + "\\n");
-  }
+  emitAppContainerDiagnostic("CONTROL_MESSAGE_" +
+    (typeof message?.type === "string" ? message.type.toUpperCase() : "INVALID"));
   if (initialization === "waiting") {
     initialization = "loading";
     void initialize(message);
@@ -521,7 +534,7 @@ if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
   let inputBuffer = "";
   process.stdin.setEncoding("utf8");
   process.stdin.on("data", (chunk) => {
-    process.stderr.write("[jbqa-appcontainer-worker] STDIN_DATA_" + String(Buffer.byteLength(chunk, "utf8")) + "\\n");
+    emitAppContainerDiagnostic("STDIN_DATA_RECEIVED");
     inputBuffer += chunk;
     if (Buffer.byteLength(inputBuffer, "utf8") > MAX_CONTROL_LINE_BYTES) {
       sendAndExit({ protocol: PROTOCOL, type: "failure", requestId: requestId ?? "", code: "APPCONTAINER_CONTROL_INPUT_LIMIT" }, 1);
@@ -543,6 +556,7 @@ if (process.env.JBQA_WINDOWS_APPCONTAINER_BROKER === "1") {
     }
   });
   process.stdin.on("end", () => {
+    emitAppContainerDiagnostic("STDIN_CLOSED");
     controller?.abort();
     process.exit(1);
   });
