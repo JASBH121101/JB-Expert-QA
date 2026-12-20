@@ -316,6 +316,12 @@ export function createLocalProcessEngineRunner(options = {}) {
   if (requireResourceContainment && resourceController === null) {
     throw new LocalProcessEngineRunnerError("RESOURCE_CONTAINMENT_REQUIRED", "resource containment was required but no trusted OS resource controller was supplied");
   }
+  if (securityBoundaryLauncher && (!requireResourceContainment || resourceController === null)) {
+    throw new LocalProcessEngineRunnerError(
+      "SECURITY_BOUNDARY_REQUIRES_RESOURCE_CONTAINMENT",
+      "an OS security boundary requires a mandatory OS resource controller"
+    );
+  }
   const paths = resolveTrustedPaths(config);
   const env = childEnvironment();
   let closed = false;
