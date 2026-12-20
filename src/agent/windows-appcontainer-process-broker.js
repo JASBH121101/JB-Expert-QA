@@ -30,21 +30,6 @@ function send(message) {
   }
 }
 
-function sendFailure(code) {
-  if (failureMessageSent || !activeRequestId || !process.connected) return;
-  const safeCode = typeof code === "string" && /^[A-Z0-9_]{1,64}$/u.test(code)
-    ? code
-    : "APPCONTAINER_LAUNCHER_FAILED";
-  failureMessageSent = true;
-  terminalMessageSent = true;
-  send({
-    protocol: "jb-expert-qa.local-process/v1",
-    type: "failure",
-    requestId: activeRequestId,
-    code: safeCode
-  });
-}
-
 function recordLauncherDiagnostics(chunk) {
   const text = chunk.toString("utf8");
   const marker = "[JBQA_APPCONTAINER_PHASE] ";
@@ -101,6 +86,21 @@ export function startWindowsAppContainerProcessBroker() {
   let terminalMessageSent = false;
   let failureMessageSent = false;
   let lastLauncherPhase = null;
+
+  function sendFailure(code) {
+    if (failureMessageSent || !activeRequestId || !process.connected) return;
+    const safeCode = typeof code === "string" && /^[A-Z0-9_]{1,64}$/u.test(code)
+      ? code
+      : "APPCONTAINER_LAUNCHER_FAILED";
+    failureMessageSent = true;
+    terminalMessageSent = true;
+    send({
+      protocol: "jb-expert-qa.local-process/v1",
+      type: "failure",
+      requestId: activeRequestId,
+      code: safeCode
+    });
+  }
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
   if (!systemRoot) { fail("SYSTEM_ROOT_MISSING"); return; }
   const powershell = path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
