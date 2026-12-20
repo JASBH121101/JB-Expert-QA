@@ -21,6 +21,12 @@ const MAX_FINDING_TEXT = 280;
 const MAX_VIEWPORTS = 16;
 const MAX_THEMES = 2;
 const SEVERITIES = Object.freeze(["critical", "high", "medium", "low", "info"]);
+const VISUAL_LEVEL_FINDING_PATTERNS = Object.freeze({
+  structure: /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping|card|button/iu,
+  responsive: /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu,
+  regression: /visual\\.regression|pixel|baseline|screenshot/iu,
+  experience: /interaction|usability|accessibility|axe|contrast|focus|control|failed.request|network|request/iu
+});
 const CAPABILITIES = Object.freeze([
   "browser-visual-layout-audit",
   "responsive-typography-audit",
@@ -356,6 +362,11 @@ function summarizeReport(report, {
 
   const severityCounts = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0]));
   const classificationCounts = Object.fromEntries(FINDING_CLASSIFICATIONS.map((classification) => [classification, 0]));
+  const levelFindingCounts = Object.fromEntries(
+    Object.keys(VISUAL_LEVEL_FINDING_PATTERNS).map((level) => [level, {
+      failure: 0, inconclusive: 0, warning: 0, observation: 0
+    }])
+  );
   const findings = [];
   let rulesWithErrors = 0;
   let screenshotsCaptured = 0;
@@ -503,6 +514,12 @@ function summarizeReport(report, {
       const classification = FINDING_CLASSIFICATIONS.includes(finding?.classification)
         ? finding.classification : "failure";
       classificationCounts[classification] += 1;
+      const findingLabel = String(finding?.ruleId || "") + " " + String(finding?.title || "");
+      for (const [level, expression] of Object.entries(VISUAL_LEVEL_FINDING_PATTERNS)) {
+        if (expression.test(findingLabel) && Object.hasOwn(levelFindingCounts[level], classification)) {
+          levelFindingCounts[level][classification] += 1;
+        }
+      }
       if (findings.length < MAX_FINDINGS) {
         findings.push(Object.freeze({
           id: safeIdentifier(finding?.id),
@@ -742,6 +759,9 @@ function summarizeReport(report, {
       axeViolations,
       bySeverity: Object.freeze({ ...severityCounts }),
       byClassification: Object.freeze({ ...classificationCounts }),
+      levelFindingCounts: Object.freeze(Object.fromEntries(
+        Object.entries(levelFindingCounts).map(([level, counts]) => [level, Object.freeze({ ...counts })])
+      )),
       themePairsCompared: finiteInteger(report.summary.themePairsCompared, MAX_VIEWPORTS)
     }),
     viewports: Object.freeze(viewports),
