@@ -46,9 +46,9 @@ test("production local process runner launches the adapter inside Linux Bubblewr
   const deniedWritePath = path.join(privateRoot, "host-write-denied.txt");
   const outsideScratchPath = "/tmp/jbqa-outside-scratch-" + process.pid + ".txt";
   const sharedMemoryPath = "/dev/shm/jbqa-outside-scratch-" + process.pid + ".txt";
-  const hostUserNamespace = readlinkHost("/proc/self/ns/user");
-  const hostPidNamespace = readlinkHost("/proc/self/ns/pid");
-  const hostNetworkNamespace = readlinkHost("/proc/self/ns/net");
+  const hostUserNamespace = readlinkSync("/proc/self/ns/user");
+  const hostPidNamespace = readlinkSync("/proc/self/ns/pid");
+  const hostNetworkNamespace = readlinkSync("/proc/self/ns/net");
   const hostUid = process.getuid();
   const hostGid = process.getgid();
   const hostPid = process.pid;
@@ -59,7 +59,7 @@ test("production local process runner launches the adapter inside Linux Bubblewr
   writeFileSync(fixturePath, "fixture-read-allowed", "utf8");
   writeFileSync(sentinelPath, "host-private-sentinel", "utf8");
   writeFileSync(modulePath, `
-    import { readFileSync, writeFileSync } from "node:fs";
+    import { readFileSync, readlinkSync, writeFileSync } from "node:fs";
     import { join } from "node:path";
     import net from "node:net";
 
