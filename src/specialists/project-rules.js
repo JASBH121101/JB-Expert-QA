@@ -1,4 +1,5 @@
 import { securityDefenseRules } from "./security-rules.js";
+import { codeMetricsRules } from "./code-metrics-rules.js";
 
 function isTestFixturePath(path) {
   return /(?:^|\/)(?:tests?|__tests__|package-tests?|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path);
@@ -1043,5 +1044,5 @@ export const postgresMigrationRules = [
 
 export const projectRules = Object.freeze([
   ...codeQualityRules, ...securityRules, ...securityDefenseRules, ...dependencyRules, ...databaseRules,
-  ...postgresPrismaRules, ...postgresMigrationRules
+  ...postgresPrismaRules, ...postgresMigrationRules, ...codeMetricsRules
 ]);
