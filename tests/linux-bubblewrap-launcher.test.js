@@ -108,6 +108,11 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
       modulePath: adapterMarker,
       cwd: moduleRoot
     });
+    const sandboxProcess = await launch.ready;
+    assert.ok(Number.isSafeInteger(sandboxProcess.pid) && sandboxProcess.pid > 0);
+    const processStatus = await readFile("/proc/" + sandboxProcess.pid + "/status", "utf8");
+    assert.match(processStatus, /^NSpid:\\s+/mu);
+    launch.resume();
 
     let stdout = "";
     let stderr = "";
