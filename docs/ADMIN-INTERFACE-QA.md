@@ -41,12 +41,12 @@ Only findings classified as `failure` affect the existing specialist score and p
 
 The Admin Interface collector itself only evaluates the current page DOM and computed geometry. It does not click controls, submit forms, alter records, type into fields, change settings, or invoke application APIs. It does not log in, bypass access controls, or infer that a protected route has been fully inspected when the browser is redirected to a login screen.
 
-The collector does not validate backend business rules, database persistence, authorization enforcement, correctness of table data, real end-to-end workflows, or the semantic accuracy of KPI calculations. These require separate tests and evidence. The wider browser audit may have independently configured accessibility and interaction exploration; those are separate capabilities and should not be conflated with this read-only collector.
+The collector does not validate backend business rules, database persistence, authorization enforcement, correctness of table data, real end-to-end workflows, or the semantic accuracy of KPI calculations. These require separate tests and evidence. Report selectors retain only safe static identifiers where available; long numeric and account/user-like dynamic identifiers are omitted, and raw input values or table-cell contents are not copied into Admin Interface evidence. The wider browser audit may have independently configured accessibility and interaction exploration; those are separate capabilities and should not be conflated with this read-only collector.
 
 The checks are generic and evidence-based, but they remain bounded heuristics. Applications that use custom web components, canvas-rendered grids, virtualized content, shadow DOM or highly bespoke selectors may expose less measurable structure. Missing measurements are not counted as positive evidence.
 
 ## Regression coverage
 
-`tests/admin-interface-audit.test.js` covers rule classification, clean-interface fixtures, scan truncation, registration in the UI/UX specialist, form/KPI/table collection, field and action geometry, and horizontal clipping. The collector is tested against local Playwright fixture pages; those tests do not connect to production applications.
+`tests/admin-interface-audit.test.js` covers rule classification, clean-interface fixtures, scan truncation, registration in the UI/UX specialist, form/KPI/table collection, field and action geometry, horizontal clipping, and suppression of dynamic record identifiers in report selectors. The collector is tested against local Playwright fixture pages; those tests do not connect to production applications.
 
 The browser audit summary exposes the measured counts and scan limits under `adminInterfaceAudit`.
