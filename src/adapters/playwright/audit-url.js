@@ -21,6 +21,7 @@ import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
 import { collectVisualDesignMetrics } from "./visual-design.js";
+import { collectAdminInterfaceMetrics } from "./admin-interface.js";
 import { collectVisualReadiness } from "./visual-readiness.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 import { analyzeContrastSamples, summarizeContrastResults } from "../visual/contrast.js";
@@ -316,6 +317,7 @@ export async function auditUrl(url, {
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
       context.visualDesignMetrics = await collectVisualDesignMetrics(page);
+      context.adminInterfaceMetrics = await collectAdminInterfaceMetrics(page);
       const themeTransition = themeTransitionAudit
         ? await auditThemeRoundTrip(page, {
             initialContext: themeContext,
@@ -493,6 +495,15 @@ export async function auditUrl(url, {
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
         inferredLayoutPairs: context.layoutIntegrity?.inferredLayoutPairs ?? [],
         carouselMetrics: context.layoutIntegrity?.carouselMetrics ?? [],
+        adminInterfaceAudit: context.adminInterfaceMetrics ? {
+          status: context.adminInterfaceMetrics.status,
+          formsMeasured: context.adminInterfaceMetrics.formCount,
+          fieldsMeasured: context.adminInterfaceMetrics.fieldsMeasured,
+          actionsMeasured: context.adminInterfaceMetrics.actionsMeasured,
+          kpiCardsMeasured: context.adminInterfaceMetrics.kpiCardCount,
+          tablesMeasured: context.adminInterfaceMetrics.tableCount,
+          scanLimits: context.adminInterfaceMetrics.scanLimits
+        } : null,
         visualDesignAudit: context.visualDesignMetrics ? {
           status: context.visualDesignMetrics.status,
           viewport: context.visualDesignMetrics.viewport,
