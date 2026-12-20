@@ -172,7 +172,7 @@ test("process runner records PASS and redacts sensitive output", async () => {
 
 test("process runner retains TAP counters even when the bounded output tail is truncated", async () => {
   const output = "x".repeat(9000) +
-    "\n# tests 3\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n";
+    "\n# tests 3\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n";
   const result = await runProcess({
     command: process.execPath,
     args: ["-e", "process.exit(0)"],
