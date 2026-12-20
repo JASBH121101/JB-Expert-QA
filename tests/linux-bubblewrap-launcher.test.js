@@ -110,7 +110,7 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
   let launch;
   try {
     const launcher = createLinuxBubblewrapLauncher({ workerPath });
-    launch = launcher.launch({
+    launch = await launcher.launch({
       moduleRoot,
       modulePath: adapterMarker,
       cwd: moduleRoot
@@ -180,7 +180,7 @@ test("Linux Bubblewrap launcher rejects untrusted or escaping launch paths", {
   const launcher = createLinuxBubblewrapLauncher();
 
   try {
-    assert.throws(
+    await assert.rejects(
       () => launcher.launch({ moduleRoot, modulePath, cwd: root }),
       (error) => error.code === "SANDBOX_LAUNCH_FAILED"
     );
