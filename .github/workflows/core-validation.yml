@@ -109,12 +109,12 @@ jobs:
         id: visual-audit
         continue-on-error: true
         run: |
-          node src/visual-qa-cli.js https://perfumeria-jb.pages.dev/ \\
-            --profile=full \\
-            --themes=light,dark \\
-            --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \\
-            --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \\
-            --output="$RUNNER_TEMP/maison-jb-visual-report.json" \\
+          node src/visual-qa-cli.js https://perfumeria-jb.pages.dev/ \
+            --profile=full \
+            --themes=light,dark \
+            --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
+            --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \
+            --output="$RUNNER_TEMP/maison-jb-visual-report.json" \
             --no-interactions
       - name: Summarize audit result
         if: always()
@@ -128,7 +128,7 @@ jobs:
           const reportPath = process.env.REPORT_PATH;
           const summaryPath = process.env.GITHUB_STEP_SUMMARY;
           if (!existsSync(reportPath)) {
-            await appendFile(summaryPath, "## MAISON JB Visual QA\\n\\nAudit process: **" + process.env.AUDIT_OUTCOME + "**. No JSON report was produced.\\n");
+            await appendFile(summaryPath, "## MAISON JB Visual QA\n\nAudit process: **" + process.env.AUDIT_OUTCOME + "**. No JSON report was produced.\n");
             process.exit(0);
           }
           const report = JSON.parse(readFileSync(reportPath, "utf8"));
@@ -147,8 +147,8 @@ jobs:
             ...levels.map((level) => "| " + level.name + " | **" + level.status + "** |"),
             "",
             "Visual Regression and Visual Design Intelligence remain pending until reviewed baselines and an approved brand reference/review are supplied. Interaction exploration was deliberately disabled for this first public read-only pass."
-          ].join("\\n");
-          await appendFile(summaryPath, summary + "\\n");
+          ].join("\n");
+          await appendFile(summaryPath, summary + "\n");
           NODE
       - name: Upload MAISON JB visual evidence
         if: always()
