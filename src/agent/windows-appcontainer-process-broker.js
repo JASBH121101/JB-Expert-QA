@@ -173,7 +173,7 @@ export function startWindowsAppContainerProcessBroker() {
     });
     launcher.stdout.on("error", () => fail("POWERSHELL_STDOUT_FAILED"));
     launcher.stderr.on("error", () => fail("POWERSHELL_STDERR_FAILED"));
-    launcher.on("spawn", () => process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_SPAWNED\\n"));
+    launcher.on("spawn", () => process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_SPAWNED\n"));
     launcher.on("error", (error) => {
       const code = typeof error?.code === "string" && /^[A-Z0-9_]{1,64}$/u.test(error.code)
         ? error.code : "POWERSHELL_PROCESS_ERROR";
