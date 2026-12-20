@@ -374,7 +374,9 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       // Compare only actionable controls with an explicit button/action role or
       // button-like class. A link wrapping the whole card is layout, not a CTA.
       const buttons = [...card.querySelectorAll(
-        "button,[role='button'],a.button,a.text-link,a.product-card-action"
+        "button:not(.product-open):not(.product-image-open):not(.product-image-zoom)," +
+        "[role='button']:not(.product-open):not(.product-image-open):not(.product-image-zoom)," +
+        "a.button,a.text-link,a.product-card-action"
       )].filter(visible);
       const buttonMetrics = buttons.map((button) => {
         const actionClasses = [...button.classList]
