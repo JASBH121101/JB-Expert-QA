@@ -16,7 +16,8 @@ This document defines which file formats the local scanner can read, which sourc
 | Svelte: `.svelte` | Yes | Not parsed as a single-file component | No | Component scripts/templates require a dedicated Svelte adapter. |
 | HTML / CSS / SCSS / Sass / Less | Yes | No shared JS AST | No | Existing language, CSS selector and visual specialists cover their documented checks only. |
 | SQL / Prisma | Yes | No shared JS AST | No | Existing database rules inspect supported text patterns; they do not inspect a live schema. |
-| Python / PHP / Java / Go / Rust / C# and others | Selected text formats | No AST in this profile | No | Only applicable scanners/specialists run; no generic cross-language AST claim. |
+| Shell / PowerShell / GraphQL: `.sh`, `.ps1`, `.graphql`, `.gql` | Yes | No AST in this profile | No | Counted as source outside the AST metrics profile; no function or module-graph coverage is claimed. |
+| Python / Ruby / PHP / Java / Kotlin / Go / Rust / C# and others | Selected text formats | No AST in this profile | No | Only applicable scanners/specialists run; no generic cross-language AST claim. |
 
 ## Parser architecture
 
@@ -39,6 +40,8 @@ The change-impact graph remains recommendation-only: it selects connected test f
 Unused local bindings/imports and unreferenced function/class declarations still use conservative JavaScript-only lexical heuristics. They are not enabled for TypeScript/JSX just because those files now parse for metrics and module graphs. When typed sources are present, the report emits `CODE-DEAD-LOCAL-TYPED-SCOPE` with `coverage-warning` confidence and the overall assessment remains partial.
 
 Vue and Svelte single-file components are read by the scanner but are not parsed as framework components. Their internal scripts, template bindings, generated module references and lifecycle semantics are not traversed. Their presence therefore limits module graph coverage when they contain imports/exports.
+
+Shell/PowerShell scripts (`.sh`, `.ps1`) and GraphQL source (`.graphql`, `.gql`) are readable text inputs but are outside the AST function-metrics and JavaScript/TypeScript dependency-graph profiles. The metrics report counts them as unsupported source scope rather than implying that their functions or references were analyzed.
 
 ## Frameworks and repository archetypes
 
