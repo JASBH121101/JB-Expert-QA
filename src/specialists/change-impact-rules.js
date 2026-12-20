@@ -6,6 +6,7 @@ const MODULE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
 const UNSUPPORTED_MODULE_EXTENSIONS = new Set([".vue", ".svelte"]);
 const MODULE_LIKE_EXTENSIONS = new Set([...MODULE_EXTENSIONS, ...UNSUPPORTED_MODULE_EXTENSIONS]);
 const NODE_BUILTIN_MODULES = new Set(builtinModules.flatMap((name) => [name, "node:" + name]));
+const IMPACT_DETAIL_LIMIT = 100;
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 
 function isTestFile(filePath) {
@@ -264,6 +265,28 @@ function buildImpact(context, changedFiles) {
   const unsupportedTestFiles = unsupportedSourceFiles.filter((filePath) => isTestFile(filePath));
 
   const scanSummary = context.projectScan?.summary ?? {};
+  const sortedMatchedChangedFiles = matchedChangedFiles.sort();
+  const sortedUnresolvedChangedFiles = unresolvedChangedFiles.sort();
+  const sortedNonModuleChangedFiles = nonModuleChangedFiles.sort();
+  const sortedParseSkippedFiles = parseSkippedFiles.sort();
+  const detailCollections = {
+    matchedChangedFiles: sortedMatchedChangedFiles,
+    unresolvedChangedFiles: sortedUnresolvedChangedFiles,
+    nonModuleChangedFiles: sortedNonModuleChangedFiles,
+    parseSkippedFiles: sortedParseSkippedFiles,
+    unsupportedSourceFiles,
+    unsupportedImportEdges,
+    unresolvedRelativeImports,
+    outsideProjectReferences,
+    nonRelativeAliasReferences
+  };
+  const detailCounts = Object.fromEntries(
+    Object.entries(detailCollections).map(([name, items]) => [name, items.length])
+  );
+  const detailTruncation = Object.fromEntries(
+    Object.entries(detailCollections).map(([name, items]) => [name, items.length > IMPACT_DETAIL_LIMIT])
+  );
+  const hasTruncatedDetails = Object.values(detailTruncation).some(Boolean);
   const coverageGaps = [];
   if (scanSummary.truncated) coverageGaps.push("The project file scan reached a configured limit.");
   if ((scanSummary.oversizedFiles ?? 0) > 0) coverageGaps.push("One or more oversized files were not read.");
@@ -281,31 +304,46 @@ function buildImpact(context, changedFiles) {
   if (nonModuleChangedFiles.length) coverageGaps.push("Some changed files are not supported source modules, so asset/configuration/data dependencies are not selected.");
   if (impactedModules.length > 100) coverageGaps.push("The impact graph exceeds the 100-path report limit; some impacted paths are omitted.");
   if (nonRelativeAliasReferences.length) coverageGaps.push("Some non-relative import specifiers may be custom aliases, package imports or undeclared virtual modules and could not be resolved against declared package dependencies.");
+  if (hasTruncatedDetails) coverageGaps.push("One or more impact diagnostic detail lists exceed the 100-entry report limit; totals remain available but only the first 100 details are included.");
 
   return {
     status: coverageGaps.length ? "partial" : "complete",
     scope: "static-relative-import-graph",
+    detailLimit: IMPACT_DETAIL_LIMIT,
+    detailCounts,
+    detailTruncation,
     changedFiles,
-    matchedChangedFiles: matchedChangedFiles.sort(),
-    unresolvedChangedFiles: unresolvedChangedFiles.sort(),
-    nonModuleChangedFiles: nonModuleChangedFiles.sort(),
+    matchedChangedFiles: sortedMatchedChangedFiles.slice(0, IMPACT_DETAIL_LIMIT),
+    matchedChangedFilesTruncated: detailTruncation.matchedChangedFiles,
+    unresolvedChangedFiles: sortedUnresolvedChangedFiles.slice(0, IMPACT_DETAIL_LIMIT),
+    unresolvedChangedFilesTruncated: detailTruncation.unresolvedChangedFiles,
+    nonModuleChangedFiles: sortedNonModuleChangedFiles.slice(0, IMPACT_DETAIL_LIMIT),
+    nonModuleChangedFilesTruncated: detailTruncation.nonModuleChangedFiles,
     impactedModuleCount: impactedModules.length,
     directDependentCount: directDependents.length,
     transitiveDependentCount: transitiveDependents.length,
     recommendedTestCount: recommendedTests.length,
-    impactedModules: impactedModules.slice(0, 100),
-    impactedModulesTruncated: impactedModules.length > 100,
-    directDependents: directDependents.slice(0, 100),
-    transitiveDependents: transitiveDependents.slice(0, 100),
-    recommendedTests: recommendedTests.slice(0, 100),
-    recommendedTestsTruncated: recommendedTests.length > 100,
-    parseSkippedFiles: parseSkippedFiles.sort(),
+    impactedModules: impactedModules.slice(0, IMPACT_DETAIL_LIMIT),
+    impactedModulesTruncated: impactedModules.length > IMPACT_DETAIL_LIMIT,
+    directDependents: directDependents.slice(0, IMPACT_DETAIL_LIMIT),
+    directDependentsTruncated: directDependents.length > IMPACT_DETAIL_LIMIT,
+    transitiveDependents: transitiveDependents.slice(0, IMPACT_DETAIL_LIMIT),
+    transitiveDependentsTruncated: transitiveDependents.length > IMPACT_DETAIL_LIMIT,
+    recommendedTests: recommendedTests.slice(0, IMPACT_DETAIL_LIMIT),
+    recommendedTestsTruncated: recommendedTests.length > IMPACT_DETAIL_LIMIT,
+    parseSkippedFiles: sortedParseSkippedFiles.slice(0, IMPACT_DETAIL_LIMIT),
+    parseSkippedFilesTruncated: detailTruncation.parseSkippedFiles,
     dynamicImportBoundaries,
-    unsupportedSourceFiles: unsupportedSourceFiles.slice(0, 100),
-    unsupportedImportEdges: unsupportedImportEdges.slice(0, 100),
-    unresolvedRelativeImports: unresolvedRelativeImports.slice(0, 100),
-    outsideProjectReferences: outsideProjectReferences.slice(0, 100),
-    nonRelativeAliasReferences: nonRelativeAliasReferences.slice(0, 100),
+    unsupportedSourceFiles: unsupportedSourceFiles.slice(0, IMPACT_DETAIL_LIMIT),
+    unsupportedSourceFilesTruncated: detailTruncation.unsupportedSourceFiles,
+    unsupportedImportEdges: unsupportedImportEdges.slice(0, IMPACT_DETAIL_LIMIT),
+    unsupportedImportEdgesTruncated: detailTruncation.unsupportedImportEdges,
+    unresolvedRelativeImports: unresolvedRelativeImports.slice(0, IMPACT_DETAIL_LIMIT),
+    unresolvedRelativeImportsTruncated: detailTruncation.unresolvedRelativeImports,
+    outsideProjectReferences: outsideProjectReferences.slice(0, IMPACT_DETAIL_LIMIT),
+    outsideProjectReferencesTruncated: detailTruncation.outsideProjectReferences,
+    nonRelativeAliasReferences: nonRelativeAliasReferences.slice(0, IMPACT_DETAIL_LIMIT),
+    nonRelativeAliasReferencesTruncated: detailTruncation.nonRelativeAliasReferences,
     coverageGaps,
     execution: "recommendation-only"
   };
