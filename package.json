@@ -19,7 +19,7 @@
     "audit:security:url": "node src/security-url-cli.js",
     "benchmark:ecosystem": "node bench/run-ecosystem.mjs",
     "test:benchmark-report": "node --test tests/benchmark-report.test.js",
-    "test:qa-flow": "node --test tests/visual-qa-adapter.test.js tests/engine-orchestrator.test.js tests/benchmark-report.test.js tests/cli-profiles.test.js",
+    "test:qa-flow": "node --test tests/visual-qa-adapter.test.js tests/visual-qa-certification.test.js tests/visual-design-intelligence.test.js tests/visual-qa-cli.test.js tests/engine-orchestrator.test.js tests/benchmark-report.test.js tests/cli-profiles.test.js",
     "test:expert-qa-package-smoke": "node scripts/build-expert-qa-package.js && node --test packages/expert-qa/package-tests/complete-engine.spec.js",
     "benchmark:qa": "node bench/run.js",
     "benchmark:performance-qa": "node bench/performance-audit.js",

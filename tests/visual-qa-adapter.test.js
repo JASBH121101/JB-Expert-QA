@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { access, mkdtemp, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import {
   createVisualQaEngineAdapter,
   registerVisualQaEngine,
@@ -113,7 +113,10 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
     "interactive-state-exploration",
     "axe-accessibility-scan",
     "visual-asset-readiness-audit",
-    "image-resource-integrity-audit"
+    "image-resource-integrity-audit",
+    "brand-token-consistency-audit",
+    "design-system-profile-assessment",
+    "photography-render-quality-audit"
   ]);
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
@@ -176,7 +179,15 @@ test("URL, credentials, matrix, themes, timeout and baseline mutation validation
     [{ url: validUrl, maxInteractionActions: 0 }, "INVALID_INTERACTION_LIMIT"],
     [{ url: validUrl, maxInteractionActions: 9 }, "INVALID_INTERACTION_LIMIT"],
     [{ url: validUrl, interactionSettleMs: 501 }, "INVALID_INTERACTION_SETTLE"],
-    [{ url: validUrl, allowPrivateNetworks: true }, "UNSUPPORTED_FIELD"]
+    [{ url: validUrl, allowPrivateNetworks: true }, "UNSUPPORTED_FIELD"],
+    [{ url: validUrl, designProfile: {} }, "INVALID_DESIGN_PROFILE"],
+    [{ url: validUrl, designReview: { approved: true } }, "INVALID_DESIGN_REVIEW"],
+    [{ url: validUrl, captureDir: "relative/captures" }, "INVALID_CAPTURE_DIRECTORY"],
+    [{ url: validUrl, baselineApproval: { approved: false } }, "BASELINE_APPROVAL_WITHOUT_BASELINE"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", baselineApproval: { approved: true, referenceId: "x", sourceRunId: 1, sourceCommit: "not-a-sha", capturedAt: "2026-12-20T00:00:00.000Z", reviewer: "reviewer", approvedAt: "2026-12-20T00:00:00.000Z" } }, "INVALID_BASELINE_APPROVAL"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", baselineApproval: { approved: true, referenceId: "candidate", sourceRunId: 1, sourceCommit: "0123456789012345678901234567890123456789", capturedAt: "2026-12-20T00:00:00.000Z" } }, "INVALID_BASELINE_APPROVAL"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", baselineApproval: { approved: false, referenceId: "candidate", sourceRunId: 1, sourceCommit: "0123456789012345678901234567890123456789", capturedAt: "2026-12-20T00:00:00.000Z", reviewer: "reviewer" } }, "INVALID_BASELINE_APPROVAL"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", captureDir: "/tmp/visual/candidates" }, "OVERLAPPING_VISUAL_DIRECTORIES"]
   ];
   for (const [command, code] of invalidCases) {
     await assert.rejects(
@@ -246,6 +257,109 @@ test("pre-aborted signals prevent screenshot directory creation and browser star
     (error) => error.name === "AbortError"
   );
   assert.equal(auditCalls, 0);
+});
+
+test("Visual Design Intelligence accepts only reviewed design profiles and target review evidence", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-design-intelligence-"));
+  const designProfile = {
+    id: "maison-jb-dark-v1",
+    brandName: "MAISON JB",
+    referenceId: "maison-jb-reference-v1",
+    referenceApproved: true,
+    referenceApprovedBy: "design-reviewer",
+    referenceApprovedAt: "2026-12-20T12:00:00.000Z",
+    colorTokens: [
+      { name: "--brand-background", value: "#121212", theme: "dark" },
+      { name: "--brand-accent", value: "#800020", theme: "dark" }
+    ],
+    typography: {
+      fontFamilies: ["Inter"],
+      minimumBodyFontPx: 14,
+      minimumCaptionFontPx: 12,
+      minimumHeadingFontPx: 22,
+      minimumSubheadingFontPx: 16,
+      allowedWeights: [400, 500, 600, 700]
+    },
+    photography: {
+      minimumNaturalWidth: 900,
+      minimumNaturalHeight: 700,
+      maximumUpscaleRatio: 1.5
+    }
+  };
+  const designReview = {
+    reviewId: "maison-jb-preview-review-001",
+    reviewer: "design-reviewer",
+    reviewedAt: "2026-12-20T13:00:00.000Z",
+    approved: true,
+    checklist: {
+      brandIdentity: true,
+      photographyArtDirection: true,
+      composition: true,
+      aestheticCoherence: true
+    }
+  };
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const result = reportFor(options);
+        for (const item of result.viewports) {
+          item.evidence.themeAudit = {
+            colorTokens: [
+              { name: "--brand-background", value: "#121212", scope: "root" },
+              { name: "--brand-accent", value: "#800020", scope: "root" }
+            ],
+            typographySamples: [
+              { selector: "p", fontFamily: "Inter, sans-serif", fontSizePx: 16, fontWeight: 400, semanticKind: "body" },
+              { selector: "h1", fontFamily: "Inter, sans-serif", fontSizePx: 32, fontWeight: 700, semanticKind: "heading", headingLevel: 1 }
+            ]
+          };
+          item.evidence.visualReadiness.images = [{
+            selector: ".product-image",
+            photographyRole: "product-photography",
+            status: "loaded",
+            naturalWidth: 1600,
+            naturalHeight: 1200,
+            renderedWidth: 420,
+            renderedHeight: 315,
+            objectFit: "cover",
+            aspectRatioScale: 1,
+            upscaleRatio: 1,
+            distorted: false
+          }];
+          item.evidence.layoutPairs = [{ selector: ".product-card" }];
+        }
+        return result;
+      }
+    });
+    const result = await adapter.run({
+      url: "https://example.test/",
+      profile: "quick",
+      themes: ["dark"],
+      designProfile,
+      designReview
+    });
+    assert.equal(result.designIntelligence.automatedStatus, "PASS");
+    assert.equal(result.designIntelligence.status, "PASS");
+    assert.equal(result.visualCertification.levels[4].status, "PASS");
+    assert.equal(result.visualCertification.levels[4].evidence.brandName, "MAISON JB");
+    assert.equal(result.visualCertification.levels[4].evidence.paletteStatus, "PASS");
+    assert.equal(result.viewports[0].visualAssets.length, 1);
+    assert.equal(JSON.stringify(result).includes("design-reviewer"), true);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("Visual Design Intelligence stays PENDING without approved brand or target review", async () => {
+  const adapter = createVisualQaEngineAdapter({
+    audit: async (_url, options) => reportFor(options)
+  });
+  const result = await adapter.run({ url: "https://example.test/" });
+  assert.equal(result.designIntelligence.status, "PENDING");
+  assert.equal(result.visualCertification.levels[4].status, "PENDING");
+  assert.equal(result.visualCertification.levels[4].evidence.approvedBrandReferenceProvided, false);
+  assert.equal(result.visualCertification.levels[4].evidence.humanSignOff, false);
 });
 
 test("quick profile uses two light viewports, keeps axe scanning and skips interaction exploration", async () => {
@@ -346,6 +460,53 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
     assert.ok(Object.isFrozen(result.viewports));
     assert.ok(Object.isFrozen(result.findings));
     await assert.rejects(access(received.options.screenshotDir));
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("explicit screenshot capture exports review candidates without writing approved baselines", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-capture-"));
+  const captureDir = join(tempRoot, "baseline-candidates");
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        await writeFile(join(options.screenshotDir, "mobile-390x844.png"), Buffer.from([137, 80, 78, 71]));
+        return reportFor(options);
+      }
+    });
+    const result = await adapter.run({
+      url: "https://example.test/",
+      profile: "quick",
+      captureDir
+    });
+    assert.deepEqual(result.screenshotEvidence, { status: "retained", retainedCount: 1 });
+    assert.deepEqual(await readdir(captureDir), ["mobile-390x844.png"]);
+    assert.deepEqual(await readFile(join(captureDir, "mobile-390x844.png")), Buffer.from([137, 80, 78, 71]));
+    assert.equal(result.summary.baselineWrites, 0);
+    assert.equal(result.viewports[0].visualComparison, null);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("existing screenshot capture destination is never overwritten", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-capture-existing-"));
+  const captureDir = join(tempRoot, "occupied");
+  await import("node:fs/promises").then(({ mkdir }) => mkdir(captureDir));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        await writeFile(join(options.screenshotDir, "mobile-390x844.png"), Buffer.from([1]));
+        return reportFor(options);
+      }
+    });
+    await assert.rejects(
+      adapter.run({ url: "https://example.test/", profile: "quick", captureDir }),
+      (error) => error instanceof VisualQaAdapterError && error.code === "SCREENSHOT_RETENTION_FAILED"
+    );
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
@@ -829,6 +990,26 @@ test("Visual QA exposes page-level overflow metrics in the per-viewport and aggr
     assert.equal(result.viewports[0].horizontalOverflow.detected, true);
     assert.equal(result.viewports[0].horizontalOverflow.excessPx, 120);
     assert.equal(result.passed, true);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
+
+test("Visual QA adapter attaches independent five-level certification without upgrading pending evidence", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-five-levels-"));
+  try {
+    const adapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => reportFor(options)
+    });
+    const result = await adapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(result.visualCertification.model, "jb.visual-qa-five-levels/v1");
+    assert.equal(result.visualCertification.status, "PENDING");
+    assert.equal(result.visualCertification.levels.length, 5);
+    assert.equal(result.visualCertification.levels[2].status, "PENDING");
+    assert.equal(result.visualCertification.levels[3].status, "PENDING");
+    assert.equal(result.visualCertification.levels[4].status, "PENDING");
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }

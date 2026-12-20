@@ -1,0 +1,110 @@
+{
+  "designProfile": {
+    "id": "maison-jb-dark-luxury-approved-2026-12",
+    "brandName": "MAISON JB",
+    "referenceId": "maison-jb-dark-luxury-approved-reference-2026-12-20-v1",
+    "referenceApproved": true,
+    "referenceApprovedBy": "JASBH121101",
+    "referenceApprovedAt": "2026-12-20T20:06:44.730Z",
+    "colorTokens": [
+      {
+        "name": "--ink",
+        "value": "#F3EEE9"
+      },
+      {
+        "name": "--muted",
+        "value": "#BDB2B7"
+      },
+      {
+        "name": "--paper",
+        "value": "#111114"
+      },
+      {
+        "name": "--white",
+        "value": "#1E1E1E"
+      },
+      {
+        "name": "--line",
+        "value": "#493740"
+      },
+      {
+        "name": "--gold",
+        "value": "#D4AF37"
+      },
+      {
+        "name": "--gold-contrast",
+        "value": "#D4AF37"
+      },
+      {
+        "name": "--dark",
+        "value": "#5A0D1C"
+      }
+    ],
+    "typography": {
+      "fontFamilies": [
+        "Avenir Next",
+        "Bodoni MT",
+        "Georgia",
+        "Times New Roman",
+        "Playfair Display",
+        "Montserrat",
+        "Segoe UI"
+      ],
+      "minimumBodyFontPx": 14,
+      "minimumCaptionFontPx": 12,
+      "minimumHeadingFontPx": 22,
+      "minimumSubheadingFontPx": 16,
+      "allowedWeights": [
+        400,
+        450,
+        500,
+        550,
+        600,
+        650,
+        700,
+        750,
+        800,
+        850
+      ]
+    },
+    "photography": {
+      "minimumNaturalWidth": 900,
+      "minimumNaturalHeight": 700,
+      "maximumUpscaleRatio": 1.5
+    }
+  },
+  "reviewStatus": "APPROVED",
+  "approvalRecord": {
+    "reviewer": "JASBH121101",
+    "approvedAt": "2026-12-20T20:06:44.730Z",
+    "decision": "Approved the complete 32-capture MAISON JB reference set and the Dark Luxury design profile for certification."
+  },
+  "source": {
+    "repository": "JASBH121101/Perfumer-a-JB",
+    "branch": "main",
+    "stylesheets": [
+      {
+        "path": "public/assets/maison-jb-dark-luxury.css",
+        "blob": "7d73a0b7a675231cc22ee2ca09485ad3129904b4"
+      },
+      {
+        "path": "public/assets/maison-jb-luxury-hybrid-phase1.css",
+        "blob": "7d768372294bef62b55f3a891d4fec1df2147adb"
+      },
+      {
+        "path": "public/assets/maison-jb-luxury-hybrid-phase2.css",
+        "blob": "44859031f1e0ba5e4a6ac71c45034ac24b9745da"
+      },
+      {
+        "path": "public/assets/styles.css",
+        "blob": "f5c614394013e2c97aca08f2dd600ac7c82697f6"
+      }
+    ]
+  },
+  "notes": [
+    "The brand owner explicitly approved the 32-capture reference set and this measured Dark Luxury profile on 2026-12-20.",
+    "Color tokens, typography families/weights and photography thresholds remain exactly as reviewed; any material change requires a new profile approval.",
+    "The approved capture artifact is immutable and read-only. The audit adapter never updates or promotes baseline images.",
+    "MAISON JB intentionally enforces its permanent dark brand theme; the light/dark media-preference captures are identical by design."
+  ]
+}

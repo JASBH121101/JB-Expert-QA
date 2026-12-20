@@ -30,24 +30,65 @@ export const consistencyRules = [
     id: "consistency.card-button-height",
     specialist: "consistency",
     evaluate(context) {
-      const samples = getElements(context, "cards")
-        .flatMap((card) => getElements(card, "buttonHeights").map((height) => ({
-          selector: card.selector ?? null,
-          height: Number(height)
-        })))
-        .filter((item) => Number.isFinite(item.height) && item.height > 0);
-      if (samples.length < 2) return [];
-      const heights = samples.map((item) => item.height);
-      const spread = Math.max(...heights) - Math.min(...heights);
+      const cards = getElements(context, "cards");
+      const grouped = new Map();
+      let hasSemanticMetrics = false;
+      for (const card of cards) {
+        const metrics = getElements(card, "buttonMetrics");
+        if (metrics.length > 0) hasSemanticMetrics = true;
+        for (const metric of metrics) {
+          const signature = typeof metric.signature === "string" && metric.signature.trim()
+            ? metric.signature.trim()
+            : "unknown-action";
+          const height = Number(metric.height);
+          if (!Number.isFinite(height) || height <= 0) continue;
+          if (!grouped.has(signature)) grouped.set(signature, []);
+          grouped.get(signature).push({
+            selector: card.selector ?? null,
+            signature,
+            height
+          });
+        }
+      }
+
+      let samples = [];
+      let spread = 0;
+      let comparedSignature = null;
+      if (hasSemanticMetrics) {
+        for (const [signature, group] of grouped) {
+          if (group.length < 2) continue;
+          const heights = group.map((item) => item.height);
+          const groupSpread = Math.max(...heights) - Math.min(...heights);
+          if (groupSpread > spread) {
+            spread = groupSpread;
+            samples = group;
+            comparedSignature = signature;
+          }
+        }
+      } else {
+        // Backward-compatible fallback for legacy contexts without semantic action metrics.
+        samples = cards
+          .flatMap((card) => getElements(card, "buttonHeights").map((height) => ({
+            selector: card.selector ?? null,
+            height: Number(height)
+          })))
+          .filter((item) => Number.isFinite(item.height) && item.height > 0);
+        if (samples.length >= 2) {
+          const heights = samples.map((item) => item.height);
+          spread = Math.max(...heights) - Math.min(...heights);
+        }
+      }
+
       const threshold = Number(context.thresholds?.cardButtonHeightSpreadPx ?? 8);
-      if (spread <= threshold) return [];
+      if (samples.length < 2 || spread <= threshold) return [];
       return {
         id: "CONS-002",
         title: "Repeated card controls have inconsistent heights",
-        description: "Button heights differ by " + spread.toFixed(1) + "px across detected cards.",
+        description: "Equivalent card action heights differ by " + spread.toFixed(1) + "px" +
+          (comparedSignature ? " for " + comparedSignature : "") + ".",
         severity: "low",
-        evidence: { samples, spread, threshold },
-        recommendation: "Align repeated actions with shared component styles or consistent minimum heights."
+        evidence: { samples, spread, threshold, comparedSignature },
+        recommendation: "Align equivalent repeated actions with shared component styles or consistent minimum heights."
       };
     }
   }

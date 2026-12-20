@@ -1,0 +1,14 @@
+{
+  "designReview": {
+    "reviewId": "maison-jb-design-review-2026-12-20-v1",
+    "reviewer": "JASBH121101",
+    "reviewedAt": "2026-12-20T20:06:44.730Z",
+    "approved": true,
+    "checklist": {
+      "brandIdentity": true,
+      "photographyArtDirection": true,
+      "composition": true,
+      "aestheticCoherence": true
+    }
+  }
+}
