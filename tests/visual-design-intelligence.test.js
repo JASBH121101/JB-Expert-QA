@@ -77,15 +77,15 @@ function viewport(name, theme = "dark") {
   };
 }
 
-test("the checked-in MAISON JB profile is source-grounded but explicitly provisional", async () => {
+test("the checked-in MAISON JB profile matches the owner-approved source reference", async () => {
   const source = JSON.parse(await readFile(
-    new URL("../examples/visual-design-profiles/maison-jb.provisional.json", import.meta.url),
+    new URL("../examples/visual-design-profiles/maison-jb.approved.json", import.meta.url),
     "utf8"
   ));
   const profile = validateVisualDesignProfile(source.designProfile);
   assert.equal(profile.brandName, "MAISON JB");
-  assert.equal(profile.referenceApproved, false);
-  assert.equal(profile.referenceApprovedBy, null);
+  assert.equal(profile.referenceApproved, true);
+  assert.equal(profile.referenceApprovedBy, "JASBH121101");
   assert.equal(profile.typography.minimumCaptionFontPx, 12);
   assert.equal(profile.typography.fontFamilies.includes("avenir next"), true);
   assert.equal(profile.typography.fontFamilies.includes("georgia"), true);
@@ -93,7 +93,7 @@ test("the checked-in MAISON JB profile is source-grounded but explicitly provisi
   assert.equal(profile.typography.allowedWeights.includes(550), true);
   assert.equal(profile.colorTokens.find((token) => token.name === "--gold").value, "#D4AF37");
   assert.equal(profile.colorTokens.find((token) => token.name === "--dark").value, "#5A0D1C");
-  assert.equal(source.reviewStatus, "PROVISIONAL_NOT_APPROVED");
+  assert.equal(source.reviewStatus, "APPROVED");
 });
 
 test("design profile schema rejects malformed token, typography and photography rules", () => {

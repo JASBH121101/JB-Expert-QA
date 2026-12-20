@@ -152,7 +152,7 @@ Example shape (replace every illustrative value with the exact values from the a
 - `designReview.checklist` requires explicit contextual sign-off for brand identity, photography art direction, composition and aesthetic coherence. An approved review is rejected unless every item is true.
 - `designReview` is a reviewer attestation for the exact audit result, not a cryptographic identity proof. A previously approved brand guide alone is not approval of every published page.
 
-For MAISON JB, the provisional profile uses the measured body-scoped Dark Luxury tokens and live computed typefaces (Avenir Next, Bodoni MT and the Georgia fallback used by the occasion carousel). It also records the variable-font weights measured in the storefront. The font and palette list remains provisional until the brand owner approves it. The current charcoal value `#121212` can be recorded; the exact burgundy/gold values and font families must be taken from the approved source files rather than inferred.
+For MAISON JB, the approved profile uses the measured body-scoped Dark Luxury tokens and live computed typefaces (Avenir Next, Bodoni MT and the Georgia fallback used by the occasion carousel). It records the variable-font weights measured in the storefront. The brand owner approved the exact profile, palette, typography, photography floors and 32-capture reference set on 2026-12-20. Any material change to these values requires a new explicit profile review.
 
 The public report includes bounded token matches/mismatches, font samples and mismatches, image measurements, composition coverage and reviewer metadata. It omits source image URLs, screenshot paths, baseline paths and unrestricted browser evidence. Human approval does not suppress measured FAIL results.
 
@@ -166,7 +166,7 @@ Visual Responsive QA requires non-empty computed typography samples for each req
 Visual readiness also performs a bounded vertical sampling pass (up to twelve scroll checkpoints) to trigger native lazy-loaded product images below the initial fold. It restores the original scroll coordinates before the primary screenshot, does not click commerce controls, and records image count, loaded/broken/pending status, natural dimensions, rendered dimensions, upscaling, and aspect-ratio distortion. It classifies main product photography separately from brand marks, UI assets and small product thumbnails, so resolution floors apply only to actual photography. If a page is too tall for the checkpoint budget or the image cap, the collector marks coverage incomplete rather than returning a false PASS.
 
 
-The repository includes a source-grounded but explicitly unapproved starting profile at `examples/visual-design-profiles/maison-jb.provisional.json`. Its color values and font families were copied from the referenced MAISON JB stylesheet blob; it is intentionally marked `referenceApproved: false`. It is for the first comparison run only. A brand owner must approve the final design reference, confirm theme-specific overrides and photography floors, and record the contextual review before Visual Design Intelligence can become PASS.
+The repository includes the owner-approved, source-grounded profile at `examples/visual-design-profiles/maison-jb.approved.json`. Its color values and font families are copied from the referenced MAISON JB stylesheet blobs. The approval record is bound to reviewer `JASBH121101` and the 2026-12-20 review. The exact target-specific checklist is stored at `examples/visual-design-profiles/maison-jb-approved-design-review-2026-12-20.json`. The immutable 32-capture baseline is recorded in `examples/visual-baselines/maison-jb-candidate-manifest.json`; it remains read-only.
 
 
 ## Reproducible CLI run and screenshot candidates
@@ -199,7 +199,7 @@ The standalone package exposes `jb-qa-visual`. A full MAISON JB candidate audit 
 ```bash
 jb-qa-visual https://perfumeria-jb.pages.dev/ \
   --profile=full \
-  --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
+  --design-profile=examples/visual-design-profiles/maison-jb.approved.json \
   --capture-dir=.jb-expert-qa/visual-candidates/maison-jb-2026-12-20 \
   --output=.jb-expert-qa/reports/maison-jb-visual-qa.json
 ```
