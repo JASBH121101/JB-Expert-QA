@@ -241,6 +241,7 @@ export async function auditUrl(url, {
     }));
     page.on("requestfailed", (request) => runtimeIssues.failedRequests.push({
       url: redactUrlForReport(request.url()),
+      resourceType: request.resourceType(),
       failureText: redactUrlsInText(request.failure()?.errorText ?? "Request failed")
     }));
     page.on("response", (response) => {
