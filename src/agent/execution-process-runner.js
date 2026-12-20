@@ -15,10 +15,15 @@ const CHILD_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-child.
 const SUPERVISOR_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-supervisor.js", import.meta.url));
 
 export class LocalProcessEngineRunnerError extends Error {
-  constructor(code, message) {
+  constructor(code, message, causeCode) {
     super(message);
     this.name = "LocalProcessEngineRunnerError";
     this.code = code;
+    if (typeof causeCode === "string" && /^[A-Z0-9_]{1,100}$/u.test(causeCode)) {
+      // Preserve only a safe machine-readable cause code; never expose paths,
+      // profile data, raw PowerShell output or arbitrary native error text.
+      this.cause = Object.freeze({ code: causeCode });
+    }
   }
 }
 
@@ -492,9 +497,17 @@ export function createLocalProcessEngineRunner(options = {}) {
         releaseSetupBarrier = null;
         setupBarrier = null;
         if (error instanceof LocalProcessEngineRunnerError && error.code === "RUNNER_CLOSED") throw error;
+        const causeCode = typeof error?.code === "string" &&
+          /^[A-Z0-9_]{1,100}$/u.test(error.code)
+          ? error.code
+          : typeof error?.cause?.code === "string" &&
+            /^[A-Z0-9_]{1,100}$/u.test(error.cause.code)
+            ? error.cause.code
+            : "UNKNOWN_BOUNDARY_PREPARATION_FAILURE";
         throw new LocalProcessEngineRunnerError(
           "SECURITY_BOUNDARY_PREPARE_FAILED",
-          "the required OS security boundary could not be prepared"
+          "the required OS security boundary could not be prepared",
+          causeCode
         );
       }
     }
