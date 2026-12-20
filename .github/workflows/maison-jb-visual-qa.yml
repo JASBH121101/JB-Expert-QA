@@ -1,0 +1,106 @@
+name: MAISON JB Visual QA Audit
+
+on:
+  pull_request:
+    branches: ["integration/**"]
+    paths:
+      - "src/visual-qa-cli.js"
+      - "src/engine-registry/adapters/visual-qa.js"
+      - "src/engine-registry/adapters/visual-design-intelligence.js"
+      - "src/engine-registry/adapters/visual-qa-certification.js"
+      - "src/adapters/playwright/**"
+      - "examples/visual-design-profiles/**"
+      - ".github/workflows/maison-jb-visual-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maison-jb-visual-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit-public-storefront:
+    name: Public storefront / 16 viewports / light + dark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Audit the public MAISON JB storefront
+        id: visual-audit
+        continue-on-error: true
+        run: |
+          node src/visual-qa-cli.js https://perfumeria-jb.pages.dev/ \
+            --profile=full \
+            --themes=light,dark \
+            --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
+            --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \
+            --output="$RUNNER_TEMP/maison-jb-visual-report.json" \
+            --no-interactions
+
+      - name: Summarize audit result
+        if: always()
+        env:
+          REPORT_PATH: ${{ runner.temp }}/maison-jb-visual-report.json
+          AUDIT_OUTCOME: ${{ steps.visual-audit.outcome }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from "node:fs";
+          const reportPath = process.env.REPORT_PATH;
+          const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+          if (!existsSync(reportPath)) {
+            const text = "## MAISON JB Visual QA\n\nAudit process: **" + process.env.AUDIT_OUTCOME + "**. No JSON report was produced.\n";
+            await import("node:fs/promises").then(({ appendFile }) => appendFile(summaryPath, text));
+            process.exit(0);
+          }
+          const report = JSON.parse(readFileSync(reportPath, "utf8"));
+          const levels = report.visualCertification?.levels ?? [];
+          const text = [
+            "## MAISON JB Visual QA",
+            "",
+            "- Audit process: **" + process.env.AUDIT_OUTCOME + "**",
+            "- Aggregate certification: **" + (report.visualCertification?.status ?? "PENDING") + "**",
+            "- Profile: " + (report.executionProfile ?? "full"),
+            "- Viewports/themes: " + (report.matrix?.totalResults ?? report.viewports?.length ?? 0),
+            "- Screenshot candidates: " + (report.screenshotEvidence?.retainedCount ?? 0),
+            "",
+            "| Level | Status |",
+            "|---|---|",
+            ...levels.map((level) => "| " + level.name + " | **" + level.status + "** |"),
+            "",
+            "Visual Regression and Visual Design Intelligence remain pending until reviewed baselines and an approved brand reference/review are supplied. Interaction exploration was deliberately disabled for this first public read-only pass."
+          ].join("\n");
+          await import("node:fs/promises").then(({ appendFile }) => appendFile(summaryPath, text + "\n"));
+          NODE
+
+      - name: Upload MAISON JB visual evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: maison-jb-visual-qa-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/maison-jb-visual-report.json
+            ${{ runner.temp }}/maison-jb-visual-candidates/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Require audit process completion
+        if: steps.visual-audit.outcome == 'failure'
+        run: exit 1
