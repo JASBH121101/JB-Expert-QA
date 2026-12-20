@@ -318,6 +318,37 @@ function createFramedIpcTransport(stream) {
   });
 }
 
+function createDeferredFramedIpcTransport() {
+  let inner = null;
+  let messageHandler = null;
+  let protocolErrorHandler = null;
+  return Object.freeze({
+    connect(stream) {
+      if (inner !== null) {
+        throw new LocalProcessEngineRunnerError("PROCESS_IPC_ALREADY_CONNECTED", "worker control socket is already connected");
+      }
+      inner = createFramedIpcTransport(stream);
+      if (messageHandler) inner.onMessage(messageHandler);
+      if (protocolErrorHandler) inner.onProtocolError(protocolErrorHandler);
+      return inner;
+    },
+    send(message, callback = () => undefined) {
+      if (inner === null) {
+        callback(new LocalProcessEngineRunnerError("PROCESS_IPC_NOT_CONNECTED", "sandbox worker control socket is not connected"));
+        return;
+      }
+      inner.send(message, callback);
+    },
+    onMessage(handler) {
+      messageHandler = handler;
+      if (inner !== null) inner.onMessage(handler);
+    },
+    onProtocolError(handler) {
+      protocolErrorHandler = handler;
+      if (inner !== null) inner.onProtocolError(handler);
+    }
+  });
+}
 function createForkIpcTransport(child) {
   return Object.freeze({
     send(message, callback = () => undefined) {
@@ -656,7 +687,7 @@ export function createLocalProcessEngineRunner(options = {}) {
       if (requireOsSecurityBoundary) {
         sandboxExecution = osSecurityBoundaryLauncher.launch(paths);
         child = sandboxExecution.child;
-        transport = createFramedIpcTransport(sandboxExecution.ipc);
+        transport = createDeferredFramedIpcTransport();
       } else {
         child = fork(CHILD_BOOTSTRAP, [], {
           cwd: paths.cwd,
@@ -726,6 +757,12 @@ export function createLocalProcessEngineRunner(options = {}) {
         }
       };
       if (!resourceScope) {
+        if (sandboxExecution) {
+          failureCode = "RESOURCE_CONTAINMENT_REQUIRED";
+          terminationReason = "RESOURCE_CONTAINMENT_REQUIRED";
+          try { child.kill("SIGKILL"); } catch {}
+          return;
+        }
         sendInitialize();
         return;
       }
@@ -740,7 +777,11 @@ export function createLocalProcessEngineRunner(options = {}) {
             : null;
           const targetPid = sandboxProcess?.pid ?? child.pid;
           await resourceScope.attachProcess(targetPid);
-          if (sandboxExecution) sandboxExecution.resume();
+          if (sandboxExecution) {
+            sandboxExecution.resume();
+            const controlSocket = await sandboxExecution.ipcReady;
+            transport.connect(controlSocket);
+          }
           sendInitialize();
         })
         .catch(() => {
