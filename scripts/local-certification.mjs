@@ -13,30 +13,35 @@ const MAX_OUTPUT_TAIL = 6000;
 const CORE_TASKS = [
   {
     id: "root-regression",
+    evidenceMode: "tap",
     title: "Syntax and root regression suite",
     npmScript: "check",
     timeoutMs: 20 * 60 * 1000
   },
   {
     id: "package-distributions",
+    evidenceMode: "exit-code",
     title: "Independent package distribution boundaries",
     npmScript: "test:package-distributions",
     timeoutMs: 5 * 60 * 1000
   },
   {
     id: "engine-contracts",
+    evidenceMode: "tap",
     title: "Shared engine contract tests",
     npmScript: "test:engine-contracts",
     timeoutMs: 5 * 60 * 1000
   },
   {
     id: "autonomous-execution",
+    evidenceMode: "tap",
     title: "Policy-bounded autonomous execution and audit ledger tests",
     npmScript: "test:autonomous-execution",
     timeoutMs: 5 * 60 * 1000
   },
   {
     id: "threat-lab",
+    evidenceMode: "tap",
     title: "Threat Lab safe integration tests",
     npmScript: "test:threat-lab",
     timeoutMs: 10 * 60 * 1000
@@ -46,12 +51,14 @@ const CORE_TASKS = [
 const QUICK_TASKS = [
   {
     id: "qa-flow-contracts",
+    evidenceMode: "tap",
     title: "Focused Visual QA, orchestration and certification contracts",
     npmScript: "test:qa-flow",
     timeoutMs: 5 * 60 * 1000
   },
   {
     id: "package-build-smoke",
+    evidenceMode: "tap",
     title: "Standalone Expert QA package build and API smoke test",
     npmScript: "test:expert-qa-package-smoke",
     timeoutMs: 8 * 60 * 1000
@@ -65,24 +72,28 @@ export const LOCAL_CERTIFICATION_PROFILES = Object.freeze({
     ...CORE_TASKS,
     {
       id: "security-guard",
+    evidenceMode: "tap",
       title: "Security Guard regression suite",
       npmScript: "test:security-guard",
       timeoutMs: 15 * 60 * 1000
     },
     {
       id: "resilience-engine",
+    evidenceMode: "tap",
       title: "Resilience Engine regression suite",
       npmScript: "test:resilience-engine",
       timeoutMs: 10 * 60 * 1000
     },
     {
       id: "internationalization",
+    evidenceMode: "tap",
       title: "Language, Localization and Currency regression suites",
       npmScript: "test:internationalization",
       timeoutMs: 15 * 60 * 1000
     },
     {
       id: "dead-code-analysis",
+    evidenceMode: "tap",
       title: "Static dead-code analysis regression tests",
       npmScript: "test:dead-code",
       timeoutMs: 5 * 60 * 1000
@@ -91,7 +102,7 @@ export const LOCAL_CERTIFICATION_PROFILES = Object.freeze({
 });
 
 const EXPECTED_PROFILE_NAMES = Object.freeze(["quick", "core", "full"]);
-const CERTIFICATION_TASK_FIELDS = new Set(["id", "title", "npmScript", "timeoutMs"]);
+const CERTIFICATION_TASK_FIELDS = new Set(["id", "title", "npmScript", "timeoutMs", "evidenceMode"]);
 const NPM_SCRIPT_NAME = /^[a-z][a-z0-9:-]{0,127}$/u;
 const TASK_ID = /^[a-z][a-z0-9-]{1,63}$/u;
 
@@ -130,7 +141,7 @@ export function validateCertificationProfiles(profiles = LOCAL_CERTIFICATION_PRO
       const keys = Object.keys(task);
       if (keys.some((key) => !CERTIFICATION_TASK_FIELDS.has(key)) ||
           [...CERTIFICATION_TASK_FIELDS].some((key) => !Object.hasOwn(task, key))) {
-        errors.push(location + " must contain exactly id, title, npmScript and timeoutMs");
+        errors.push(location + " must contain exactly id, title, npmScript, timeoutMs and evidenceMode");
       }
       if (typeof task.id !== "string" || !TASK_ID.test(task.id)) {
         errors.push(location + ".id is invalid");
@@ -152,6 +163,9 @@ export function validateCertificationProfiles(profiles = LOCAL_CERTIFICATION_PRO
       if (!Number.isSafeInteger(task.timeoutMs) || task.timeoutMs < 1000 || task.timeoutMs > 60 * 60 * 1000) {
         errors.push(location + ".timeoutMs must be an integer between 1000 and 3600000");
       }
+      if (!["tap", "exit-code"].includes(task.evidenceMode)) {
+        errors.push(location + ".evidenceMode must be tap or exit-code");
+      }
     }
   }
 
@@ -163,7 +177,8 @@ export function validateCertificationProfiles(profiles = LOCAL_CERTIFICATION_PRO
       if (!isPlainRecord(task) || typeof task.id !== "string") continue;
       const fullTask = fullById.get(task.id);
       if (!fullTask || fullTask.title !== task.title ||
-          fullTask.npmScript !== task.npmScript || fullTask.timeoutMs !== task.timeoutMs) {
+          fullTask.npmScript !== task.npmScript || fullTask.timeoutMs !== task.timeoutMs ||
+          fullTask.evidenceMode !== task.evidenceMode) {
         errors.push("full profile must include the core task unchanged: " + task.id);
       }
     }
@@ -223,9 +238,119 @@ export function parseRunnerArgs(args = []) {
   });
 }
 
-function appendTail(current, chunk) {
-  const next = current + chunk.toString("utf8");
-  return next.length > MAX_OUTPUT_TAIL ? next.slice(-MAX_OUTPUT_TAIL) : next;
+const TAP_SUMMARY_LINE = /^\s*(?:#|ℹ)\s+(?:tests|pass|fail|cancelled|skipped|todo)\s+\d+\s*$/u;
+const TAP_TESTS_LINE = /^\s*(?:#|ℹ)\s+tests\s+(\d+)\s*$/u;
+const TAP_FIELD_LINE = /^\s*(?:#|ℹ)\s+(pass|fail|cancelled|skipped|todo)\s+(\d+)\s*$/u;
+const MAX_TAP_SUMMARY_LINES = 2000;
+
+export function parseNodeTestSummary(output = "") {
+  if (typeof output !== "string") throw new TypeError("output must be a string");
+  const summaries = [];
+  let current = null;
+  const finishCurrent = () => {
+    if (current) summaries.push(current);
+    current = null;
+  };
+
+  for (const line of output.split(/\r?\n/u)) {
+    const testsMatch = TAP_TESTS_LINE.exec(line);
+    if (testsMatch) {
+      finishCurrent();
+      current = {
+        tests: Number(testsMatch[1]),
+        fields: Object.create(null),
+        invalid: !Number.isSafeInteger(Number(testsMatch[1]))
+      };
+      continue;
+    }
+    const fieldMatch = TAP_FIELD_LINE.exec(line);
+    if (!fieldMatch || !current) continue;
+    const key = fieldMatch[1];
+    const value = Number(fieldMatch[2]);
+    if (Object.hasOwn(current.fields, key) || !Number.isSafeInteger(value)) {
+      current.invalid = true;
+    } else {
+      current.fields[key] = value;
+    }
+  }
+  finishCurrent();
+
+  if (summaries.length === 0) {
+    return Object.freeze({
+      found: false, complete: false, summaryCount: 0,
+      tests: 0, passed: 0, failed: 0, skipped: 0, cancelled: 0
+    });
+  }
+
+  let complete = true;
+  const totals = { tests: 0, passed: 0, failed: 0, skipped: 0, cancelled: 0 };
+  for (const summary of summaries) {
+    const fields = summary.fields;
+    const hasRequired = ["pass", "fail", "skipped"].every((key) => Number.isSafeInteger(fields[key]));
+    const cancelled = Number.isSafeInteger(fields.cancelled) ? fields.cancelled : 0;
+    const valuesValid = Number.isSafeInteger(summary.tests) && summary.tests >= 0 &&
+      Object.values(fields).every((value) => Number.isSafeInteger(value) && value >= 0) &&
+      (fields.pass ?? 0) + (fields.fail ?? 0) + (fields.skipped ?? 0) + cancelled <= summary.tests;
+    if (summary.invalid || !hasRequired || !valuesValid || summary.tests === 0) complete = false;
+    totals.tests += summary.tests;
+    totals.passed += fields.pass ?? 0;
+    totals.failed += fields.fail ?? 0;
+    totals.skipped += fields.skipped ?? 0;
+    totals.cancelled += cancelled;
+  }
+  return Object.freeze({
+    found: true,
+    complete,
+    summaryCount: summaries.length,
+    ...totals
+  });
+}
+
+function createNodeTestSummaryCollector() {
+  const streams = {
+    stdout: { pending: "", lines: [], truncated: false },
+    stderr: { pending: "", lines: [], truncated: false }
+  };
+  function appendLine(state, line) {
+    if (!TAP_SUMMARY_LINE.test(line)) return;
+    if (state.lines.length >= MAX_TAP_SUMMARY_LINES) {
+      state.truncated = true;
+      return;
+    }
+    state.lines.push(line.trim());
+  }
+  function push(streamName, chunk) {
+    const state = streams[streamName];
+    if (!state) return;
+    const lines = (state.pending + chunk.toString("utf8")).split(/\r?\n/u);
+    state.pending = lines.pop() ?? "";
+    for (const line of lines) appendLine(state, line);
+    if (state.pending.length > 4096) {
+      state.pending = state.pending.slice(-512);
+      state.truncated = true;
+    }
+  }
+  function result() {
+    const parsed = [];
+    for (const state of Object.values(streams)) {
+      appendLine(state, state.pending);
+      state.pending = "";
+      if (state.lines.length) parsed.push(parseNodeTestSummary(state.lines.join("\n")));
+    }
+    const found = parsed.length > 0;
+    return Object.freeze({
+      found,
+      complete: found && parsed.every((summary) => summary.complete) &&
+        Object.values(streams).every((state) => !state.truncated),
+      summaryCount: parsed.reduce((sum, summary) => sum + summary.summaryCount, 0),
+      tests: parsed.reduce((sum, summary) => sum + summary.tests, 0),
+      passed: parsed.reduce((sum, summary) => sum + summary.passed, 0),
+      failed: parsed.reduce((sum, summary) => sum + summary.failed, 0),
+      skipped: parsed.reduce((sum, summary) => sum + summary.skipped, 0),
+      cancelled: parsed.reduce((sum, summary) => sum + summary.cancelled, 0)
+    });
+  }
+  return Object.freeze({ push, result });
 }
 
 function terminateProcessTree(child, signal) {
@@ -265,6 +390,8 @@ export function runProcess({ command, args = [], cwd = REPOSITORY_ROOT, timeoutM
     const startedAt = new Date();
     const start = Date.now();
     let output = "";
+    let outputTruncated = false;
+    const testSummaryCollector = createNodeTestSummaryCollector();
     let timedOut = false;
     let launchError = null;
     let settled = false;
@@ -290,7 +417,9 @@ export function runProcess({ command, args = [], cwd = REPOSITORY_ROOT, timeoutM
         completedAt: new Date().toISOString(),
         durationMs: Date.now() - start,
         error: launchError ? redactSensitiveText(launchError.message ?? String(launchError)) : null,
-        outputTail: safeOutput
+        outputTail: safeOutput,
+        outputTruncated,
+        testSummary: testSummaryCollector.result()
       }));
     };
 
@@ -309,16 +438,18 @@ export function runProcess({ command, args = [], cwd = REPOSITORY_ROOT, timeoutM
       return;
     }
 
-    child.stdout?.on("data", (chunk) => {
-      output = appendTail(output, chunk);
-      // Output is emitted only after the complete tail has passed redaction.
-      void chunk;
-    });
-    child.stderr?.on("data", (chunk) => {
-      output = appendTail(output, chunk);
-      // Output is emitted only after the complete tail has passed redaction.
-      void chunk;
-    });
+    const captureOutput = (streamName, chunk) => {
+      const next = output + chunk.toString("utf8");
+      if (next.length > MAX_OUTPUT_TAIL) {
+        output = next.slice(-MAX_OUTPUT_TAIL);
+        outputTruncated = true;
+      } else {
+        output = next;
+      }
+      testSummaryCollector.push(streamName, chunk);
+    };
+    child.stdout?.on("data", (chunk) => captureOutput("stdout", chunk));
+    child.stderr?.on("data", (chunk) => captureOutput("stderr", chunk));
     child.once("error", (error) => {
       launchError = error;
       finish(null, null);
@@ -354,9 +485,32 @@ export function parseNodeTestSkips(output = "") {
 }
 
 function summarizeResults(checks) {
-  const summary = { total: checks.length, passed: 0, partial: 0, failed: 0, timedOut: 0, skipped: 0, testSkips: 0 };
+  const summary = {
+    total: checks.length,
+    passed: 0,
+    partial: 0,
+    failed: 0,
+    timedOut: 0,
+    skipped: 0,
+    testCases: 0,
+    testsPassed: 0,
+    testFailures: 0,
+    testSkips: 0,
+    testCancellations: 0,
+    incompleteTestEvidence: 0
+  };
   for (const check of checks) {
-    summary.testSkips += check.skippedTests ?? 0;
+    const evidence = check.testSummary;
+    if (check.evidenceMode === "tap") {
+      if (!evidence?.found || !evidence.complete) summary.incompleteTestEvidence += 1;
+      if (evidence?.found) {
+        summary.testCases += evidence.tests;
+        summary.testsPassed += evidence.passed;
+        summary.testFailures += evidence.failed;
+        summary.testSkips += evidence.skipped;
+        summary.testCancellations += evidence.cancelled;
+      }
+    }
     if (check.status === "PASS") summary.passed += 1;
     else if (check.status === "PARTIAL") summary.partial += 1;
     else if (check.status === "TIMEOUT") summary.timedOut += 1;
@@ -387,15 +541,25 @@ export function renderMarkdownReport(report) {
     "- Failed: " + report.summary.failed,
     "- Timed out: " + report.summary.timedOut,
     "- Skipped checks: " + report.summary.skipped,
-    "- Individual tests skipped: " + report.summary.testSkips,
+    "- Node test cases observed: " + report.summary.testCases,
+    "- Node test cases passed: " + report.summary.testsPassed,
+    "- Node test failures: " + report.summary.testFailures,
+    "- Node test cases skipped: " + report.summary.testSkips,
+    "- Node test cancellations: " + report.summary.testCancellations,
+    "- Checks with incomplete TAP evidence: " + report.summary.incompleteTestEvidence,
     "",
     "## Checks",
     "",
-    "| Check | Status | Duration | Exit code |",
-    "| --- | --- | ---: | ---: |"
+    "| Check | Status | Test evidence | Duration | Exit code |",
+    "| --- | --- | --- | ---: | ---: |"
   ];
   for (const check of report.checks) {
-    lines.push("| " + check.title + " | **" + check.status + "** | " + check.durationMs + " ms | " + (check.exitCode ?? "—") + " |");
+    const evidence = check.evidenceMode === "tap"
+      ? (check.testSummary?.found
+        ? check.testSummary.tests + " tests / " + check.testSummary.skipped + " skipped"
+        : "TAP summary missing")
+      : "exit code";
+    lines.push("| " + check.title + " | **" + check.status + "** | " + evidence + " | " + check.durationMs + " ms | " + (check.exitCode ?? "—") + " |");
   }
   if (report.notIncluded?.length) {
     lines.push("", "## Not included in this profile", "");
@@ -443,12 +607,53 @@ export async function runLocalCertification({
     const outcome = await runTask({
       ...invocation,
       cwd,
-      timeoutMs: timeoutMs ?? task.timeoutMs
+      timeoutMs: timeoutMs ?? task.timeoutMs,
+      taskId: task.id,
+      evidenceMode: task.evidenceMode
     });
-    const skippedTests = parseNodeTestSkips(outcome.outputTail ?? "");
-    const status = outcome.status === "PASS" && skippedTests > 0 ? "PARTIAL" : outcome.status;
-    checks.push(Object.freeze({ id: task.id, title: task.title, npmScript: task.npmScript, ...outcome, status, skippedTests }));
-    console.log("[JB Expert QA] " + task.id + ": " + status + (skippedTests ? " (" + skippedTests + " skipped tests)" : ""));
+    if (!isPlainRecord(outcome) || !["PASS", "FAIL", "TIMEOUT"].includes(outcome.status)) {
+      throw new TypeError("Local certification task returned an invalid process outcome: " + task.id);
+    }
+    const testSummary = task.evidenceMode === "tap"
+      ? (outcome.testSummary ?? parseNodeTestSummary(outcome.outputTail ?? ""))
+      : null;
+    const skippedTests = testSummary?.found
+      ? testSummary.skipped
+      : task.evidenceMode === "tap" ? parseNodeTestSkips(outcome.outputTail ?? "") : 0;
+    let status = outcome.status;
+    let evidenceReason = null;
+    if (status === "PASS" && task.evidenceMode === "tap") {
+      if (!testSummary?.found || !testSummary.complete) {
+        status = "PARTIAL";
+        evidenceReason = "TAP test summary is missing or incomplete";
+      } else if (testSummary.failed > 0) {
+        status = "FAIL";
+        evidenceReason = "TAP summary reports failed test cases despite a successful process exit";
+      } else if (testSummary.tests === 0) {
+        status = "PARTIAL";
+        evidenceReason = "TAP summary reports no executed test cases";
+      } else if (testSummary.cancelled > 0) {
+        status = "PARTIAL";
+        evidenceReason = "TAP summary reports cancelled test cases";
+      } else if (testSummary.skipped > 0) {
+        status = "PARTIAL";
+        evidenceReason = "TAP summary reports skipped test cases";
+      }
+    }
+    const check = Object.freeze({
+      id: task.id,
+      title: task.title,
+      npmScript: task.npmScript,
+      evidenceMode: task.evidenceMode,
+      ...outcome,
+      testSummary,
+      evidenceReason,
+      status,
+      skippedTests
+    });
+    checks.push(check);
+    console.log("[JB Expert QA] " + task.id + ": " + status +
+      (evidenceReason ? " (" + evidenceReason + ")" : ""));
   }
 
   const completedAt = new Date();
@@ -458,7 +663,8 @@ export async function runLocalCertification({
   const coverageLimitations = Object.freeze([
     ...(profile === "quick" ? ["The quick profile is a focused development smoke check, not an integral engine certification."] : []),
     "Runs only on the current operating system and Node.js version; it does not reproduce GitHub-hosted OS/version matrices.",
-    "A PASS represents a successful exit code and no skipped cases in captured Node.js TAP summaries; TAP skip counts are tracked as PARTIAL and block a full pass.",
+    "Tasks marked tap require a complete Node.js TAP summary with at least one executed test; missing, malformed, failed, skipped or cancelled test evidence cannot be reported as PASS.",
+    "Tasks marked exit-code intentionally validate a bounded command rather than a Node.js test suite; their result is based on the process exit code.",
     "Browser binaries are not installed by this runner. Install the required Playwright browser separately before running browser-dependent test commands.",
     "No live production targets, deployments, Cloudflare resources, or external accounts are accessed."
   ]);
