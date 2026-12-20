@@ -271,6 +271,7 @@ test("Visual Design Intelligence accepts only reviewed design profiles and targe
     typography: {
       fontFamilies: ["Inter"],
       minimumBodyFontPx: 14,
+      minimumCaptionFontPx: 12,
       minimumHeadingFontPx: 22,
       minimumSubheadingFontPx: 16,
       allowedWeights: [400, 500, 600, 700]
