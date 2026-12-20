@@ -3,7 +3,8 @@ import { parseSourceFile, SUPPORTED_MODULE_EXTENSIONS } from "../adapters/ast/pa
 
 const AST_SOURCE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
 const OTHER_SOURCE_EXTENSIONS = new Set([
-  ".vue", ".svelte", ".py", ".rb", ".php", ".java", ".kt", ".go", ".rs", ".cs"
+  ".vue", ".svelte", ".py", ".rb", ".php", ".java", ".kt", ".go", ".rs", ".cs",
+  ".sh", ".ps1", ".graphql", ".gql"
 ]);
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|package-tests?|spec)(?:\/|$)|\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
