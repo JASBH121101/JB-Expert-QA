@@ -14,6 +14,7 @@ let state = "waiting";
 let worker = null;
 let requestId = null;
 let failureSent = false;
+let workerMessageReceived = false;
 
 function exactRecord(value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
@@ -240,6 +241,7 @@ function startWorker(message) {
     if (process.stderr.writable) process.stderr.write(chunk);
   });
   worker.on("message", (messageFromWorker) => {
+    workerMessageReceived = true;
     if (!messageFromWorker || typeof messageFromWorker !== "object" ||
         messageFromWorker.protocol !== PROTOCOL || messageFromWorker.requestId !== requestId) {
       sendFailure("PROCESS_PROTOCOL_INVALID");
@@ -252,7 +254,7 @@ function startWorker(message) {
     sendFailure("OS_BOUNDARY_LAUNCH_FAILED");
   });
   worker.on("close", (code) => {
-    if (!failureSent && state !== "running" && code !== 0) {
+    if (!failureSent && !workerMessageReceived && code !== 0) {
       sendFailure("OS_BOUNDARY_LAUNCH_FAILED");
     }
     void cleanupAndExit(Number.isInteger(code) ? code : 1);
