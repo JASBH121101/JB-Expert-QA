@@ -245,6 +245,21 @@ function normalizeCode(value, fallback = "PROCESS_FAILED") {
     : fallback;
 }
 
+function safeBoundaryFailureCode(error) {
+  const seen = new Set();
+  const queue = [error];
+  while (queue.length && seen.size < 8) {
+    const current = queue.shift();
+    if (!current || (typeof current !== "object" && typeof current !== "function") || seen.has(current)) continue;
+    seen.add(current);
+    const code = current.code;
+    if (typeof code === "string" && /^[A-Z][A-Z0-9_]{0,79}$/u.test(code)) return code;
+    if (Array.isArray(current.errors)) queue.push(...current.errors.slice(0, 4));
+    if (current.cause) queue.push(current.cause);
+  }
+  return "UNCLASSIFIED_SETUP_FAILURE";
+}
+
 function messageShape(value, requiredKeys) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
@@ -404,11 +419,12 @@ export function createLocalProcessEngineRunner(options = {}) {
             "OS security-boundary launcher returned an invalid execution specification"
           );
         }
-      } catch {
+      } catch (error) {
         osSecurityBoundary.recordFailure();
+        const failureCode = safeBoundaryFailureCode(error);
         return Promise.reject(new LocalProcessEngineRunnerError(
           "OS_SECURITY_BOUNDARY_LAUNCH_FAILED",
-          "native OS security-boundary execution could not be prepared"
+          "native OS security-boundary execution could not be prepared (reason: " + failureCode + ")"
         ));
       }
     }
