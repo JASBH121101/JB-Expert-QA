@@ -183,6 +183,10 @@ test("URL, credentials, matrix, themes, timeout and baseline mutation validation
     [{ url: validUrl, designProfile: {} }, "INVALID_DESIGN_PROFILE"],
     [{ url: validUrl, designReview: { approved: true } }, "INVALID_DESIGN_REVIEW"],
     [{ url: validUrl, captureDir: "relative/captures" }, "INVALID_CAPTURE_DIRECTORY"],
+    [{ url: validUrl, baselineApproval: { approved: false } }, "BASELINE_APPROVAL_WITHOUT_BASELINE"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", baselineApproval: { approved: true, referenceId: "x", sourceRunId: 1, sourceCommit: "not-a-sha", capturedAt: "2026-12-20T00:00:00.000Z", reviewer: "reviewer", approvedAt: "2026-12-20T00:00:00.000Z" } }, "INVALID_BASELINE_APPROVAL"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", baselineApproval: { approved: true, referenceId: "candidate", sourceRunId: 1, sourceCommit: "0123456789012345678901234567890123456789", capturedAt: "2026-12-20T00:00:00.000Z" } }, "INVALID_BASELINE_APPROVAL"],
+    [{ url: validUrl, baselineDir: "/tmp/visual", baselineApproval: { approved: false, referenceId: "candidate", sourceRunId: 1, sourceCommit: "0123456789012345678901234567890123456789", capturedAt: "2026-12-20T00:00:00.000Z", reviewer: "reviewer" } }, "INVALID_BASELINE_APPROVAL"],
     [{ url: validUrl, baselineDir: "/tmp/visual", captureDir: "/tmp/visual/candidates" }, "OVERLAPPING_VISUAL_DIRECTORIES"]
   ];
   for (const [command, code] of invalidCases) {
