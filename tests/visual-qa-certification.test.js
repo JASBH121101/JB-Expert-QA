@@ -179,6 +179,42 @@ test("Visual Responsive QA remains PENDING when responsive typography has no sam
   assert.equal(result.levels[1].evidence.typographyMissingViewports, 1);
 });
 
+test("complete per-level finding counts preserve PASS when returned finding details are truncated", () => {
+  const source = report();
+  source.summary.findingsTruncated = true;
+  source.summary.levelFindingCounts = {
+    structure: { failure: 0, inconclusive: 0, warning: 12, observation: 0 },
+    responsive: { failure: 0, inconclusive: 0, warning: 20, observation: 0 },
+    regression: { failure: 0, inconclusive: 0, warning: 0, observation: 0 },
+    experience: { failure: 0, inconclusive: 0, warning: 4, observation: 0 }
+  };
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "PASS");
+  assert.equal(result.levels[1].status, "PASS");
+  assert.equal(result.levels[3].status, "PASS");
+  assert.equal(result.levels[2].status, "PENDING");
+  assert.equal(result.levels[4].status, "PENDING");
+});
+
+test("aggregated measured failures override incomplete evidence and truncated detail lists", () => {
+  const source = report();
+  source.complete = false;
+  source.summary.findingsTruncated = true;
+  source.summary.levelFindingCounts = {
+    structure: { failure: 1, inconclusive: 0, warning: 0, observation: 0 },
+    responsive: { failure: 1, inconclusive: 0, warning: 0, observation: 0 },
+    regression: { failure: 0, inconclusive: 0, warning: 0, observation: 0 },
+    experience: { failure: 1, inconclusive: 0, warning: 0, observation: 0 }
+  };
+  source.summary.interactionCoverageRequested = false;
+  source.summary.interactionCoverageComplete = false;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "FAIL");
+  assert.equal(result.levels[1].status, "FAIL");
+  assert.equal(result.levels[3].status, "FAIL");
+  assert.equal(result.status, "FAIL");
+});
+
 test("Visual Responsive QA remains PENDING when overflow evidence is missing", () => {
   const source = report();
   delete source.viewports[0].horizontalOverflow;
