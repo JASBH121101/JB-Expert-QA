@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -77,6 +80,94 @@ function makePlan(value) {
     }]
   };
 }
+
+
+test("AppContainer stdio control channel executes the adapter after initialization", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-appcontainer-stdio-"));
+  const modulePath = join(root, "runner.mjs");
+  const workerPath = fileURLToPath(new URL("../src/agent/execution-process-runner-child.js", import.meta.url));
+  const protocol = "jb-expert-qa.local-process/v1";
+  const requestId = "00000000-0000-4000-8000-000000000001";
+  await writeFile(modulePath, `
+    export async function run(input, { signal }) {
+      return { tripled: input.value * 3, wasAborted: signal.aborted };
+    }
+  `, "utf8");
+
+  const child = spawn(process.execPath, [workerPath], {
+    cwd: root,
+    env: { ...process.env, JBQA_APP_CONTAINER_STDIO: "1" },
+    stdio: ["pipe", "pipe", "pipe"],
+    windowsHide: true
+  });
+  const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
+  const iterator = lines[Symbol.asyncIterator]();
+  child.stderr.on("data", () => undefined);
+  const closed = new Promise((resolve) => {
+    child.once("close", (code, signal) => resolve({ code, signal }));
+  });
+
+  async function readMessage(label) {
+    let timer;
+    const next = await Promise.race([
+      iterator.next(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Timed out waiting for AppContainer " + label)), 5000);
+      })
+    ]).finally(() => clearTimeout(timer));
+    assert.equal(next.done, false, "AppContainer worker closed before " + label);
+    return JSON.parse(next.value);
+  }
+
+  t.after(async () => {
+    lines.close();
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  child.stdin.write(JSON.stringify({
+    protocol,
+    type: "initialize",
+    requestId,
+    engineId: "jb.test.appcontainer-stdio",
+    moduleRoot: root,
+    modulePath,
+    exportName: "run",
+    maxInputBytes: 32768,
+    maxOutputBytes: 32768
+  }) + "\\n");
+
+  assert.deepEqual(await readMessage("ready"), {
+    protocol,
+    type: "ready",
+    requestId,
+    engineId: "jb.test.appcontainer-stdio"
+  });
+
+  child.stdin.write(JSON.stringify({
+    protocol,
+    type: "execute",
+    requestId,
+    input: { value: 14 }
+  }) + "\\n");
+
+  assert.deepEqual(await readMessage("result"), {
+    protocol,
+    type: "result",
+    requestId,
+    output: { tripled: 42, wasAborted: false }
+  });
+
+  let closeTimer;
+  const exit = await Promise.race([
+    closed,
+    new Promise((_, reject) => {
+      closeTimer = setTimeout(() => reject(new Error("AppContainer worker did not exit after returning its result")), 5000);
+    })
+  ]).finally(() => clearTimeout(closeTimer));
+  assert.equal(exit.code, 0);
+  assert.equal(exit.signal, null);
+});
 
 test("local process runner invokes a trusted module and returns bounded JSON output", async () => {
   const item = await fixture(`
