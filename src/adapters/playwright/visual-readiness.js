@@ -80,6 +80,9 @@ export async function collectVisualReadiness(page, {
       const aspectRatioScale = naturalRatio && renderedRatio
         ? Number(Math.max(renderedRatio / naturalRatio, naturalRatio / renderedRatio).toFixed(3))
         : null;
+      const upscaleRatio = naturalWidth > 0 && naturalHeight > 0
+        ? Number(Math.max(renderedWidth / naturalWidth, renderedHeight / naturalHeight).toFixed(3))
+        : null;
       const status = !sourcePresent ? "empty" :
         complete && naturalWidth > 0 && naturalHeight > 0 ? "loaded" :
           complete ? "broken" : "pending";
@@ -87,7 +90,7 @@ export async function collectVisualReadiness(page, {
         selector: selectorFor(image), status, sourcePresent,
         loading: image.loading || "eager",
         naturalWidth, naturalHeight, renderedWidth, renderedHeight,
-        objectFit, aspectRatioScale,
+        objectFit, aspectRatioScale, upscaleRatio,
         distorted: status === "loaded" && objectFit === "fill" &&
           renderedWidth >= 24 && renderedHeight >= 24 &&
           Number.isFinite(aspectRatioScale) && aspectRatioScale >= 1.5
