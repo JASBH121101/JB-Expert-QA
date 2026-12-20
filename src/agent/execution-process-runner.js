@@ -230,12 +230,12 @@ function readSecurityBoundaryExecution(value) {
   ]);
   const config = readRecord(value, "security boundary execution", allowed);
   if (typeof config.cleanup !== "function") {
-    throw new LocalProcessEngineRunnerError("\"SECURITY_BOUNDARY_CLEANUP_MISSING\"", "security boundary execution must expose cleanup()");
+    throw new LocalProcessEngineRunnerError("SECURITY_BOUNDARY_CLEANUP_MISSING", "security boundary execution must expose cleanup()");
   }
   if (config.mode === "linux-bubblewrap") {
     for (const key of ["bwrapPath", "bootstrapDirectory", "bootstrapPath", "scratchRoot", "workDirectory"]) {
       if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
-        throw new LocalProcessEngineRunnerError("\"LINUX_SECURITY_BOUNDARY_PATH_INVALID\"", "Linux security boundary paths must be absolute host-controlled paths");
+        throw new LocalProcessEngineRunnerError("LINUX_SECURITY_BOUNDARY_PATH_INVALID", "Linux security boundary paths must be absolute host-controlled paths");
       }
     }
     return Object.freeze({
@@ -251,17 +251,17 @@ function readSecurityBoundaryExecution(value) {
   if (config.launchMode !== "windows-appcontainer" ||
       config.mode !== undefined ||
       !Array.isArray(config.execArgv) || config.execArgv.length !== 0) {
-    throw new LocalProcessEngineRunnerError("\"SECURITY_BOUNDARY_MODE_UNSUPPORTED\"", "security boundary mode is unsupported");
+    throw new LocalProcessEngineRunnerError("SECURITY_BOUNDARY_MODE_UNSUPPORTED", "security boundary mode is unsupported");
   }
   for (const key of ["execPath", "bootstrapPath", "brokerScript", "moduleRoot", "modulePath"]) {
     if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
-      throw new LocalProcessEngineRunnerError("\"WINDOWS_SECURITY_BOUNDARY_PATH_INVALID\"", "Windows AppContainer paths must be absolute host-controlled paths");
+      throw new LocalProcessEngineRunnerError("WINDOWS_SECURITY_BOUNDARY_PATH_INVALID", "Windows AppContainer paths must be absolute host-controlled paths");
     }
   }
   if (!config.expectation || typeof config.expectation !== "object" ||
       config.expectation.schemaVersion !== 1 || config.expectation.platform !== "win32" ||
       typeof config.expectation.appContainerProfile !== "string") {
-    throw new LocalProcessEngineRunnerError("\"WINDOWS_SECURITY_BOUNDARY_EXPECTATION_INVALID\"", "Windows AppContainer expectation is invalid");
+    throw new LocalProcessEngineRunnerError("WINDOWS_SECURITY_BOUNDARY_EXPECTATION_INVALID", "Windows AppContainer expectation is invalid");
   }
   const environmentKeys = new Set([
     "SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
@@ -272,12 +272,12 @@ function readSecurityBoundaryExecution(value) {
     "USERPROFILE", "JBQA_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"]) {
     if (typeof environment[key] !== "string" || environment[key].length > 65536 ||
         !isSafeWindowsAppContainerEnvironmentValue(environment[key])) {
-      throw new LocalProcessEngineRunnerError("\"WINDOWS_SECURITY_BOUNDARY_ENVIRONMENT_INVALID\"", "Windows AppContainer environment is incomplete or unsafe");
+      throw new LocalProcessEngineRunnerError("WINDOWS_SECURITY_BOUNDARY_ENVIRONMENT_INVALID", "Windows AppContainer environment is incomplete or unsafe");
     }
   }
   if (environment.JBQA_WINDOWS_APPCONTAINER_BROKER !== "1" ||
       environment.JBQA_APPCONTAINER_CONFIG_B64.length < 16) {
-    throw new LocalProcessEngineRunnerError("\"WINDOWS_SECURITY_BOUNDARY_BROKER_INVALID\"", "Windows AppContainer broker configuration is invalid");
+    throw new LocalProcessEngineRunnerError("WINDOWS_SECURITY_BOUNDARY_BROKER_INVALID", "Windows AppContainer broker configuration is invalid");
   }
   return Object.freeze({
     launchMode: config.launchMode,
