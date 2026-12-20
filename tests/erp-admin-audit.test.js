@@ -492,3 +492,70 @@ test("Playwright collector measures form action button height and alignment", as
     await browser.close();
   }
 });
+
+test("form geometry sampling limits emit an inconclusive completeness finding", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    const fields = Array.from({ length: 81 }, (_, index) =>
+      "<input id='geometry-" + index + "' aria-label='Field " + index + "'>"
+    ).join("");
+    await page.setContent("<style>input { width: 90px; height: 36px; display:block; }</style>" +
+      "<form id='many-fields'>" + fields + "</form>");
+    const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
+    const metrics = await collectErpAdminMetrics(page);
+    assert.equal(metrics.status, "truncated");
+    assert.equal(metrics.forms[0].fieldGeometryTotalCount, 81);
+    assert.equal(metrics.forms[0].fieldGeometryCount, 80);
+    assert.equal(metrics.forms[0].fieldGeometryTruncated, true);
+    assert.ok(erpAdminRules.some((rule) =>
+      rule.evaluate({ erpAdminMetrics: metrics }).some((finding) =>
+        finding.id === "UIERP-008" && finding.classification === "inconclusive"
+      )
+    ));
+
+    const overlapping = Array.from({ length: 8 }, (_, index) =>
+      "<input id='overlap-" + index + "' aria-label='Overlap " + index + "'>"
+    ).join("");
+    await page.setContent("<style>form { position:relative; height:100px; }" +
+      "input { position:absolute; left:20px; top:20px; width:80px; height:40px; }</style>" +
+      "<form id='overlap-form'>" + overlapping + "</form>");
+    const overlapMetrics = await collectErpAdminMetrics(page);
+    assert.equal(overlapMetrics.status, "truncated");
+    assert.equal(overlapMetrics.forms[0].overlapPairs.length, 20);
+    assert.equal(overlapMetrics.forms[0].overlapPairsTruncated, true);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("table row and column collection limits are surfaced as truncated", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    const headers = Array.from({ length: 81 }, (_, index) =>
+      "<th>Column " + index + "</th>"
+    ).join("");
+    const rows = Array.from({ length: 501 }, (_, index) =>
+      "<tr><td>Row " + index + "</td></tr>"
+    ).join("");
+    await page.setContent("<div class='table-container'><table><thead><tr>" + headers +
+      "</tr></thead><tbody>" + rows + "</tbody></table></div>");
+    const { collectErpAdminMetrics } = await import("../src/adapters/playwright/erp-admin.js");
+    const metrics = await collectErpAdminMetrics(page);
+    assert.equal(metrics.status, "truncated");
+    assert.equal(metrics.tables[0].rowCount, 500);
+    assert.equal(metrics.tables[0].rowCountObserved, 501);
+    assert.equal(metrics.tables[0].rowsTruncated, true);
+    assert.equal(metrics.tables[0].columnCount, 80);
+    assert.equal(metrics.tables[0].columnCountObserved, 81);
+    assert.equal(metrics.tables[0].columnsTruncated, true);
+    assert.ok(erpAdminRules.some((rule) =>
+      rule.evaluate({ erpAdminMetrics: metrics }).some((finding) =>
+        finding.id === "UIERP-008" && finding.classification === "inconclusive"
+      )
+    ));
+  } finally {
+    await browser.close();
+  }
+});
