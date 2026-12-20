@@ -62,8 +62,46 @@ function resolveBubblewrap() {
  * inside the Bubblewrap filesystem view.
  */
 export function createLinuxBubblewrapSecurityBoundaryLauncher() {
-  const bwrapPath = resolveBubblewrap();
+  const systemBubblewrapPath = resolveBubblewrap();
   const tempRoot = realpathSync(os.tmpdir());
+  const launcherRoot = mkdtempSync(path.join(tempRoot, "jbqa-bwrap-launcher-"));
+  const bwrapPath = path.join(launcherRoot, "bwrap-unprivileged");
+  try {
+    copyFileSync(systemBubblewrapPath, bwrapPath);
+    chmodSync(bwrapPath, 0o700);
+    const copiedInfo = lstatSync(bwrapPath);
+    if (copiedInfo.isSymbolicLink() || !copiedInfo.isFile() ||
+        (copiedInfo.mode & 0o6000) !== 0) {
+      throw new Error("UNSAFE_BUBBLEWRAP_COPY");
+    }
+    const namespaceProbe = spawnSync(bwrapPath, [
+      "--die-with-parent",
+      "--unshare-user",
+      "--unshare-pid",
+      "--unshare-net",
+      "--uid", "65534",
+      "--gid", "65534",
+      "--ro-bind", "/usr", "/usr",
+      "--proc", "/proc",
+      "--dev", "/dev",
+      "--", "/usr/bin/true"
+    ], {
+      encoding: "utf8",
+      timeout: 5000,
+      maxBuffer: 4096,
+      windowsHide: true,
+      env: { PATH: "/usr/bin:/bin", LANG: "C" }
+    });
+    if (namespaceProbe.error || namespaceProbe.status !== 0) {
+      throw new Error("UNPRIVILEGED_USER_NAMESPACE_UNAVAILABLE");
+    }
+  } catch {
+    try { rmSync(launcherRoot, { recursive: true, force: true }); } catch {}
+    throw new LinuxBubblewrapSecurityBoundaryLauncherError(
+      "UNPRIVILEGED_BUBBLEWRAP_UNAVAILABLE",
+      "a non-setuid Bubblewrap binary could not establish the required unprivileged namespaces"
+    );
+  }
   let closed = false;
   const activeExecutions = new Set();
 
@@ -78,6 +116,7 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
       filesystemIsolation: true,
       networkIsolation: true,
       bwrapPath,
+      binaryMode: "non-setuid-copy",
       activeExecutions: activeExecutions.size
     });
   }
@@ -135,6 +174,7 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
         "one or more Linux security-boundary staging directories are still active"
       );
     }
+    rmSync(launcherRoot, { recursive: true, force: true });
     return getStatus();
   }
 
