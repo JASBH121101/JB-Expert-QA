@@ -282,7 +282,13 @@ test("Visual Design Intelligence accepts only reviewed design profiles and targe
     reviewId: "maison-jb-preview-review-001",
     reviewer: "design-reviewer",
     reviewedAt: "2026-12-20T13:00:00.000Z",
-    approved: true
+    approved: true,
+    checklist: {
+      brandIdentity: true,
+      photographyArtDirection: true,
+      composition: true,
+      aestheticCoherence: true
+    }
   };
   try {
     const adapter = createVisualQaEngineAdapter({
@@ -309,6 +315,7 @@ test("Visual Design Intelligence accepts only reviewed design profiles and targe
             renderedHeight: 315,
             objectFit: "cover",
             aspectRatioScale: 1,
+            upscaleRatio: 1,
             distorted: false
           }];
           item.evidence.layoutPairs = [{ selector: ".product-card" }];
