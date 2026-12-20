@@ -829,7 +829,8 @@ export function createLocalProcessEngineRunner(options = {}) {
             "_" + failure[1].replace(/[^A-Z0-9_]/giu, "_").toUpperCase();
         } else if (phase) {
           lastDiagnosticCode = "APPCONTAINER_PHASE_" + phase[1];
-        } else if (broker && (broker[1].startsWith("POWERSHELL_EXIT_") || lastDiagnosticCode === null)) {
+        } else if (broker && broker[1] !== "POWERSHELL_SPAWNED" &&
+            (broker[1].startsWith("POWERSHELL_EXIT_") || lastDiagnosticCode === null)) {
           lastDiagnosticCode = "BROKER_" + broker[1];
         }
       }
