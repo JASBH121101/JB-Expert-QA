@@ -8,20 +8,28 @@ import {
 function report(overrides = {}) {
   const viewports = [{
     viewport: { width: 390, height: 844 },
+    pageStructure: {
+      domNodesMeasured: 120, textElementsMeasured: 12, interactiveElementsMeasured: 5,
+      formControlsMeasured: 1, headingsMeasured: 3, cardsMeasured: 2, imagesMeasured: 2
+    },
     horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
     visualReadiness: { status: "ready" },
     responsiveTypography: { samplesMeasured: 12, truncated: false },
     visualComparison: null,
     axeScanCompleted: true,
-    interaction: { enabled: true }
+    interaction: { enabled: true, candidatesDiscovered: 1, actionsAttempted: 1, statesCaptured: 1 }
   }, {
     viewport: { width: 1440, height: 900 },
+    pageStructure: {
+      domNodesMeasured: 240, textElementsMeasured: 24, interactiveElementsMeasured: 9,
+      formControlsMeasured: 2, headingsMeasured: 4, cardsMeasured: 6, imagesMeasured: 4
+    },
     horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
     visualReadiness: { status: "ready" },
     responsiveTypography: { samplesMeasured: 18, truncated: false },
     visualComparison: null,
     axeScanCompleted: true,
-    interaction: { enabled: true }
+    interaction: { enabled: true, candidatesDiscovered: 1, actionsAttempted: 1, statesCaptured: 1 }
   }];
   return {
     complete: true,
@@ -51,6 +59,9 @@ function report(overrides = {}) {
       axeScanComplete: true,
       interactionCoverageRequested: true,
       interactionCoverageComplete: true,
+      interactionCandidates: 2,
+      interactionActions: 2,
+      interactionStates: 2,
       axeViolations: 0
     },
     ...overrides
@@ -91,12 +102,16 @@ test("Visual certification marks measured responsive defects as FAIL", () => {
   assert.equal(result.status, "FAIL");
 });
 
-test("Visual certification keeps incomplete measurement coverage PENDING", () => {
+test("each visual level remains independent when another level has incomplete evidence", () => {
   const source = report();
   source.complete = false;
   source.viewports[0].visualReadiness = null;
+  source.viewports[0].interaction.enabled = false;
+  source.summary.interactionCoverageComplete = false;
+  source.summary.interactionActions = 1;
+  source.summary.interactionStates = 1;
   const result = assessVisualQaLevels(source);
-  assert.equal(result.levels[0].status, "PENDING");
+  assert.equal(result.levels[0].status, "PASS");
   assert.equal(result.levels[1].status, "PENDING");
   assert.equal(result.levels[3].status, "PENDING");
 });
@@ -109,6 +124,37 @@ test("Visual design intelligence cannot self-certify brand identity without refe
   assert.equal(design.evidence.humanSignOff, false);
 });
 
+
+test("Visual Experience QA stays PENDING when no safe interaction was actually exercised", () => {
+  const source = report();
+  source.summary.interactionCandidates = 0;
+  source.summary.interactionActions = 0;
+  source.summary.interactionStates = 0;
+  source.viewports.forEach((viewport) => {
+    viewport.interaction = {
+      enabled: true, candidatesDiscovered: 0, actionsAttempted: 0, statesCaptured: 0
+    };
+  });
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[3].status, "PENDING");
+});
+
+test("Visual Experience QA stays PENDING when discovered safe controls produced no captured states", () => {
+  const source = report();
+  source.viewports[0].interaction.statesCaptured = 0;
+  source.summary.interactionStates = 1;
+  source.summary.interactionCoverageComplete = true;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[3].status, "PENDING");
+});
+
+test("Visual Structure QA stays PENDING when a viewport has no DOM structure evidence", () => {
+  const source = report();
+  source.viewports[1].pageStructure = null;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "PENDING");
+  assert.equal(result.levels[1].status, "PASS");
+});
 
 test("Visual Experience QA remains PENDING when interaction exploration was not requested", () => {
   const source = report();
