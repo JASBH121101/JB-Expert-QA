@@ -1,8 +1,13 @@
 import path from "node:path";
 import { parse } from "acorn";
+import { parseSourceFile, SUPPORTED_MODULE_EXTENSIONS } from "../adapters/ast/parse-source.js";
 
 const JS_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
-const INDEX_NAMES = new Set(["index.js", "index.mjs", "index.cjs"]);
+const MODULE_EXTENSIONS = new Set(SUPPORTED_MODULE_EXTENSIONS);
+const INDEX_NAMES = new Set([
+  "index.js", "index.mjs", "index.cjs", "index.jsx",
+  "index.ts", "index.tsx", "index.mts", "index.cts"
+]);
 
 function walk(node, visit) {
   if (!node || typeof node !== "object") return;
@@ -37,7 +42,7 @@ function declarationNames(declaration) {
   if (declaration.type === "VariableDeclaration") {
     return declaration.declarations.flatMap((item) => identifierNames(item.id));
   }
-  if (["FunctionDeclaration", "ClassDeclaration"].includes(declaration.type) && declaration.id) {
+  if (["FunctionDeclaration", "ClassDeclaration", "TSInterfaceDeclaration", "TSTypeAliasDeclaration", "TSEnumDeclaration", "TSModuleDeclaration"].includes(declaration.type) && declaration.id) {
     return [declaration.id.name];
   }
   return [];
@@ -51,12 +56,7 @@ function literalModuleSource(node) {
 function resolveRelativeModule(importerPath, specifier, files) {
   if (typeof specifier !== "string" || !specifier.startsWith(".")) return null;
   const joined = path.posix.normalize(path.posix.join(path.posix.dirname(importerPath), specifier));
-  const candidates = [joined];
-  if (!path.posix.extname(joined)) {
-    for (const extension of [".js", ".mjs", ".cjs"]) candidates.push(joined + extension);
-    for (const extension of [".js", ".mjs", ".cjs"]) candidates.push(path.posix.join(joined, "index" + extension));
-  }
-  return candidates.find((candidate) => files.has(candidate)) ?? null;
+  return candidateModulePaths(joined).find((candidate) => files.has(candidate)) ?? null;
 }
 
 function packageEntrypoints(manifests) {
@@ -100,7 +100,7 @@ function exportedDeclarations(ast) {
 }
 
 function analyzeModule(file) {
-  const ast = parse(file.content, { ecmaVersion: "latest", sourceType: "module", locations: true, allowHashBang: true });
+  const ast = parseSourceFile(file).ast;
   const exports = exportedDeclarations(ast);
   const references = [];
   let dynamicModuleReference = false;
@@ -125,6 +125,12 @@ function analyzeModule(file) {
         return null;
       }).filter(Boolean);
       references.push({ source: literalModuleSource(node.source), names, all: (node.specifiers ?? []).some((item) => item.type === "ImportNamespaceSpecifier"), line: node.loc?.start?.line ?? 1 });
+    } else if (node.type === "TSImportEqualsDeclaration") {
+      const source = literalModuleSource(node.moduleReference?.expression);
+      if (source === null) dynamicModuleReference = true;
+      else references.push({ source, names: null, all: true, line: node.loc?.start?.line ?? 1 });
+    } else if (node.type === "TSExportAssignment") {
+      commonJsBoundary = true;
     } else if (node.type === "ImportExpression") {
       const source = literalModuleSource(node.source);
       if (source === null) dynamicModuleReference = true;
@@ -348,8 +354,8 @@ function analyzeUnusedFunctionsAndClasses(file) {
   return { findings, skipped: false };
 }
 const RESOLUTION_EXTENSIONS = [
-  ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".json", ".css", ".scss",
-  ".sass", ".less", ".vue", ".svelte", ".html", ".htm"
+  ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts",
+  ".json", ".css", ".scss", ".sass", ".less", ".vue", ".svelte", ".html", ".htm"
 ];
 
 function candidateModulePaths(basePath) {
@@ -358,7 +364,9 @@ function candidateModulePaths(basePath) {
   if (extension) {
     if ([".js", ".mjs", ".cjs"].includes(extension)) {
       const stem = basePath.slice(0, -extension.length);
-      for (const replacement of [".ts", ".tsx", ".jsx"]) candidates.push(stem + replacement);
+      const replacements = extension === ".js" ? [".ts", ".tsx", ".jsx"]
+        : extension === ".mjs" ? [".mts"] : [".cts"];
+      for (const replacement of replacements) candidates.push(stem + replacement);
     }
   } else {
     for (const item of RESOLUTION_EXTENSIONS) candidates.push(basePath + item);
@@ -448,7 +456,7 @@ function scanCoverageGaps(context) {
 }
 
 function unsupportedModuleSources(projectFiles) {
-  const unsupportedExtensions = new Set([".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"]);
+  const unsupportedExtensions = new Set([".vue", ".svelte"]);
   return projectFiles.filter((file) =>
     unsupportedExtensions.has(file.extension) && /\b(?:import|export)\b/.test(file.content)
   ).map((file) => file.path);
@@ -459,7 +467,7 @@ function parseProjectModules(projectFiles) {
   const parseSkipped = [];
   const dynamicFiles = [];
   for (const file of projectFiles) {
-    if (!JS_EXTENSIONS.has(file.extension)) continue;
+    if (!MODULE_EXTENSIONS.has(file.extension)) continue;
     try {
       const analysis = analyzeModule(file);
       modules.set(file.path, analysis);
@@ -512,7 +520,7 @@ function analyzeUnresolvedRelativeImports(context) {
   if (parseSkipped.length) findings.push({
     id: "CODE-IMPORT-RESOLUTION-PARSE-SKIPPED",
     title: "Some JavaScript modules could not be checked for unresolved relative imports",
-    description: parseSkipped.length + " JavaScript module(s) could not be parsed, so their import paths were not validated.",
+    description: parseSkipped.length + " JavaScript, JSX or TypeScript module(s) could not be parsed, so their import paths were not validated.",
     severity: "info",
     location: parseSkipped.slice(0, 8).join(", "),
     recommendation: "Resolve syntax errors or inspect these modules with a parser matching their syntax.",
@@ -521,11 +529,11 @@ function analyzeUnresolvedRelativeImports(context) {
   });
   if (unsupportedFiles.length) findings.push({
     id: "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES",
-    title: "Some source-language module imports are outside the JavaScript parser scope",
-    description: unsupportedFiles.length + " TypeScript, JSX, Vue, or Svelte source file(s) contain import/export syntax and were not parsed by this JavaScript-only analyzer.",
+    title: "Some framework component module imports are outside the AST parser scope",
+    description: unsupportedFiles.length + " Vue or Svelte single-file component(s) contain import/export syntax and remain outside the configured Acorn/Babel module parser.",
     severity: "info",
     location: unsupportedFiles.slice(0, 8).join(", "),
-    recommendation: "Validate those imports with the project's TypeScript or framework-aware compiler and treat this static result as partial.",
+    recommendation: "Validate those component imports with the framework-aware compiler and treat this static result as partial.",
     evidence: { unsupportedFiles: unsupportedFiles.length, paths: unsupportedFiles.slice(0, 20) },
     metadata: { detector: "static-relative-module-resolution", confidence: "coverage-warning" }
   });
@@ -578,7 +586,7 @@ function findStronglyConnectedComponents(graph) {
 
 function analyzeCircularDependencies(context) {
   const projectFiles = context.projectFiles ?? [];
-  const modulePaths = new Set(projectFiles.filter((file) => JS_EXTENSIONS.has(file.extension)).map((file) => file.path));
+  const modulePaths = new Set(projectFiles.filter((file) => MODULE_EXTENSIONS.has(file.extension)).map((file) => file.path));
   const { modules, parseSkipped, dynamicFiles } = parseProjectModules(projectFiles);
   const unsupportedFiles = unsupportedModuleSources(projectFiles);
   const scanGaps = scanCoverageGaps(context);
@@ -611,9 +619,9 @@ function analyzeCircularDependencies(context) {
   if (parseSkipped.length || dynamicFiles.length || unsupportedFiles.length || scanGaps.length) findings.push({
     id: "CODE-CYCLE-ANALYSIS-PARTIAL",
     title: "Circular dependency analysis has incomplete static coverage",
-    description: (parseSkipped.length ? parseSkipped.length + " unparseable JavaScript module(s); " : "") +
+    description: (parseSkipped.length ? parseSkipped.length + " unparseable JavaScript, JSX or TypeScript module(s); " : "") +
       (dynamicFiles.length ? dynamicFiles.length + " module(s) with non-literal dynamic loading; " : "") +
-      (unsupportedFiles.length ? unsupportedFiles.length + " unsupported-language source module(s); " : "") +
+      (unsupportedFiles.length ? unsupportedFiles.length + " unsupported Vue or Svelte source module(s); " : "") +
       (scanGaps.length ? scanGaps.join("; ") + ". " : "") +
       "Dependencies hidden by unsupported syntax or runtime-computed paths may not appear in the graph.",
     severity: "info",
@@ -763,6 +771,19 @@ export const deadCodeRules = Object.freeze([
         evidence: { skippedFiles: skipped.length, paths: skipped.slice(0, 20) },
         metadata: { detector: "conservative-identifier-reference-count", confidence: "coverage-warning" }
       });
+      const typedFiles = (context.projectFiles ?? []).filter((file) =>
+        MODULE_EXTENSIONS.has(file.extension) && !JS_EXTENSIONS.has(file.extension)
+      );
+      if (typedFiles.length) findings.push({
+        id: "CODE-DEAD-LOCAL-TYPED-SCOPE",
+        title: "Local binding and declaration heuristics remain JavaScript-only",
+        description: typedFiles.length + " JSX or TypeScript source file(s) were parsed for module reachability but were not analyzed for unused local bindings or function/class declarations. React JSX references and TypeScript type-only symbols need separate semantic fixtures before those heuristics can be extended safely.",
+        severity: "info",
+        location: typedFiles.slice(0, 8).map((file) => file.path).join(", "),
+        recommendation: "Use the module graph and export findings for these files, and treat local symbol reachability as unassessed until parser-specific reference fixtures are certified.",
+        evidence: { scopedFiles: typedFiles.length, paths: typedFiles.slice(0, 20) },
+        metadata: { detector: "typed-source-local-reachability-scope", confidence: "coverage-warning" }
+      });
       return findings;
     }
   },
@@ -832,7 +853,7 @@ export const deadCodeRules = Object.freeze([
         title: "Unused-export analysis skipped because module coverage is incomplete",
         description: [
           ...scanGaps,
-          ...(unsupportedFiles.length ? [unsupportedFiles.length + " unsupported-language source module(s) contain import/export syntax"] : [])
+          ...(unsupportedFiles.length ? [unsupportedFiles.length + " Vue or Svelte component module(s) contain import/export syntax outside the configured parser profile"] : [])
         ].join("; ") + ". An importer may exist outside the JavaScript modules that could be parsed.",
         severity: "info",
         location: unsupportedFiles.slice(0, 8).join(", ") || ".",
@@ -841,7 +862,7 @@ export const deadCodeRules = Object.freeze([
         metadata: { detector: "static-module-graph", confidence: "coverage-warning" }
       }];
       const files = new Map((context.projectFiles ?? [])
-        .filter((file) => JS_EXTENSIONS.has(file.extension))
+        .filter((file) => MODULE_EXTENSIONS.has(file.extension))
         .map((file) => [file.path, file]));
       const manifests = context.packageManifests ?? [];
       const entrypoints = packageEntrypoints(manifests);

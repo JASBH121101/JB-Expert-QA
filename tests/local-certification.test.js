@@ -9,10 +9,17 @@ import {
   LOCAL_CERTIFICATION_PROFILES,
   parseRunnerArgs,
   parseNodeTestSkips,
+  parseNodeTestSummary,
   renderMarkdownReport,
   runLocalCertification,
-  runProcess
+  runProcess,
+  validateCertificationProfiles,
+  validateProfileScriptReferences
 } from "../scripts/local-certification.mjs";
+
+const FIXTURE_SCRIPTS = Object.fromEntries(
+  Object.values(LOCAL_CERTIFICATION_PROFILES).flat().map((task) => [task.npmScript, "node -e \"process.exit(0)\""])
+);
 
 function fakeSpawn({ code = 0, stdout = "ok\n", stderr = "", delayMs = 0, error = null } = {}) {
   return () => {
@@ -48,7 +55,46 @@ test("local profiles use only allowlisted repository npm scripts", () => {
   assert.ok(LOCAL_CERTIFICATION_PROFILES.core.some((task) => task.npmScript === "test:autonomous-execution"));
   for (const task of Object.values(LOCAL_CERTIFICATION_PROFILES).flat()) {
     assert.match(task.npmScript, /^[a-z][a-z0-9:-]*$/u);
+    assert.ok(["tap", "exit-code"].includes(task.evidenceMode));
   }
+  assert.equal(
+    LOCAL_CERTIFICATION_PROFILES.core.find((task) => task.id === "package-distributions").evidenceMode,
+    "exit-code"
+  );
+});
+
+test("profile contract rejects missing profiles, duplicate IDs, duplicate scripts and broken full coverage", () => {
+  assert.equal(validateCertificationProfiles().valid, true);
+
+  const missing = { quick: LOCAL_CERTIFICATION_PROFILES.quick, core: LOCAL_CERTIFICATION_PROFILES.core };
+  assert.equal(validateCertificationProfiles(missing).valid, false);
+
+  const duplicateId = structuredClone(LOCAL_CERTIFICATION_PROFILES);
+  duplicateId.core[1].id = duplicateId.core[0].id;
+  assert.match(validateCertificationProfiles(duplicateId).errors.join(" "), /id is duplicated/u);
+
+  const duplicateScript = structuredClone(LOCAL_CERTIFICATION_PROFILES);
+  duplicateScript.quick[1].npmScript = duplicateScript.quick[0].npmScript;
+  assert.match(validateCertificationProfiles(duplicateScript).errors.join(" "), /npmScript is duplicated/u);
+
+  const incompleteFull = structuredClone(LOCAL_CERTIFICATION_PROFILES);
+  incompleteFull.full = incompleteFull.full.filter((task) => task.id !== "root-regression");
+  assert.match(validateCertificationProfiles(incompleteFull).errors.join(" "), /full profile must include the core task/u);
+
+  const invalidEvidenceMode = structuredClone(LOCAL_CERTIFICATION_PROFILES);
+  invalidEvidenceMode.core[0].evidenceMode = "guess";
+  assert.match(validateCertificationProfiles(invalidEvidenceMode).errors.join(" "), /evidenceMode must be tap or exit-code/u);
+});
+
+test("profile script preflight rejects missing or blank package scripts", () => {
+  assert.equal(validateProfileScriptReferences(
+    LOCAL_CERTIFICATION_PROFILES.core,
+    FIXTURE_SCRIPTS
+  ).valid, true);
+  const missing = validateProfileScriptReferences(LOCAL_CERTIFICATION_PROFILES.core, {});
+  assert.equal(missing.valid, false);
+  assert.equal(missing.errors.length, LOCAL_CERTIFICATION_PROFILES.core.length);
+  assert.match(missing.errors[0], /missing npm script/u);
 });
 
 test("repository exposes local commands without GitHub or Cloudflare API wiring", async () => {
@@ -57,14 +103,40 @@ test("repository exposes local commands without GitHub or Cloudflare API wiring"
   assert.equal(packageJson.scripts["qa:local:quick"], "node scripts/local-certification.mjs --profile=quick");
   assert.equal(packageJson.scripts["qa:local"], "node scripts/local-certification.mjs --profile=core");
   assert.equal(packageJson.scripts["qa:local:full"], "node scripts/local-certification.mjs --profile=full");
+  assert.equal(validateProfileScriptReferences(
+    Object.values(LOCAL_CERTIFICATION_PROFILES).flat(),
+    packageJson.scripts
+  ).valid, true, "every declared profile task must resolve to a repository npm script");
   assert.doesNotMatch(runnerSource, /api\.github\.com|actions\/checkout|actions\/setup-node|cloudflare\.com\/client/u);
 });
 
-test("TAP skip summaries are counted and prevent a full pass", () => {
+test("TAP skip summaries are counted in the standard and Unicode Node reporters", () => {
   assert.equal(parseNodeTestSkips("# tests 8\n# pass 7\n# fail 0\n# skipped 1\n"), 1);
-  assert.equal(parseNodeTestSkips("# tests 3\n# skipped 0\n"), 0);
+  assert.equal(parseNodeTestSkips("ℹ tests 3\nℹ skipped 0\n"), 0);
   assert.equal(parseNodeTestSkips("no TAP summary"), 0);
   assert.throws(() => parseNodeTestSkips(null), /output must be a string/u);
+});
+
+test("TAP summary parser aggregates multiple suites and rejects incomplete evidence", () => {
+  const summary = parseNodeTestSummary([
+    "# tests 8", "# pass 7", "# fail 0", "# cancelled 0", "# skipped 1", "# todo 0",
+    "ℹ tests 4", "ℹ pass 4", "ℹ fail 0", "ℹ cancelled 0", "ℹ skipped 0", "ℹ todo 0"
+  ].join("\n"));
+  assert.deepEqual(summary, {
+    found: true, complete: true, summaryCount: 2,
+    tests: 12, passed: 11, failed: 0, skipped: 1, cancelled: 0, todo: 0
+  });
+
+  const incomplete = parseNodeTestSummary("# tests 4\n# pass 4\n# fail 0\n");
+  assert.equal(incomplete.found, true);
+  assert.equal(incomplete.complete, false);
+  assert.equal(parseNodeTestSummary("build completed").found, false);
+  assert.equal(parseNodeTestSummary("# tests 0\n# pass 0\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0").complete, false);
+  const todo = parseNodeTestSummary("# tests 1\n# pass 0\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 1");
+  assert.equal(todo.complete, true);
+  assert.equal(todo.todo, 1);
+  assert.equal(parseNodeTestSummary("# tests 3\n# pass 2\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0").complete, false, "all TAP cases must be accounted for");
+  assert.throws(() => parseNodeTestSummary(null), /output must be a string/u);
 });
 
 test("argument parser accepts safe profiles and report directories", () => {
@@ -96,6 +168,24 @@ test("process runner records PASS and redacts sensitive output", async () => {
   assert.match(result.outputTail, /token=\[REDACTED\]/u);
   assert.equal(result.outputTail.includes("super-secret-value"), false);
   assert.equal(typeof result.durationMs, "number");
+});
+
+test("process runner retains TAP counters even when the bounded output tail is truncated", async () => {
+  const output = "x".repeat(9000) +
+    "\n# tests 3\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n";
+  const result = await runProcess({
+    command: process.execPath,
+    args: ["-e", "process.exit(0)"],
+    timeoutMs: 1000,
+    spawnProcess: fakeSpawn({ stdout: output })
+  });
+  assert.equal(result.status, "PASS");
+  assert.equal(result.outputTruncated, true);
+  assert.equal(result.outputTail.length <= 6000, true);
+  assert.deepEqual(result.testSummary, {
+    found: true, complete: true, summaryCount: 1,
+    tests: 3, passed: 3, failed: 0, skipped: 0, cancelled: 0, todo: 0
+  });
 });
 
 test("process runner preserves failures instead of treating non-zero exit as a pass", async () => {
@@ -157,15 +247,26 @@ test("local certification report keeps selected profile scope and preserves fail
   const originalLog = console.log;
   console.log = () => {};
   try {
-    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0" }));
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0", scripts: FIXTURE_SCRIPTS }));
     let calls = 0;
     const report = await runLocalCertification({
       profile: "core",
       cwd: root,
       writeReports: false,
-      runTask: async () => {
+      runTask: async ({ evidenceMode }) => {
         calls += 1;
-        return { status: calls === 2 ? "FAIL" : "PASS", exitCode: calls === 2 ? 1 : 0, durationMs: 1 };
+        const status = calls === 2 ? "FAIL" : "PASS";
+        return {
+          status,
+          exitCode: calls === 2 ? 1 : 0,
+          durationMs: 1,
+          ...(evidenceMode === "tap" ? {
+            testSummary: {
+              found: true, complete: true, summaryCount: 1,
+              tests: 2, passed: 2, failed: 0, skipped: 0, cancelled: 0, todo: 0
+            }
+          } : {})
+        };
       }
     });
     assert.equal(calls, LOCAL_CERTIFICATION_PROFILES.core.length);
@@ -180,24 +281,55 @@ test("local certification report keeps selected profile scope and preserves fail
   }
 });
 
+test("local certification preflights npm scripts before starting any task", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-local-preflight-"));
+  try {
+    await writeFile(join(root, "package.json"), JSON.stringify({
+      name: "jb-expert-qa",
+      version: "0.8.0",
+      scripts: {}
+    }));
+    let calls = 0;
+    await assert.rejects(
+      runLocalCertification({
+        profile: "core",
+        cwd: root,
+        writeReports: false,
+        runTask: async () => {
+          calls += 1;
+          return { status: "PASS", exitCode: 0, durationMs: 1 };
+        }
+      }),
+      /Local certification preflight failed:/
+    );
+    assert.equal(calls, 0, "no check may run when the selected profile is incomplete");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("a successful command with skipped TAP tests is reported as PARTIAL", async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-local-partial-"));
   const originalLog = console.log;
   console.log = () => {};
   try {
-    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0" }));
+    await writeFile(join(root, "package.json"), JSON.stringify({ name: "jb-expert-qa", version: "0.8.0", scripts: FIXTURE_SCRIPTS }));
     let calls = 0;
     const report = await runLocalCertification({
       profile: "core",
       cwd: root,
       writeReports: false,
-      runTask: async () => {
+      runTask: async ({ evidenceMode }) => {
         calls += 1;
         return {
           status: "PASS",
           exitCode: 0,
           durationMs: 1,
-          outputTail: calls === 1 ? "# tests 9\n# pass 8\n# fail 0\n# skipped 1\n" : ""
+          outputTail: calls === 1
+            ? "# tests 9\n# pass 8\n# fail 0\n# skipped 1\n"
+            : evidenceMode === "tap"
+              ? "# tests 4\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n"
+              : ""
         };
       }
     });
@@ -213,6 +345,33 @@ test("a successful command with skipped TAP tests is reported as PARTIAL", async
   }
 });
 
+test("missing TAP test summaries cannot be reported as a successful profile", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-local-no-tap-"));
+  const originalLog = console.log;
+  console.log = () => {};
+  try {
+    await writeFile(join(root, "package.json"), JSON.stringify({
+      name: "jb-expert-qa", version: "0.8.0", scripts: FIXTURE_SCRIPTS
+    }));
+    const report = await runLocalCertification({
+      profile: "core",
+      cwd: root,
+      writeReports: false,
+      runTask: async () => ({
+        status: "PASS", exitCode: 0, durationMs: 1, outputTail: "command finished"
+      })
+    });
+    const tapChecks = LOCAL_CERTIFICATION_PROFILES.core.filter((task) => task.evidenceMode === "tap").length;
+    assert.equal(report.result, "PARTIAL");
+    assert.equal(report.summary.incompleteTestEvidence, tapChecks);
+    assert.equal(report.summary.passed, 1, "only the explicitly exit-code task may pass without TAP output");
+    assert.equal(report.checks.find((check) => check.evidenceMode === "tap").status, "PARTIAL");
+  } finally {
+    console.log = originalLog;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("markdown report separates passed, failed, timed-out and skipped states", () => {
   const markdown = renderMarkdownReport({
     result: "FAILED",
@@ -222,14 +381,23 @@ test("markdown report separates passed, failed, timed-out and skipped states", (
     startedAt: "2026-11-23T00:00:00.000Z",
     completedAt: "2026-11-23T00:00:01.000Z",
     durationMs: 1000,
-    summary: { total: 2, passed: 1, partial: 0, failed: 0, timedOut: 1, skipped: 0, testSkips: 0 },
+    summary: {
+      total: 2, passed: 1, partial: 0, failed: 0, timedOut: 1, skipped: 0,
+      testCases: 8, testsPassed: 7, testFailures: 0, testSkips: 1,
+      testCancellations: 0, testTodos: 0, incompleteTestEvidence: 0
+    },
     checks: [
-      { title: "Unit tests", status: "PASS", durationMs: 100, exitCode: 0 },
-      { title: "Integration tests", status: "TIMEOUT", durationMs: 900, exitCode: null }
+      {
+        title: "Unit tests", status: "PASS", durationMs: 100, exitCode: 0,
+        evidenceMode: "tap",
+        testSummary: { found: true, complete: true, tests: 8, skipped: 1, todo: 0 }
+      },
+      { title: "Integration tests", status: "TIMEOUT", durationMs: 900, exitCode: null, evidenceMode: "exit-code" }
     ]
   });
   assert.match(markdown, /\*\*Result:\*\* FAILED/u);
   assert.match(markdown, /\*\*TIMEOUT\*\*/u);
   assert.match(markdown, /Skipped checks: 0/u);
-  assert.match(markdown, /Individual tests skipped: 0/u);
+  assert.match(markdown, /Node test cases skipped: 1/u);
+  assert.match(markdown, /8 tests \/ 1 skipped/u);
 });

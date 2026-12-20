@@ -100,3 +100,31 @@ test("project CLI rejects empty, unknown and duplicate options instead of ignori
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("project CLI reports recommended tests for repeated changed-file inputs", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-cli-change-impact-"));
+  try {
+    const project = join(root, "project");
+    await mkdir(join(project, "src"), { recursive: true });
+    await mkdir(join(project, "tests"), { recursive: true });
+    await writeFile(join(project, "package.json"), JSON.stringify({ name: "cli-impact-fixture" }));
+    await writeFile(join(project, "package-lock.json"), "{}");
+    await writeFile(join(project, "src", "store.js"), "export const store = true;\n");
+    await writeFile(join(project, "src", "app.js"), 'import { store } from "./store.js"; export const app = store;\n');
+    await writeFile(join(project, "tests", "app.test.js"), 'import { app } from "../src/app.js";\n');
+
+    const result = spawnSync(process.execPath, [
+      cliPath, project,
+      "--changed-file=src/store.js",
+      "--changed-file=src/app.js",
+      "--format=json"
+    ], { encoding: "utf8", timeout: 30_000 });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.analysisScope.changeImpact.status, "complete");
+    assert.deepEqual(report.analysisScope.changeImpact.matchedChangedFiles, ["src/app.js", "src/store.js"]);
+    assert.deepEqual(report.analysisScope.changeImpact.recommendedTests, ["tests/app.test.js"]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
