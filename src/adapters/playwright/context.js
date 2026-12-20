@@ -371,15 +371,33 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       "[data-qa-card],[data-card],.product-card,.product-item,.catalog-item"
     )].slice(0, 100).map((card) => {
       const cardImages = [...card.querySelectorAll("img")].filter(visible);
-      const buttons = [...card.querySelectorAll("button,a,[role='button']")].filter(visible);
+      // Compare only actionable controls with an explicit button/action role or
+      // button-like class. A link wrapping the whole card is layout, not a CTA.
+      const buttons = [...card.querySelectorAll(
+        "button,[role='button'],a.button,a.text-link,a.product-card-action"
+      )].filter(visible);
+      const buttonMetrics = buttons.map((button) => {
+        const actionClasses = [...button.classList]
+          .filter((name) => /button|action|cta|text-link/iu.test(name))
+          .sort();
+        const signature = [
+          button.tagName.toLowerCase(),
+          button.getAttribute("role") || "",
+          actionClasses.join(".") || "unclassified"
+        ].join("|");
+        return {
+          signature,
+          height: button.getBoundingClientRect().height
+        };
+      }).filter((item) => Number.isFinite(item.height) && item.height > 0);
       return {
         selector: selectorFor(card),
         imageRatios: cardImages.map((image) => {
           const rect = image.getBoundingClientRect();
           return rect.height > 0 ? rect.width / rect.height : null;
         }).filter((ratio) => Number.isFinite(ratio) && ratio > 0),
-        buttonHeights: buttons.map((button) => button.getBoundingClientRect().height)
-          .filter((height) => Number.isFinite(height) && height > 0)
+        buttonMetrics,
+        buttonHeights: buttonMetrics.map((item) => item.height)
       };
     });
 
