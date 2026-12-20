@@ -55,7 +55,6 @@ test("production local process runner launches the adapter inside Linux Bubblewr
   const previousSecret = process.env.JBQA_HOST_SECRET;
   process.env.JBQA_HOST_SECRET = "synthetic-host-secret-must-not-be-inherited";
 
-  mkdirSync(moduleRoot, { recursive: true });
   writeFileSync(fixturePath, "fixture-read-allowed", "utf8");
   writeFileSync(sentinelPath, "host-private-sentinel", "utf8");
   writeFileSync(modulePath, `
