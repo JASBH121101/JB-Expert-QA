@@ -149,7 +149,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"].includes(file.extension)
     ).length,
     unsupportedModuleFiles: scan.files.filter((file) =>
-      [".vue", ".svelte"].includes(file.extension) && /\\b(?:import|export)\\b/.test(file.content)
+      [".vue", ".svelte"].includes(file.extension) && /\b(?:import|export)\b/.test(file.content)
     ).length
   });
   // Preserve the original JavaScript-only field shape and meaning for existing consumers.
@@ -160,7 +160,7 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     ).length,
     unsupportedModuleFiles: scan.files.filter((file) =>
       [".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"].includes(file.extension) &&
-      /\\b(?:import|export)\\b/.test(file.content)
+      /\b(?:import|export)\b/.test(file.content)
     ).length
   });
   const changeImpactSummary = changeImpactFinding?.evidence?.summary ?? {
