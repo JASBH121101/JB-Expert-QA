@@ -11,13 +11,15 @@ function report(overrides = {}) {
     horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
     visualReadiness: { status: "ready" },
     visualComparison: null,
-    axeScanCompleted: true
+    axeScanCompleted: true,
+    interaction: { enabled: true }
   }, {
     viewport: { width: 1440, height: 900 },
     horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
     visualReadiness: { status: "ready" },
     visualComparison: null,
-    axeScanCompleted: true
+    axeScanCompleted: true,
+    interaction: { enabled: true }
   }];
   return {
     complete: true,
@@ -34,6 +36,7 @@ function report(overrides = {}) {
       horizontalOverflowViewports: 0,
       baselineMissing: 0,
       axeScanComplete: true,
+      interactionCoverageRequested: true,
       interactionCoverageComplete: true,
       axeViolations: 0
     },
@@ -91,4 +94,25 @@ test("Visual design intelligence cannot self-certify brand identity without refe
   assert.equal(design.status, "PENDING");
   assert.equal(design.evidence.approvedBrandReferenceProvided, false);
   assert.equal(design.evidence.humanSignOff, false);
+});
+
+
+test("Visual Experience QA remains PENDING when interaction exploration was not requested", () => {
+  const source = report();
+  source.summary.interactionCoverageRequested = false;
+  source.viewports.forEach((viewport) => {
+    viewport.interaction.enabled = false;
+  });
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[3].status, "PENDING");
+  assert.equal(result.status, "PENDING");
+});
+
+test("Truncated findings cannot produce a false structural or responsive PASS", () => {
+  const source = report();
+  source.summary.findingsTruncated = true;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "PENDING");
+  assert.equal(result.levels[1].status, "PENDING");
+  assert.equal(result.levels[3].status, "PENDING");
 });
