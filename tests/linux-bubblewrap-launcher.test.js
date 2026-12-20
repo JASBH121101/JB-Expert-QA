@@ -186,7 +186,7 @@ test("production local process runner imports and executes the adapter only afte
   const modulePath = path.join(moduleRoot, "adapter.mjs");
   const attachMarker = path.join(moduleRoot, "attach.marker");
   const hostSentinel = path.join(root, "host-only.txt");
-  const resourceState = { attachCount: 0, closeCount: 0 };
+  const resourceState = { attachCount: 0, closeCount: 0, attachedHostPid: null, attachedNspid: null };
   await import("node:fs/promises").then(({ mkdir }) => mkdir(moduleRoot));
   await writeFile(attachMarker, "not-attached", "utf8");
   await writeFile(hostSentinel, "must-not-be-readable", "utf8");
@@ -219,6 +219,13 @@ test("production local process runner imports and executes the adapter only afte
       async attachProcess(pid) {
         assert.ok(Number.isSafeInteger(pid) && pid > 0);
         resourceState.attachCount += 1;
+        resourceState.attachedHostPid = pid;
+        const status = await readFile("/proc/" + pid + "/status", "utf8");
+        const nspidLine = /^NSpid:\\s+(.+)$/mu.exec(status)?.[1];
+        assert.equal(typeof nspidLine, "string", "resource attachment target must be a live host process");
+        resourceState.attachedNspid = nspidLine.trim().split(/\\s+/u);
+        assert.equal(resourceState.attachedNspid[0], String(pid));
+        assert.equal(resourceState.attachedNspid.at(-1), "1", "resource attachment target must already be the PID-namespace child");
         await writeFile(attachMarker, "attached", "utf8");
         return Object.freeze({ attached: true });
       },
@@ -249,6 +256,9 @@ test("production local process runner imports and executes the adapter only afte
     assert.equal(result.boundaryMode, "linux-bubblewrap/v1");
     assert.equal(result.cwd, "/workspace");
     assert.equal(resourceState.attachCount, 1);
+    assert.ok(Number.isSafeInteger(resourceState.attachedHostPid) && resourceState.attachedHostPid > 0);
+    assert.equal(resourceState.attachedNspid[0], String(resourceState.attachedHostPid));
+    assert.equal(resourceState.attachedNspid.at(-1), "1");
     assert.equal(resourceState.closeCount, 1);
     assert.equal(runner.getStatus().securityBoundary.status, "launcher-configured");
     assert.equal(runner.getStatus().activeResourceScopes, 0);
