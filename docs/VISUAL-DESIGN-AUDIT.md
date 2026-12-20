@@ -93,3 +93,16 @@ When a limit prevents complete measurement, the scan reports `truncated` and gen
 A finding includes a stable rule code, severity, classification, affected selector, measured values, comparison values or viewport bounds, and a corrective recommendation. The URL audit also returns a compact `visualDesignAudit` evidence summary containing candidate counts, measured controls, comparison groups, oversized controls, menu panels, dimensional outliers, alignment outliers, and scan limits.
 
 The audit does not alter the target website, rewrite CSS, update visual baselines, or submit forms. It measures the rendered page and reports observations. Review warnings against the intended product design before changing the interface.
+
+## Use in five-level Visual Design Intelligence
+
+The existing browser collectors expose bounded evidence used by Visual Design Intelligence:
+- Theme context records CSS custom-property values and bounded computed typography samples.
+- Visual readiness records intrinsic/rendered image dimensions, `object-fit`, aspect-ratio distortion and load state; it does not expose image URLs.
+- Existing layout-pair measurements and UI/UX findings provide composition evidence. No duplicate layout geometry collector is introduced.
+
+A reviewed `designProfile` compares exact CSS custom-property values, allowed font families/weights and minimum body/heading sizes, plus image resolution/upscaling rules. Profile tokens may be scoped to `light` or `dark`. A target-specific `designReview` records the human decision after inspecting the report.
+
+The automated checks cannot assess photographic artistry, product styling, luxury feel, or aesthetic coherence from DOM geometry alone. Those remain human-review judgments. Missing profiles, absent token/font/image/composition coverage or absent review evidence produce `PENDING`; measured contradictions produce `FAIL`. A reviewer approval never overrides an automated failure.
+
+See `docs/VISUAL-QA-ADAPTER.md` for the input schema and certification behavior.
