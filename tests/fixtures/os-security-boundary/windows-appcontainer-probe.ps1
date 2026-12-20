@@ -205,12 +205,22 @@ try {
   $windowsRoot = $env:SystemRoot
   if ([string]::IsNullOrWhiteSpace($windowsRoot)) { $windowsRoot = $env:WINDIR }
   $icacls = Join-Path $windowsRoot 'System32\icacls.exe'
+  $tempRoot = [IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar)
+
+  & $icacls $tempRoot /grant "$($principal):(X)" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal to the disposable temp parent' }
 
   & $icacls $env:JBQA_WORK_ROOT /grant "$($principal):(X)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer traversal to the disposable root' }
 
   & $icacls $env:JBQA_FIXTURE /grant "$($principal):(OI)(CI)(RX)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer read access to the fixture directory' }
+
+  & $icacls $env:JBQA_CHILD_SCRIPT /grant "$($principal):(RX)" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer read access to the probe script' }
+
+  & $icacls (Join-Path $env:JBQA_FIXTURE 'fixture-marker.txt') /grant "$($principal):(RX)" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer read access to the fixture marker' }
 
   & $icacls $env:JBQA_SCRATCH /grant "$($principal):(OI)(CI)(M)" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant AppContainer write access to the scratch directory' }
