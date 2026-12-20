@@ -330,6 +330,11 @@ export function createLinuxBubblewrapLauncher(options = {}) {
       });
       const infoStream = child.stdio[4];
       const gateStream = child.stdio[5];
+      let startupStderr = "";
+      child.stderr?.setEncoding("utf8");
+      child.stderr?.on("data", (chunk) => {
+        if (startupStderr.length < 4096) startupStderr += chunk.slice(0, 4096 - startupStderr.length);
+      });
 
       const settleInfo = (error, value) => {
         if (infoSettled) return;
@@ -365,7 +370,8 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         } catch (error) {
           settleInfo(new LinuxBubblewrapLauncherError(
             "BUBBLEWRAP_INFO_INVALID",
-            "Bubblewrap did not report a valid host PID for the sandbox process",
+            "Bubblewrap did not report a valid host PID for the sandbox process; diagnostic: " +
+              (startupStderr.trim().slice(0, 1000) || "empty info-fd response"),
             error
           ));
         }
