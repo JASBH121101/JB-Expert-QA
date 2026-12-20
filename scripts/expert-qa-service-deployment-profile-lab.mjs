@@ -133,8 +133,8 @@ async function certifySystemd() {
     'const failing = existsSync(join(storage, "fail-on-start"));',
     'const record = { pid: process.pid, uid: process.getuid(), storage, node: process.version, failing }',
     'writeFileSync(join(storage, "started-" + process.pid + ".json"), JSON.stringify(record));',
-    // Keep the failing child alive briefly after its startup marker so WinSW
-    // can observe a completed child start before applying the next recovery action.
+    // Keep the failed service process alive briefly so systemd can observe
+    // a completed start before applying its next recovery action.
     "if (failing) { await new Promise(resolve => setTimeout(resolve, 500)); process.exit(23); }",
     'function close(signal) {',
     '  writeFileSync(join(storage, "shutdown-" + process.pid + ".txt"), signal);',
@@ -345,7 +345,9 @@ async function certifyWindowsScm() {
     'const failing = existsSync(join(storage, "fail-on-start"));',
     'const record = { pid: process.pid, account, storage, node: process.version, failing, storageAclVerified: storageSecurity.permissionsVerified && storageSecurity.daclProtected, storageOwnerVerified: storageSecurity.ownerVerified, storageIdentityVerified: storageSecurity.identityVerified }',
     'writeFileSync(join(storage, "started-" + randomUUID() + ".json"), JSON.stringify(record));',
-    "if (failing) process.exit(23);",
+    // Give WinSW time to observe a completed child start before the nonzero
+    // exit triggers its next configured recovery action.
+    "if (failing) { await new Promise(resolve => setTimeout(resolve, 500)); process.exit(23); }",
     'function close(signal) {',
     '  writeFileSync(join(storage, "shutdown-" + process.pid + ".txt"), signal);',
     '  process.exit(0);',
