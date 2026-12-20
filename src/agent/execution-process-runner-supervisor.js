@@ -103,7 +103,7 @@ function validateBoundary(boundary) {
 function buildBubblewrapArguments(message, boundary) {
   const moduleRoot = realpathSync(message.moduleRoot);
   const modulePath = realpathSync(message.modulePath);
-  if (moduleRoot === "/" || RESERVED_ROOTS.some((reserved) =>
+  if (["/", "/tmp", "/var/tmp", "/home", "/root", "/var", "/opt", "/etc"].includes(moduleRoot) || RESERVED_ROOTS.some((reserved) =>
     moduleRoot === reserved || within(reserved, moduleRoot) || within(moduleRoot, reserved)
   )) {
     throw new Error("MODULE_ROOT_CONFLICTS_WITH_SANDBOX_RUNTIME");
@@ -135,7 +135,6 @@ function buildBubblewrapArguments(message, boundary) {
   for (const systemDirectory of ["/lib", "/lib64"]) {
     try {
       const source = realpathSync(systemDirectory);
-      if (source === "/usr" || within("/usr", source)) continue;
       args.push("--dir", systemDirectory, "--ro-bind", source, systemDirectory);
     } catch {
       // Some distributions do not expose one of these conventional library roots.
@@ -159,6 +158,8 @@ function buildBubblewrapArguments(message, boundary) {
     "--setenv", "TEMP", "/scratch",
     "--setenv", "LANG", "C",
     "--setenv", "LC_ALL", "C",
+    "--setenv", "NODE_CHANNEL_FD", "3",
+    "--setenv", "NODE_CHANNEL_SERIALIZATION_MODE", "json",
     "--preserve-fds", "1",
     "--",
     runtimeCommand
@@ -207,7 +208,7 @@ function startWorker(message) {
     boundary = validateBoundary(message.securityBoundary);
     activeBoundary = boundary;
     const workerArgs = buildBubblewrapArguments(message, boundary);
-    worker = fork(boundary.bootstrapPath, [], {
+    worker = fork("/runner/execution-process-runner-child.js", [], {
       cwd: boundary.workDirectory,
       env: {
         PATH: "/usr/bin",
