@@ -66,6 +66,20 @@ When `required` is false, an unavailable or partial online lookup is reported bu
 
 OSV.dev is an external advisory source, not a guarantee that every vulnerability is known or that a package is safe. A clean result means no matching advisories were returned for the versions queried at that time.
 
+## AST metrics and change-impact analysis
+
+The Project Auditor includes a bounded Acorn/Babel AST profile for JavaScript, JSX and TypeScript. It reports cyclomatic/cognitive complexity, function maintainability signals and duplicate function-body fingerprints as informational observations; these signals do not reduce the project score and never trigger automatic refactoring.
+
+When changed files are supplied, the auditor can build a bounded static reverse-dependency graph and recommend related test files:
+
+~~~bash
+npm run audit:project -- . --changed-file=src/catalog.js --changed-file=src/inventory.js
+~~~
+
+Change-impact results are recommendation-only. They do not execute the recommended tests. Dynamic imports, unresolved aliases/paths, unsupported module formats and scan gaps remain explicit coverage boundaries. The extended AST parser does not replace the legacy JavaScript-only dead-code analysis, whose separate coverage warnings remain in the report.
+
+See [Advanced Code Metrics](ADVANCED-CODE-METRICS.md) and [QA Repository Compatibility](QA-REPOSITORY-COMPATIBILITY.md) for supported syntax and analysis limitations.
+
 ## Current static specialists
 
 - **Code quality:** scan completeness, unusually large source files, and absence of recognizable test files.
