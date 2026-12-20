@@ -21,14 +21,19 @@ const CHILD_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-child.
 const SUPERVISOR_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-supervisor.js", import.meta.url));
 
 export class LocalProcessEngineRunnerError extends Error {
-  constructor(code, message, causeCode) {
+  constructor(code, message, causeCode, cleanupCode) {
     super(message);
     this.name = "LocalProcessEngineRunnerError";
     this.code = code;
     if (typeof causeCode === "string" && /^[A-Z0-9_]{1,100}$/u.test(causeCode)) {
-      // Preserve only a safe machine-readable cause code; never expose paths,
+      // Preserve safe machine-readable failure codes only; never expose paths,
       // profile data, raw PowerShell output or arbitrary native error text.
-      this.cause = Object.freeze({ code: causeCode });
+      this.cause = Object.freeze({
+        code: causeCode,
+        ...(typeof cleanupCode === "string" && /^[A-Z0-9_]{1,100}$/u.test(cleanupCode)
+          ? { cleanupCode }
+          : {})
+      });
     }
   }
 }
@@ -312,6 +317,7 @@ async function readSecurityBoundaryExecutionWithCleanup(value) {
         throw new LocalProcessEngineRunnerError(
           "SECURITY_BOUNDARY_CLEANUP_FAILED",
           "unvalidated OS security-boundary staging could not be cleaned up",
+          safeFailureCode(error),
           safeFailureCode(cleanupError)
         );
       }
@@ -321,6 +327,11 @@ async function readSecurityBoundaryExecutionWithCleanup(value) {
 }
 
 function safeFailureCode(error) {
+  if (error?.code === "SECURITY_BOUNDARY_CLEANUP_FAILED" &&
+      typeof error?.cause?.code === "string" &&
+      /^[A-Z0-9_]{1,100}$/u.test(error.cause.code)) {
+    return error.cause.code;
+  }
   const pending = [error];
   const seen = new Set();
   for (let index = 0; index < pending.length && index < 16; index += 1) {
@@ -555,10 +566,14 @@ export function createLocalProcessEngineRunner(options = {}) {
         setupBarrier = null;
         if (error instanceof LocalProcessEngineRunnerError && error.code === "RUNNER_CLOSED") throw error;
         const causeCode = safeFailureCode(error);
+        const cleanupCode = error?.code === "SECURITY_BOUNDARY_CLEANUP_FAILED"
+          ? error.cause?.cleanupCode
+          : undefined;
         throw new LocalProcessEngineRunnerError(
           "SECURITY_BOUNDARY_PREPARE_FAILED",
           "the required OS security boundary could not be prepared",
-          causeCode
+          causeCode,
+          cleanupCode
         );
       }
     }

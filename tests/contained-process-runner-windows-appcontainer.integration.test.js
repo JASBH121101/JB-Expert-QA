@@ -103,7 +103,8 @@ test("production contained runner launches the real adapter in AppContainer and 
       (value) => { settled = { value }; return settled; },
       (error) => {
         t.diagnostic("Sanitized AppContainer preparation/launch code: " +
-          (error?.cause?.code ?? error?.code ?? "UNKNOWN"));
+          (error?.cause?.code ?? error?.code ?? "UNKNOWN") +
+          (error?.cause?.cleanupCode ? "; cleanup=" + error.cause.cleanupCode : ""));
         settled = { error };
         return settled;
       }
