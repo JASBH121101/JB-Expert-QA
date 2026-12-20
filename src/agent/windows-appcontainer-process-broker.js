@@ -57,6 +57,7 @@ export function startWindowsAppContainerProcessBroker() {
   let lastLauncherPhase = null;
   let lastWorkerPhase = null;
   let lastWorkerErrorClass = null;
+  let lastPowerShellFailurePhase = null;
   let lastStandardHandlePhase = null;
   let lastWorkerExitPhase = null;
 
@@ -78,6 +79,16 @@ export function startWindowsAppContainerProcessBroker() {
 function recordLauncherDiagnostics(chunk) {
   const text = chunk.toString("utf8");
   const marker = "[JBQA_APPCONTAINER_PHASE] ";
+  const powershellFailure = text.match(/\\[JBQA_APPCONTAINER_FAILURE\\]\\s+([A-Za-z0-9_]+)\\s+0x([A-Fa-f0-9]{8})\\s+line=(\\d+)\\s+inner=([A-Za-z0-9_>]+)\\s+win32=(none|\\d+)/u);
+  if (powershellFailure) {
+    const lineNumber = Number(powershellFailure[3]);
+    if (Number.isSafeInteger(lineNumber) && lineNumber > 0 && lineNumber < 10000) {
+      lastPowerShellFailurePhase = "PS_LINE_" + String(lineNumber);
+      if (powershellFailure[2].toUpperCase() === "80070005" || powershellFailure[5] === "5") {
+        lastWorkerErrorClass = "ACCESS_DENIED";
+      }
+    }
+  }
   for (const line of text.split(/\r?\n|\\n/u)) {
     const at = line.indexOf(marker);
     if (at >= 0) {
@@ -234,6 +245,9 @@ function recordLauncherDiagnostics(chunk) {
             ? (lastWorkerPhase + (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")).slice(0, 40)
             : lastWorkerErrorClass;
           const phaseCandidate = workerPhase ??
+            (lastPowerShellFailurePhase
+              ? lastPowerShellFailurePhase + (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
+              : lastWorkerErrorClass) ??
             (lastStandardHandlePhase
               ? lastStandardHandlePhase + "_" + (lastWorkerExitPhase ?? "EXIT_UNKNOWN")
               : lastWorkerExitPhase ?? lastLauncherPhase);
