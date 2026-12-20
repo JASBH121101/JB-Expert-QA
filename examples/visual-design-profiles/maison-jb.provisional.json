@@ -1,25 +1,25 @@
 {
   "designProfile": {
-    "id": "maison-jb-provisional-2026-12",
+    "id": "maison-jb-provisional-dark-luxury-2026-12",
     "brandName": "MAISON JB",
-    "referenceId": "Perfumer-a-JB-main-public-assets-styles.css-f5c614394013e2c97aca08f2dd600ac7c82697f6",
+    "referenceId": "Perfumer-a-JB-main-public-assets-maison-jb-dark-luxury-css-7d73a0b7a675231cc22ee2ca09485ad3129904b4-and-luxury-hybrid-phase1-css-7d768372294bef62b55f3a891d4fec1df2147adb",
     "referenceApproved": false,
     "colorTokens": [
-      { "name": "--ink", "value": "#1E1E1E" },
-      { "name": "--muted", "value": "#665b58" },
-      { "name": "--paper", "value": "#F6F2E9" },
-      { "name": "--white", "value": "#fffdf8" },
-      { "name": "--line", "value": "#e6ddd1" },
+      { "name": "--ink", "value": "#F3EEE9" },
+      { "name": "--muted", "value": "#BDB2B7" },
+      { "name": "--paper", "value": "#111114" },
+      { "name": "--white", "value": "#1E1E1E" },
+      { "name": "--line", "value": "#493740" },
       { "name": "--gold", "value": "#D4AF37" },
-      { "name": "--gold-contrast", "value": "#5A0D1C" },
+      { "name": "--gold-contrast", "value": "#D4AF37" },
       { "name": "--dark", "value": "#5A0D1C" }
     ],
     "typography": {
-      "fontFamilies": ["Playfair Display", "Montserrat"],
+      "fontFamilies": ["Bodoni MT", "Didot", "Avenir Next", "Segoe UI", "Playfair Display", "Montserrat"],
       "minimumBodyFontPx": 14,
       "minimumHeadingFontPx": 22,
       "minimumSubheadingFontPx": 16,
-      "allowedWeights": [400, 500, 600, 700]
+      "allowedWeights": [400, 500, 600, 650, 700, 750, 800, 850]
     },
     "photography": {
       "minimumNaturalWidth": 900,
@@ -31,13 +31,29 @@
   "source": {
     "repository": "JASBH121101/Perfumer-a-JB",
     "branch": "main",
-    "stylesheet": "public/assets/styles.css",
-    "stylesheetBlob": "f5c614394013e2c97aca08f2dd600ac7c82697f6"
+    "stylesheets": [
+      {
+        "path": "public/assets/maison-jb-dark-luxury.css",
+        "blob": "7d73a0b7a675231cc22ee2ca09485ad3129904b4"
+      },
+      {
+        "path": "public/assets/maison-jb-luxury-hybrid-phase1.css",
+        "blob": "7d768372294bef62b55f3a891d4fec1df2147adb"
+      },
+      {
+        "path": "public/assets/maison-jb-luxury-hybrid-phase2.css",
+        "blob": "44859031f1e0ba5e4a6ac71c45034ac24b9745da"
+      },
+      {
+        "path": "public/assets/styles.css",
+        "blob": "f5c614394013e2c97aca08f2dd600ac7c82697f6"
+      }
+    ]
   },
   "notes": [
-    "Values are copied from the exact CSS custom-property declarations in the referenced stylesheet.",
-    "This is an audit baseline candidate, not an approved brand specification.",
-    "Burgundy and gold accents appear in additional theme and component stylesheets; those contextual roles must be reviewed before final approval.",
-    "Photographic resolution floors are provisional and should be checked against the actual product image source set."
+    "Effective storefront tokens are copied from the Dark Luxury body-scoped CSS rules; the collector must compare body scope ahead of root defaults.",
+    "Font families and weights are copied from the current Dark Luxury and Luxury Hybrid CSS declarations; the profile is not an assertion that all fallback fonts are brand-approved.",
+    "The reference remains provisional until the brand owner approves the final palette, typography, photography rules and visual examples.",
+    "Photography resolution floors are provisional and should be reviewed against the final product image source set."
   ]
 }
