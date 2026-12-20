@@ -49,6 +49,7 @@ export function assessVisualQaLevels(result) {
 
   const summary = result.summary;
   const findings = result.findings.slice(0, MAX_FINDINGS);
+  const findingsTruncated = summary.findingsTruncated === true;
   const structureFindings = findingsFor(findings, /structure|layout|alignment|spacing|overlap|form|table|kpi|toolbar|clipping/iu);
   const responsiveFindings = findingsFor(findings, /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu);
   const regressionFindings = findingsFor(findings, /visual.regression|pixel|baseline|screenshot/iu);
@@ -68,7 +69,7 @@ export function assessVisualQaLevels(result) {
       Number.isSafeInteger(viewport.viewport.width) &&
       Number.isSafeInteger(viewport.viewport.height));
 
-  const structureStatus = !structureCoverage || structuralMeasurements === 0
+  const structureStatus = !structureCoverage || structuralMeasurements === 0 || findingsTruncated
     ? "PENDING"
     : statusFromFindings(structureFindings);
 
@@ -76,7 +77,7 @@ export function assessVisualQaLevels(result) {
     result.viewports.length > 0 &&
     result.viewports.every((viewport) => viewport.horizontalOverflow !== null &&
       viewport.visualReadiness?.status === "ready");
-  const responsiveStatus = !responsiveCoverage
+  const responsiveStatus = !responsiveCoverage || findingsTruncated
     ? "PENDING"
     : statusFromFindings(responsiveFindings);
 
@@ -91,8 +92,11 @@ export function assessVisualQaLevels(result) {
 
   const experienceCoverage = result.complete === true &&
     summary.axeScanComplete === true &&
+    summary.interactionCoverageRequested === true &&
     summary.interactionCoverageComplete === true &&
-    result.viewports.every((viewport) => viewport.axeScanCompleted === true);
+    !findingsTruncated &&
+    result.viewports.every((viewport) => viewport.axeScanCompleted === true &&
+      viewport.interaction?.enabled === true);
   const experienceStatus = !experienceCoverage
     ? "PENDING"
     : statusFromFindings(experienceFindings);
@@ -105,11 +109,11 @@ export function assessVisualQaLevels(result) {
     levelResult(LEVELS[0], structureStatus,
       structureStatus === "PENDING" ? "Structural measurement coverage is incomplete or no structural surfaces were measured." :
         structureStatus === "FAIL" ? "Confirmed structural findings require remediation." : "Measured structural surfaces contain no confirmed failures.",
-      { measuredStructuralSurfaces: structuralMeasurements, viewportCount: result.viewports.length }),
+      { measuredStructuralSurfaces: structuralMeasurements, viewportCount: result.viewports.length, findingsTruncated }),
     levelResult(LEVELS[1], responsiveStatus,
       responsiveStatus === "PENDING" ? "Responsive matrix, overflow or visual-asset readiness evidence is incomplete." :
         responsiveStatus === "FAIL" ? "Confirmed responsive findings require remediation." : "Responsive measurements completed without confirmed failures.",
-      { viewportCount: result.viewports.length, horizontalOverflowViewports: count(summary.horizontalOverflowViewports) }),
+      { viewportCount: result.viewports.length, horizontalOverflowViewports: count(summary.horizontalOverflowViewports), findingsTruncated }),
     levelResult(LEVELS[2], regressionStatus,
       regressionStatus === "PENDING" ? "An approved read-only visual baseline is required; no baseline is not a pass." :
         regressionStatus === "FAIL" ? "One or more baseline comparisons exceeded the accepted threshold." : "All requested screenshots were compared against the supplied baseline.",
@@ -117,7 +121,7 @@ export function assessVisualQaLevels(result) {
     levelResult(LEVELS[3], experienceStatus,
       experienceStatus === "PENDING" ? "Complete interaction exploration and axe evidence are required for this level." :
         experienceStatus === "FAIL" ? "Confirmed experience or accessibility findings require remediation." : "Interaction and accessibility evidence completed without confirmed failures.",
-      { axeScanComplete: summary.axeScanComplete === true, interactionCoverageComplete: summary.interactionCoverageComplete === true, axeViolations: count(summary.axeViolations) }),
+      { axeScanComplete: summary.axeScanComplete === true, interactionCoverageRequested: summary.interactionCoverageRequested === true, interactionCoverageComplete: summary.interactionCoverageComplete === true, findingsTruncated, axeViolations: count(summary.axeViolations) }),
     levelResult(LEVELS[4], designStatus,
       "Automated geometry and heuristics cannot certify brand identity or aesthetic coherence without approved brand references and contextual human review.",
       { automatedSignalsAvailable: designFindings.length, approvedBrandReferenceProvided: false, humanSignOff: false })
