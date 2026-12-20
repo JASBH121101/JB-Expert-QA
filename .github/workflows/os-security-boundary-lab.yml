@@ -28,6 +28,7 @@ on:
       - "packages/threat-lab/README.md"
       - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
       - ".github/workflows/os-security-boundary-lab.yml"
+      - "tests/contained-process-runner-os-boundary.integration.test.js"
   workflow_dispatch:
 
 permissions:
