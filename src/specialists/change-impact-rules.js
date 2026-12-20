@@ -32,15 +32,16 @@ function normalizeChangedPath(value) {
   return normalized;
 }
 
-function walk(node, visit) {
+function walk(node, visit, ancestors = []) {
   if (!node || typeof node !== "object") return;
-  if (typeof node.type === "string") visit(node);
+  if (typeof node.type === "string") visit(node, ancestors);
+  const nextAncestors = typeof node.type === "string" ? [...ancestors, node] : ancestors;
   for (const [key, value] of Object.entries(node)) {
     if (key === "loc" || key === "start" || key === "end") continue;
     if (Array.isArray(value)) {
-      for (const child of value) walk(child, visit);
+      for (const child of value) walk(child, visit, nextAncestors);
     } else if (value && typeof value === "object") {
-      walk(value, visit);
+      walk(value, visit, nextAncestors);
     }
   }
 }
@@ -108,7 +109,7 @@ function analyzeModuleImports(file) {
   const references = [];
   let dynamicBoundaries = 0;
 
-  walk(ast, (node) => {
+  walk(ast, (node, ancestors) => {
     if (node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" ||
         node.type === "ExportAllDeclaration") {
       const source = literalSource(node.source);
@@ -118,6 +119,10 @@ function analyzeModuleImports(file) {
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
     } else if (node.type === "ImportExpression") {
+      // Some ESTree-compatible TypeScript ASTs contain an ImportExpression
+      // beneath TSImportType. That is a compile-time type reference, not a
+      // runtime dynamic import boundary; TSImportType handles its resolution.
+      if (ancestors.some((ancestor) => ancestor.type === "TSImportType")) return;
       const source = literalSource(node.source);
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
