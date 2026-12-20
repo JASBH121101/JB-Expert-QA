@@ -6,7 +6,7 @@ JB Expert QA's local project auditor uses a deterministic AST profile: Acorn par
 
 Production `.js`, `.mjs` and `.cjs` files use Acorn first; if a `.js` file contains JSX, Babel's JSX parser is used as a syntax-specific fallback. Production `.jsx`, `.ts`, `.tsx`, `.mts` and `.cts` files use Babel's ESTree parser. Test/spec paths are excluded from production complexity, maintainability and duplicate-body signals.
 
-Vue and Svelte single-file components, plus other language sources (`.py`, `.rb`, `.php`, `.java`, `.kt`, `.go`, `.rs`, `.cs`), remain outside this AST metrics profile. They are explicitly reported as a scope limitation rather than treated as analyzed. A parser failure or collection limit produces partial/inconclusive metrics coverage.
+Vue and Svelte single-file components, shell and PowerShell scripts (`.sh`, `.ps1`), GraphQL source (`.graphql`, `.gql`), and other language sources (`.py`, `.rb`, `.php`, `.java`, `.kt`, `.go`, `.rs`, `.cs`) remain outside this AST metrics profile. They are explicitly reported as a scope limitation rather than treated as analyzed. A parser failure or collection limit produces partial/inconclusive metrics coverage.
 
 ## Metrics
 
