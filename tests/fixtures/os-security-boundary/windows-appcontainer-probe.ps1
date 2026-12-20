@@ -157,8 +157,11 @@ namespace JBQANative {
         startup.StartupInfo.cb=(UInt32)Marshal.SizeOf(typeof(StartupInfoEx));
         startup.AttributeList=list;
         if(!CreateProcess(application,new StringBuilder(commandLine),IntPtr.Zero,IntPtr.Zero,false,
-          0x00080000|0x00000400|0x08000000,environment,directory,ref startup,out info))
-          throw new Win32Exception(Marshal.GetLastWin32Error(),"CreateProcess AppContainer failed");
+          0x00080000|0x00000400|0x08000000,environment,directory,ref startup,out info)) {
+          int error=Marshal.GetLastWin32Error();
+          Win32Exception detail=new Win32Exception(error);
+          throw new Exception("CreateProcess AppContainer failed (Win32 " + error.ToString(CultureInfo.InvariantCulture) + ": " + detail.Message + ")");
+        }
         try {
           UInt32 wait=WaitForSingleObject(info.Process,45000);
           if(wait==0x00000102) { TerminateProcess(info.Process,124); WaitForSingleObject(info.Process,5000); throw new TimeoutException("AppContainer probe exceeded its deadline"); }
