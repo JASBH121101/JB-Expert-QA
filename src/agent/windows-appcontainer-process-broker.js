@@ -29,6 +29,37 @@ function send(message) {
     process.exit(1);
   }
 }
+
+function sendFailure(code) {
+  if (failureMessageSent || !activeRequestId || !process.connected) return;
+  const safeCode = typeof code === "string" && /^[A-Z0-9_]{1,64}$/u.test(code)
+    ? code
+    : "APPCONTAINER_LAUNCHER_FAILED";
+  failureMessageSent = true;
+  terminalMessageSent = true;
+  send({
+    protocol: "jb-expert-qa.local-process/v1",
+    type: "failure",
+    requestId: activeRequestId,
+    code: safeCode
+  });
+}
+
+function recordLauncherDiagnostics(chunk) {
+  const text = chunk.toString("utf8");
+  const marker = "[JBQA_APPCONTAINER_PHASE] ";
+  for (const line of text.split(/\r?\n/u)) {
+    const at = line.indexOf(marker);
+    if (at >= 0) {
+      const candidate = line.slice(at + marker.length).trim().split(/\s/u)[0];
+      if (/^[A-Z_]{1,40}$/u.test(candidate)) lastLauncherPhase = candidate;
+    }
+  }
+  if (text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) lastLauncherPhase = "COMPILE_FAILED";
+  else if (text.includes("[JBQA_APPCONTAINER_FAILURE]")) lastLauncherPhase = "LAUNCHER_FAILURE";
+  else if (text.includes("[JBQA_APPCONTAINER_CONFIG_FAILED]")) lastLauncherPhase = "CONFIG_FAILED";
+  process.stderr.write(text);
+}
 const PARENT_MESSAGE_TYPES = Object.freeze(["initialize", "execute", "cancel"]);
 const WORKER_MESSAGE_TYPES = Object.freeze(["ready", "result", "failure"]);
 
@@ -50,6 +81,10 @@ export function startWindowsAppContainerProcessBroker() {
   let initialized = false;
   let closed = false;
   let output = "";
+  let activeRequestId = null;
+  let terminalMessageSent = false;
+  let failureMessageSent = false;
+  let lastLauncherPhase = null;
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
   if (!systemRoot) { fail("SYSTEM_ROOT_MISSING"); return; }
   const powershell = path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
@@ -60,7 +95,8 @@ export function startWindowsAppContainerProcessBroker() {
       ? code
       : "BROKER_FAILED";
     try { launcher?.kill(); } catch {}
-    process.stderr.write("[jbqa-appcontainer-broker] " + safeCode + "\n", () => process.exit(1));
+    sendFailure(safeCode);
+    process.stderr.write("[jbqa-appcontainer-broker] " + safeCode + "\n", () => finishAfterParentMessages(1));
   }
   function consume(chunk) {
     output += chunk.toString("utf8");
@@ -74,6 +110,7 @@ export function startWindowsAppContainerProcessBroker() {
       let message;
       try { message = JSON.parse(line); } catch { fail("PROTOCOL_INVALID_JSON"); return; }
       if (!isWindowsAppContainerWorkerMessage(message)) { fail("PROTOCOL_INVALID_MESSAGE"); return; }
+      if (message.type === "result" || message.type === "failure") terminalMessageSent = true;
       send(message);
     }
   }
@@ -112,19 +149,7 @@ export function startWindowsAppContainerProcessBroker() {
       return;
     }
     launcher.stdout.on("data", consume);
-    launcher.stderr.on("data", (chunk) => {
-      const text = chunk.toString("utf8");
-      if (text.includes("[JBQA_APPCONTAINER_PHASE]")) {
-        process.stderr.write(text.replace(/\\r?\\n/gu, " "));
-      } else if (text.includes("[JBQA_APPCONTAINER_FAILURE]") ||
-                 text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) {
-        process.stderr.write(text);
-      } else if (text.includes("[JBQA_APPCONTAINER_READY]")) {
-        process.stderr.write("[jbqa-appcontainer-broker] WORKER_RESUMED\\n");
-      } else {
-        process.stderr.write(text);
-      }
-    });
+    launcher.stderr.on("data", recordLauncherDiagnostics);
     launcher.on("spawn", () => process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_SPAWNED\\n"));
     launcher.on("error", (error) => {
       const code = typeof error?.code === "string" && /^[A-Z0-9_]{1,64}$/u.test(error.code)
@@ -135,21 +160,38 @@ export function startWindowsAppContainerProcessBroker() {
       if (closed) return;
       closed = true;
       if (output.trim()) {
-        try { send(JSON.parse(output.trim())); } catch {
-          process.stderr.write("[jbqa-appcontainer-broker] FINAL_PROTOCOL_INVALID\\n", () => process.exit(1));
-          return;
+        try {
+          const message = JSON.parse(output.trim());
+          if (!isWindowsAppContainerWorkerMessage(message)) {
+            sendFailure("APPCONTAINER_FINAL_PROTOCOL_INVALID");
+          } else {
+            if (message.type === "result" || message.type === "failure") terminalMessageSent = true;
+            send(message);
+          }
+        } catch {
+          sendFailure("APPCONTAINER_FINAL_PROTOCOL_INVALID");
         }
       }
       if (code !== 0) {
+        if (!terminalMessageSent) {
+          const phase = typeof lastLauncherPhase === "string" &&
+            /^[A-Z_]{1,40}$/u.test(lastLauncherPhase)
+            ? lastLauncherPhase
+            : "UNKNOWN_PHASE";
+          sendFailure("APPCONTAINER_EXIT_AFTER_" + phase);
+        }
         process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_EXIT_" +
-          String(Number.isInteger(code) ? code : "UNKNOWN") + "\\n", () => finishAfterParentMessages(1));
+          String(Number.isInteger(code) ? code : "UNKNOWN") + "\n", () => finishAfterParentMessages(1));
         return;
       }
-      finishAfterParentMessages(0);
+      if (!terminalMessageSent) sendFailure("APPCONTAINER_RESULT_MISSING");
+      finishAfterParentMessages(terminalMessageSent ? 0 : 1);
     });
   }
   process.on("message", (message) => {
     if (closed || !isWindowsAppContainerParentMessage(message)) { fail("PARENT_PROTOCOL_INVALID"); return; }
+    if (activeRequestId === null) activeRequestId = message.requestId;
+    if (message.requestId !== activeRequestId) { fail("PARENT_REQUEST_ID_MISMATCH"); return; }
     if (message.type === "initialize") {
       if (initialized) { fail("ALREADY_INITIALIZED"); return; }
       initialized = true;
