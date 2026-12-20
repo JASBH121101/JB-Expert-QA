@@ -139,11 +139,15 @@ export function assessVisualQaLevels(result) {
   const baselineCoverage = result.matrix?.totalResults > 0 &&
     result.viewports.length === result.matrix.totalResults &&
     result.viewports.every((viewport) => viewport.visualComparison?.status === "compared");
-  const regressionStatus = !baselineCoverage
+  const baselineApproval = result.baselineApproval;
+  const baselineApproved = baselineApproval?.approved === true;
+  const candidateComparisonStatus = !baselineCoverage
     ? "PENDING"
     : result.viewports.some((viewport) => viewport.visualComparison?.passed !== true)
-      ? "FAIL"
-      : statusFromFindings(regressionFindings);
+      ? "FAIL" : "PASS";
+  const regressionStatus = !baselineCoverage || !baselineApproved
+    ? "PENDING"
+    : candidateComparisonStatus === "FAIL" ? "FAIL" : statusFromFindings(regressionFindings);
 
   const interactionEvidenceMeasured =
     count(summary.interactionCandidates) > 0 &&
@@ -209,7 +213,18 @@ export function assessVisualQaLevels(result) {
     levelResult(LEVELS[2], regressionStatus,
       regressionStatus === "PENDING" ? "An approved read-only visual baseline is required; no baseline is not a pass." :
         regressionStatus === "FAIL" ? "One or more baseline comparisons exceeded the accepted threshold." : "All requested screenshots were compared against the supplied baseline.",
-      { comparedViewports: regressionStatus === "PENDING" ? 0 : result.viewports.length, baselineMissing: count(summary.baselineMissing) }),
+      {
+        comparedViewports: count(summary.visualComparisons),
+        baselineMissing: count(summary.baselineMissing),
+        candidateComparisonStatus,
+        candidateVisualFailures: count(summary.visualFailures),
+        baselineReferenceApproved: baselineApproved,
+        baselineReferenceId: baselineApproval?.referenceId ?? null,
+        baselineSourceRunId: count(baselineApproval?.sourceRunId),
+        baselineSourceCommit: baselineApproval?.sourceCommit ?? null,
+        baselineReviewer: baselineApproval?.reviewer ?? null,
+        baselineApprovedAt: baselineApproval?.approvedAt ?? null
+      }),
     levelResult(LEVELS[3], experienceStatus,
       experienceStatus === "PENDING" ? "Complete interaction exploration and axe evidence are required for this level." :
         experienceStatus === "FAIL" ? "Confirmed experience or accessibility findings require remediation." : "Interaction and accessibility evidence completed without confirmed failures.",
