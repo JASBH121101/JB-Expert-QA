@@ -472,12 +472,17 @@ function summarizeReport(report, {
       themeAudit: item.evidence?.themeAudit ? Object.freeze({
         scannedCssRules: finiteInteger(item.evidence.themeAudit.scannedCssRules, 3000),
         unreadableStylesheets: finiteInteger(item.evidence.themeAudit.unreadableStylesheets, 200),
+        colorTokensTruncated: item.evidence.themeAudit.colorTokensTruncated === true ||
+          item.evidence.themeAudit.colorTokenScan?.colorTokensTruncated === true,
+        hardcodedColorDeclarationCount: finiteInteger(item.evidence.themeAudit.hardcodedColorDeclarationCount, 100000),
         colorTokens: Object.freeze((Array.isArray(item.evidence.themeAudit.colorTokens)
           ? item.evidence.themeAudit.colorTokens : []).slice(0, 200).map((token) => Object.freeze({
             name: safeIdentifier(token?.name),
             value: safeText(token?.value, 160),
             scope: token?.scope === "body" ? "body" : "root"
           })).filter((token) => token.name && token.value)),
+        typographySamplesTruncated: item.evidence.themeAudit.typographySamplesTruncated === true ||
+          (Array.isArray(item.evidence.themeAudit.typographySamples) && item.evidence.themeAudit.typographySamples.length > 180),
         typographySamples: Object.freeze((Array.isArray(item.evidence.themeAudit.typographySamples)
           ? item.evidence.themeAudit.typographySamples : []).slice(0, 180).map((sample) => Object.freeze({
             selector: safeText(sample?.selector, 120),
@@ -486,7 +491,8 @@ function summarizeReport(report, {
               ? sample.fontSizePx : null,
             lineHeightPx: typeof sample?.lineHeightPx === "number" && Number.isFinite(sample.lineHeightPx)
               ? sample.lineHeightPx : null,
-            fontWeight: finiteInteger(sample?.fontWeight, 900),
+            fontWeight: typeof sample?.fontWeight === "number" && Number.isFinite(sample.fontWeight)
+              ? sample.fontWeight : null,
             semanticKind: ["heading", "body", "ui"].includes(sample?.semanticKind) ? sample.semanticKind : "ui"
           })).filter((sample) => sample.fontFamily))
       }) : null,
