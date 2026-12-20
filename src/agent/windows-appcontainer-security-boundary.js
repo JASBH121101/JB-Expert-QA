@@ -206,7 +206,7 @@ public static class JBQAProfileBootstrap {
       encoding: "utf8",
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
-      timeout: 30000,
+      timeout: 120000,
       env: {
         SystemRoot: systemRoot,
         WINDIR: systemRoot,

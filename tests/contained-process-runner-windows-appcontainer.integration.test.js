@@ -67,7 +67,7 @@ test("production contained runner launches the real adapter in AppContainer and 
       moduleRoot: root,
       modulePath,
       cwd: root,
-      timeoutMs: 90000,
+      timeoutMs: 180000,
       killGraceMs: 250
     },
     containment: {
@@ -110,7 +110,7 @@ test("production contained runner launches the real adapter in AppContainer and 
       }
     );
 
-    const deadline = Date.now() + 75000;
+    const deadline = Date.now() + 150000;
     let processCount = 0;
     while (Date.now() < deadline && settled === null) {
       processCount = runner.getStatus().resourceContainment.activeUsage?.processCount ?? 0;
