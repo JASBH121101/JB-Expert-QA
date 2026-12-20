@@ -258,6 +258,7 @@ try {
   )
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] WORKER_RESUMED")
   $exitCode = [JBQAAppContainer.Native]::WaitAndClose($processHandle,$threadHandle)
+  [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] WORKER_EXIT_CODE_" + [string][int]$exitCode)
   $processHandle = [IntPtr]::Zero
   $threadHandle = [IntPtr]::Zero
   $finalExitCode = [int]$exitCode
