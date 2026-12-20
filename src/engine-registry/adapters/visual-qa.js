@@ -343,6 +343,9 @@ function summarizeReport(report, {
   let explicitLayoutPairsMeasured = 0;
   let inferredLayoutPairsMeasured = 0;
   let carouselMetricsMeasured = 0;
+  let responsiveTypographySamplesMeasured = 0;
+  let responsiveTypographyMissingViewports = 0;
+  let responsiveTypographyTruncatedViewports = 0;
 
   const viewports = report.viewports.map((item) => {
     if (!item || typeof item.name !== "string" || !themes.includes(item.theme) ||
@@ -357,6 +360,13 @@ function summarizeReport(report, {
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
     const pageStructure = item.evidence?.pageStructure ?? {};
+    const rawTypographySamples = item.evidence?.themeAudit?.typographySamples;
+    const typographySampleCount = Array.isArray(rawTypographySamples) ? rawTypographySamples.length : 0;
+    const typographySamplesTruncated = item.evidence?.themeAudit?.typographySamplesTruncated === true ||
+      (Array.isArray(rawTypographySamples) && rawTypographySamples.length > 180);
+    responsiveTypographySamplesMeasured += Math.min(typographySampleCount, 180);
+    if (typographySampleCount === 0) responsiveTypographyMissingViewports += 1;
+    if (typographySamplesTruncated) responsiveTypographyTruncatedViewports += 1;
     domNodesMeasured += finiteInteger(pageStructure.domNodesMeasured, 1000000);
     textElementsMeasured += finiteInteger(pageStructure.textElementsMeasured, 1000);
     interactiveElementsMeasured += finiteInteger(pageStructure.interactiveElementsMeasured, 400);
@@ -465,6 +475,10 @@ function summarizeReport(report, {
         headingsMeasured: finiteInteger(pageStructure.headingsMeasured, 200),
         cardsMeasured: finiteInteger(pageStructure.cardsMeasured, 100),
         imagesMeasured: finiteInteger(pageStructure.imagesMeasured, 500)
+      }),
+      responsiveTypography: Object.freeze({
+        samplesMeasured: typographySampleCount,
+        truncated: typographySamplesTruncated
       }),
       layoutMeasurements: Object.freeze({
         containersMeasured: Array.isArray(item.evidence?.containerMetrics) ? Math.min(item.evidence.containerMetrics.length, 1000) : 0,
@@ -638,6 +652,9 @@ function summarizeReport(report, {
       explicitLayoutPairsMeasured,
       inferredLayoutPairsMeasured,
       carouselMetricsMeasured,
+      responsiveTypographySamplesMeasured,
+      responsiveTypographyMissingViewports,
+      responsiveTypographyTruncatedViewports,
       filterToolbarsMeasured,
       filterToolbarSizeAnomalies,
       filterToolbarAlignmentAnomalies,
