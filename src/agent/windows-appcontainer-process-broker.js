@@ -58,6 +58,22 @@ function recordLauncherDiagnostics(chunk) {
   if (text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) lastLauncherPhase = "COMPILE_FAILED";
   else if (text.includes("[JBQA_APPCONTAINER_FAILURE]")) lastLauncherPhase = "LAUNCHER_FAILURE";
   else if (text.includes("[JBQA_APPCONTAINER_CONFIG_FAILED]")) lastLauncherPhase = "CONFIG_FAILED";
+  else if (text.trim()) {
+    const normalized = text.toLowerCase();
+    if (normalized.includes("running scripts is disabled") || normalized.includes("not digitally signed")) {
+      lastLauncherPhase = "EXECUTION_POLICY_BLOCKED";
+    } else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
+               normalized.includes("cannot be found")) {
+      lastLauncherPhase = "SCRIPT_PATH_NOT_FOUND";
+    } else if (normalized.includes("access is denied") || normalized.includes("access denied")) {
+      lastLauncherPhase = "SCRIPT_ACCESS_DENIED";
+    } else if (normalized.includes("parsererror") || normalized.includes("unexpected token") ||
+               normalized.includes("missing closing")) {
+      lastLauncherPhase = "SCRIPT_PARSE_FAILED";
+    } else if (lastLauncherPhase === null) {
+      lastLauncherPhase = "POWERSHELL_STDERR";
+    }
+  }
   process.stderr.write(text);
 }
 const PARENT_MESSAGE_TYPES = Object.freeze(["initialize", "execute", "cancel"]);
