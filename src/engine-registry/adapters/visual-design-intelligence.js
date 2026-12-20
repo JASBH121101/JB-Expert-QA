@@ -118,8 +118,8 @@ export function validateVisualDesignProfile(value) {
       }
       return Object.freeze({ name, value, theme });
     });
-  if (new Set(colorTokens.map((item) => item.name)).size !== colorTokens.length) {
-    throw new TypeError("designProfile.colorTokens cannot contain duplicate names");
+  if (new Set(colorTokens.map((item) => item.name + ":" + (item.theme ?? "all"))).size !== colorTokens.length) {
+    throw new TypeError("designProfile.colorTokens cannot contain duplicate name/theme pairs");
   }
 
   const typography = readRecord(profile.typography, TYPOGRAPHY_KEYS, "designProfile.typography");
