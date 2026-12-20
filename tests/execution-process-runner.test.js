@@ -270,6 +270,49 @@ test("process runner attaches the child to its OS resource scope before adapter 
   }
 });
 
+test("process runner fails closed when resource attachment fails before adapter import", async () => {
+  const state = { attachCalls: 0, terminateCalls: 0, closeCalls: 0 };
+  const item = await fixture(`
+    import { writeFileSync } from "node:fs";
+    import { dirname, join } from "node:path";
+    import { fileURLToPath } from "node:url";
+    writeFileSync(join(dirname(fileURLToPath(import.meta.url)), "adapter-imported.marker"), "imported");
+    export async function run() { return { shouldNotRun: true }; }
+  `, {
+    requireResourceContainment: true,
+    resourceController: () => Object.freeze({
+      getStatus: () => Object.freeze({ mode: "test-cgroup-provider", available: true, enforced: true }),
+      createScope: () => Object.freeze({
+        async attachProcess() {
+          state.attachCalls += 1;
+          throw Object.assign(new Error("sensitive cgroup path detail"), { code: "CGROUP_ATTACH_DENIED" });
+        },
+        async terminateAll() {
+          state.terminateCalls += 1;
+          return { terminated: true, contained: true };
+        },
+        getUsage() { return Object.freeze({ state: "active", processCount: 1 }); },
+        async close() { state.closeCalls += 1; }
+      })
+    })
+  });
+
+  try {
+    await assert.rejects(
+      item.runner.run({ value: "must-not-import" }),
+      (error) => error.code === "RESOURCE_ATTACH_FAILED" &&
+        !error.message.includes("sensitive cgroup path detail")
+    );
+    assert.equal(state.attachCalls, 1);
+    assert.equal(state.closeCalls, 1);
+    assert.equal(existsSync(join(item.root, "adapter-imported.marker")), false);
+    assert.equal(item.runner.getStatus().active, false);
+    assert.equal(item.runner.getStatus().activeResourceScopes, 0);
+  } finally {
+    await item.cleanup();
+  }
+});
+
 test("process runner kills the entire resource scope after cooperative grace expires", async () => {
   const state = { attachCalls: 0, closeCalls: 0, terminateCalls: 0 };
   const item = await fixture(`
