@@ -81,38 +81,47 @@ The profile is an allowlist of fixed scripts in this repository. User input cann
 Before launching any check, the runner validates the three declared profiles:
 
 - Only `quick`, `core` and `full` are accepted in the profile registry.
-- Every task must declare exactly an ID, title, npm script name and bounded timeout.
+- Every task must declare exactly an ID, title, npm script name, bounded timeout and evidence mode (`tap` or `exit-code`).
 - Task IDs and npm script references must be unique within each profile.
-- The `full` profile must contain every `core` task with the same ID, title, script and timeout.
+- The `full` profile must contain every `core` task with identical task metadata, including evidence mode.
 - Every selected task must resolve to a non-empty script in the repository's `package.json`.
 
 A broken profile contract or missing npm script stops the run during preflight, before the first task is launched. This prevents a typo, duplicate entry or removed npm script from being mistaken for a completed certification run.
 
 ## Reports and exit codes
 
-Each completed run writes a JSON report and a Markdown summary under `.jb-expert-qa/certification` by default. The report records the profile, Node.js version, operating system, duration, command-level outcome, exit code, timeout state, and a bounded redacted output tail.
+Each completed run writes a JSON report and a Markdown summary under `.jb-expert-qa/certification` by default. The report records the profile, Node.js version, operating system, duration, command-level outcome, evidence mode, TAP counters, exit code, timeout state, and a bounded redacted output tail. The TAP summary collector tracks counters from the complete process streams independently of the bounded display tail.
 
-- PASS — the selected npm script exited with code 0 and its captured TAP summary contains no skipped tests.
-- PARTIAL — the selected npm script exited with code 0 but its captured TAP summary reports one or more skipped tests. These runs are not certified as a full pass.
-- FAIL — the process could not be started or exited with a non-zero code.
+Task evidence modes are explicit:
+
+- `tap` — the task must emit one or more complete Node.js TAP summary blocks. Each block must include test, pass, fail and skipped counters. A TAP task with no summary, a malformed summary, zero executed tests, failed tests, skipped tests or cancelled tests cannot be reported as PASS.
+- `exit-code` — the task validates a bounded repository command that is not itself a Node.js test suite. Its result is based on the process outcome. The package-distribution verifier is the current example.
+
+Statuses:
+
+- PASS — the process exited successfully and all evidence required by that task's declared mode is complete.
+- PARTIAL — execution succeeded, but required TAP evidence is missing/incomplete, no tests were executed, or tests were skipped/cancelled. This blocks a full profile pass.
+- FAIL — the process could not be started, exited non-zero, or its test evidence reports failures.
 - TIMEOUT — the process exceeded its time limit and was terminated.
 - SKIPPED — reserved for a future profile that explicitly records a task as skipped; skipped tasks are not counted as passing.
 
-Exit codes: 0 means the selected profile passed with no detected test skips; 1 means one or more checks failed, timed out, or were partial due to skipped tests; 2 means invalid arguments or a preflight/runner error.
+Exit codes: 0 means the selected profile passed with complete required evidence; 1 means one or more checks failed, timed out, or were partial; 2 means invalid arguments or a preflight/runner error.
 
 ## Safety and scope boundaries
 
 - Tasks run sequentially; there is no parallel load on the host.
 - Child processes receive a fixed npm script from the runner allowlist.
 - Shell execution is disabled except for the fixed npm.cmd compatibility fallback on Windows.
-- Child output is retained only as a bounded tail and redacted before it is shown or written to reports.
+- Child output is retained only as a bounded tail and redacted before it is shown or written to reports. TAP counters are collected separately without retaining full test output.
 - No source is uploaded to an AI provider.
 - No repository changes, Git operations, deployments, live-target scans, external accounts, or infrastructure mutations are performed by this runner.
 
 ## Known limitations in v1
 
 - A run checks only the current host operating system and installed Node.js version. It does not reproduce a multi-OS or multi-Node CI matrix.
-- Node.js TAP summaries in the captured output are parsed for skipped-test counts. Any detected skip changes the task status to PARTIAL and prevents the profile from returning a full pass. Non-TAP test reporters and output truncated before the summary cannot be classified this way.
+- Tasks marked `tap` require the Node.js TAP summary format. Other reporters are intentionally treated as incomplete evidence instead of being assumed to have executed every required test.
+- TAP summary counters are collected from process streams independently of the 6,000-character redacted output tail. The collector has a bounded summary-line limit; exceeding it makes the evidence incomplete and prevents PASS.
+- The `exit-code` mode is appropriate only for explicitly documented command-level verifiers. It must not be used to bypass missing TAP evidence for a test suite.
 - Browser binaries are not provisioned by this runner. Install the required Playwright browser separately before executing browser-dependent tests.
 - The quick profile is intentionally focused and does not certify the complete engine. The core profile intentionally does not execute the additional suites in the full profile. Reports list omitted checks.
 - This runner replaces the execution entry point for local use; it does not yet replace package publishing, cross-platform certification, browser provisioning, or every specialized workflow.
