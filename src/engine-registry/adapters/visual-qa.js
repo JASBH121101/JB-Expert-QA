@@ -4,7 +4,7 @@ import {
   validateVisualDesignProfile,
   validateVisualDesignReview
 } from "./visual-design-intelligence.js";
-import { mkdtemp, rm } from "node:fs/promises";
+import { copyFile, lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, isAbsolute } from "node:path";
 import { ENGINE_VERSION } from "../../core/version.js";
@@ -98,7 +98,7 @@ function validateCommand(value) {
     "url", "profile", "matrix", "themes", "timeout", "baselineDir",
     "visualThreshold", "maxDiffPixelRatio", "updateBaselines",
     "interactionExploration", "runAxe", "maxInteractionActions", "interactionSettleMs",
-    "designProfile", "designReview"
+    "designProfile", "designReview", "captureDir"
   ]));
 
   if (typeof command.url !== "string" || !command.url.trim() ||
@@ -168,6 +168,14 @@ function validateCommand(value) {
     throw new VisualQaAdapterError("INVALID_BASELINE_DIRECTORY", "baselineDir must be an absolute directory path");
   }
 
+  const captureDir = command.captureDir ?? null;
+  if (captureDir !== null &&
+      (typeof captureDir !== "string" || !captureDir.trim() ||
+       captureDir.trim().length > 4096 || !isAbsolute(captureDir.trim()) ||
+       /[\u0000-\u001f\u007f]/.test(captureDir))) {
+    throw new VisualQaAdapterError("INVALID_CAPTURE_DIRECTORY", "captureDir must be a new absolute directory path");
+  }
+
   if (command.updateBaselines !== undefined && command.updateBaselines !== false) {
     throw new VisualQaAdapterError("BASELINE_WRITES_DISABLED", "Visual QA adapter does not permit baseline updates");
   }
@@ -218,6 +226,7 @@ function validateCommand(value) {
     themes: Object.freeze(themes),
     timeout,
     baselineDir: baselineDir ? baselineDir.trim() : null,
+    captureDir: captureDir ? captureDir.trim() : null,
     visualThreshold,
     maxDiffPixelRatio,
     interactionExploration,
@@ -242,6 +251,42 @@ function validateExecutionOptions(value) {
 
 function finiteInteger(value, maximum = Number.MAX_SAFE_INTEGER) {
   return Number.isSafeInteger(value) && value >= 0 ? Math.min(value, maximum) : 0;
+}
+
+async function retainScreenshotEvidence(sourceDirectory, captureDirectory) {
+  if (!captureDirectory) {
+    return Object.freeze({ status: "not-requested", retainedCount: 0 });
+  }
+
+  let outputDirectoryCreated = false;
+  try {
+    await mkdir(captureDirectory, { recursive: false });
+    outputDirectoryCreated = true;
+    const entries = await readdir(sourceDirectory, { withFileTypes: true });
+    let retainedCount = 0;
+    for (const entry of entries) {
+      if (!entry.isFile() || !/^[a-z0-9][a-z0-9._-]{0,180}\.png$/iu.test(entry.name)) continue;
+      const sourcePath = join(sourceDirectory, entry.name);
+      const sourceInfo = await lstat(sourcePath);
+      if (!sourceInfo.isFile() || sourceInfo.isSymbolicLink()) {
+        throw new Error("Screenshot evidence contains a non-regular file");
+      }
+      await copyFile(sourcePath, join(captureDirectory, entry.name));
+      retainedCount += 1;
+    }
+    if (retainedCount === 0) {
+      throw new Error("No top-level PNG screenshots were available to retain");
+    }
+    return Object.freeze({ status: "retained", retainedCount });
+  } catch (error) {
+    if (outputDirectoryCreated) {
+      await rm(captureDirectory, { recursive: true, force: true }).catch(() => {});
+    }
+    throw new VisualQaAdapterError(
+      "SCREENSHOT_RETENTION_FAILED",
+      error instanceof Error ? error.message : "Screenshot evidence could not be retained"
+    );
+  }
 }
 
 function safeText(value, maximum = MAX_FINDING_TEXT) {
@@ -759,7 +804,12 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
         designProfile: command.designProfile,
         designReview: command.designReview
       });
-      return Object.freeze({ ...result, executionProfile: command.profile ?? "custom" });
+      const screenshotEvidence = await retainScreenshotEvidence(screenshotDir, command.captureDir);
+      return Object.freeze({
+        ...result,
+        screenshotEvidence,
+        executionProfile: command.profile ?? "custom"
+      });
     } catch (error) {
       if (error instanceof VisualQaAdapterError) throw error;
       throw new VisualQaAdapterError(
@@ -779,7 +829,7 @@ export function createVisualQaEngineAdapter({ audit = auditViewports, tempDirect
     targetType: "url",
     executionMode: "browser",
     capabilities: CAPABILITIES,
-    description: "Quick, standard and full viewport/theme profiles with capped interaction-state exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots, no baseline writes, AI calls or authentication.",
+    description: "Quick, standard and full viewport/theme profiles with capped interaction-state exploration and axe-core coverage; optional read-only PNG baselines, ephemeral screenshots or explicit candidate capture export, no baseline writes, AI calls or authentication.",
     run
   });
 }
