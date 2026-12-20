@@ -202,7 +202,7 @@ function verifyLinuxBubblewrapBoundary(boundary) {
   }
 
   const status = readFileSync("/proc/self/status", "utf8");
-  const capEff = /^CapEff:\\s*([0-9a-f]+)$/imu.exec(status)?.[1];
+  const capEff = /^CapEff:\s*([0-9a-f]+)$/imu.exec(status)?.[1];
   if (typeof capEff !== "string" || BigInt("0x" + capEff) !== 0n) {
     throw codedError("PROCESS_BOUNDARY_CAPABILITIES_NOT_DROPPED");
   }
