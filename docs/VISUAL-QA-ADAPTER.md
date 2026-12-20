@@ -169,6 +169,29 @@ The repository includes a source-grounded but explicitly unapproved starting pro
 
 ## Reproducible CLI run and screenshot candidates
 
+The MAISON JB workflow now keeps two distinct inputs:
+- `captureDir`: screenshots from the current audit.
+- `baselineDir`: a separate, read-only candidate or approved reference set.
+
+The candidate baseline manifest is `examples/visual-baselines/maison-jb-candidate-manifest.json`. It records the first-pass capture run, source commit, capture timestamp and explicit `approved: false` state. CI downloads that immutable artifact and compares all 32 current screenshots against it. Pixel comparisons are reported as candidate evidence, but the Visual Regression QA level remains `PENDING` until the manifest includes a real reviewer and canonical `approvedAt` value.
+
+The baseline approval manifest schema is:
+
+```json
+{
+  "baselineApproval": {
+    "approved": false,
+    "referenceId": "maison-jb-public-storefront-candidate-2026-12-20",
+    "sourceRunId": 50663951697,
+    "sourceCommit": "42f819a08e21151d4dd899e8a17c74f5ec26dc2d",
+    "capturedAt": "2026-12-20T18:44:28.454Z"
+  }
+}
+```
+
+When the owner approves the exact screenshot set, the manifest must be updated with `approved: true`, `reviewer` and canonical ISO-8601 `approvedAt`. A reviewer attestation without a stable source run/commit and timestamp is rejected. The adapter never writes or promotes the baseline directory.
+
+
 The standalone package exposes `jb-qa-visual`. A full MAISON JB candidate audit can be started against the public storefront without credentials, database writes or a deployment:
 
 ```bash
@@ -181,7 +204,7 @@ jb-qa-visual https://perfumeria-jb.pages.dev/ \
 
 The full profile requests 16 viewport widths in light and dark themes (32 captures), axe scanning and bounded interaction exploration. The capture destination must be new; its parent directories may be created automatically. The adapter copies the top-level viewport PNG screenshots to this folder before deleting its ephemeral work directory. Interaction-state screenshots remain ephemeral.
 
-Candidate screenshots are **not approved baselines**. The CLI never writes the baseline directory. Review the report and candidate gallery, choose which captures are valid references, and promote them only through a separate, explicit, reviewed repository change. Then rerun with `--baseline-dir=ABSOLUTE_PATH` to compare the live result against those read-only PNG files.
+Candidate screenshots are **not approved baselines**. The CLI never writes the baseline directory. Use `--baseline-dir=ABSOLUTE_PATH` with `--baseline-approval=JSON_PATH` to compare the live result against read-only PNG files. Even when every pixel comparison passes, the regression level remains PENDING until the approval manifest confirms that the exact reference set was reviewed.
 
 Example with an already approved baseline set:
 
@@ -189,6 +212,7 @@ Example with an already approved baseline set:
 jb-qa-visual https://perfumeria-jb.pages.dev/ \
   --profile=full \
   --baseline-dir=/absolute/path/to/approved-maison-jb-baselines \
+  --baseline-approval=/absolute/path/to/approved-baseline-manifest.json \
   --design-profile=/absolute/path/to/approved-maison-jb-profile.json \
   --design-review=/absolute/path/to/target-audit-review.json \
   --output=.jb-expert-qa/reports/maison-jb-visual-certification.json \
@@ -197,7 +221,7 @@ jb-qa-visual https://perfumeria-jb.pages.dev/ \
 
 A pending level is recorded in the JSON report. The process exits with code 2 only when `--require-pass` is supplied and aggregate certification is still `PENDING`; a measured `FAIL` exits 1. `--capture-dir` and `--baseline-dir` must be separate, non-overlapping paths. Existing capture directories are never overwritten.
 
-The checked-in MAISON JB profile is intentionally provisional. It records values copied from the referenced public stylesheet, but has `referenceApproved: false`; therefore Visual Design Intelligence cannot report PASS until the brand owner approves the final profile and supplies the contextual review checklist for the exact target audit.
+The checked-in MAISON JB profile is intentionally provisional. It records measured body-scoped tokens, the live computed fonts/weights and provisional photography floors from the referenced public stylesheets. It has `referenceApproved: false`; the report may expose provisional component candidate statuses, but Visual Design Intelligence cannot report PASS until the brand owner approves the final profile and supplies the contextual review checklist for the exact target audit.
 
 
 ## Finding calibration and evidence boundaries
