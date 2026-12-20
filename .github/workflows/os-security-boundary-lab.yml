@@ -22,6 +22,11 @@ on:
       - "packages/threat-lab/README.md"
       - "docs/PHASE5-BLOCK12-11-OS-SECURITY-BOUNDARY-LAB.md"
       - ".github/workflows/os-security-boundary-lab.yml"
+      - "tests/contained-process-runner-windows-appcontainer.integration.test.js"
+      - "src/agent/windows-appcontainer-launcher.ps1"
+      - "src/agent/windows-appcontainer-process-broker.js"
+      - "src/agent/windows-appcontainer-security-boundary-launcher.js"
+      - "src/agent/windows-appcontainer-security-boundary.js"
   pull_request:
     branches: [main, "feat/**"]
     paths:
