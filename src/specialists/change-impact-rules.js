@@ -122,7 +122,9 @@ function analyzeModuleImports(file) {
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
     } else if (node.type === "TSImportType") {
-      const source = literalSource(node.argument);
+      // Babel may expose the import type's module argument as a direct Literal
+      // or as a TypeScript literal-type wrapper in ESTree compatibility mode.
+      const source = literalSource(node.argument) ?? literalSource(node.argument?.literal);
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
     } else if (node.type === "NewExpression" && node.callee?.type === "Identifier" &&
