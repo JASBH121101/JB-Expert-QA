@@ -162,6 +162,11 @@ export {
   assessVisualQaLevels,
   VISUAL_QA_CERTIFICATION_LEVELS
 } from "./engine-registry/adapters/visual-qa-certification.js";
+export {
+  assessVisualDesignIntelligence,
+  validateVisualDesignProfile,
+  validateVisualDesignReview
+} from "./engine-registry/adapters/visual-design-intelligence.js";
 
 export {
   createReportCertificationEngineAdapter,
