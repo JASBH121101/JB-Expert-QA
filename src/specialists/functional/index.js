@@ -33,7 +33,8 @@ export const functionalRules = [
             title: isCspBlock ? "Resource blocked by Content Security Policy" : "Network request failed",
             description: (isCspBlock ? "Content Security Policy blocked a " : "A ") +
               resourceType + " resource request (" + failureText.slice(0, 100) + ").",
-            severity: "medium",
+            severity: isCspBlock ? "low" : "medium",
+            classification: isCspBlock ? "warning" : "failure",
             location: issue.url ?? null,
             evidence: { resourceType, failureText: failureText.slice(0, 160), policyBlocked: isCspBlock },
             recommendation: isCspBlock
