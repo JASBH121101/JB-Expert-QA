@@ -440,6 +440,10 @@ function summarizeReport(report, {
   let axeViolations = 0;
   let visualReadinessComplete = true;
   let visualImagesMeasured = 0;
+  let pageImagesFound = 0;
+  let verticalScrollCheckpoints = 0;
+  let requiredScrollCheckpoints = 0;
+  let scrollCoverageTruncatedViewports = 0;
   let brokenImages = 0;
   let pendingImages = 0;
   let viewportsWithVisualReadiness = 0;
@@ -548,6 +552,10 @@ function summarizeReport(report, {
     if (visualReadiness) {
       viewportsWithVisualReadiness += 1;
       visualImagesMeasured += finiteInteger(visualReadiness.measuredImages, VISUAL_QA_LIMITS.maxVisualImages);
+      pageImagesFound += finiteInteger(visualReadiness.pageImagesFound, 10000);
+      verticalScrollCheckpoints += finiteInteger(visualReadiness.verticalCheckpoints, 12);
+      requiredScrollCheckpoints += finiteInteger(visualReadiness.requiredScrollCheckpoints, 1000);
+      if (visualReadiness.scrollCoverageTruncated === true) scrollCoverageTruncatedViewports += 1;
       brokenImages += finiteInteger(visualReadiness.brokenImages, VISUAL_QA_LIMITS.maxVisualImages);
       pendingImages += finiteInteger(visualReadiness.pendingImages, VISUAL_QA_LIMITS.maxVisualImages);
     }
@@ -634,6 +642,10 @@ function summarizeReport(report, {
         status: visualReadiness.status === "ready" ? "ready" : "incomplete",
         fontsReady: visualReadiness.fontsReady === true,
         measuredImages: finiteInteger(visualReadiness.measuredImages, VISUAL_QA_LIMITS.maxVisualImages),
+        pageImagesFound: finiteInteger(visualReadiness.pageImagesFound, 10000),
+        verticalCheckpoints: finiteInteger(visualReadiness.verticalCheckpoints, 12),
+        requiredScrollCheckpoints: finiteInteger(visualReadiness.requiredScrollCheckpoints, 1000),
+        scrollCoverageTruncated: visualReadiness.scrollCoverageTruncated === true,
         brokenImages: finiteInteger(visualReadiness.brokenImages, VISUAL_QA_LIMITS.maxVisualImages),
         pendingImages: finiteInteger(visualReadiness.pendingImages, VISUAL_QA_LIMITS.maxVisualImages),
         timedOut: visualReadiness.timedOut === true
@@ -797,6 +809,10 @@ function summarizeReport(report, {
       visualReadinessComplete,
       viewportsWithVisualReadiness,
       visualImagesMeasured,
+      pageImagesFound,
+      verticalScrollCheckpoints,
+      requiredScrollCheckpoints,
+      scrollCoverageTruncatedViewports,
       brokenImages,
       pendingImages,
       hasConfirmedFailures,
