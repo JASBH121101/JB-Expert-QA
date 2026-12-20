@@ -51,6 +51,26 @@ function literalSource(node) {
     ? node.value : null;
 }
 
+function findNestedLiteralSource(node, depth = 0) {
+  if (!node || typeof node !== "object" || depth > 12) return null;
+  const direct = literalSource(node);
+  if (direct !== null) return direct;
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "loc" || key === "start" || key === "end" || key === "leadingComments" ||
+        key === "trailingComments" || key === "innerComments") continue;
+    if (Array.isArray(value)) {
+      for (const child of value) {
+        const found = findNestedLiteralSource(child, depth + 1);
+        if (found !== null) return found;
+      }
+    } else if (value && typeof value === "object") {
+      const found = findNestedLiteralSource(value, depth + 1);
+      if (found !== null) return found;
+    }
+  }
+  return null;
+}
+
 function isImportMetaMember(node, property) {
   return node?.type === "MemberExpression" &&
     node.object?.type === "MetaProperty" &&
@@ -129,7 +149,7 @@ function analyzeModuleImports(file) {
     } else if (node.type === "TSImportType") {
       // Babel may expose the import type's module argument as a direct Literal
       // or as a TypeScript literal-type wrapper in ESTree compatibility mode.
-      const source = literalSource(node.argument) ?? literalSource(node.argument?.literal);
+      const source = findNestedLiteralSource(node.argument);
       if (source === null) dynamicBoundaries += 1;
       else references.push(source);
     } else if (node.type === "NewExpression" && node.callee?.type === "Identifier" &&
