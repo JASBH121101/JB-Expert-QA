@@ -498,6 +498,15 @@ export async function auditUrl(url, {
         visualReadiness,
         layoutIntegrity: context.layoutIntegrity?.summary ?? null,
         viewportOverflow: context.layoutIntegrity?.viewportOverflow ?? null,
+        pageStructure: Object.freeze({
+          domNodesMeasured: Number.isSafeInteger(context.domNodeCount) ? context.domNodeCount : 0,
+          textElementsMeasured: Array.isArray(context.textElements) ? context.textElements.length : 0,
+          interactiveElementsMeasured: Array.isArray(context.interactiveElements) ? context.interactiveElements.length : 0,
+          formControlsMeasured: Array.isArray(context.formControls) ? context.formControls.length : 0,
+          headingsMeasured: Array.isArray(context.headings) ? context.headings.length : 0,
+          cardsMeasured: Array.isArray(context.cards) ? context.cards.length : 0,
+          imagesMeasured: Array.isArray(context.images) ? context.images.length : 0
+        }),
         containerMetrics: context.layoutIntegrity?.containerMetrics ?? [],
         typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
