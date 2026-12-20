@@ -329,6 +329,7 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
         launchMode: "windows-appcontainer",
         execPath: nodeExecutable,
         bootstrapPath: workerScript,
+        brokerScript,
         execArgv: Object.freeze([]),
         moduleRoot: workspaceRoot,
         modulePath,
