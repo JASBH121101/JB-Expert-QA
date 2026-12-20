@@ -125,3 +125,28 @@ test("Visual structure cannot PASS from an empty viewport matrix", () => {
   assert.equal(result.levels[0].status, "PENDING");
   assert.equal(result.levels[3].status, "PENDING");
 });
+
+
+test("Visual certification keeps structure and responsive levels PENDING for an incomplete matrix", () => {
+  const source = report();
+  source.viewports.pop();
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "PENDING");
+  assert.equal(result.levels[1].status, "PENDING");
+  assert.equal(result.levels[3].status, "PENDING");
+});
+
+test("Visual Responsive QA remains PENDING when overflow evidence is missing", () => {
+  const source = report();
+  delete source.viewports[0].horizontalOverflow;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[1].status, "PENDING");
+});
+
+test("Visual Experience QA fails when a completed axe scan reports violations", () => {
+  const source = report();
+  source.summary.axeViolations = 1;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[3].status, "FAIL");
+  assert.equal(result.status, "FAIL");
+});
