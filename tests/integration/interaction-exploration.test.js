@@ -143,3 +143,111 @@ test("interaction exploration does not click destructive or submit actions", { t
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("interaction audit ignores background controls covered by an active product image lightbox", { timeout: 30000 }, async () => {
+  const server = await startServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html>
+<html lang="en">
+<head>
+  <title>Product image lightbox fixture</title>
+  <style>
+    #background-search { position: fixed; inset: 20px auto auto 20px; width: 180px; height: 44px; z-index: 2; }
+    #product-image-open { position: fixed; inset: 80px auto auto 20px; width: 180px; height: 44px; }
+    .product-image-lightbox { display: none; position: fixed; inset: 0; z-index: 100; background: #111e; }
+    .product-image-lightbox[aria-hidden="false"] { display: grid; place-items: start; }
+    .product-image-lightbox__close { position: absolute; top: 20px; left: 20px; width: 180px; height: 44px; }
+  </style>
+</head>
+<body>
+  <button id="background-search" type="button">Background search</button>
+  <button id="product-image-open" type="button" aria-label="Open product image" aria-expanded="false" aria-controls="product-image-viewer-storefront">Open product image</button>
+  <section id="product-image-viewer-storefront" class="product-image-lightbox" role="region" aria-hidden="true" hidden tabindex="-1">
+    <button class="product-image-lightbox__close" type="button">Close image</button>
+  </section>
+  <script>
+    const trigger = document.getElementById("product-image-open");
+    const viewer = document.getElementById("product-image-viewer-storefront");
+    trigger.addEventListener("click", () => {
+      viewer.hidden = false;
+      viewer.setAttribute("aria-hidden", "false");
+      trigger.setAttribute("aria-expanded", "true");
+    });
+  </script>
+</body>
+</html>`);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: { profile: "image-lightbox-overlay-test", weights: { "ui-ux": 100 }, thresholds: { minimumScore: 0 } },
+      viewport: { width: 390, height: 844 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      sameOriginOnly: true,
+      interactionExploration: true,
+      maxInteractionActions: 8
+    });
+    assert.equal(report.evidence.interactionStatesChecked, 1);
+    assert.equal(report.evidence.interactionExploration.states[0].triggerSelector, "#product-image-open");
+    assert.equal(report.evidence.interactionExploration.states[0].overlapCount, 0);
+    assert.equal(report.diagnostics.some((item) =>
+      item.id.startsWith("UIUX-004-") &&
+      item.evidence?.state?.startsWith("interaction-") &&
+      [item.evidence.selectorA, item.evidence.selectorB].includes("#background-search")
+    ), false, "the lightbox must make background controls out-of-scope while it is open");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("interaction audit scopes an open mobile navigation details menu to its own links", { timeout: 30000 }, async () => {
+  const server = await startServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html>
+<html lang="en">
+<head>
+  <title>Mobile navigation overlay fixture</title>
+  <style>
+    .maison-mobile-menu { position: fixed; inset: 0 auto auto 0; width: 260px; height: 180px; z-index: 50; background: white; }
+    .maison-mobile-menu nav { display: none; position: absolute; inset: 48px auto auto 0; width: 260px; height: 130px; }
+    .maison-mobile-menu[open] nav { display: block; }
+    .maison-mobile-menu nav a { position: absolute; top: 24px; left: 16px; width: 210px; height: 42px; }
+    #background-product { position: fixed; top: 72px; left: 16px; width: 210px; height: 42px; z-index: 2; }
+  </style>
+</head>
+<body>
+  <details id="mobile-menu" class="maison-mobile-menu">
+    <summary id="nav-toggle" aria-label="Open navigation menu">Menu</summary>
+    <nav aria-label="Mobile navigation"><a id="nav-home" href="#home">Home</a></nav>
+  </details>
+  <button id="background-product" type="button">Open product details</button>
+</body>
+</html>`);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: { profile: "mobile-navigation-overlay-test", weights: { "ui-ux": 100 }, thresholds: { minimumScore: 0 } },
+      viewport: { width: 390, height: 844 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      sameOriginOnly: true,
+      interactionExploration: true,
+      maxInteractionActions: 8
+    });
+    assert.equal(report.evidence.interactionStatesChecked, 1);
+    assert.equal(report.evidence.interactionExploration.states[0].triggerSelector, "#nav-toggle");
+    assert.equal(report.evidence.interactionExploration.states[0].overlapCount, 0);
+    assert.equal(report.diagnostics.some((item) =>
+      item.id.startsWith("UIUX-004-") &&
+      item.evidence?.state?.startsWith("interaction-") &&
+      [item.evidence.selectorA, item.evidence.selectorB].includes("#background-product")
+    ), false, "the open navigation disclosure must scope hit-testing to its foreground menu");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
