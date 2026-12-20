@@ -416,7 +416,7 @@ test("TypeScript is supported in the static graph while the legacy JavaScript gr
       "the extended Acorn/Babel graph must recognize TSX as supported");
     assert.equal(report.analysisScope.assessmentStatus, "partial");
     assert.equal(report.analysisScope.deadCodeAnalysis.status, "partial");
-    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-EXPORT-SCAN-PARTIAL"), true);
+    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-LOCAL-TYPED-SCOPE"), true);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
