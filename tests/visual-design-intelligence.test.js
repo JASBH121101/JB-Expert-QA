@@ -1,0 +1,202 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  assessVisualDesignIntelligence,
+  validateVisualDesignProfile,
+  validateVisualDesignReview
+} from "../src/engine-registry/adapters/visual-design-intelligence.js";
+
+const profileInput = () => ({
+  id: "maison-jb-approved-dark",
+  brandName: "MAISON JB",
+  referenceId: "maison-jb-design-reference-v1",
+  referenceApproved: true,
+  referenceApprovedBy: "design-reviewer",
+  referenceApprovedAt: "2026-12-20T12:00:00.000Z",
+  colorTokens: [
+    { name: "--brand-background", value: "#121212", theme: "dark" },
+    { name: "--brand-accent", value: "#800020", theme: "dark" }
+  ],
+  typography: {
+    fontFamilies: ["Inter"],
+    minimumBodyFontPx: 14,
+    minimumHeadingFontPx: 22,
+    allowedWeights: [400, 500, 600, 700]
+  },
+  photography: {
+    minimumNaturalWidth: 900,
+    minimumNaturalHeight: 700,
+    maximumUpscaleRatio: 1.5
+  }
+});
+
+const review = (approved = true) => ({
+  reviewId: "maison-jb-audit-review-2026-12-20",
+  reviewer: "design-reviewer",
+  reviewedAt: "2026-12-20T13:00:00.000Z",
+  approved
+});
+
+function viewport(name, theme = "dark") {
+  return {
+    name,
+    theme,
+    themeAudit: {
+      colorTokens: [
+        { name: "--brand-background", value: "#121212", scope: "root" },
+        { name: "--brand-accent", value: "#800020", scope: "root" }
+      ],
+      typographySamples: [
+        { selector: "p", fontFamily: "Inter, sans-serif", fontSizePx: 16, fontWeight: 400, semanticKind: "body" },
+        { selector: "h1", fontFamily: "Inter, sans-serif", fontSizePx: 32, fontWeight: 700, semanticKind: "heading" }
+      ]
+    },
+    visualAssets: [{
+      selector: ".product-image",
+      status: "loaded",
+      naturalWidth: 1600,
+      naturalHeight: 1200,
+      renderedWidth: 420,
+      renderedHeight: 315,
+      objectFit: "cover",
+      aspectRatioScale: 1,
+      distorted: false
+    }],
+    composition: { pairsMeasured: 2, failureCount: 0, warningCount: 0 }
+  };
+}
+
+test("design profile schema rejects malformed token, typography and photography rules", () => {
+  assert.throws(() => validateVisualDesignProfile({
+    ...profileInput(),
+    colorTokens: [{ name: "background", value: "#121212" }, { name: "--accent", value: "#800020" }]
+  }), /CSS custom properties/u);
+  assert.throws(() => validateVisualDesignProfile({
+    ...profileInput(),
+    typography: { ...profileInput().typography, allowedWeights: [450] }
+  }), /font weights/u);
+  assert.throws(() => validateVisualDesignProfile({
+    ...profileInput(),
+    photography: { ...profileInput().photography, maximumUpscaleRatio: 9 }
+  }), /maximumUpscaleRatio/u);
+});
+
+test("profile and review validators reject accessors and non-canonical timestamps", () => {
+  let invoked = false;
+  const unsafe = profileInput();
+  Object.defineProperty(unsafe, "brandName", {
+    enumerable: true,
+    get() { invoked = true; return "MAISON JB"; }
+  });
+  assert.throws(() => validateVisualDesignProfile(unsafe), /getters or setters/u);
+  assert.equal(invoked, false);
+  assert.throws(() => validateVisualDesignReview({
+    ...review(),
+    reviewedAt: "yesterday"
+  }), /ISO-8601/u);
+});
+
+test("missing profile or missing target-specific sign-off never self-certifies Visual Design Intelligence", () => {
+  const withoutProfile = assessVisualDesignIntelligence({
+    viewports: [viewport("mobile")],
+    matrixComplete: true
+  });
+  assert.equal(withoutProfile.status, "PENDING");
+  assert.equal(withoutProfile.automatedStatus, "PENDING");
+
+  const withoutReview = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    viewports: [viewport("mobile")],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(withoutReview.automatedStatus, "PASS");
+  assert.equal(withoutReview.status, "PENDING");
+});
+
+test("matching brand tokens, typography, photography and composition plus approved review produce PASS", () => {
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [viewport("mobile"), viewport("desktop")],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.automatedStatus, "PASS");
+  assert.equal(result.status, "PASS");
+  assert.equal(result.evidence.paletteStatus, "PASS");
+  assert.equal(result.evidence.typographyStatus, "PASS");
+  assert.equal(result.evidence.photographyStatus, "PASS");
+  assert.equal(result.evidence.compositionStatus, "PASS");
+  assert.equal(result.evidence.paletteTokensMeasured, 4);
+  assert.equal(result.evidence.visibleImagesMeasured, 2);
+  assert.equal(result.evidence.compositionPairsMeasured, 4);
+});
+
+test("measured color-token mismatch fails the approved brand assessment", () => {
+  const mobile = viewport("mobile");
+  mobile.themeAudit.colorTokens[0].value = "#ffffff";
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [mobile, viewport("desktop")],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.status, "FAIL");
+  assert.equal(result.evidence.paletteStatus, "FAIL");
+  assert.equal(result.evidence.paletteMismatches.length, 1);
+});
+
+test("unapproved references remain PENDING even when measured signals match", () => {
+  const source = profileInput();
+  source.referenceApproved = false;
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(source),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [viewport("mobile")],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.automatedStatus, "PENDING");
+  assert.equal(result.status, "PENDING");
+});
+
+test("insufficient photography resolution and composition failures are reported", () => {
+  const mobile = viewport("mobile");
+  mobile.visualAssets[0].naturalWidth = 400;
+  mobile.composition.failureCount = 1;
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(profileInput()),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.status, "FAIL");
+  assert.equal(result.evidence.photographyStatus, "FAIL");
+  assert.equal(result.evidence.compositionStatus, "FAIL");
+});
+
+test("per-theme color tokens are compared only against their declared theme", () => {
+  const dark = viewport("dark", "dark");
+  const light = viewport("light", "light");
+  dark.themeAudit.colorTokens[0].value = "#121212";
+  dark.themeAudit.colorTokens[1].value = "#800020";
+  light.themeAudit.colorTokens[0].value = "#f8f8f8";
+  light.themeAudit.colorTokens[1].value = "#800020";
+  const source = profileInput();
+  source.colorTokens.push(
+    { name: "--brand-background", value: "#f8f8f8", theme: "light" },
+    { name: "--brand-accent", value: "#800020", theme: "light" }
+  );
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(source),
+    designReview: validateVisualDesignReview(review()),
+    viewports: [dark, light],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.evidence.paletteStatus, "PASS");
+  assert.equal(result.evidence.paletteTokensMeasured, 4);
+});
