@@ -4,6 +4,9 @@ $childWorker = @'
 param([string]$ResultPath,[string]$SentinelPath,[string]$DeniedWritePath,[string]$ScratchPath,[int]$LoopbackPort)
 $ErrorActionPreference = 'Stop'
 try {
+$stage = 'child_start'
+[IO.File]::WriteAllText($ResultPath, 'CHILD_STARTED')
+$stage = 'compile_token_probe'
 $tokenSource = @"
 using System;
 using System.ComponentModel;
@@ -37,8 +40,11 @@ public static class JBQAAppContainerToken {
   }
 }
 "@
+$stage = 'load_token_probe'
 Add-Type -TypeDefinition $tokenSource -Language CSharp
+$stage = 'read_appcontainer_token'
 $identitySid = [JBQAAppContainerToken]::ReadSid()
+$stage = 'read_fixture'
 $fixtureContent = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'fixture-marker.txt'))
 $hostReadDenied = $false
 try { [void][IO.File]::ReadAllText($SentinelPath) } catch { $hostReadDenied = $true }
@@ -46,9 +52,11 @@ $hostWriteDenied = $false
 try { [IO.File]::WriteAllText($DeniedWritePath, 'must-not-write') } catch { $hostWriteDenied = $true }
 $fixtureWriteDenied = $false
 try { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'must-not-write.txt'), 'must-not-write') } catch { $fixtureWriteDenied = $true }
+$stage = 'write_scratch'
 $scratchFile = Join-Path $ScratchPath 'scratch-probe.txt'
 [IO.File]::WriteAllText($scratchFile, 'scratch-write-allowed')
 $scratchWriteAllowed = [IO.File]::ReadAllText($scratchFile) -eq 'scratch-write-allowed'
+$stage = 'network_probe'
 $networkDenied = $true
 $client = New-Object System.Net.Sockets.TcpClient
 try {
@@ -72,7 +80,7 @@ if (-not ($report.identityIsolated -and $report.fixtureReadAllowed -and $report.
 exit 0
 } catch {
   $diagnostic = ($_ | Out-String)
-  try { [IO.File]::WriteAllText($ResultPath, 'CHILD_ERROR' + [Environment]::NewLine + $diagnostic) } catch {}
+  try { [IO.File]::WriteAllText($ResultPath, 'CHILD_ERROR stage=' + $stage + [Environment]::NewLine + $diagnostic) } catch {}
   exit 88
 }
 '@
