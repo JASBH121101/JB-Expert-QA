@@ -166,6 +166,13 @@ export function startWindowsAppContainerProcessBroker() {
     }
     launcher.stdout.on("data", consume);
     launcher.stderr.on("data", recordLauncherDiagnostics);
+    launcher.stdin.on("error", (error) => {
+      const code = typeof error?.code === "string" && /^[A-Z0-9_]{1,32}$/u.test(error.code)
+        ? "POWERSHELL_STDIN_" + error.code : "POWERSHELL_STDIN_FAILED";
+      fail(code);
+    });
+    launcher.stdout.on("error", () => fail("POWERSHELL_STDOUT_FAILED"));
+    launcher.stderr.on("error", () => fail("POWERSHELL_STDERR_FAILED"));
     launcher.on("spawn", () => process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_SPAWNED\\n"));
     launcher.on("error", (error) => {
       const code = typeof error?.code === "string" && /^[A-Z0-9_]{1,64}$/u.test(error.code)
@@ -204,6 +211,8 @@ export function startWindowsAppContainerProcessBroker() {
       finishAfterParentMessages(terminalMessageSent ? 0 : 1);
     });
   }
+  process.on("uncaughtException", () => fail("BROKER_UNCAUGHT_EXCEPTION"));
+  process.on("unhandledRejection", () => fail("BROKER_UNHANDLED_REJECTION"));
   process.on("message", (message) => {
     if (closed || !isWindowsAppContainerParentMessage(message)) { fail("PARENT_PROTOCOL_INVALID"); return; }
     if (activeRequestId === null) activeRequestId = message.requestId;
