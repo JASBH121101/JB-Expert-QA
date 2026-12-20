@@ -224,7 +224,8 @@ public static class JBQAProfileBootstrap {
   } catch (error) {
     const stderr = Buffer.isBuffer(error?.stderr) ? error.stderr.toString("utf8")
       : typeof error?.stderr === "string" ? error.stderr : "";
-    const phase = stderr.match(/JBQA_PROFILE_PHASE_([A-Z_]+)/u)?.[1] ?? "UNKNOWN";
+    const phases = [...stderr.matchAll(/JBQA_PROFILE_PHASE_([A-Z_]+)/gu)];
+    const phase = phases.at(-1)?.[1] ?? "UNKNOWN";
     const failureCode = error?.code === "ETIMEDOUT"
       ? "APPCONTAINER_PROFILE_BOOTSTRAP_TIMEOUT_" + phase
       : "APPCONTAINER_PROFILE_CREATE_FAILED";
