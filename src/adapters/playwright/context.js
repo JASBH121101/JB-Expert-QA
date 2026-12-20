@@ -108,12 +108,29 @@ export async function collectPageContext(page, { thresholds = {} } = {}) {
       }));
 
     const interactiveSelector = "a,button,input,select,textarea,[role='button'],[tabindex]";
-    // When a modal or navigation drawer is open, controls behind it are intentionally
-    // unavailable to the user. Audit the foreground surface, not the dimmed page behind it.
-    const activeOverlayRoots = [...document.querySelectorAll(
-      "dialog:modal,[role='dialog'][aria-modal='true'],[aria-modal='true']," +
-      ".sidebar.open,.drawer.open,[data-qa-overlay-root].open"
+    // When a modal, image lightbox or navigation disclosure is open, controls
+    // behind that foreground surface are intentionally unavailable. Use both
+    // explicit semantics and common, non-semantic overlay patterns; never infer
+    // an overlay merely from a high z-index or a large fixed element alone.
+    const explicitOverlayRoots = [...document.querySelectorAll(
+      "dialog:modal,dialog[open],[role='dialog'][aria-modal='true'],[aria-modal='true']," +
+      ".sidebar.open,.drawer.open,[data-qa-overlay-root].open," +
+      "[class*='lightbox'][aria-hidden='false']:not([hidden])," +
+      "[id*='viewer'][aria-hidden='false']:not([hidden])," +
+      "[class*='modal'].open[aria-hidden='false']:not([hidden])"
     )].filter(visible);
+    const menuDisclosureRoots = [...document.querySelectorAll("details[open]")].filter((element) => {
+      if (!visible(element) || !element.querySelector(":scope > nav, [role='menu']")) return false;
+      const summary = element.querySelector(":scope > summary");
+      const identity = [
+        element.id,
+        typeof element.className === "string" ? element.className : "",
+        summary?.getAttribute("aria-label"),
+        summary?.textContent
+      ].filter(Boolean).join(" ");
+      return /menu|navigation|nav|drawer|sidebar|men[uú]|navegaci[oó]/iu.test(identity);
+    });
+    const activeOverlayRoots = [...new Set([...explicitOverlayRoots, ...menuDisclosureRoots])];
     const activeOverlayRoot = activeOverlayRoots
       .sort((left, right) => {
         const leftZ = Number.parseInt(getComputedStyle(left).zIndex, 10);
