@@ -250,6 +250,28 @@ test("collector preserves total issue counts while bounding report samples", asy
   }
 });
 
+test("collector omits dynamic record identifiers from evidence selectors", async () => {
+  const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.setContent(
+      '<form id="user-987654321" data-testid="account-987654321">' +
+      '<input id="email-user-987654321" type="text">' +
+      '</form>'
+    );
+    const metrics = await collectAdminInterfaceMetrics(page);
+    assert.equal(metrics.forms[0].selector, "form");
+    assert.equal(metrics.forms[0].unlabeledFields[0].selector, "input");
+    const serialized = JSON.stringify(metrics);
+    assert.equal(serialized.includes("987654321"), false,
+      "numeric record-like identifiers must not be copied into report evidence");
+    await page.close();
+  } finally {
+    await browser.close();
+  }
+});
+
 test("administrative interface collector rejects an invalid page", async () => {
   const { collectAdminInterfaceMetrics } = await import("../src/adapters/playwright/admin-interface.js");
   await assert.rejects(collectAdminInterfaceMetrics(null), /requires a Playwright page/);
