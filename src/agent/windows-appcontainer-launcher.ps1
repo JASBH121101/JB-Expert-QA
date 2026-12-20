@@ -216,6 +216,16 @@ try {
   $denyModule = [System.Security.AccessControl.FileSystemAccessRule]::new($sid,$denyWrite,$inherit,$propagation,[System.Security.AccessControl.AccessControlType]::Deny)
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_ROOT_START")
   $rootAcl = Get-Acl -LiteralPath ([string]$cfg.executionRoot)
+  # Grant explicit traversal/read/execute at the execution root. The
+  # AppContainer must traverse this parent before it can reach the individually
+  # allow-listed runtime, bootstrap and workspace directories below it.
+  $allowExecutionRoot = [System.Security.AccessControl.FileSystemAccessRule]::new(
+    $sid,
+    [System.Security.AccessControl.FileSystemRights]::ReadAndExecute,
+    [System.Security.AccessControl.InheritanceFlags]::None,
+    [System.Security.AccessControl.PropagationFlags]::None,
+    [System.Security.AccessControl.AccessControlType]::Allow
+  )
   $denyRootWrite = [System.Security.AccessControl.FileSystemAccessRule]::new(
     $sid,
     [System.Security.AccessControl.FileSystemRights]::Write -bor
@@ -227,6 +237,7 @@ try {
     [System.Security.AccessControl.PropagationFlags]::None,
     [System.Security.AccessControl.AccessControlType]::Deny
   )
+  $rootAcl.AddAccessRule($allowExecutionRoot)
   $rootAcl.AddAccessRule($denyRootWrite)
   Set-Acl -LiteralPath ([string]$cfg.executionRoot) -AclObject $rootAcl
   [Console]::Error.WriteLine("[JBQA_APPCONTAINER_PHASE] ACL_ROOT_READY")
