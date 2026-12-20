@@ -30,37 +30,6 @@ function send(message) {
   }
 }
 
-function recordLauncherDiagnostics(chunk) {
-  const text = chunk.toString("utf8");
-  const marker = "[JBQA_APPCONTAINER_PHASE] ";
-  for (const line of text.split(/\r?\n/u)) {
-    const at = line.indexOf(marker);
-    if (at >= 0) {
-      const candidate = line.slice(at + marker.length).trim().split(/\s/u)[0];
-      if (/^[A-Z_]{1,40}$/u.test(candidate)) lastLauncherPhase = candidate;
-    }
-  }
-  if (text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) lastLauncherPhase = "COMPILE_FAILED";
-  else if (text.includes("[JBQA_APPCONTAINER_FAILURE]")) lastLauncherPhase = "LAUNCHER_FAILURE";
-  else if (text.includes("[JBQA_APPCONTAINER_CONFIG_FAILED]")) lastLauncherPhase = "CONFIG_FAILED";
-  else if (text.trim()) {
-    const normalized = text.toLowerCase();
-    if (normalized.includes("running scripts is disabled") || normalized.includes("not digitally signed")) {
-      lastLauncherPhase = "EXECUTION_POLICY_BLOCKED";
-    } else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
-               normalized.includes("cannot be found")) {
-      lastLauncherPhase = "SCRIPT_PATH_NOT_FOUND";
-    } else if (normalized.includes("access is denied") || normalized.includes("access denied")) {
-      lastLauncherPhase = "SCRIPT_ACCESS_DENIED";
-    } else if (normalized.includes("parsererror") || normalized.includes("unexpected token") ||
-               normalized.includes("missing closing")) {
-      lastLauncherPhase = "SCRIPT_PARSE_FAILED";
-    } else if (lastLauncherPhase === null) {
-      lastLauncherPhase = "POWERSHELL_STDERR";
-    }
-  }
-  process.stderr.write(text);
-}
 const PARENT_MESSAGE_TYPES = Object.freeze(["initialize", "execute", "cancel"]);
 const WORKER_MESSAGE_TYPES = Object.freeze(["ready", "result", "failure"]);
 
@@ -101,6 +70,38 @@ export function startWindowsAppContainerProcessBroker() {
       code: safeCode
     });
   }
+
+function recordLauncherDiagnostics(chunk) {
+  const text = chunk.toString("utf8");
+  const marker = "[JBQA_APPCONTAINER_PHASE] ";
+  for (const line of text.split(/\r?\n/u)) {
+    const at = line.indexOf(marker);
+    if (at >= 0) {
+      const candidate = line.slice(at + marker.length).trim().split(/\s/u)[0];
+      if (/^[A-Z_]{1,40}$/u.test(candidate)) lastLauncherPhase = candidate;
+    }
+  }
+  if (text.includes("[JBQA_APPCONTAINER_COMPILE_FAILED]")) lastLauncherPhase = "COMPILE_FAILED";
+  else if (text.includes("[JBQA_APPCONTAINER_FAILURE]")) lastLauncherPhase = "LAUNCHER_FAILURE";
+  else if (text.includes("[JBQA_APPCONTAINER_CONFIG_FAILED]")) lastLauncherPhase = "CONFIG_FAILED";
+  else if (text.trim()) {
+    const normalized = text.toLowerCase();
+    if (normalized.includes("running scripts is disabled") || normalized.includes("not digitally signed")) {
+      lastLauncherPhase = "EXECUTION_POLICY_BLOCKED";
+    } else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
+               normalized.includes("cannot be found")) {
+      lastLauncherPhase = "SCRIPT_PATH_NOT_FOUND";
+    } else if (normalized.includes("access is denied") || normalized.includes("access denied")) {
+      lastLauncherPhase = "SCRIPT_ACCESS_DENIED";
+    } else if (normalized.includes("parsererror") || normalized.includes("unexpected token") ||
+               normalized.includes("missing closing")) {
+      lastLauncherPhase = "SCRIPT_PARSE_FAILED";
+    } else if (lastLauncherPhase === null) {
+      lastLauncherPhase = "POWERSHELL_STDERR";
+    }
+  }
+  process.stderr.write(text);
+}
   const systemRoot = process.env.SystemRoot ?? process.env.WINDIR;
   if (!systemRoot) { fail("SYSTEM_ROOT_MISSING"); return; }
   const powershell = path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
