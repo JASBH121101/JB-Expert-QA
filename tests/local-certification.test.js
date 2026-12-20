@@ -328,7 +328,7 @@ test("a successful command with skipped TAP tests is reported as PARTIAL", async
           outputTail: calls === 1
             ? "# tests 9\n# pass 8\n# fail 0\n# skipped 1\n"
             : evidenceMode === "tap"
-              ? "# tests 4\n# pass 4\n# fail 0\n# skipped 0\n"
+              ? "# tests 4\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n"
               : ""
         };
       }
