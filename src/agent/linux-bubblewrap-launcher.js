@@ -353,7 +353,12 @@ export function createLinuxBubblewrapLauncher(options = {}) {
           const report = JSON.parse(infoBuffer);
           if (report === null || typeof report !== "object" ||
               !Number.isSafeInteger(report["child-pid"]) || report["child-pid"] < 1 ||
-              Object.keys(report).some((key) => key !== "child-pid" && key !== "ns")) {
+              Object.entries(report).some(([key, value]) => key.endsWith("-namespace") &&
+                (!Number.isSafeInteger(value) || value < 1)) ||
+              Object.keys(report).some((key) => !new Set([
+                "child-pid", "ipc-namespace", "mnt-namespace",
+                "net-namespace", "pid-namespace", "uts-namespace"
+              ]).has(key))) {
             throw new Error("invalid Bubblewrap process identity report");
           }
           settleInfo(null, Object.freeze({ pid: report["child-pid"] }));
