@@ -27,7 +27,7 @@ export const functionalRules = [
           const failureText = String(issue.failureText ?? "Request failed");
           const resourceType = typeof issue.resourceType === "string" &&
             /^[a-z-]{1,32}$/iu.test(issue.resourceType) ? issue.resourceType.toLowerCase() : "unknown";
-          const isCspBlock = /\\bcsp\\b|content security policy|blocked by content security policy/iu.test(failureText);
+          const isCspBlock = /\bcsp\b|content security policy|blocked by content security policy/iu.test(failureText);
           return {
             id: "FUNC-002-" + (index + 1),
             title: isCspBlock ? "Resource blocked by Content Security Policy" : "Network request failed",
