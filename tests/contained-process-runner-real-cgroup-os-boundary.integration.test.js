@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  mkdtempSync, readlinkSync, readFileSync, rmSync, writeFileSync
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createExecutionEventJournal } from "../src/agent/execution-event-journal.js";
+import { createContainedLocalProcessEngineRunner } from "../src/agent/contained-process-runner.js";
+
+const cgroupRoot = process.env.JBQA_CGROUP_V2_TEST_ROOT;
+
+test("production contained runner executes the adapter in Bubblewrap and its real cgroup v2 scope", {
+  skip: process.platform !== "linux" || typeof cgroupRoot !== "string" || cgroupRoot.length === 0
+}, async (t) => {
+  if (process.getuid() === 0 || process.getgid() === 0) {
+    assert.fail("the real OS-boundary integration must run as an unprivileged host user");
+  }
+
+  const root = mkdtempSync(path.join(os.tmpdir(), "jbqa-real-cgroup-boundary-"));
+  const modulePath = path.join(root, "runner.mjs");
+  const hostUserNamespace = readlinkSync("/proc/self/ns/user");
+  const hostPidNamespace = readlinkSync("/proc/self/ns/pid");
+  const hostNetworkNamespace = readlinkSync("/proc/self/ns/net");
+  const hostUid = process.getuid();
+  const hostGid = process.getgid();
+  writeFileSync(modulePath, `
+    import { readFileSync, readlinkSync } from "node:fs";
+
+    export async function run(input) {
+      const cgroupLines = readFileSync("/proc/self/cgroup", "utf8").split(/\\r?\\n/u);
+      const ownCgroup = cgroupLines.find((line) => line.startsWith("0::")) ?? "";
+      const status = readFileSync("/proc/self/status", "utf8");
+      return {
+        namespaceUid: process.getuid(),
+        namespaceGid: process.getgid(),
+        uidMap: readFileSync("/proc/self/uid_map", "utf8").trim(),
+        gidMap: readFileSync("/proc/self/gid_map", "utf8").trim(),
+        capabilitiesDropped: /^CapEff:\\s+0+$/mu.test(status),
+        processIsNamespacePidOne: process.pid === 1,
+        userNamespaceIsolated: readlinkSync("/proc/self/ns/user") !== input.hostUserNamespace,
+        pidNamespaceIsolated: readlinkSync("/proc/self/ns/pid") !== input.hostPidNamespace,
+        networkNamespaceIsolated: readlinkSync("/proc/self/ns/net") !== input.hostNetworkNamespace,
+        realCgroupMembership: /(?:^|\\/)jbqa-[0-9a-f-]{36}(?:\\/|$)/u.test(ownCgroup)
+      };
+    }
+  `, "utf8");
+
+  const journal = createExecutionEventJournal({ maxEvents: 100 });
+  const runner = createContainedLocalProcessEngineRunner({
+    runner: {
+      engineId: "jb.test.real-cgroup-os-boundary",
+      moduleRoot: root,
+      modulePath,
+      cwd: root,
+      timeoutMs: 15000,
+      killGraceMs: 200
+    },
+    containment: {
+      policy: {
+        required: true,
+        allowUncontainedFallback: false,
+        requireOsSecurityBoundary: true,
+        memoryLimit: "256MiB",
+        cpuLimit: 50,
+        processLimit: 16
+      },
+      cgroupRoot
+    },
+    eventJournal: journal
+  });
+
+  try {
+    const before = runner.getStatus();
+    assert.equal(before.containmentDispatcher.enforced, true);
+    assert.equal(before.containmentDispatcher.resourceControllerReady, true);
+    assert.equal(before.containmentDispatcher.mode, "linux-cgroup-v2");
+    assert.equal(before.containmentDispatcher.securityBoundary.status, "linux-bubblewrap-launcher-ready");
+    assert.equal(before.securityBoundary.launcher.mode, "linux-bubblewrap");
+
+    const result = await runner.run({
+      hostUserNamespace,
+      hostPidNamespace,
+      hostNetworkNamespace,
+      hostUid,
+      hostGid
+    });
+
+    assert.equal(result.namespaceUid, 0);
+    assert.equal(result.namespaceGid, 0);
+    assert.match(result.uidMap, new RegExp("^0\\s+" + hostUid + "\\s+1$"));
+    assert.match(result.gidMap, new RegExp("^0\\s+" + hostGid + "\\s+1$"));
+    assert.equal(result.capabilitiesDropped, true);
+    assert.equal(result.processIsNamespacePidOne, true);
+    assert.equal(result.userNamespaceIsolated, true);
+    assert.equal(result.pidNamespaceIsolated, true);
+    assert.equal(result.networkNamespaceIsolated, true);
+    assert.equal(result.realCgroupMembership, true);
+
+    const lifecycle = journal.getEventsForEngine("jb.test.real-cgroup-os-boundary");
+    const types = lifecycle.map((event) => event.eventType);
+    assert.ok(types.includes("CONTAINMENT_PROCESS_ATTACHED"));
+    assert.ok(types.includes("CONTAINMENT_RESOURCE_SNAPSHOT"));
+    assert.equal(types.includes("CONTAINMENT_FALLBACK_ACTIVE"), false);
+    assert.equal(types.includes("CONTAINMENT_FALLBACK_USED"), false);
+
+    const closed = await runner.close();
+    assert.equal(closed.containmentDispatcher.state, "closed");
+    assert.equal(closed.containmentDispatcher.activeScopes, 0);
+    assert.equal(closed.securityBoundary.launcher.activeExecutions, 0);
+    assert.equal(closed.securityBoundary.launcher.status, "closed");
+    assert.equal(closed.eventJournal.emissionFailures, 0);
+  } finally {
+    await runner.close().catch(() => undefined);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
