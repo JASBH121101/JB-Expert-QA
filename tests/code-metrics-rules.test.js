@@ -145,6 +145,19 @@ test("metrics parse JavaScript, TypeScript and React TSX while reporting actual 
   assert.equal(scopedOnly.length, 1);
   assert.equal(scopedOnly[0].classification, "observation");
   assert.equal(scopedOnly[0].metadata.confidence, "scope-limitation");
+  assert.equal(scopedOnly[0].evidence.summary.unsupportedSourceFiles, 1);
+
+  const scriptsAndSchemas = evaluateCoverage({
+    projectFiles: [
+      file("scripts/check.sh", "if [ -f package.json ]; then echo yes; fi", ".sh"),
+      file("scripts/deploy.ps1", "Write-Output 'deploy'", ".ps1"),
+      file("schema/api.graphql", "type Query { status: String! }", ".graphql")
+    ]
+  });
+  assert.equal(scriptsAndSchemas.length, 1);
+  assert.equal(scriptsAndSchemas[0].metadata.confidence, "scope-limitation");
+  assert.equal(scriptsAndSchemas[0].evidence.summary.unsupportedSourceFiles, 3);
+  assert.deepEqual(scriptsAndSchemas[0].evidence.summary.excludedExtensions, [".graphql", ".ps1", ".sh"]);
 });
 
 test("all code-metrics rules are registered in the project audit rule set", () => {
