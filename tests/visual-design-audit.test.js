@@ -251,6 +251,8 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
         #filter-c { height: 92px; }
         #action-c { margin-top: 14px; }
         #oversized { height: 150px; width: 260px; margin-top: 80px; }
+        #photo-card { height: 170px; width: 260px; margin-top: 80px; }
+        #photo-card img { display: block; width: 240px; height: 140px; object-fit: cover; }
         #stacked-form { display: block; margin-top: 80px; }
         #stacked-form input { display: block; height: 40px; width: 200px; margin-top: 12px; }
         #stack-c { margin-left: 14px; }
@@ -271,6 +273,9 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
         <input id="stack-c" aria-label="Stack C">
       </form>
       <section><button id="oversized">Oversized action</button></section>
+      <section><button id="photo-card" aria-label="Open product photograph">
+        <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="">
+      </button></section>
       <div aria-hidden="true"><button id="hidden-behind">Hidden background control</button></div>
     `);
     const { collectVisualDesignMetrics } = await import("../src/adapters/playwright/visual-design.js");
@@ -282,7 +287,10 @@ test("Playwright collector measures filter dimensions, row alignment and oversiz
     assert.ok(actionGroup, "action group should be collected");
     assert.ok(actionGroup.alignmentOutliers.some((item) => item.selector === "#action-c"));
     assert.equal(actionGroup.alignmentOutliers.length, 1, "only the misaligned action should be reported");
-    assert.ok(metrics.oversizedControls.some((item) => item.selector === "#oversized"));
+    assert.ok(metrics.oversizedControls.some((item) => item.selector === "#oversized"),
+      "large text-only actions must remain detectable");
+    assert.equal(metrics.oversizedControls.some((item) => item.selector === "#photo-card"), false,
+      "media-dominant image controls must not be misclassified as oversized generic actions");
     const stackedGroup = metrics.groups.find((group) => group.selector === "#stacked-form");
     assert.ok(stackedGroup?.columnAlignmentOutliers.some((item) => item.selector === "#stack-c"));
     assert.equal(metrics.componentsMeasured, metrics.candidatesFound - 1);
