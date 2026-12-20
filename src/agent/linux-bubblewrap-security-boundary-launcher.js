@@ -73,6 +73,7 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
   const tempRoot = realpathSync(os.tmpdir());
   const launcherRoot = mkdtempSync(path.join(tempRoot, "jbqa-bwrap-launcher-"));
   const bwrapPath = path.join(launcherRoot, "bwrap-unprivileged");
+  let namespaceProbeDiagnostic = "not-started";
   try {
     copyFileSync(systemBubblewrapPath, bwrapPath);
     chmodSync(bwrapPath, 0o700);
@@ -101,14 +102,24 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
       windowsHide: true,
       env: { PATH: "/usr/bin:/bin", LANG: "C" }
     });
+    namespaceProbeDiagnostic = [
+      "status=" + String(namespaceProbe.status),
+      "signal=" + String(namespaceProbe.signal),
+      "error=" + String(namespaceProbe.error?.code ?? "none"),
+      String(namespaceProbe.stderr ?? "").slice(0, 600),
+      String(namespaceProbe.stdout ?? "").slice(0, 300)
+    ].join("; ").replace(/[\\x00-\\x1f\\x7f]/gu, " ").slice(0, 1200);
     if (namespaceProbe.error || namespaceProbe.status !== 0) {
       throw new Error("UNPRIVILEGED_USER_NAMESPACE_UNAVAILABLE");
     }
-  } catch {
+  } catch (error) {
+    const diagnostic = namespaceProbeDiagnostic === "not-started"
+      ? String(error?.code ?? error?.message ?? "preflight setup failed").slice(0, 300)
+      : namespaceProbeDiagnostic;
     try { rmSync(launcherRoot, { recursive: true, force: true }); } catch {}
     throw new LinuxBubblewrapSecurityBoundaryLauncherError(
       "UNPRIVILEGED_BUBBLEWRAP_UNAVAILABLE",
-      "a non-setuid Bubblewrap binary could not establish the required unprivileged namespaces"
+      "non-setuid Bubblewrap preflight failed: " + diagnostic
     );
   }
   let closed = false;
