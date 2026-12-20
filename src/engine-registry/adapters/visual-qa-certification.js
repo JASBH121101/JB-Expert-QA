@@ -1,0 +1,142 @@
+const LEVELS = Object.freeze([
+  Object.freeze({ id: "visual-structure", name: "Visual Structure QA" }),
+  Object.freeze({ id: "visual-responsive", name: "Visual Responsive QA" }),
+  Object.freeze({ id: "visual-regression", name: "Visual Regression QA" }),
+  Object.freeze({ id: "visual-experience", name: "Visual Experience QA" }),
+  Object.freeze({ id: "visual-design-intelligence", name: "Visual Design Intelligence" })
+]);
+
+const MAX_FINDINGS = 100;
+
+function count(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+}
+
+function levelResult(definition, status, reason, evidence = {}) {
+  return Object.freeze({
+    id: definition.id,
+    name: definition.name,
+    status,
+    reason,
+    evidence: Object.freeze(evidence)
+  });
+}
+
+function findingsFor(findings, expression) {
+  return findings.filter((finding) =>
+    expression.test(String(finding.ruleId || "") + " " + String(finding.title || "")));
+}
+
+function statusFromFindings(findings) {
+  return findings.some((finding) => finding.classification === "failure")
+    ? "FAIL"
+    : findings.some((finding) => finding.classification === "inconclusive")
+      ? "PENDING"
+      : "PASS";
+}
+
+/**
+ * Converts existing deterministic browser evidence into five independent
+ * visual-certification levels. It deliberately does not invent evidence:
+ * missing measurements, absent baselines and absent brand references remain
+ * PENDING rather than being treated as successful empty results.
+ */
+export function assessVisualQaLevels(result) {
+  if (!result || typeof result !== "object" || !result.summary ||
+      !Array.isArray(result.viewports) || !Array.isArray(result.findings)) {
+    throw new TypeError("Visual QA level assessment requires a summarized visual report");
+  }
+
+  const summary = result.summary;
+  const findings = result.findings.slice(0, MAX_FINDINGS);
+  const structureFindings = findingsFor(findings, /structure|layout|alignment|spacing|overlap|form|table|kpi|toolbar|clipping/iu);
+  const responsiveFindings = findingsFor(findings, /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu);
+  const regressionFindings = findingsFor(findings, /visual.regression|pixel|baseline|screenshot/iu);
+  const experienceFindings = findingsFor(findings, /interaction|usability|accessibility|axe|contrast|focus|control/iu);
+  const designFindings = findingsFor(findings, /brand|identity|photograph|composition|aesthetic|visual.design/iu);
+
+  const structuralMeasurements =
+    count(summary.inferredLayoutsMeasured) +
+    count(summary.filterToolbarsMeasured) +
+    count(summary.erpFormsMeasured) +
+    count(summary.erpFieldsMeasured) +
+    count(summary.erpKpiCardsMeasured) +
+    count(summary.erpTablesMeasured);
+
+  const structureCoverage = result.complete === true &&
+    result.viewports.every((viewport) => viewport && viewport.viewport &&
+      Number.isSafeInteger(viewport.viewport.width) &&
+      Number.isSafeInteger(viewport.viewport.height));
+
+  const structureStatus = !structureCoverage || structuralMeasurements === 0
+    ? "PENDING"
+    : statusFromFindings(structureFindings);
+
+  const responsiveCoverage = result.complete === true &&
+    result.viewports.length > 0 &&
+    result.viewports.every((viewport) => viewport.horizontalOverflow !== null &&
+      viewport.visualReadiness?.status === "ready");
+  const responsiveStatus = !responsiveCoverage
+    ? "PENDING"
+    : statusFromFindings(responsiveFindings);
+
+  const baselineCoverage = result.matrix?.totalResults > 0 &&
+    result.viewports.length === result.matrix.totalResults &&
+    result.viewports.every((viewport) => viewport.visualComparison?.status === "compared");
+  const regressionStatus = !baselineCoverage
+    ? "PENDING"
+    : result.viewports.some((viewport) => viewport.visualComparison?.passed !== true)
+      ? "FAIL"
+      : statusFromFindings(regressionFindings);
+
+  const experienceCoverage = result.complete === true &&
+    summary.axeScanComplete === true &&
+    summary.interactionCoverageComplete === true &&
+    result.viewports.every((viewport) => viewport.axeScanCompleted === true);
+  const experienceStatus = !experienceCoverage
+    ? "PENDING"
+    : statusFromFindings(experienceFindings);
+
+  // Brand identity and aesthetic coherence require an approved reference
+  // system and human/contextual sign-off. DOM geometry alone cannot certify it.
+  const designStatus = "PENDING";
+
+  const levels = Object.freeze([
+    levelResult(LEVELS[0], structureStatus,
+      structureStatus === "PENDING" ? "Structural measurement coverage is incomplete or no structural surfaces were measured." :
+        structureStatus === "FAIL" ? "Confirmed structural findings require remediation." : "Measured structural surfaces contain no confirmed failures.",
+      { measuredStructuralSurfaces: structuralMeasurements, viewportCount: result.viewports.length }),
+    levelResult(LEVELS[1], responsiveStatus,
+      responsiveStatus === "PENDING" ? "Responsive matrix, overflow or visual-asset readiness evidence is incomplete." :
+        responsiveStatus === "FAIL" ? "Confirmed responsive findings require remediation." : "Responsive measurements completed without confirmed failures.",
+      { viewportCount: result.viewports.length, horizontalOverflowViewports: count(summary.horizontalOverflowViewports) }),
+    levelResult(LEVELS[2], regressionStatus,
+      regressionStatus === "PENDING" ? "An approved read-only visual baseline is required; no baseline is not a pass." :
+        regressionStatus === "FAIL" ? "One or more baseline comparisons exceeded the accepted threshold." : "All requested screenshots were compared against the supplied baseline.",
+      { comparedViewports: regressionStatus === "PENDING" ? 0 : result.viewports.length, baselineMissing: count(summary.baselineMissing) }),
+    levelResult(LEVELS[3], experienceStatus,
+      experienceStatus === "PENDING" ? "Complete interaction exploration and axe evidence are required for this level." :
+        experienceStatus === "FAIL" ? "Confirmed experience or accessibility findings require remediation." : "Interaction and accessibility evidence completed without confirmed failures.",
+      { axeScanComplete: summary.axeScanComplete === true, interactionCoverageComplete: summary.interactionCoverageComplete === true, axeViolations: count(summary.axeViolations) }),
+    levelResult(LEVELS[4], designStatus,
+      "Automated geometry and heuristics cannot certify brand identity or aesthetic coherence without approved brand references and contextual human review.",
+      { automatedSignalsAvailable: designFindings.length, approvedBrandReferenceProvided: false, humanSignOff: false })
+  ]);
+
+  const overallStatus = levels.some((level) => level.status === "FAIL")
+    ? "FAIL"
+    : levels.every((level) => level.status === "PASS")
+      ? "PASS"
+      : "PENDING";
+
+  return Object.freeze({
+    model: "jb.visual-qa-five-levels/v1",
+    status: overallStatus,
+    certifiedLevels: levels.filter((level) => level.status === "PASS").length,
+    failedLevels: levels.filter((level) => level.status === "FAIL").length,
+    pendingLevels: levels.filter((level) => level.status === "PENDING").length,
+    levels
+  });
+}
+
+export const VISUAL_QA_CERTIFICATION_LEVELS = LEVELS;
