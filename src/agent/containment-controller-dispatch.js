@@ -239,6 +239,10 @@ export function createContainmentControllerDispatcher(options = {}) {
     fallbackReason = error?.code ?? "NATIVE_CONTROLLER_INITIALIZATION_FAILED";
     nativeController = null;
     if (!policy.allowUncontainedFallback || policy.required) {
+      if (securityBoundaryLauncher) {
+        Promise.resolve(securityBoundaryLauncher.close()).catch(() => undefined);
+        securityBoundaryLauncher = null;
+      }
       if (error instanceof ContainmentControllerDispatchError) throw error;
       throw new ContainmentControllerDispatchError(
         "NATIVE_CONTROLLER_INITIALIZATION_FAILED",
