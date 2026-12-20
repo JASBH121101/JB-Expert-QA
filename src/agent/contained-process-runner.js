@@ -260,10 +260,23 @@ export function createContainedLocalProcessEngineRunner(options = {}) {
   let processRunner;
   try {
     const policy = dispatcher.getPolicy();
+    const osSecurityBoundaryLauncher = policy.requireOsSecurityBoundary
+      ? dispatcher.getOsSecurityBoundaryLauncher()
+      : null;
+    if (policy.requireOsSecurityBoundary && osSecurityBoundaryLauncher === null) {
+      throw new ContainedProcessEngineRunnerError(
+        "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+        "the required OS security-boundary launcher was not initialized"
+      );
+    }
     processRunner = createLocalProcessEngineRunner({
       ...runnerOptions,
       resourceController: observedController,
-      requireResourceContainment: policy.required
+      requireResourceContainment: policy.required,
+      ...(policy.requireOsSecurityBoundary ? {
+        osSecurityBoundaryLauncher,
+        requireOsSecurityBoundary: true
+      } : {})
     });
   } catch (error) {
     Promise.resolve(dispatcher.close()).catch(() => undefined);
