@@ -141,7 +141,7 @@ test("production contained runner executes the adapter in Bubblewrap and its rea
     assert.equal(runner.getStatus().securityBoundary.active, false);
     assert.ok(
       journal.getEventsForEngine("jb.test.real-cgroup-os-boundary")
-        .some((event) => event.eventType === "CONTAINMENT_SCOPE_TERMINATED")
+        .some((event) => event.eventType === "CONTAINMENT_SCOPE_CLOSED")
     );
 
     const shutdownWork = await startDescendantWork();
