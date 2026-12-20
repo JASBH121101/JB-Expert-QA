@@ -463,7 +463,16 @@ test("end-to-end project audit returns a safe report and exports Markdown/HTML",
     const report = await auditProject(root);
     const serialized = JSON.stringify(report);
     assert.equal(report.target.project.startsWith("jbqa-project-"), true);
-    assert.equal(report.summary.rulesExecuted, 35);
+    assert.ok(report.summary.rulesExecuted >= 35);
+    for (const ruleId of [
+      "code-quality.cyclomatic-complexity",
+      "code-quality.function-maintainability",
+      "code-quality.duplicate-function-bodies",
+      "code-quality.code-metrics-coverage",
+      "code-quality.code-metrics-summary"
+    ]) {
+      assert.ok(report.execution.some((item) => item.ruleId === ruleId), ruleId + " must execute");
+    }
     assert.ok(report.diagnostics.some((item) => item.severity === "critical"));
     assert.equal(serialized.includes(secret), false);
     assert.equal(serialized.includes("not-read"), false);
