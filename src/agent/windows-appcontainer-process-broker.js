@@ -56,6 +56,7 @@ export function startWindowsAppContainerProcessBroker() {
   let failureMessageSent = false;
   let lastLauncherPhase = null;
   let lastWorkerPhase = null;
+  let lastWorkerErrorClass = null;
   let lastStandardHandlePhase = null;
   let lastWorkerExitPhase = null;
 
@@ -92,7 +93,7 @@ function recordLauncherDiagnostics(chunk) {
     if (workerAt >= 0) {
       const workerStage = line.slice(workerAt + workerMarker.length).trim().split(/\s/u)[0];
       if (/^[A-Z0-9_]{1,40}$/u.test(workerStage)) {
-        lastWorkerPhase = "WORKER_" + workerStage;
+        lastWorkerPhase = workerStage.slice(0, 26);
       }
     }
   }
@@ -109,23 +110,23 @@ function recordLauncherDiagnostics(chunk) {
       const normalized = unmarkedText.toLowerCase();
       if (normalized.includes("cannot find module") || normalized.includes("cannot find package") ||
           normalized.includes("err_module_not_found")) {
-        lastWorkerPhase = "WORKER_MODULE_NOT_FOUND";
+        lastWorkerErrorClass = "MODULE_NOT_FOUND";
       } else if (normalized.includes("access is denied") || normalized.includes("access denied") ||
                  normalized.includes("eacces") || normalized.includes("eperm")) {
-        lastWorkerPhase = "WORKER_ACCESS_DENIED";
+        lastWorkerErrorClass = "ACCESS_DENIED";
       } else if (normalized.includes("unknown file extension") ||
                  normalized.includes("err_unknown_file_extension")) {
-        lastWorkerPhase = "WORKER_UNSUPPORTED_MODULE_EXTENSION";
+        lastWorkerErrorClass = "UNSUPPORTED_EXTENSION";
       } else if (normalized.includes("syntaxerror") || normalized.includes("unexpected token")) {
-        lastWorkerPhase = "WORKER_SYNTAX_ERROR";
+        lastWorkerErrorClass = "SYNTAX_ERROR";
       } else if (normalized.includes("not a valid win32 application")) {
-        lastWorkerPhase = "WORKER_RUNTIME_IMAGE_INVALID";
+        lastWorkerErrorClass = "RUNTIME_IMAGE_INVALID";
       } else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
                  normalized.includes("cannot be found")) {
-        lastWorkerPhase = lastLauncherPhase === "WORKER_RESUMED"
-          ? "WORKER_ENTRYPOINT_NOT_FOUND" : "SCRIPT_PATH_NOT_FOUND";
+        lastWorkerErrorClass = lastLauncherPhase === "WORKER_RESUMED"
+          ? "ENTRYPOINT_NOT_FOUND" : "SCRIPT_PATH_NOT_FOUND";
       } else if (lastLauncherPhase === "WORKER_RESUMED" && lastWorkerPhase === null) {
-        lastWorkerPhase = "WORKER_STDERR_PRESENT";
+        lastWorkerErrorClass = "STDERR_PRESENT";
       } else if (lastLauncherPhase === null) {
         lastLauncherPhase = "POWERSHELL_STDERR";
       }
@@ -229,12 +230,15 @@ function recordLauncherDiagnostics(chunk) {
       }
       if (code !== 0) {
         if (!terminalMessageSent) {
-          const phaseCandidate = lastWorkerPhase ??
+          const workerPhase = lastWorkerPhase
+            ? (lastWorkerPhase + (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")).slice(0, 40)
+            : lastWorkerErrorClass;
+          const phaseCandidate = workerPhase ??
             (lastStandardHandlePhase
               ? lastStandardHandlePhase + "_" + (lastWorkerExitPhase ?? "EXIT_UNKNOWN")
               : lastWorkerExitPhase ?? lastLauncherPhase);
           const phase = typeof phaseCandidate === "string" &&
-            /^[A-Z0-9_]{1,80}$/u.test(phaseCandidate)
+            /^[A-Z0-9_]{1,40}$/u.test(phaseCandidate)
             ? phaseCandidate
             : "UNKNOWN_PHASE";
           sendFailure("APPCONTAINER_EXIT_AFTER_" + phase);
