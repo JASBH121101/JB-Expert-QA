@@ -50,6 +50,7 @@ const requiredFiles = [
   "src/engine-registry/adapters/visual-qa.js",
   "src/engine-registry/adapters/visual-qa-certification.js",
   "src/engine-registry/adapters/visual-design-intelligence.js",
+  "src/visual-qa-cli.js",
   "src/engine-registry/adapters/report-certification.js",
   "src/engine-registry/orchestrator.js",
   "packages/api-testing-engine/src/index.js",
