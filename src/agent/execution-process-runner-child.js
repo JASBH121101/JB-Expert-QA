@@ -16,7 +16,7 @@ let maxInputBytes = 32768;
 
 let maxOutputBytes = 32768;
 
-const MAX_CONTROL_FRAME_BYTES = 1048576;
+const MAX_CONTROL_FRAME_BYTES = 2097152;
 const pipeMode = process.env.JBQA_WORKER_IPC_FD === "3";
 const controlEvents = new EventEmitter();
 let controlInput = null;
@@ -295,7 +295,7 @@ function safeCode(value) {
 async function initialize(message) {
   const allowed = new Set([
     "protocol", "type", "requestId", "engineId", "moduleRoot",
-    "modulePath", "exportName", "maxInputBytes", "maxOutputBytes"
+    "modulePath", "exportName", "maxInputBytes", "maxOutputBytes", "boundary"
   ]);
   if (!validRecord(message, allowed) || message.protocol !== PROTOCOL ||
       message.type !== "initialize" || typeof message.requestId !== "string" ||
