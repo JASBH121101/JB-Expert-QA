@@ -279,6 +279,7 @@ export async function collectThemeContext(page) {
       }
     }
 
+    const typographySamples = samples.filter((sample) => sample.kind === "text");
     const colorTokens = [];
     for (const [scope, element] of [["root", root], ["body", body]]) {
       if (!element) continue;
@@ -304,7 +305,8 @@ export async function collectThemeContext(page) {
         rootClasses: [...root.classList].slice(0, 30),
         bodyClasses: body ? [...body.classList].slice(0, 30) : [],
         colorTokens: colorTokens.slice(0, 200),
-        typographySamples: samples.filter((sample) => sample.kind === "text").slice(0, 180).map((sample) => ({
+        colorTokensTruncated: colorTokens.length > 200,
+        typographySamples: typographySamples.slice(0, 180).map((sample) => ({
           selector: sample.selector,
           fontFamily: sample.fontFamily,
           fontSizePx: sample.fontSizePx,
@@ -316,7 +318,8 @@ export async function collectThemeContext(page) {
         hardcodedColorDeclarations,
         colorTokenScan: {
           scannedCssRules,
-          unreadableStylesheets
+          unreadableStylesheets,
+          colorTokensTruncated: colorTokens.length > 200
         }
       },
       contrastSamples: samples.slice(0, 800)
