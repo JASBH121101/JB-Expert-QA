@@ -333,6 +333,11 @@ async function readSecurityBoundaryExecutionWithCleanup(value) {
 }
 
 function safeFailureCode(error) {
+  if (error?.code === "PROCESS_EXITED" &&
+      typeof error?.cause?.code === "string" &&
+      /^[A-Z0-9_]{1,100}$/u.test(error.cause.code)) {
+    return error.cause.code;
+  }
   if (error?.code === "SECURITY_BOUNDARY_CLEANUP_FAILED" &&
       typeof error?.cause?.code === "string" &&
       /^[A-Z0-9_]{1,100}$/u.test(error.cause.code)) {
