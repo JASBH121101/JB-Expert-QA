@@ -128,8 +128,8 @@ function buildBubblewrapArguments(message, boundary) {
     "--unshare-net",
     "--unshare-uts",
     "--unshare-ipc",
-    "--uid", "65534",
-    "--gid", "65534",
+    "--uid", "0",
+    "--gid", "0",
     "--cap-drop", "ALL",
     "--dir", "/usr",
     "--ro-bind", "/usr", "/usr"
