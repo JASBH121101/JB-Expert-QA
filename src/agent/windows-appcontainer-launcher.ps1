@@ -67,7 +67,7 @@ namespace JBQAAppContainer {
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool InitializeProcThreadAttributeList(IntPtr p,int c,int f,ref IntPtr s);
     [DllImport("kernel32.dll", SetLastError=true)] static extern bool UpdateProcThreadAttribute(IntPtr p,uint f,IntPtr a,IntPtr v,UIntPtr s,IntPtr old,IntPtr ret);
     [DllImport("kernel32.dll")] static extern void DeleteProcThreadAttributeList(IntPtr p);
-    [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool CreateProcessAsUser(IntPtr token,string app,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref StartupInfoEx si,out ProcessInformation pi);
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, ExactSpelling=true, SetLastError=true)] static extern bool CreateProcess(string app,StringBuilder cmd,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr env,string cwd,ref StartupInfoEx si,out ProcessInformation pi);
     [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr p,uint access,out IntPtr token);
     [DllImport("advapi32.dll", SetLastError=true)] static extern bool GetTokenInformation(IntPtr t,int cls,IntPtr b,int len,out int returned);
     [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] static extern bool ConvertSidToStringSid(IntPtr sid,out IntPtr text);
@@ -140,9 +140,9 @@ namespace JBQAAppContainer {
         si.StartupInfo.dwFlags=STARTF_USESTDHANDLES; si.StartupInfo.hStdInput=stdin; si.StartupInfo.hStdOutput=stdout; si.StartupInfo.hStdError=stderr; si.lpAttributeList=attrs;
         env=Marshal.StringToHGlobalUni(envBlock);
         StringBuilder cmd=new StringBuilder(Quote(node)+" "+Quote(worker));
-        if(!CreateProcessAsUser(IntPtr.Zero,node,cmd,IntPtr.Zero,IntPtr.Zero,true,
+        if(!CreateProcess(node,cmd,IntPtr.Zero,IntPtr.Zero,true,
           EXTENDED_STARTUPINFO_PRESENT|CREATE_SUSPENDED|CREATE_UNICODE_ENVIRONMENT|CREATE_NO_WINDOW,
-          env,cwd,ref si,out pi)) throw Fail("CreateProcessAsUser(AppContainer)");
+          env,cwd,ref si,out pi)) throw Fail("CreateProcess(AppContainer)");
         IntPtr token; if(!OpenProcessToken(pi.hProcess,TOKEN_QUERY,out token)) throw Fail("OpenProcessToken(AppContainer)");
         try {
           int isApp=TokenInt(token,TokenIsAppContainer), capCount=TokenInt(token,TokenCapabilities);
