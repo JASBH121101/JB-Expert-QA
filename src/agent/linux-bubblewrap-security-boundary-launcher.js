@@ -100,7 +100,6 @@ export function createLinuxBubblewrapSecurityBoundaryLauncher() {
       const bootstrapPath = path.join(bootstrapDirectory, "execution-process-runner-child.js");
       copyFileSync(WORKER_BOOTSTRAP, bootstrapPath);
       chmodSync(bootstrapPath, 0o400);
-      chmodSync(bootstrapDirectory, 0o500);
       activeExecutions.add(root);
       let cleaned = false;
       return Object.freeze({
