@@ -157,6 +157,24 @@ test("reports common source alias imports as unresolved graph boundaries", () =>
   assert.ok(summary.coverageGaps.some((gap) => gap.includes("aliases")));
 });
 
+test("marks impact reports partial when the 100-path display limit truncates dependents", () => {
+  const dependents = Array.from({ length: 101 }, (_, index) =>
+    file("src/dependent-" + index + ".js", 'import "../src/shared.js";')
+  );
+  const result = evaluate({
+    changedFiles: ["src/shared.js"],
+    projectFiles: [
+      file("src/shared.js", "export const shared = true;"),
+      ...dependents
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.impactedModuleCount, 102);
+  assert.equal(summary.impactedModulesTruncated, true);
+  assert.equal(summary.status, "partial");
+  assert.ok(summary.coverageGaps.some((gap) => gap.includes("100-path report limit")));
+});
+
 test("does not analyze when no changed paths are supplied", () => {
   assert.deepEqual(evaluate({ projectFiles: [file("src/index.js", "export const ok = true;")] }), []);
 });
