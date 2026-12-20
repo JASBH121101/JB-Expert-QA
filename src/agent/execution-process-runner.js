@@ -611,8 +611,9 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
 
     function terminate(reason) {
-      if (terminationReason || exitInfo || !child) return;
+      if (terminationReason || exitInfo) return;
       terminationReason = reason;
+      if (!child) return;
       try {
         transport?.send({
           protocol: PROTOCOL,
