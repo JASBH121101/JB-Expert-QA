@@ -123,12 +123,16 @@ test("production contained runner launches the real adapter in AppContainer and 
       "the Job Object must account for the host broker, PowerShell launcher, AppContainer adapter and its child process"
     );
 
+    let completionTimer;
     const completed = await Promise.race([
       tracked,
       new Promise((_, reject) => {
-        setTimeout(() => reject(new Error("AppContainer adapter did not finish after the active Job Object tree was observed")), 15000);
+        completionTimer = setTimeout(
+          () => reject(new Error("AppContainer adapter did not finish after the active Job Object tree was observed")),
+          15000
+        );
       })
-    ]);
+    ]).finally(() => clearTimeout(completionTimer));
     assert.equal(completed.error, undefined,
       "AppContainer adapter launch failed; sanitized cause=" + (completed.error?.cause?.code ?? "UNKNOWN"));
 
