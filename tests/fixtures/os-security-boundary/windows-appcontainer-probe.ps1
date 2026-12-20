@@ -74,6 +74,7 @@ exit 0
 
 $nativeSource = @'
 using System;
+using System.Globalization;
 using System.ComponentModel;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
