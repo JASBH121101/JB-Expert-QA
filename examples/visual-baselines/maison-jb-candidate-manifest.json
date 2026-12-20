@@ -1,0 +1,22 @@
+{
+  "baselineApproval": {
+    "approved": false,
+    "referenceId": "maison-jb-public-storefront-candidate-2026-12-20",
+    "sourceRunId": 50663951697,
+    "sourceCommit": "42f819a08e21151d4dd899e8a17c74f5ec26dc2d",
+    "capturedAt": "2026-12-20T18:44:28.454Z"
+  },
+  "candidateSet": {
+    "artifactName": "maison-jb-visual-qa-76e8b0a614086ebed7face790dc98daaa7d61bbf",
+    "viewportCount": 16,
+    "themes": ["light", "dark"],
+    "screenshots": 32,
+    "approvedForCertification": false
+  },
+  "notes": [
+    "This manifest points to the first complete, source-controlled candidate capture run, not an approved golden baseline.",
+    "The candidate PNGs are downloaded from the immutable GitHub Actions artifact for comparison during this PR validation.",
+    "Visual Regression QA remains PENDING until the brand owner reviews and explicitly approves this reference set.",
+    "The live storefront rendered identical pixel captures for the light and dark media preferences in the source run because MAISON JB intentionally enforces its permanent dark brand theme."
+  ]
+}
