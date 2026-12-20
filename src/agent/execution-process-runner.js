@@ -683,10 +683,15 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     timeoutHandle = setTimeout(() => terminate("EXECUTION_TIMEOUT"), timeoutMs);
 
+    async function startProcess() {
     try {
       if (requireOsSecurityBoundary) {
-        sandboxExecution = osSecurityBoundaryLauncher.launch(paths);
+        sandboxExecution = await osSecurityBoundaryLauncher.launch(paths);
         child = sandboxExecution.child;
+        if (terminationReason || finished) {
+          try { child.kill("SIGKILL"); } catch {}
+          return;
+        }
         transport = createDeferredFramedIpcTransport();
       } else {
         child = fork(CHILD_BOOTSTRAP, [], {
@@ -716,7 +721,7 @@ export function createLocalProcessEngineRunner(options = {}) {
         error?.code === "BUBBLEWRAP_UNAVAILABLE" ? "OS_SECURITY_BOUNDARY_UNAVAILABLE" : "PROCESS_SPAWN_FAILED",
         "the isolated engine worker could not be started"
       ));
-      return completion;
+      return;
     }
 
     function countLogs(chunk) {
@@ -886,6 +891,10 @@ export function createLocalProcessEngineRunner(options = {}) {
     // A spawn error is not guaranteed to emit "exit"; "close" is the fallback.
     child.on("close", onProcessExit);
 
+
+    }
+
+    void startProcess();
     return completion;
   }
 
