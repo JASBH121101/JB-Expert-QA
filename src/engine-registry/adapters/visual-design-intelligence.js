@@ -127,8 +127,8 @@ export function validateVisualDesignProfile(value) {
     (item, index) => requiredText(item, "designProfile.typography.fontFamilies[" + index + "]", 80).toLowerCase());
   const allowedWeights = readBoundedArray(typography.allowedWeights, "designProfile.typography.allowedWeights", 1, 9,
     (item, index) => {
-      if (!Number.isSafeInteger(item) || item < 100 || item > 900 || item % 100 !== 0) {
-        throw new TypeError("allowed font weights must be integers from 100 to 900 in steps of 100");
+      if (!Number.isSafeInteger(item) || item < 1 || item > 1000) {
+        throw new TypeError("allowed font weights must be integers from 1 to 1000");
       }
       return item;
     });
@@ -240,12 +240,17 @@ export function assessVisualDesignIntelligence({
 
   let paletteTokensMeasured = 0;
   let paletteTokensMissing = 0;
+  let paletteApplicableViewports = 0;
+  let paletteScanIncomplete = false;
   const paletteMismatches = [];
   let typographySamplesMeasured = 0;
   let typographySamplesMissing = 0;
+  let typographyScanIncomplete = false;
   const typographyMismatches = [];
   let visibleImagesMeasured = 0;
+  let photographyEvidenceMissingViewports = 0;
   let imageEvidenceIncomplete = false;
+  let hardcodedColorDeclarationCount = 0;
   const photographyIssues = [];
   let compositionPairsMeasured = 0;
   let compositionEvidenceIncomplete = false;
@@ -254,12 +259,16 @@ export function assessVisualDesignIntelligence({
 
   for (const viewport of viewports) {
     const themeAudit = viewport?.themeAudit;
-    const tokenScanAvailable = themeAudit && Array.isArray(themeAudit.colorTokens);
-    if (!tokenScanAvailable) {
-      paletteTokensMissing += designProfile.colorTokens.length;
+    const tokensForTheme = designProfile.colorTokens.filter((token) =>
+      !token.theme || token.theme === viewport.theme);
+    if (tokensForTheme.length > 0) paletteApplicableViewports += 1;
+    if (!themeAudit || !Array.isArray(themeAudit.colorTokens)) {
+      paletteTokensMissing += tokensForTheme.length;
+      paletteScanIncomplete = true;
     } else {
-      for (const expected of designProfile.colorTokens) {
-        if (expected.theme && expected.theme !== viewport.theme) continue;
+      if (themeAudit.colorTokensTruncated === true) paletteScanIncomplete = true;
+      hardcodedColorDeclarationCount += safeCount(themeAudit.hardcodedColorDeclarationCount, 100000);
+      for (const expected of tokensForTheme) {
         const actual = getTokenValue(themeAudit, expected.name);
         if (actual === null) {
           paletteTokensMissing += 1;
@@ -281,6 +290,7 @@ export function assessVisualDesignIntelligence({
 
     const samples = Array.isArray(themeAudit?.typographySamples)
       ? themeAudit.typographySamples : [];
+    if (themeAudit?.typographySamplesTruncated === true) typographyScanIncomplete = true;
     if (samples.length === 0) typographySamplesMissing += 1;
     for (const sample of samples.slice(0, 300)) {
       typographySamplesMeasured += 1;
@@ -324,6 +334,7 @@ export function assessVisualDesignIntelligence({
 
     const images = Array.isArray(viewport?.visualAssets) ? viewport.visualAssets : [];
     if (!Array.isArray(viewport?.visualAssets)) imageEvidenceIncomplete = true;
+    if (images.length === 0) photographyEvidenceMissingViewports += 1;
     visibleImagesMeasured += images.length;
     for (const image of images) {
       if (image.status !== "loaded") {
@@ -362,11 +373,12 @@ export function assessVisualDesignIntelligence({
     }
   }
 
-  const paletteComplete = matrixComplete && paletteTokensMissing === 0;
+  const paletteComplete = matrixComplete && paletteApplicableViewports === viewports.length &&
+    paletteTokensMissing === 0 && !paletteScanIncomplete;
   const typographyComplete = matrixComplete && typographySamplesMissing === 0 &&
-    typographySamplesMeasured >= viewports.length;
+    typographySamplesMeasured >= viewports.length && !typographyScanIncomplete;
   const photographyComplete = matrixComplete && visibleImagesMeasured > 0 &&
-    !imageEvidenceIncomplete;
+    photographyEvidenceMissingViewports === 0 && !imageEvidenceIncomplete;
   const compositionComplete = matrixComplete && compositionPairsMeasured > 0 &&
     !compositionEvidenceIncomplete;
   const automatedFailure = paletteMismatches.length > 0 ||
@@ -399,19 +411,24 @@ export function assessVisualDesignIntelligence({
         sum + viewports.filter((viewport) => !token.theme || token.theme === viewport.theme).length, 0),
       paletteTokensMeasured,
       paletteTokensMissing,
+      paletteApplicableViewports,
+      paletteScanIncomplete,
       paletteMismatches: Object.freeze(paletteMismatches),
+      hardcodedColorDeclarationCount,
       typographySamplesMeasured,
       typographySamplesMissingViewports: typographySamplesMissing,
+      typographyScanIncomplete,
       typographyMismatches: Object.freeze(typographyMismatches),
       visibleImagesMeasured,
+      photographyEvidenceMissingViewports,
       photographyIssues: Object.freeze(photographyIssues),
       compositionPairsMeasured,
       compositionFailures,
       compositionWarnings,
-      paletteStatus: !paletteComplete ? "PENDING" : paletteMismatches.length ? "FAIL" : "PASS",
-      typographyStatus: !typographyComplete ? "PENDING" : typographyMismatches.length ? "FAIL" : "PASS",
-      photographyStatus: !photographyComplete ? "PENDING" : photographyIssues.length ? "FAIL" : "PASS",
-      compositionStatus: !compositionComplete ? "PENDING" : compositionFailures ? "FAIL" : "PASS",
+      paletteStatus: paletteMismatches.length ? "FAIL" : !paletteComplete ? "PENDING" : "PASS",
+      typographyStatus: typographyMismatches.length ? "FAIL" : !typographyComplete ? "PENDING" : "PASS",
+      photographyStatus: photographyIssues.length ? "FAIL" : !photographyComplete ? "PENDING" : "PASS",
+      compositionStatus: compositionFailures ? "FAIL" : !compositionComplete ? "PENDING" : "PASS",
       referenceApprovedAt: designProfile.referenceApprovedAt,
       referenceApprovedBy: designProfile.referenceApprovedBy,
       reviewId: designReview?.reviewId ?? null,
