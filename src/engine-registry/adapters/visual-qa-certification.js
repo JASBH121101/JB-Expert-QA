@@ -211,8 +211,13 @@ export function assessVisualQaLevels(result) {
         findingsTruncated
       }),
     levelResult(LEVELS[2], regressionStatus,
-      regressionStatus === "PENDING" ? "An approved read-only visual baseline is required; no baseline is not a pass." :
-        regressionStatus === "FAIL" ? "One or more baseline comparisons exceeded the accepted threshold." : "All requested screenshots were compared against the supplied baseline.",
+      regressionStatus === "PENDING"
+        ? baselineCoverage && !baselineApproved
+          ? "All candidate screenshots were compared, but the reference set still requires explicit owner approval."
+          : "An approved read-only visual baseline is required; no baseline is not a pass."
+        : regressionStatus === "FAIL"
+          ? "One or more approved baseline comparisons exceeded the accepted threshold."
+          : "All requested screenshots were compared against the approved baseline.",
       {
         comparedViewports: count(summary.visualComparisons),
         baselineMissing: count(summary.baselineMissing),
@@ -233,7 +238,12 @@ export function assessVisualQaLevels(result) {
       designIntelligence?.reason ??
         "Brand references, measured design evidence and target-specific human review are required for Visual Design Intelligence.",
       {
-        automatedSignalsAvailable: designFindings.length,
+        automatedSignalsAvailable:
+          count(designIntelligence?.evidence?.paletteTokensMeasured) +
+          count(designIntelligence?.evidence?.typographySamplesMeasured) +
+          count(designIntelligence?.evidence?.visibleImagesMeasured) +
+          count(designIntelligence?.evidence?.compositionPairsMeasured),
+        designFindingsReturned: designFindings.length,
         automatedStatus: designIntelligence?.automatedStatus ?? "PENDING",
         ...(designIntelligence?.evidence ?? {}),
         approvedBrandReferenceProvided: designIntelligence?.evidence?.referenceApproved === true,
