@@ -206,20 +206,51 @@ export const erpAdminRules = [
     evaluate(context) {
       const metrics = context.erpAdminMetrics;
       if (!metrics || metrics.status !== "truncated") return [];
+      const forms = Array.isArray(metrics.forms) ? metrics.forms : [];
+      const tables = Array.isArray(metrics.tables) ? metrics.tables : [];
+      const geometryTruncations = forms.filter((form) => form.fieldGeometryTruncated);
+      const overlapTruncations = forms.filter((form) => form.overlapPairsTruncated);
+      const tableTruncations = tables.filter((table) => table.rowsTruncated || table.columnsTruncated);
       return [{
         id: "UIERP-008",
         title: "ERP/admin structure scan reached a collection limit",
-        description: "The bounded scan reached one or more collection limits; some forms, fields, KPI cards or tables may not have been measured.",
+        description: "The bounded scan reached one or more collection limits; form geometry, overlap samples or table rows/columns may be incomplete.",
         severity: "low",
         classification: "inconclusive",
         location: null,
         evidence: {
           kind: "erp-admin-scan-truncated",
           formCount: metrics.formCount,
+          formCountObserved: metrics.formCountObserved ?? metrics.formCount,
           fieldsMeasured: metrics.fieldsMeasured,
+          fieldsObserved: metrics.fieldsObserved ?? metrics.fieldsMeasured,
           actionsMeasured: metrics.actionsMeasured,
+          actionsObserved: metrics.actionsObserved ?? metrics.actionsMeasured,
           kpiCardCount: metrics.kpiCardCount,
+          kpiCardCountObserved: metrics.kpiCardCountObserved ?? metrics.kpiCardCount,
           tableCount: metrics.tableCount,
+          tableCountObserved: metrics.tableCountObserved ?? metrics.tableCount,
+          geometryTruncatedFormCount: geometryTruncations.length,
+          overlapPairsTruncatedFormCount: overlapTruncations.length,
+          truncatedTableCount: tableTruncations.length,
+          geometryTruncations: geometryTruncations.slice(0, 20).map((form) => ({
+            selector: form.selector,
+            fieldGeometryCount: form.fieldGeometryCount,
+            fieldGeometryTotalCount: form.fieldGeometryTotalCount
+          })),
+          overlapTruncations: overlapTruncations.slice(0, 20).map((form) => ({
+            selector: form.selector,
+            overlapPairsSampled: form.overlapPairs?.length ?? 0
+          })),
+          tableTruncations: tableTruncations.slice(0, 20).map((table) => ({
+            selector: table.selector,
+            rowCountMeasured: table.rowCount,
+            rowCountObserved: table.rowCountObserved,
+            rowsTruncated: table.rowsTruncated,
+            columnCountMeasured: table.columnCount,
+            columnCountObserved: table.columnCountObserved,
+            columnsTruncated: table.columnsTruncated
+          })),
           scanLimits: metrics.scanLimits
         },
         recommendation: "Treat this report as partial. Run the audit against a focused screen or deliberately adjust the bounded limits after profiling; do not interpret an incomplete scan as a clean result."
