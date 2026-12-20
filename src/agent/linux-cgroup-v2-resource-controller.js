@@ -60,8 +60,17 @@ function readText(filePath, code) {
 function writeText(filePath, value, code) {
   try {
     writeFileSync(filePath, String(value), { encoding: "utf8" });
-  } catch {
-    throw new LinuxCgroupV2ResourceControllerError(code, "cgroup v2 control update was rejected");
+  } catch (error) {
+    const systemErrorCode = typeof error?.code === "string" &&
+      /^[A-Z][A-Z0-9_]{0,31}$/u.test(error.code)
+      ? error.code
+      : "UNKNOWN";
+    const wrapped = new LinuxCgroupV2ResourceControllerError(
+      code,
+      "cgroup v2 control update was rejected (" + systemErrorCode + ")"
+    );
+    wrapped.systemErrorCode = systemErrorCode;
+    throw wrapped;
   }
 }
 
