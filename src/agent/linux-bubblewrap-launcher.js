@@ -343,6 +343,7 @@ export function createLinuxBubblewrapLauncher(options = {}) {
         }
       };
       ipcServer.on("connection", (socket) => {
+        socket.on("error", () => undefined);
         if (acceptedSocket) {
           socket.destroy();
           return;
@@ -474,6 +475,9 @@ export function createLinuxBubblewrapLauncher(options = {}) {
           if (cleaned) return;
           cleaned = true;
           try {
+            try { ipcServer?.close(); } catch {}
+            try { acceptedSocket?.destroy(); } catch {}
+            try { if (socketPath) unlinkSync(socketPath); } catch {}
             rmSync(scratchPath, { recursive: true, force: false, maxRetries: 2, retryDelay: 20 });
             activeLaunches = Math.max(0, activeLaunches - 1);
           } catch (error) {
