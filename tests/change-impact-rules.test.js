@@ -193,6 +193,7 @@ test("marks bundler glob expansion and unrecognised custom aliases as partial", 
       file("src/target.js", "export const target = true;"),
       file("src/glob-consumer.js", 'const pages = import.meta.glob("./pages/*.js");'),
       file("src/alias-consumer.js", 'import Panel from "@components/Panel"; export default Panel;'),
+      file("src/virtual-consumer.js", 'import template from "virtual:generated";'),
       file("tests/alias.test.js", 'import "../src/alias-consumer.js";')
     ],
     packageManifests: [{
@@ -205,6 +206,9 @@ test("marks bundler glob expansion and unrecognised custom aliases as partial", 
   assert.ok(summary.dynamicImportBoundaries >= 1);
   assert.ok(summary.nonRelativeAliasReferences.some((item) =>
     item.specifier === "@components/Panel"
+  ));
+  assert.ok(summary.nonRelativeAliasReferences.some((item) =>
+    item.specifier === "virtual:generated"
   ));
   assert.ok(summary.coverageGaps.some((gap) => gap.includes("non-relative import specifiers")));
 });
