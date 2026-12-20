@@ -29,14 +29,15 @@ This document defines which file formats the local scanner can read, which sourc
 
 The extended parser is used by:
 - AST complexity, function maintainability and exact normalized duplicate-body metrics.
-- Static relative import/re-export graph analysis used by change-impact test recommendations.
-- Unused-export reachability, unresolved relative import checks and circular module graph analysis.
+- The static relative import/re-export graph used by change-impact test recommendations.
+
+The existing dead-code export reachability, unresolved-import and circular-module rules retain their legacy Acorn JavaScript module profile in this change. Their coverage is still reported separately and may remain partial when typed or framework-specific files are present.
 
 The change-impact graph remains recommendation-only: it selects connected test files; it does not execute them. The graph resolves extensionless paths, common JS-to-TS/TSX source extensions, and TypeScript `import = require()` declarations with literal module targets. It does not resolve arbitrary compiler aliases such as `@/`, `~/`, `#/` or `src/`, package imports, or non-literal runtime loading. Those boundaries are reported as partial where detected.
 
 ## Deliberately scoped analyses
 
-Unused local bindings/imports and unreferenced function/class declarations still use conservative JavaScript-only lexical heuristics. They are not enabled for TypeScript/JSX just because those files now parse for metrics and module graphs. When typed sources are present, the report emits `CODE-DEAD-LOCAL-TYPED-SCOPE` with `coverage-warning` confidence and the overall assessment remains partial.
+Unused local bindings/imports and unreferenced function/class declarations still use conservative JavaScript-only lexical heuristics. The existing dead-code export and dependency graph also retains its JavaScript-only Acorn parser profile; this PR does not silently broaden that legacy contract. These analyses are not enabled for TypeScript/JSX just because those files now parse for metrics and change-impact recommendations. When typed sources are present, the report emits `CODE-DEAD-LOCAL-TYPED-SCOPE` with `coverage-warning` confidence and the overall assessment remains partial.
 
 Vue and Svelte single-file components are read by the scanner but are not parsed as framework components. Their internal scripts, template bindings, generated module references and lifecycle semantics are not traversed. Their presence therefore limits module graph coverage when they contain imports/exports.
 
