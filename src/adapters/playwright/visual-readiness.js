@@ -7,7 +7,7 @@
 export const VISUAL_READINESS_LIMITS = Object.freeze({
   maxImages: 120,
   maxWaitMs: 1800,
-  maxScrollCheckpoints: 8,
+  maxScrollCheckpoints: 12,
   scrollSettleMs: 80
 });
 
