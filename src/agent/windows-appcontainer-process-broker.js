@@ -247,10 +247,13 @@ function recordLauncherDiagnostics(chunk) {
           const phaseCandidate = workerPhase ??
             (lastPowerShellFailurePhase
               ? lastPowerShellFailurePhase + (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
+              : null) ??
+            (lastLauncherPhase
+              ? lastLauncherPhase + (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
               : lastWorkerErrorClass) ??
             (lastStandardHandlePhase
               ? lastStandardHandlePhase + "_" + (lastWorkerExitPhase ?? "EXIT_UNKNOWN")
-              : lastWorkerExitPhase ?? lastLauncherPhase);
+              : lastWorkerExitPhase);
           const phase = typeof phaseCandidate === "string" &&
             /^[A-Z0-9_]{1,40}$/u.test(phaseCandidate)
             ? phaseCandidate
