@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 public static class JBQAAppContainerToken {
   [DllImport("advapi32.dll", SetLastError=true)] public static extern bool OpenProcessToken(IntPtr process, UInt32 access, out IntPtr token);
   [DllImport("advapi32.dll", SetLastError=true)] public static extern bool GetTokenInformation(IntPtr token, int infoClass, IntPtr buffer, int length, out int returned);
-  [DllImport("advapi32.dll", SetLastError=true)] public static extern bool ConvertSidToStringSid(IntPtr sid, out IntPtr stringSid);
+  [DllImport("advapi32.dll", CharSet=CharSet.Unicode, EntryPoint="ConvertSidToStringSidW", SetLastError=true)] public static extern bool ConvertSidToStringSid(IntPtr sid, out IntPtr stringSid);
   [DllImport("kernel32.dll")] public static extern IntPtr GetCurrentProcess();
   [DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr memory);
   [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
@@ -96,7 +96,7 @@ namespace JBQANative {
     private static extern int CreateAppContainerProfile(string name,string displayName,string description,IntPtr capabilities,UInt32 capabilityCount,out IntPtr sid);
     [DllImport("userenv.dll", CharSet=CharSet.Unicode, PreserveSig=true)]
     private static extern int DeleteAppContainerProfile(string name);
-    [DllImport("advapi32.dll", SetLastError=true)] private static extern bool ConvertSidToStringSid(IntPtr sid,out IntPtr stringSid);
+    [DllImport("advapi32.dll", CharSet=CharSet.Unicode, EntryPoint="ConvertSidToStringSidW", SetLastError=true)] private static extern bool ConvertSidToStringSid(IntPtr sid,out IntPtr stringSid);
     [DllImport("advapi32.dll", SetLastError=true)] private static extern IntPtr FreeSid(IntPtr sid);
     [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)] private static extern bool ConvertStringSidToSid(string text,out IntPtr sid);
     [DllImport("kernel32.dll")] private static extern IntPtr LocalFree(IntPtr memory);
