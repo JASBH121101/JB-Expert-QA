@@ -119,6 +119,7 @@ Example shape (replace every illustrative value with the exact values from the a
     "typography": {
       "fontFamilies": ["<approved-font-family>"],
       "minimumBodyFontPx": 14,
+      "minimumCaptionFontPx": 12,
       "minimumHeadingFontPx": 22,
       "minimumSubheadingFontPx": 16,
       "allowedWeights": [400, 500, 600, 700]
@@ -145,13 +146,13 @@ Example shape (replace every illustrative value with the exact values from the a
 ```
 
 - `colorTokens` accepts 2–12 CSS custom properties. Values are compared exactly after whitespace/case normalization; use the `theme` field when light and dark themes have different approved values. These values must come from the approved reference, not guesses.
-- `typography` checks the first computed font family, measured body size, h1/h2 heading size, h3–h6 subheading size and used font weights. Distinct heading floors prevent small card headings from being compared with hero-title thresholds. It is a deterministic consistency check, not a substitute for full accessibility conformance.
+- `typography` checks the first computed font family, measured body size, caption/eyebrow size, h1/h2 heading size, h3–h6 subheading size and used font weights. Distinct caption and heading floors prevent labels and small card headings from being compared with paragraph or hero-title thresholds. It is a deterministic consistency check, not a substitute for full accessibility conformance.
 - `photography` checks visible image source dimensions, actual rendered-to-source upscaling and aspect-ratio distortion. Missing upscale measurements remain pending. It does not determine whether a perfume photograph is beautiful, on-brand or art-directed correctly.
 - `composition` uses the existing media/copy layout measurements and their findings. It does not create a second geometry engine.
 - `designReview.checklist` requires explicit contextual sign-off for brand identity, photography art direction, composition and aesthetic coherence. An approved review is rejected unless every item is true.
 - `designReview` is a reviewer attestation for the exact audit result, not a cryptographic identity proof. A previously approved brand guide alone is not approval of every published page.
 
-For MAISON JB, the profile should use the formally approved charcoal, burgundy and flat-gold values, the approved typefaces, and the final photographic rules. The current charcoal value `#121212` can be recorded; the exact burgundy/gold values and font families must be taken from the approved source files rather than inferred.
+For MAISON JB, the provisional profile uses the measured body-scoped Dark Luxury tokens and live computed typefaces (Avenir Next, Bodoni MT and the Georgia fallback used by the occasion carousel). It also records the variable-font weights measured in the storefront. The font and palette list remains provisional until the brand owner approves it. The current charcoal value `#121212` can be recorded; the exact burgundy/gold values and font families must be taken from the approved source files rather than inferred.
 
 The public report includes bounded token matches/mismatches, font samples and mismatches, image measurements, composition coverage and reviewer metadata. It omits source image URLs, screenshot paths, baseline paths and unrestricted browser evidence. Human approval does not suppress measured FAIL results.
 
