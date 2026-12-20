@@ -274,9 +274,14 @@ export function createContainmentControllerDispatcher(options = {}) {
       resourceControllerReady: nativeController !== null,
       securityBoundary: Object.freeze({
         required: policy.requireOsSecurityBoundary,
-        status: securityBoundaryLauncher ? "linux-bubblewrap-launcher-ready" :
-          nativeController ? "resource-limits-only" : "uncontained",
-        mode: securityBoundaryLauncher ? "linux-bubblewrap" : "none",
+        status: securityBoundaryLauncher
+          ? capabilities.platform === "win32"
+            ? "windows-appcontainer-launcher-ready"
+            : "linux-bubblewrap-launcher-ready"
+          : nativeController ? "resource-limits-only" : "uncontained",
+        mode: securityBoundaryLauncher
+          ? capabilities.platform === "win32" ? "windows-appcontainer" : "linux-bubblewrap"
+          : "none",
         launcherReady: securityBoundaryLauncher !== null,
         identityIsolation: securityBoundaryLauncher !== null,
         filesystemIsolation: securityBoundaryLauncher !== null,
