@@ -161,3 +161,6 @@ The public report includes bounded token matches/mismatches, font samples and mi
 Visual Structure QA accepts generic page evidence in addition to ERP-specific measurements: visible containers, text, interactive elements, form controls, headings, cards, explicit and inferred media/copy pairs, and carousel groups. It no longer depends on ERP forms/KPIs or filter toolbars being present.
 
 Visual Responsive QA requires non-empty computed typography samples for each requested viewport/theme, in addition to overflow and settled visual-asset evidence. A truncated or missing typography sample set cannot silently become a responsive PASS.
+
+
+The repository includes a source-grounded but explicitly unapproved starting profile at `examples/visual-design-profiles/maison-jb.provisional.json`. Its color values and font families were copied from the referenced MAISON JB stylesheet blob; it is intentionally marked `referenceApproved: false`. It is for the first comparison run only. A brand owner must approve the final design reference, confirm theme-specific overrides and photography floors, and record the contextual review before Visual Design Intelligence can become PASS.
