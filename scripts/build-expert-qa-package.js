@@ -73,6 +73,8 @@ const requiredFiles = [
   "src/security-url-cli.js",
   "src/autopilot-cli.js",
   "src/adapters/playwright/audit-url.js",
+  "src/adapters/playwright/admin-interface.js",
+  "src/specialists/ui-ux/admin-interface.js",
   "src/adapters/playwright/interactions.js",
   "src/adapters/visual/png-diff.js",
   "src/specialists/responsive/index.js",
