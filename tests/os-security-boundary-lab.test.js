@@ -169,7 +169,8 @@ test("Linux native namespace, filesystem and network boundary", async (t) => {
 
 
 async function runWindowsAppContainerProbe() {
-  const workRoot = mkdtempSync(path.join(os.tmpdir(), "jbqa-appcontainer-work-"));
+  const disposableRoot = process.env.RUNNER_TEMP ?? os.tmpdir();
+  const workRoot = mkdtempSync(path.join(disposableRoot, "jbqa-appcontainer-work-"));
   const fixtureDir = path.join(workRoot, "fixture");
   const scratchDir = path.join(workRoot, "scratch");
   const privateDir = mkdtempSync(path.join(os.homedir(), "jbqa-appcontainer-private-"));
