@@ -114,8 +114,7 @@ jobs:
             --themes=light,dark \
             --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
             --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \
-            --output="$RUNNER_TEMP/maison-jb-visual-report.json" \
-            --no-interactions
+            --output="$RUNNER_TEMP/maison-jb-visual-report.json"
       - name: Summarize audit result
         if: always()
         env:
@@ -146,7 +145,7 @@ jobs:
             "|---|---|",
             ...levels.map((level) => "| " + level.name + " | **" + level.status + "** |"),
             "",
-            "Visual Regression and Visual Design Intelligence remain pending until reviewed baselines and an approved brand reference/review are supplied. Interaction exploration was deliberately disabled for this first public read-only pass."
+            "Visual Regression and Visual Design Intelligence remain pending until reviewed baselines and an approved brand reference/review are supplied. Interaction exploration is bounded to internal menus/toggles; order, payment, contact, WhatsApp, submit and destructive actions are excluded."
           ].join("\n");
           await appendFile(summaryPath, summary + "\n");
           NODE
