@@ -79,7 +79,7 @@ export function startWindowsAppContainerProcessBroker() {
 function recordLauncherDiagnostics(chunk) {
   const text = chunk.toString("utf8");
   const marker = "[JBQA_APPCONTAINER_PHASE] ";
-  const powershellFailure = text.match(/\\[JBQA_APPCONTAINER_FAILURE\\]\\s+([A-Za-z0-9_]+)\\s+0x([A-Fa-f0-9]{8})\\s+line=(\\d+)\\s+inner=([A-Za-z0-9_>]+)\\s+win32=(none|\\d+)/u);
+  const powershellFailure = text.match(/\[JBQA_APPCONTAINER_FAILURE\]\s+([A-Za-z0-9_]+)\s+0x([A-Fa-f0-9]{8})\s+line=(\d+)\s+inner=([A-Za-z0-9_>]+)\s+win32=(none|\d+)/u);
   if (powershellFailure) {
     const lineNumber = Number(powershellFailure[3]);
     if (Number.isSafeInteger(lineNumber) && lineNumber > 0 && lineNumber < 10000) {
