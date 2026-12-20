@@ -120,6 +120,8 @@ function buildBubblewrapArguments(message, boundary) {
 
   const args = [
     "--die-with-parent",
+    "--as-pid-1",
+    "--sync-fd", "3",
     "--new-session",
     "--unshare-user",
     "--unshare-pid",
@@ -162,7 +164,6 @@ function buildBubblewrapArguments(message, boundary) {
     "--setenv", "LC_ALL", "C",
     "--setenv", "NODE_CHANNEL_FD", "3",
     "--setenv", "NODE_CHANNEL_SERIALIZATION_MODE", "json",
-    "--preserve-fds", "1",
     "--",
     runtimeCommand
   );
