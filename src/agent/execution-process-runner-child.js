@@ -172,7 +172,7 @@ function verifyLinuxBubblewrapBoundary(boundary) {
   };
   if (Object.entries(namespaces).some(([name, value]) =>
     typeof boundary.hostNamespaces[name] !== "string" ||
-    !/^\\w+\\:\\[[0-9]+\\]$/u.test(boundary.hostNamespaces[name]) ||
+    !/^\\w+:\\[[0-9]+\\]$/u.test(boundary.hostNamespaces[name]) ||
     value === boundary.hostNamespaces[name])) {
     throw codedError("PROCESS_BOUNDARY_VERIFICATION_FAILED");
   }
