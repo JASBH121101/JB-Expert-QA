@@ -18,6 +18,7 @@ function report(overrides = {}) {
     viewport: { width: 1440, height: 900 },
     horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
     visualReadiness: { status: "ready" },
+    responsiveTypography: { samplesMeasured: 18, truncated: false },
     visualComparison: null,
     axeScanCompleted: true,
     interaction: { enabled: true }
