@@ -21,6 +21,7 @@ const profileInput = () => ({
   typography: {
     fontFamilies: ["Inter"],
     minimumBodyFontPx: 14,
+    minimumCaptionFontPx: 12,
     minimumHeadingFontPx: 22,
     minimumSubheadingFontPx: 16,
     allowedWeights: [400, 500, 600, 700]
@@ -84,6 +85,11 @@ test("the checked-in MAISON JB profile is source-grounded but explicitly provisi
   assert.equal(profile.brandName, "MAISON JB");
   assert.equal(profile.referenceApproved, false);
   assert.equal(profile.referenceApprovedBy, null);
+  assert.equal(profile.typography.minimumCaptionFontPx, 12);
+  assert.equal(profile.typography.fontFamilies.includes("Avenir Next"), true);
+  assert.equal(profile.typography.fontFamilies.includes("Georgia"), true);
+  assert.equal(profile.typography.allowedWeights.includes(450), true);
+  assert.equal(profile.typography.allowedWeights.includes(550), true);
   assert.equal(profile.colorTokens.find((token) => token.name === "--gold").value, "#D4AF37");
   assert.equal(profile.colorTokens.find((token) => token.name === "--dark").value, "#5A0D1C");
   assert.equal(source.reviewStatus, "PROVISIONAL_NOT_APPROVED");
@@ -152,6 +158,43 @@ test("missing profile or missing target-specific sign-off never self-certifies V
   });
   assert.equal(withoutReview.automatedStatus, "PASS");
   assert.equal(withoutReview.status, "PENDING");
+});
+
+test("body-scoped MAISON JB tokens override root defaults and caption roles use their own floor", () => {
+  const mobile = viewport("mobile");
+  mobile.themeAudit.colorTokens = [
+    { name: "--brand-background", value: "#ffffff", scope: "root" },
+    { name: "--brand-background", value: "#111114", scope: "body" },
+    { name: "--brand-accent", value: "#D4AF37", scope: "root" },
+    { name: "--brand-accent", value: "#D4AF37", scope: "body" }
+  ];
+  mobile.themeAudit.typographySamples = [
+    { selector: "p.eyebrow", fontFamily: "Avenir Next, sans-serif", fontSizePx: 13, fontWeight: 450, semanticKind: "caption" },
+    { selector: "p.maison-occasion-slide__notes", fontFamily: "Avenir Next, sans-serif", fontSizePx: 13, fontWeight: 550, semanticKind: "caption" },
+    { selector: "h3.maison-occasion-slide__title", fontFamily: "Georgia, Times New Roman, serif", fontSizePx: 18, fontWeight: 700, semanticKind: "heading", headingLevel: 3 }
+  ];
+  const source = profileInput();
+  source.referenceId = "maison-jb-live-dark-css";
+  source.colorTokens = [
+    { name: "--brand-background", value: "#111114" },
+    { name: "--brand-accent", value: "#D4AF37" }
+  ];
+  source.typography.fontFamilies = ["Avenir Next", "Bodoni MT", "Georgia", "Times New Roman"];
+  source.typography.allowedWeights = [400, 450, 500, 550, 600, 700];
+  const result = assessVisualDesignIntelligence({
+    designProfile: validateVisualDesignProfile(source),
+    viewports: [mobile],
+    findings: [],
+    matrixComplete: true
+  });
+  assert.equal(result.status, "PENDING");
+  assert.equal(result.automatedStatus, "PENDING");
+  assert.equal(result.evidence.assessmentMode, "provisional-advisory");
+  assert.equal(result.evidence.candidateComplete, true);
+  assert.equal(result.evidence.candidateStatuses.palette, "PASS");
+  assert.equal(result.evidence.candidateStatuses.typography, "PASS");
+  assert.equal(result.evidence.paletteMismatches.length, 0);
+  assert.equal(result.evidence.typographyMismatches.length, 0);
 });
 
 test("matching brand tokens, typography, photography and composition plus approved review produce PASS", () => {
