@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $childWorker = @'
 param([string]$ResultPath,[string]$SentinelPath,[string]$DeniedWritePath,[string]$ScratchPath,[int]$LoopbackPort)
 $ErrorActionPreference = 'Stop'
-$tokenSource = @'
+$tokenSource = @"
 using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -35,7 +35,7 @@ public static class JBQAAppContainerToken {
     } finally { CloseHandle(token); }
   }
 }
-'@
+"@
 Add-Type -TypeDefinition $tokenSource -Language CSharp
 $identitySid = [JBQAAppContainerToken]::ReadSid()
 $fixtureContent = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'fixture-marker.txt'))
