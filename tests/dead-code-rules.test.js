@@ -94,15 +94,46 @@ test("reports parse coverage warnings instead of treating unparsable modules as 
   assert.equal(findings.some((item) => item.evidence?.path === "src/broken.js"), false);
 });
 
-test("reports unsupported TypeScript module syntax as an explicit coverage warning", () => {
+test("parses TypeScript type exports and resolves type-only TSX imports", () => {
   const findings = evaluate({
-    projectFiles: [{ path: "src/component.ts", extension: ".ts", content: "export const component = true;" }],
+    projectFiles: [
+      {
+        path: "src/types.ts",
+        extension: ".ts",
+        content: [
+          "export interface WidgetProps { title: string; enabled: boolean }",
+          'export type ButtonVariant = "primary" | "secondary";'
+        ].join("\n")
+      },
+      {
+        path: "src/Widget.tsx",
+        extension: ".tsx",
+        content: [
+          'import type { WidgetProps, ButtonVariant } from "./types.js";',
+          "function Widget(props: WidgetProps & { variant: ButtonVariant }) {",
+          "  return <button>{props.title}</button>;",
+          "}"
+        ].join("\n")
+      }
+    ],
+    packageManifests: []
+  });
+  assert.deepEqual(findings, []);
+});
+
+test("keeps Vue single-file components as an explicit module graph coverage boundary", () => {
+  const findings = evaluate({
+    projectFiles: [{
+      path: "src/component.vue",
+      extension: ".vue",
+      content: "<script>export default { name: 'Component' };</script>"
+    }],
     packageManifests: []
   });
   assert.equal(findings.length, 1);
   assert.equal(findings[0].id, "CODE-DEAD-EXPORT-SCAN-PARTIAL");
   assert.equal(findings[0].metadata.confidence, "coverage-warning");
-  assert.deepEqual(findings[0].evidence.unsupportedSourceFiles, ["src/component.ts"]);
+  assert.deepEqual(findings[0].evidence.unsupportedSourceFiles, ["src/component.vue"]);
 });
 
 test("project audit exposes dead-code analysis coverage and candidate counts", async () => {
@@ -293,7 +324,8 @@ test("reports missing relative imports but resolves extensionless, TypeScript, J
   assert.equal(unresolved[0].evidence.specifier, "./missing.js");
   assert.equal(unresolved[0].severity, "medium");
   assert.equal(unresolved[0].metadata.confidence, "review-required");
-  assert.ok(findings.some((item) => item.id === "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES"));
+  assert.equal(findings.some((item) => item.id === "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES"), false,
+    "TypeScript imports are parsed by the Babel adapter");
 });
 
 test("does not call paths outside the scan root unresolved and reports parse or dynamic coverage gaps", () => {
@@ -311,10 +343,10 @@ test("does not call paths outside the scan root unresolved and reports parse or 
   assert.equal(partial.some((item) => item.id.startsWith("CODE-IMPORT-UNRESOLVED-")), false);
 });
 
-test("marks TypeScript and framework import syntax as uncovered by the JavaScript-only graph", () => {
+test("marks Vue component imports as outside the module parser while TSX remains supported", () => {
   const files = [
-    { path: "src/component.tsx", extension: ".tsx", content: 'import View from "./view"; export default View;' },
-    file("src/main.js", 'import "./component.tsx";')
+    { path: "src/component.vue", extension: ".vue", content: '<script>export default { name: "View" };</script>' },
+    file("src/main.js", 'import "./component.vue";')
   ];
   const importFindings = evaluateImports({ projectFiles: files });
   assert.ok(importFindings.some((item) => item.id === "CODE-IMPORT-RESOLUTION-UNSUPPORTED-SOURCES"));
@@ -359,7 +391,14 @@ test("project audit exposes unused declarations, unresolved imports, and depende
     await writeFile(join(root, "src", "a.js"), 'import "./b.js";');
     await writeFile(join(root, "src", "b.js"), 'import "./a.js";');
     const report = await auditProject(root);
-    assert.equal(report.summary.rulesExecuted, 35);
+    assert.ok(report.summary.rulesExecuted > 0);
+    for (const ruleId of [
+      "code-quality.cyclomatic-complexity",
+      "code-quality.function-maintainability",
+      "code-quality.duplicate-function-bodies",
+      "code-quality.code-metrics-coverage",
+      "code-quality.code-metrics-summary"
+    ]) assert.ok(report.execution.some((item) => item.ruleId === ruleId), ruleId + " must execute");
     assert.equal(report.analysisScope.deadCodeAnalysis.possibleUnusedDeclarations, 2);
     assert.equal(report.analysisScope.deadCodeAnalysis.unresolvedRelativeImports, 1, JSON.stringify({
       diagnostics: report.diagnostics.map((item) => ({ id: item.id, ruleId: item.ruleId, location: item.location })),
@@ -372,17 +411,18 @@ test("project audit exposes unused declarations, unresolved imports, and depende
 });
 
 
-test("unused-export analysis abstains when TSX importers or scan gaps may hide references", () => {
-  const unsupported = evaluate({
+test("unused-export analysis follows React TSX importers and still abstains on scan gaps", () => {
+  const typedImporter = evaluate({
     projectFiles: [
       file("src/library.js", "export const publicCandidate = true;"),
-      { path: "src/view.tsx", extension: ".tsx", content: 'import { publicCandidate } from "./library.js"; export default publicCandidate;' }
+      { path: "src/view.tsx", extension: ".tsx", content: [
+        'import { publicCandidate } from "./library.js";',
+        "function View() { return <span>{publicCandidate}</span>; }"
+      ].join("\n") }
     ],
     packageManifests: []
   });
-  assert.equal(unsupported.length, 1);
-  assert.equal(unsupported[0].id, "CODE-DEAD-EXPORT-SCAN-PARTIAL");
-  assert.equal(unsupported[0].metadata.confidence, "coverage-warning");
+  assert.deepEqual(typedImporter, []);
 
   const truncated = evaluate({
     projectFiles: [file("src/library.js", "export const maybeImported = true;")],
@@ -511,4 +551,64 @@ test("resolves generated package-source targets imported by the package CLI", ()
     false,
     JSON.stringify(findings)
   );
+});
+
+test("unused-export analysis follows extension-mapped TypeScript imports from TSX React components", () => {
+  const findings = evaluate({
+    projectFiles: [
+      {
+        path: "src/types.ts",
+        extension: ".ts",
+        content: "export interface CatalogProps { title: string }"
+      },
+      {
+        path: "src/Catalog.tsx",
+        extension: ".tsx",
+        content: [
+          'import type { CatalogProps } from "./types.js";',
+          "function Catalog(props: CatalogProps) {",
+          "  return <h1>{props.title}</h1>;",
+          "}"
+        ].join("\n")
+      }
+    ],
+    packageManifests: []
+  });
+  assert.deepEqual(findings, []);
+});
+test("TypeScript import-equals references are traversed and export-equals modules remain public boundaries", () => {
+  const imported = evaluateImports({
+    projectFiles: [
+      {
+        path: "src/core.cjs",
+        extension: ".cjs",
+        content: "module.exports = { ready: true };"
+      },
+      {
+        path: "src/legacy.cts",
+        extension: ".cts",
+        content: [
+          'import core = require("./core.cjs");',
+          "export = core;"
+        ].join("\n")
+      }
+    ],
+    packageManifests: []
+  });
+  assert.deepEqual(imported, []);
+
+  const exports = evaluate({
+    projectFiles: [
+      {
+        path: "src/legacy.cts",
+        extension: ".cts",
+        content: [
+          "const hidden = { ready: true };",
+          "export = hidden;"
+        ].join("\n")
+      }
+    ],
+    packageManifests: []
+  });
+  assert.deepEqual(exports, []);
 });

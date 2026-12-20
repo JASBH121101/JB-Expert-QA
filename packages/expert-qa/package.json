@@ -84,7 +84,8 @@
     "axe-core": "4.14.1",
     "pixelmatch": "8.0.0",
     "playwright": "1.66.1",
-    "pngjs": "7.0.0"
+    "pngjs": "7.0.0",
+    "@babel/parser": "8.1.9"
   },
   "repository": {
     "type": "git",

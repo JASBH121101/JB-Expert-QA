@@ -9,10 +9,13 @@ import { scanProject } from "./scan-project.js";
 import { scanNpmAdvisories } from "../advisories/osv.js";
 import { projectRules } from "../../specialists/project-rules.js";
 import { deadCodeRules } from "../../specialists/dead-code-rules.js";
+import { changeImpactRules, normalizeChangedPath } from "../../specialists/change-impact-rules.js";
 import { auditLanguageFiles } from "./audit-language.js";
 import { languageRules } from "../../specialists/language/index.js";
 
-export async function auditProject(rootPath, { config = projectConfig, scanOptions = {} } = {}) {
+export async function auditProject(rootPath, { config = projectConfig, scanOptions = {}, changedFiles = [] } = {}) {
+  if (!Array.isArray(changedFiles)) throw new TypeError("changedFiles must be an array of relative project paths");
+  const normalizedChangedFiles = [...new Set(changedFiles.map(normalizeChangedPath))];
   if (typeof rootPath !== "string" || !rootPath.trim()) throw new TypeError("A project directory path is required");
   const root = resolve(rootPath);
   const configWithSpecialistDefaults = config && typeof config === "object" && !Array.isArray(config)
@@ -28,6 +31,9 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
   const registry = new RuleRegistry();
   for (const rule of projectRules) registry.register(rule);
   for (const rule of deadCodeRules) registry.register(rule);
+  if (normalizedChangedFiles.length) {
+    for (const rule of changeImpactRules) registry.register(rule);
+  }
   for (const rule of languageRules) registry.register(rule);
   const languageAudit = await auditLanguageFiles(root);
 
@@ -45,7 +51,8 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     thresholds: validatedConfig.thresholds,
     fileSizeBaseline: validatedConfig.fileSizeBaseline,
     dependencyAdvisoryScan: dependencyAdvisories,
-    languageAudit
+    languageAudit,
+    changedFiles: normalizedChangedFiles
   };
   const report = await new ExpertQAEngine({ registry, config: validatedConfig }).audit(context);
   const hasSourceFiles = scan.files.some((file) => [
@@ -112,6 +119,75 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
     item.id.startsWith("CODE-DEAD-EXPORT-") &&
     !deadCodeWarnings.includes(item)
   );
+  const codeMetricsSummaryFinding = report.diagnostics.find((item) =>
+    item.ruleId === "code-quality.code-metrics-summary"
+  );
+  const codeMetricsSummary = codeMetricsSummaryFinding?.evidence?.summary ?? {
+    parser: "Acorn + Babel (ESTree)",
+    supportedExtensions: [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"],
+    filesFound: 0,
+    filesAnalyzed: 0,
+    functionsAnalyzed: 0,
+    parseSkippedFiles: 0,
+    unsupportedSourceFiles: 0,
+    duplicateGroups: 0,
+    truncated: false
+  };
+  const codeMetricsCoverageWarnings = report.diagnostics.filter((item) =>
+    item.ruleId === "code-quality.code-metrics-coverage" &&
+    item.metadata?.confidence === "coverage-warning"
+  );
+  const codeMetricsStatus = codeMetricsCoverageWarnings.length || !scanComplete
+    ? "partial" : codeMetricsSummary.unsupportedSourceFiles > 0 ? "scoped" : "heuristic-complete";
+  const changeImpactFinding = report.diagnostics.find((item) =>
+    item.ruleId === "code-quality.change-impact" && item.id === "CODE-IMPACT-SUMMARY"
+  );
+  const staticModuleGraphCoverage = Object.freeze({
+    parser: "Acorn + Babel (ESTree)",
+    supportedExtensions: Object.freeze([".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"]),
+    scannedFiles: scan.files.filter((file) =>
+      [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts", ".cts"].includes(file.extension)
+    ).length,
+    unsupportedModuleFiles: scan.files.filter((file) =>
+      [".vue", ".svelte"].includes(file.extension) && /\b(?:import|export)\b/.test(file.content)
+    ).length
+  });
+  // Preserve the original JavaScript-only field shape and meaning for existing consumers.
+  const legacyJavaScriptModuleGraphCoverage = Object.freeze({
+    supportedExtensions: Object.freeze([".js", ".mjs", ".cjs"]),
+    scannedFiles: scan.files.filter((file) =>
+      [".js", ".mjs", ".cjs"].includes(file.extension)
+    ).length,
+    unsupportedModuleFiles: scan.files.filter((file) =>
+      [".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"].includes(file.extension) &&
+      /\b(?:import|export)\b/.test(file.content)
+    ).length
+  });
+  const changeImpactSummary = changeImpactFinding?.evidence?.summary ?? {
+    status: "not-requested",
+    scope: "static-relative-import-graph",
+    changedFiles: [],
+    matchedChangedFiles: [],
+    unresolvedChangedFiles: [],
+    nonModuleChangedFiles: [],
+    impactedModuleCount: 0,
+    directDependentCount: 0,
+    transitiveDependentCount: 0,
+    recommendedTestCount: 0,
+    impactedModules: [],
+    directDependents: [],
+    transitiveDependents: [],
+    recommendedTests: [],
+    parseSkippedFiles: [],
+    dynamicImportBoundaries: 0,
+    unsupportedSourceFiles: [],
+    unsupportedImportEdges: [],
+    unresolvedRelativeImports: [],
+    outsideProjectReferences: [],
+    nonRelativeAliasReferences: [],
+    coverageGaps: [],
+    execution: "recommendation-only"
+  };
 
   return Object.freeze({
     ...report,
@@ -142,16 +218,11 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
         ".cs", ".graphql", ".gql"
       ].includes(file.extension)).length,
       scannedExtensions: Object.freeze(Object.keys(scan.summary.languageCounts).sort()),
-      assessmentStatus: !hasSourceFiles ? "insufficient-source" : (!scanComplete || deadCodeWarnings.length ? "partial" : "scanned"),
+      assessmentStatus: !hasSourceFiles ? "insufficient-source" :
+        (!scanComplete || deadCodeWarnings.length || codeMetricsCoverageWarnings.length || changeImpactSummary.status === "partial" ? "partial" : "scanned"),
       languageCoverage: Object.freeze({
-        javascriptModuleGraph: Object.freeze({
-          supportedExtensions: Object.freeze([".js", ".mjs", ".cjs"]),
-          scannedFiles: scan.files.filter((file) => [".js", ".mjs", ".cjs"].includes(file.extension)).length,
-          unsupportedModuleFiles: scan.files.filter((file) =>
-            [".jsx", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"].includes(file.extension) &&
-            /\b(?:import|export)\b/.test(file.content)
-          ).length
-        }),
+        staticModuleGraph: staticModuleGraphCoverage,
+        javascriptModuleGraph: legacyJavaScriptModuleGraphCoverage,
         cssSelectors: Object.freeze({
           parsedExtensions: Object.freeze([".css", ".scss", ".less"]),
           scannedFiles: scan.files.filter((file) => [".css", ".scss", ".sass", ".less"].includes(file.extension)).length,
@@ -167,6 +238,27 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
           scannedLockfiles: scan.summary.lockFiles
         })
       }),
+      codeMetrics: Object.freeze({
+        status: codeMetricsStatus,
+        parser: codeMetricsSummary.parser,
+        supportedExtensions: Object.freeze(codeMetricsSummary.supportedExtensions),
+        filesFound: codeMetricsSummary.filesFound,
+        filesAnalyzed: codeMetricsSummary.filesAnalyzed,
+        functionsAnalyzed: codeMetricsSummary.functionsAnalyzed,
+        parseSkippedFiles: codeMetricsSummary.parseSkippedFiles,
+        unsupportedSourceFiles: codeMetricsSummary.unsupportedSourceFiles,
+        scopeLimited: codeMetricsSummary.unsupportedSourceFiles > 0,
+        duplicateGroups: codeMetricsSummary.duplicateGroups,
+        truncated: codeMetricsSummary.truncated,
+        complexityFindings: report.diagnostics.filter((item) =>
+          item.ruleId === "code-quality.cyclomatic-complexity"
+        ).length,
+        maintainabilityFindings: report.diagnostics.filter((item) =>
+          item.ruleId === "code-quality.function-maintainability"
+        ).length,
+        coverageWarnings: codeMetricsCoverageWarnings.length
+      }),
+      changeImpact: Object.freeze(changeImpactSummary),
       deadCodeAnalysis: Object.freeze({
         status: deadCodeWarnings.length || !scanComplete ? "partial" : "heuristic-complete",
         coverageWarnings: deadCodeWarnings.length,
@@ -194,8 +286,10 @@ export async function auditProject(rootPath, { config = projectConfig, scanOptio
       secretsCopiedToReport: false,
       limitations: Object.freeze([
         "Static pattern checks require manual review and can produce false positives.",
-        "Unused-export reachability is a conservative review heuristic over statically resolvable JavaScript module imports; external consumers, dynamic loading, reflection, and framework entrypoints may be invisible.",
+        "Unused-export reachability is a conservative Acorn/Babel module-graph heuristic for JavaScript, JSX and TypeScript imports; external consumers, dynamic loading, reflection, custom aliases and Vue/Svelte component internals may be invisible.",
+        "Advanced cyclomatic-complexity, function-maintainability and duplicate-body metrics parse .js/.mjs/.cjs with Acorn and .jsx/.ts/.tsx/.mts/.cts with Babel ESTree. Vue/Svelte single-file components and other language files remain outside this parser profile.",
         "Dependency CVEs and current package versions are not checked because no advisory service is queried.",
+        "Change-impact analysis is recommendation-only and uses a bounded reverse dependency graph for relative JavaScript, JSX and TypeScript imports. Non-literal dynamic loading, unresolved paths, custom aliases and Vue/Svelte component internals limit test selection.",
         "The scanner does not execute project code, install dependencies, or connect to the database.",
         ...(dependencyAdvisories.enabled ? [
           "When enabled, only package names and exact versions from supported npm lockfiles or pinned manifests are sent to OSV.dev; source code and credentials are not sent.",

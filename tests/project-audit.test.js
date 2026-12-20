@@ -397,7 +397,7 @@ test("empty and documentation-only projects cannot receive a source-quality pass
   }
 });
 
-test("TypeScript module syntax is counted as unsupported module-graph coverage", async () => {
+test("TypeScript is supported in the static graph while the legacy JavaScript graph stays stable", async () => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-ts-coverage-"));
   try {
     await mkdir(join(root, "src"));
@@ -405,10 +405,18 @@ test("TypeScript module syntax is counted as unsupported module-graph coverage",
     await writeFile(join(root, "src", "library.js"), "export const candidate = true;");
     await writeFile(join(root, "src", "component.tsx"), 'import { candidate } from "./library.js"; export default candidate;');
     const report = await auditProject(root);
-    assert.equal(report.analysisScope.languageCoverage.javascriptModuleGraph.unsupportedModuleFiles, 1);
+    assert.deepEqual(
+      report.analysisScope.languageCoverage.javascriptModuleGraph.supportedExtensions,
+      [".js", ".mjs", ".cjs"]
+    );
+    assert.equal(report.analysisScope.languageCoverage.javascriptModuleGraph.unsupportedModuleFiles, 1,
+      "the legacy JavaScript-only graph retains its original unsupported TypeScript count");
+    assert.ok(report.analysisScope.languageCoverage.staticModuleGraph.supportedExtensions.includes(".tsx"));
+    assert.equal(report.analysisScope.languageCoverage.staticModuleGraph.unsupportedModuleFiles, 0,
+      "the extended Acorn/Babel graph must recognize TSX as supported");
     assert.equal(report.analysisScope.assessmentStatus, "partial");
     assert.equal(report.analysisScope.deadCodeAnalysis.status, "partial");
-    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-EXPORT-SCAN-PARTIAL"), true);
+    assert.equal(report.diagnostics.some((item) => item.id === "CODE-DEAD-LOCAL-TYPED-SCOPE"), true);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -463,7 +471,11 @@ test("end-to-end project audit returns a safe report and exports Markdown/HTML",
     const report = await auditProject(root);
     const serialized = JSON.stringify(report);
     assert.equal(report.target.project.startsWith("jbqa-project-"), true);
-    assert.equal(report.summary.rulesExecuted, 35);
+    assert.ok(report.summary.rulesExecuted >= 35,
+      "additive project-audit rules must not invalidate the existing rule registry");
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "code-quality.code-metrics-summary"
+    ), "the AST metrics rule must execute in the project audit");
     assert.ok(report.diagnostics.some((item) => item.severity === "critical"));
     assert.equal(serialized.includes(secret), false);
     assert.equal(serialized.includes("not-read"), false);
