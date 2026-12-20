@@ -72,11 +72,11 @@ Every summarized browser report now includes `visualCertification`, produced by 
 2. **Visual Responsive QA** — requires completed viewport, overflow and visible-asset readiness evidence before it can pass.
 3. **Visual Regression QA** — requires a supplied read-only baseline and completed comparison for every requested viewport/theme. No baseline is always `PENDING`, never `PASS`.
 4. **Visual Experience QA** — requires a complete viewport matrix, completed interaction exploration, and completed axe scans with a valid violation count. Any reported axe violation fails this level; a quick or standard run that omits interaction exploration cannot pass it.
-5. **Visual Design Intelligence** — remains `PENDING` until an approved brand reference system and contextual human sign-off exist. Deterministic geometry and heuristics do not claim to certify brand identity or aesthetic quality by themselves.
+5. **Visual Design Intelligence** — compares measured brand tokens, typography, photography source quality and layout-composition evidence against an approved design profile. It remains `PENDING` until the profile is approved and a human reviewer signs off the exact target audit. Measured contradictions fail the level; incomplete browser evidence remains pending.
 
 Each level returns an independent `PASS`, `FAIL` or `PENDING`, a bounded reason and the evidence counters used. The aggregate is `FAIL` if any level fails, `PASS` only when all five pass, and otherwise `PENDING`. A completed browser run is therefore not equivalent to full visual certification.
 
-The assessment is local and deterministic. It does not call AI providers, upload screenshots or modify baseline images.
+The assessment is local and deterministic. It does not call AI providers, upload screenshots or modify baseline images. The design profile is separate from the read-only PNG baseline directory: neither one can silently create or promote the other.
 
 ## Responsive typography legibility
 
@@ -95,3 +95,54 @@ Findings remain warnings, not automatic failures. Evidence includes declared siz
 effective size, scale factor, threshold and viewport. These are readability
 heuristics, not a claim of WCAG conformance; device-pixel ratio is not treated
 as a CSS font-size change.
+
+
+## Visual Design Intelligence profile
+
+The adapter accepts two optional inputs: `designProfile` (the approved brand design system) and `designReview` (the human decision for this exact audit result). If either is missing, Visual Design Intelligence cannot return PASS.
+
+Example shape (replace every illustrative value with the exact values from the approved brand system and the audited site's CSS custom properties):
+
+```json
+{
+  "designProfile": {
+    "id": "maison-jb-approved-v1",
+    "brandName": "MAISON JB",
+    "referenceId": "maison-jb-design-reference-v1",
+    "referenceApproved": true,
+    "referenceApprovedBy": "approved-reviewer",
+    "referenceApprovedAt": "2026-12-20T12:00:00.000Z",
+    "colorTokens": [
+      { "name": "--brand-background", "value": "<exact-approved-css-token-value>", "theme": "dark" },
+      { "name": "--brand-accent", "value": "<exact-approved-css-token-value>", "theme": "dark" }
+    ],
+    "typography": {
+      "fontFamilies": ["<approved-font-family>"],
+      "minimumBodyFontPx": 14,
+      "minimumHeadingFontPx": 22,
+      "allowedWeights": [400, 500, 600, 700]
+    },
+    "photography": {
+      "minimumNaturalWidth": 900,
+      "minimumNaturalHeight": 700,
+      "maximumUpscaleRatio": 1.5
+    }
+  },
+  "designReview": {
+    "reviewId": "maison-jb-audit-review-001",
+    "reviewer": "approved-reviewer",
+    "reviewedAt": "2026-12-20T13:00:00.000Z",
+    "approved": true
+  }
+}
+```
+
+- `colorTokens` accepts 2–12 CSS custom properties. Values are compared exactly after whitespace/case normalization; use the `theme` field when light and dark themes have different approved values. These values must come from the approved reference, not guesses.
+- `typography` checks the first computed font family, measured body/heading sizes and used font weights. It is a deterministic consistency check, not a substitute for full accessibility conformance.
+- `photography` checks visible image source dimensions and excessive upscaling/distortion. It does not determine whether a perfume photograph is beautiful, on-brand or art-directed correctly.
+- `composition` uses the existing media/copy layout measurements and their findings. It does not create a second geometry engine.
+- `designReview` is a human attestation for the exact audit result. A previously approved brand guide alone is not approval of every published page.
+
+For MAISON JB, the profile should use the formally approved charcoal, burgundy and flat-gold values, the approved typefaces, and the final photographic rules. The current charcoal value `#121212` can be recorded; the exact burgundy/gold values and font families must be taken from the approved source files rather than inferred.
+
+The public report includes bounded token matches/mismatches, font samples and mismatches, image measurements, composition coverage and reviewer metadata. It omits source image URLs, screenshot paths, baseline paths and unrestricted browser evidence. Human approval does not suppress measured FAIL results.
