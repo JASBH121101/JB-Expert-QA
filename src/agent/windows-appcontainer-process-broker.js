@@ -56,6 +56,8 @@ export function startWindowsAppContainerProcessBroker() {
   let failureMessageSent = false;
   let lastLauncherPhase = null;
   let lastWorkerPhase = null;
+  let lastStandardHandlePhase = null;
+  let lastWorkerExitPhase = null;
 
   function sendFailure(code) {
     if (failureMessageSent || !activeRequestId || !process.connected) return;
@@ -79,7 +81,11 @@ function recordLauncherDiagnostics(chunk) {
     const at = line.indexOf(marker);
     if (at >= 0) {
       const candidate = line.slice(at + marker.length).trim().split(/\s/u)[0];
-      if (/^[A-Z0-9_]{1,40}$/u.test(candidate)) lastLauncherPhase = candidate;
+      if (/^[A-Z0-9_]{1,40}$/u.test(candidate)) {
+        if (candidate.startsWith("STDIO_TYPES_")) lastStandardHandlePhase = candidate;
+        else if (candidate.startsWith("WORKER_EXIT_CODE_")) lastWorkerExitPhase = candidate;
+        else lastLauncherPhase = candidate;
+      }
     }
     const workerMarker = "[jbqa-appcontainer-worker] ";
     const workerAt = line.indexOf(workerMarker);
@@ -207,7 +213,10 @@ function recordLauncherDiagnostics(chunk) {
       }
       if (code !== 0) {
         if (!terminalMessageSent) {
-          const phaseCandidate = lastWorkerPhase ?? lastLauncherPhase;
+          const phaseCandidate = lastWorkerPhase ??
+            (lastStandardHandlePhase
+              ? lastStandardHandlePhase + "_" + (lastWorkerExitPhase ?? "EXIT_UNKNOWN")
+              : lastWorkerExitPhase ?? lastLauncherPhase);
           const phase = typeof phaseCandidate === "string" &&
             /^[A-Z0-9_]{1,80}$/u.test(phaseCandidate)
             ? phaseCandidate
