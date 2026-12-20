@@ -103,16 +103,20 @@ export function validateVisualDesignProfile(value) {
 
   const colorTokens = readBoundedArray(profile.colorTokens, "designProfile.colorTokens", 2, 12,
     (item, index) => {
-      const token = readRecord(item, new Set(["name", "value"]), "designProfile.colorTokens[" + index + "]");
+      const token = readRecord(item, new Set(["name", "value", "theme"]), "designProfile.colorTokens[" + index + "]");
       const name = requiredText(token.name, "designProfile.colorTokens[" + index + "].name", 80);
       const value = requiredText(token.value, "designProfile.colorTokens[" + index + "].value", 120);
+      const theme = token.theme === undefined ? null : token.theme;
+      if (theme !== null && !["light", "dark"].includes(theme)) {
+        throw new TypeError("design token theme must be light or dark");
+      }
       if (!/^--[a-z0-9_-]{1,78}$/iu.test(name)) {
         throw new TypeError("design token names must be CSS custom properties");
       }
       if (/url\s*\(|expression\s*\(|[;{}]/iu.test(value)) {
         throw new TypeError("design token values must be inert CSS values");
       }
-      return Object.freeze({ name, value });
+      return Object.freeze({ name, value, theme });
     });
   if (new Set(colorTokens.map((item) => item.name)).size !== colorTokens.length) {
     throw new TypeError("designProfile.colorTokens cannot contain duplicate names");
@@ -255,6 +259,7 @@ export function assessVisualDesignIntelligence({
       paletteTokensMissing += designProfile.colorTokens.length;
     } else {
       for (const expected of designProfile.colorTokens) {
+        if (expected.theme && expected.theme !== viewport.theme) continue;
         const actual = getTokenValue(themeAudit, expected.name);
         if (actual === null) {
           paletteTokensMissing += 1;
@@ -390,7 +395,8 @@ export function assessVisualDesignIntelligence({
       profileId: designProfile.id,
       brandName: designProfile.brandName,
       referenceId: designProfile.referenceId,
-      paletteTokensExpected: designProfile.colorTokens.length * viewports.length,
+      paletteTokensExpected: designProfile.colorTokens.reduce((sum, token) =>
+        sum + viewports.filter((viewport) => !token.theme || token.theme === viewport.theme).length, 0),
       paletteTokensMeasured,
       paletteTokensMissing,
       paletteMismatches: Object.freeze(paletteMismatches),
