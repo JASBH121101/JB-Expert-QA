@@ -60,7 +60,11 @@ test("cycles do not loop and external package imports do not create false depend
       file("src/a.js", 'import "./b.js"; import "external-package";'),
       file("src/b.js", 'import "./a.js";'),
       file("tests/a.test.js", 'import "../src/b.js";')
-    ]
+    ],
+    packageManifests: [{
+      path: "package.json",
+      data: { name: "fixture", dependencies: { "external-package": "1.0.0" } }
+    }]
   });
   const summary = result[0].evidence.summary;
   assert.equal(summary.status, "complete");
@@ -157,6 +161,54 @@ test("reports common source alias imports as unresolved graph boundaries", () =>
   assert.ok(summary.coverageGaps.some((gap) => gap.includes("aliases")));
 });
 
+
+test("resolves query/hash-suffixed modules, require.resolve, import.meta URL and TS import types", () => {
+  const result = evaluate({
+    changedFiles: ["src/target.js"],
+    projectFiles: [
+      file("src/target.js", "export type Target = string; export const target = true;"),
+      file("src/query-consumer.js", 'import target from "./target.js?raw#preview";'),
+      file("src/resolve-consumer.cjs", 'const target = require.resolve("./target.js?worker");', ".cjs"),
+      file("src/url-consumer.js", 'const target = new URL("./target.js?worker", import.meta.url);'),
+      file("src/type-consumer.ts", 'export type Consumer = import("./target.js").Target;', ".ts"),
+      file("tests/target.test.js", 'import "../src/query-consumer.js";')
+    ]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "complete");
+  for (const expected of [
+    "src/query-consumer.js",
+    "src/resolve-consumer.cjs",
+    "src/url-consumer.js",
+    "src/type-consumer.ts",
+    "tests/target.test.js"
+  ]) assert.ok(summary.impactedModules.includes(expected), expected + " must be connected");
+  assert.equal(summary.parseSkippedFiles.length, 0);
+});
+
+test("marks bundler glob expansion and unrecognised custom aliases as partial", () => {
+  const result = evaluate({
+    changedFiles: ["src/target.js"],
+    projectFiles: [
+      file("src/target.js", "export const target = true;"),
+      file("src/glob-consumer.js", 'const pages = import.meta.glob("./pages/*.js");'),
+      file("src/alias-consumer.js", 'import Panel from "@components/Panel"; export default Panel;'),
+      file("tests/alias.test.js", 'import "../src/alias-consumer.js";')
+    ],
+    packageManifests: [{
+      path: "package.json",
+      data: { name: "fixture", dependencies: { react: "19.0.0" } }
+    }]
+  });
+  const summary = result[0].evidence.summary;
+  assert.equal(summary.status, "partial");
+  assert.ok(summary.dynamicImportBoundaries >= 1);
+  assert.ok(summary.nonRelativeAliasReferences.some((item) =>
+    item.specifier === "@components/Panel"
+  ));
+  assert.ok(summary.coverageGaps.some((gap) => gap.includes("non-relative import specifiers")));
+});
+
 test("marks impact reports partial when the 100-path display limit truncates dependents", () => {
   const dependents = Array.from({ length: 101 }, (_, index) =>
     file("src/dependent-" + index + ".js", 'import "../src/shared.js";')
@@ -218,7 +270,11 @@ test("bare package imports do not become false local dependencies", () => {
       file("src/external-consumer.js", 'import { value } from "shared-package"; export { value };'),
       file("src/unrelated.js", "export const unrelated = true;"),
       file("tests/unrelated.test.js", 'import { unrelated } from "../src/unrelated.js";')
-    ]
+    ],
+    packageManifests: [{
+      path: "package.json",
+      data: { name: "fixture", dependencies: { "shared-package": "1.0.0" } }
+    }]
   });
   const summary = result[0].evidence.summary;
   assert.equal(summary.status, "complete");
