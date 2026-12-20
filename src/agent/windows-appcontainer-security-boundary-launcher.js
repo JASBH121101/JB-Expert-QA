@@ -108,13 +108,15 @@ export function createWindowsAppContainerSecurityBoundaryLauncher() {
 
   async function close() {
     if (closed) return getStatus();
+    if ((boundary?.getStatus().activeExecutions ?? 0) !== 0) {
+      throw new WindowsAppContainerSecurityBoundaryLauncherError(
+        "ACTIVE_BOUNDARY_EXECUTIONS",
+        "the AppContainer launcher cannot close while executions remain active"
+      );
+    }
+    if (boundary) boundary.close();
     closed = true;
     const failures = [];
-    try {
-      if (boundary) boundary.close();
-    } catch (error) {
-      failures.push(error);
-    }
     if (server?.listening) {
       try {
         await new Promise((resolve, reject) => {
