@@ -10,6 +10,7 @@ function report(overrides = {}) {
     viewport: { width: 390, height: 844 },
     horizontalOverflow: { detected: false, excessPx: 0, offenderCount: 0 },
     visualReadiness: { status: "ready" },
+    responsiveTypography: { samplesMeasured: 12, truncated: false },
     visualComparison: null,
     axeScanCompleted: true,
     interaction: { enabled: true }
@@ -28,6 +29,17 @@ function report(overrides = {}) {
     findings: [],
     summary: {
       inferredLayoutsMeasured: 4,
+      containersMeasured: 4,
+      interactiveElementsMeasured: 8,
+      formControlsMeasured: 2,
+      headingsMeasured: 6,
+      cardsMeasured: 4,
+      textElementsMeasured: 12,
+      explicitLayoutPairsMeasured: 2,
+      inferredLayoutPairsMeasured: 4,
+      responsiveTypographySamplesMeasured: 24,
+      responsiveTypographyMissingViewports: 0,
+      responsiveTypographyTruncatedViewports: 0,
       filterToolbarsMeasured: 1,
       erpFormsMeasured: 0,
       erpFieldsMeasured: 0,
@@ -134,6 +146,36 @@ test("Visual certification keeps structure and responsive levels PENDING for an 
   assert.equal(result.levels[0].status, "PENDING");
   assert.equal(result.levels[1].status, "PENDING");
   assert.equal(result.levels[3].status, "PENDING");
+});
+
+test("Visual Structure QA uses generic page measurements without requiring ERP-specific widgets", () => {
+  const source = report();
+  source.summary.inferredLayoutsMeasured = 0;
+  source.summary.filterToolbarsMeasured = 0;
+  source.summary.erpFormsMeasured = 0;
+  source.summary.erpFieldsMeasured = 0;
+  source.summary.erpKpiCardsMeasured = 0;
+  source.summary.erpTablesMeasured = 0;
+  source.summary.containersMeasured = 3;
+  source.summary.interactiveElementsMeasured = 5;
+  source.summary.formControlsMeasured = 2;
+  source.summary.headingsMeasured = 4;
+  source.summary.cardsMeasured = 6;
+  source.summary.textElementsMeasured = 10;
+  source.summary.explicitLayoutPairsMeasured = 2;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[0].status, "PASS");
+  assert.equal(result.levels[0].evidence.containersMeasured, 3);
+  assert.equal(result.levels[0].evidence.cardsMeasured, 6);
+});
+
+test("Visual Responsive QA remains PENDING when responsive typography has no samples", () => {
+  const source = report();
+  source.viewports[0].responsiveTypography.samplesMeasured = 0;
+  source.summary.responsiveTypographyMissingViewports = 1;
+  const result = assessVisualQaLevels(source);
+  assert.equal(result.levels[1].status, "PENDING");
+  assert.equal(result.levels[1].evidence.typographyMissingViewports, 1);
 });
 
 test("Visual Responsive QA remains PENDING when overflow evidence is missing", () => {
