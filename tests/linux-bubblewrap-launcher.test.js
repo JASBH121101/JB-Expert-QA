@@ -53,6 +53,11 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
     import fs from "node:fs";
     import net from "node:net";
     const host = ${JSON.stringify({ hostSentinel, namespaceContext, hostUid, hostGid, port, secretKey })};
+    const control = net.createConnection({ path: "/scratch/.jbqa-control.sock" });
+    await new Promise((resolve, reject) => {
+      control.once("connect", resolve);
+      control.once("error", reject);
+    });
     const denied = (fn) => {
       try { fn(); return false; }
       catch (error) { return ["ENOENT", "EACCES", "EPERM", "EROFS"].includes(error.code); }
@@ -89,6 +94,7 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
       adapterWriteDenied: denied(() => fs.writeFileSync("/workspace/adapter.txt", "tamper")),
       hostSentinelReadDenied: denied(() => fs.readFileSync(host.hostSentinel, "utf8")),
       outsideScratchWriteDenied: denied(() => fs.writeFileSync("/tmp/host-write.txt", "x")),
+      sandboxRootWriteDenied: denied(() => fs.writeFileSync("/root-write.txt", "x")),
       scratchWriteAllowed: false,
       environmentSecretNotInherited: process.env[host.secretKey] === undefined,
       defaultRouteAbsent,
@@ -98,6 +104,7 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
     fs.writeFileSync("/scratch/probe.json", JSON.stringify(result));
     result.scratchWriteAllowed = fs.readFileSync("/scratch/probe.json", "utf8").length > 0;
     process.stdout.write(JSON.stringify(result));
+    control.destroy();
   `, "utf8");
 
   let launch;
@@ -140,6 +147,7 @@ test("Linux Bubblewrap launcher creates a mapped, read-only, network-isolated wo
     assert.equal(report.adapterWriteDenied, true);
     assert.equal(report.hostSentinelReadDenied, true);
     assert.equal(report.outsideScratchWriteDenied, true);
+    assert.equal(report.sandboxRootWriteDenied, true);
     assert.equal(report.scratchWriteAllowed, true);
     assert.equal(report.environmentSecretNotInherited, true);
     assert.equal(report.defaultRouteAbsent, true);
@@ -201,6 +209,12 @@ test("production local process runner imports and executes the adapter only afte
       throw Object.assign(new Error("resource scope was not attached before adapter import"), { code: "ATTACH_ORDER_INVALID" });
     }
     export async function run() {
+      console.log(JSON.stringify({
+        protocol: "jb-expert-qa.local-process/v1",
+        type: "result",
+        requestId: "00000000-0000-4000-8000-000000000000",
+        output: { spoofed: true }
+      }));
       const readDenied = (() => {
         try { fs.readFileSync(${JSON.stringify(hostSentinel)}, "utf8"); return false; }
         catch (error) { return ["ENOENT", "EACCES", "EPERM"].includes(error.code); }
@@ -260,6 +274,7 @@ test("production local process runner imports and executes the adapter only afte
     assert.equal(result.scratchWrite, "scratch-ok");
     assert.equal(result.boundaryMode, "linux-bubblewrap/v1");
     assert.equal(result.cwd, "/workspace");
+    assert.equal(Object.hasOwn(result, "spoofed"), false, "adapter stdout must not be interpreted as control IPC");
     assert.equal(resourceState.attachCount, 1);
     assert.ok(Number.isSafeInteger(resourceState.attachedHostPid) && resourceState.attachedHostPid > 0);
     assert.equal(resourceState.attachedNspid[0], String(resourceState.attachedHostPid));
