@@ -91,6 +91,9 @@ jobs:
     name: MAISON JB public storefront visual audit
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -105,6 +108,14 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install chromium
+      - name: Download first-pass MAISON JB baseline candidates
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: maison-jb-visual-qa-76e8b0a614086ebed7face790dc98daaa7d61bbf
+          repository: ${{ github.repository }}
+          run-id: 50663951697
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/maison-jb-baseline
       - name: Audit the public MAISON JB storefront
         id: visual-audit
         continue-on-error: true
@@ -112,6 +123,8 @@ jobs:
           node src/visual-qa-cli.js https://perfumeria-jb.pages.dev/ \
             --profile=full \
             --themes=light,dark \
+            --baseline-dir="$RUNNER_TEMP/maison-jb-baseline/maison-jb-visual-candidates" \
+            --baseline-approval=examples/visual-baselines/maison-jb-candidate-manifest.json \
             --design-profile=examples/visual-design-profiles/maison-jb.provisional.json \
             --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \
             --output="$RUNNER_TEMP/maison-jb-visual-report.json"
@@ -140,6 +153,9 @@ jobs:
             "- Profile: " + (report.executionProfile ?? "full"),
             "- Viewports/themes: " + (report.matrix?.totalResults ?? report.viewports?.length ?? 0),
             "- Screenshot candidates: " + (report.screenshotEvidence?.retainedCount ?? 0),
+            "- Baseline comparisons: " + (report.summary?.visualComparisons ?? 0),
+            "- Candidate baseline differences: " + (report.summary?.visualFailures ?? 0),
+            "- Baseline approved: " + (report.baselineApproval?.approved === true ? "yes" : "no — owner review required"),
             "",
             "| Level | Status |",
             "|---|---|",
