@@ -178,6 +178,8 @@ test("resolves query/hash modules and TypeScript import types without runtime-bo
   assert.equal(summary.status, "complete", JSON.stringify(summary.coverageGaps));
   assert.equal(summary.dynamicImportBoundaries, 0,
     "TypeScript import types must not be counted as runtime dynamic imports");
+  assert.ok(summary.impactedModules.includes("src/type-consumer.ts"),
+    "the TypeScript import type source must be added to the dependency graph");
   for (const expected of [
     "src/query-consumer.js",
     "src/resolve-consumer.cjs",
