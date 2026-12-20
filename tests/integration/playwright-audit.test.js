@@ -221,3 +221,59 @@ test("same-origin-only browser audits block all third-party HTTP requests", { ti
     await new Promise((resolve) => externalServer.close(resolve));
   }
 });
+
+
+test("visual readiness samples lazy-loaded product images through bounded vertical scrolling", { timeout: 30000 }, async () => {
+  let requestedImages = 0;
+  const server = createServer((request, response) => {
+    if (request.url.startsWith("/product-image-")) {
+      requestedImages += 1;
+      response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "no-store" });
+      response.end("<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' viewBox='0 0 1200 900'><rect width='1200' height='900' fill='#321b25'/><circle cx='600' cy='450' r='230' fill='#D4AF37'/></svg>");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    const sections = Array.from({ length: 6 }, (_, index) =>
+      "<section style='height:1450px;padding-top:30px'>" +
+      "<h2>Collection " + (index + 1) + "</h2>" +
+      "<img loading='lazy' width='280' height='210' alt='Fragrance " + (index + 1) +
+      "' src='/product-image-" + (index + 1) + ".svg'></section>"
+    ).join("");
+    response.end("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Lazy product gallery</title>" +
+      "<style>body{margin:0;font:16px sans-serif}section{box-sizing:border-box}img{display:block;width:280px;height:210px;object-fit:cover}</style>" +
+      "</head><body><main>" + sections + "</main></body></html>");
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: {
+        profile: "lazy-product-gallery-readiness",
+        weights: { responsive: 100 },
+        severityPenalties: { critical: 25, high: 12, medium: 5, low: 2, info: 0 },
+        thresholds: { minimumScore: 0, failOnCritical: false }
+      },
+      viewport: { width: 390, height: 844 },
+      timeout: 15000,
+      runAxe: false,
+      interactionExploration: false,
+      allowPrivateNetworks: true,
+      sameOriginOnly: true
+    });
+    const readiness = report.evidence.visualReadiness;
+    assert.equal(readiness.status, "ready");
+    assert.equal(readiness.pageImagesFound, 6);
+    assert.equal(readiness.measuredImages, 6);
+    assert.equal(readiness.loadedImages, 6);
+    assert.equal(readiness.brokenImages, 0);
+    assert.equal(readiness.pendingImages, 0);
+    assert.equal(readiness.truncated, false);
+    assert.equal(readiness.verticalCheckpoints > 1, true);
+    assert.equal(requestedImages, 6, "every lazy product image should load during the bounded vertical pass");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
