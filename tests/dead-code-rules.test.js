@@ -359,7 +359,11 @@ test("project audit exposes unused declarations, unresolved imports, and depende
     await writeFile(join(root, "src", "a.js"), 'import "./b.js";');
     await writeFile(join(root, "src", "b.js"), 'import "./a.js";');
     const report = await auditProject(root);
-    assert.equal(report.summary.rulesExecuted, 35);
+    assert.ok(report.summary.rulesExecuted >= 35,
+      "the project audit must retain the existing rule set when new advisory rules are added");
+    assert.ok(report.diagnostics.some((item) =>
+      item.ruleId === "code-quality.code-metrics-summary"
+    ), "the project audit must execute the new AST metrics summary rule");
     assert.equal(report.analysisScope.deadCodeAnalysis.possibleUnusedDeclarations, 2);
     assert.equal(report.analysisScope.deadCodeAnalysis.unresolvedRelativeImports, 1, JSON.stringify({
       diagnostics: report.diagnostics.map((item) => ({ id: item.id, ruleId: item.ruleId, location: item.location })),
