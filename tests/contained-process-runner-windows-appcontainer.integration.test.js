@@ -17,7 +17,7 @@ function isDenied(operation) {
 
 test("production contained runner launches the real adapter in AppContainer and keeps descendants in its Job Object", {
   skip: process.platform !== "win32"
-}, async () => {
+}, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "jbqa-windows-appcontainer-runner-"));
   const privateRoot = await mkdtemp(join(tmpdir(), "jbqa-windows-appcontainer-private-"));
   const modulePath = join(root, "runner.mjs");
@@ -93,20 +93,35 @@ test("production contained runner launches the real adapter in AppContainer and 
       hostModulePath: modulePath,
       holdMs: 4000
     });
+    let settled = null;
+    const tracked = active.then(
+      (value) => { settled = { value }; return settled; },
+      (error) => {
+        t.diagnostic("Sanitized AppContainer preparation/launch code: " +
+          (error?.cause?.code ?? error?.code ?? "UNKNOWN"));
+        settled = { error };
+        return settled;
+      }
+    );
 
     const deadline = Date.now() + 75000;
     let processCount = 0;
-    while (Date.now() < deadline) {
+    while (Date.now() < deadline && settled === null) {
       processCount = runner.getStatus().resourceContainment.activeUsage?.processCount ?? 0;
       if (processCount >= 4) break;
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await Promise.race([
+        tracked,
+        new Promise((resolve) => setTimeout(resolve, 50))
+      ]);
     }
+    assert.equal(settled?.error, undefined,
+      "AppContainer adapter launch failed; sanitized cause=" + (settled?.error?.cause?.code ?? "UNKNOWN"));
     assert.ok(
       processCount >= 4,
       "the Job Object must account for the host broker, PowerShell launcher, AppContainer adapter and its child process"
     );
 
-    const result = await active;
+    const result = settled?.value;
     assert.equal(result.appContainerTokenVerified, true);
     assert.equal(result.appContainerCapabilityCount, "0");
     assert.equal(result.appContainerSidValid, true);
