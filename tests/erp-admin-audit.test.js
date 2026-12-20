@@ -508,11 +508,13 @@ test("form geometry sampling limits emit an inconclusive completeness finding", 
     assert.equal(metrics.forms[0].fieldGeometryTotalCount, 81);
     assert.equal(metrics.forms[0].fieldGeometryCount, 80);
     assert.equal(metrics.forms[0].fieldGeometryTruncated, true);
-    assert.ok(erpAdminRules.some((rule) =>
-      rule.evaluate({ erpAdminMetrics: metrics }).some((finding) =>
-        finding.id === "UIERP-008" && finding.classification === "inconclusive"
-      )
-    ));
+    const geometryFinding = erpAdminRules
+      .find((rule) => rule.id === "ui-ux.erp-admin-scan-completeness")
+      .evaluate({ erpAdminMetrics: metrics })[0];
+    assert.equal(geometryFinding.id, "UIERP-008");
+    assert.equal(geometryFinding.classification, "inconclusive");
+    assert.equal(geometryFinding.evidence.geometryTruncatedFormCount, 1);
+    assert.equal(geometryFinding.evidence.geometryTruncations[0].fieldGeometryTotalCount, 81);
 
     const overlapping = Array.from({ length: 8 }, (_, index) =>
       "<input id='overlap-" + index + "' aria-label='Overlap " + index + "'>"
@@ -550,11 +552,14 @@ test("table row and column collection limits are surfaced as truncated", async (
     assert.equal(metrics.tables[0].columnCount, 80);
     assert.equal(metrics.tables[0].columnCountObserved, 81);
     assert.equal(metrics.tables[0].columnsTruncated, true);
-    assert.ok(erpAdminRules.some((rule) =>
-      rule.evaluate({ erpAdminMetrics: metrics }).some((finding) =>
-        finding.id === "UIERP-008" && finding.classification === "inconclusive"
-      )
-    ));
+    const tableFinding = erpAdminRules
+      .find((rule) => rule.id === "ui-ux.erp-admin-scan-completeness")
+      .evaluate({ erpAdminMetrics: metrics })[0];
+    assert.equal(tableFinding.id, "UIERP-008");
+    assert.equal(tableFinding.classification, "inconclusive");
+    assert.equal(tableFinding.evidence.truncatedTableCount, 1);
+    assert.equal(tableFinding.evidence.tableTruncations[0].rowCountObserved, 501);
+    assert.equal(tableFinding.evidence.tableTruncations[0].columnCountObserved, 81);
   } finally {
     await browser.close();
   }
