@@ -143,7 +143,10 @@ test("resource controller status explicitly disclaims identity, filesystem and n
   const status = fallback.getStatus();
   assert.equal(status.resourceControllerReady, false);
   assert.deepEqual(status.securityBoundary, {
+    required: false,
     status: "uncontained",
+    mode: "none",
+    launcherReady: false,
     identityIsolation: false,
     filesystemIsolation: false,
     networkIsolation: false
