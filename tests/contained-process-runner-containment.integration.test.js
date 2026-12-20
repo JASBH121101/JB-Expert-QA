@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createExecutionEventJournal } from "../src/agent/execution-event-journal.js";
@@ -120,6 +120,59 @@ test("native containment dispatcher integrates with the contained runner and lif
     assert.equal(journal.listEvents().some((event) => Object.hasOwn(event, "pid")), false);
   } finally {
     await runner.close().catch(() => undefined);
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("production contained-runner factory rejects a required OS boundary before worker startup", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-required-os-boundary-"));
+  const modulePath = join(root, "runner.mjs");
+  const importMarker = join(root, "adapter-imported.marker");
+  await writeFile(modulePath, `
+    import { writeFileSync } from "node:fs";
+    writeFileSync(${JSON.stringify(importMarker)}, "imported");
+    export async function run() { return { mustNotRun: true }; }
+  `, "utf8");
+
+  let capabilityProbeCalls = 0;
+  try {
+    assert.throws(
+      () => createContainedLocalProcessEngineRunner({
+        runner: {
+          engineId: "jb.test.os-boundary-required",
+          moduleRoot: root,
+          modulePath,
+          cwd: root
+        },
+        containment: {
+          policy: {
+            required: true,
+            allowUncontainedFallback: false,
+            requireOsSecurityBoundary: true
+          },
+          capabilityProbeOptions: {
+            platform: process.platform,
+            exists() {
+              capabilityProbeCalls += 1;
+              return true;
+            },
+            readText() {
+              capabilityProbeCalls += 1;
+              return "cpu memory pids";
+            }
+          }
+        }
+      }),
+      (error) => error?.code === "OS_SECURITY_BOUNDARY_UNAVAILABLE"
+    );
+
+    assert.equal(capabilityProbeCalls, 0, "strict boundary rejection must happen before host probing");
+    await assert.rejects(
+      access(importMarker),
+      (error) => error?.code === "ENOENT"
+    );
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
