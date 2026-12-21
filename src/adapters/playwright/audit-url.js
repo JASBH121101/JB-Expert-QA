@@ -326,6 +326,7 @@ export async function auditUrl(url, {
       const themeContext = await collectThemeContext(page);
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
+      context.visualLeakageGuard = await collectVisualLeakageGuard(page);
       context.visualDesignMetrics = await collectVisualDesignMetrics(page);
       context.erpAdminMetrics = await collectErpAdminMetrics(page);
       const themeTransition = themeTransitionAudit
