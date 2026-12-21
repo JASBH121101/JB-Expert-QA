@@ -30,9 +30,9 @@ function emitAppContainerDiagnostic(stage) {
   // Only the real Windows AppContainer launcher opts into control-pipe markers.
   // Generic stdio-control tests and consumers must receive protocol JSON only.
   if (process.env.JBQA_APP_CONTAINER_DIAGNOSTIC_CONTROL === "1") {
-    try { controlStdoutWrite("__JBQA_WORKER__ " + stage + "\\n"); } catch {}
+    try { controlStdoutWrite("__JBQA_WORKER__ " + stage + "\n"); } catch {}
   }
-  try { process.stderr.write("[jbqa-appcontainer-worker] " + stage + "\\n"); } catch {}
+  try { process.stderr.write("[jbqa-appcontainer-worker] " + stage + "\n"); } catch {}
 }
 
 emitAppContainerDiagnostic("BOOTSTRAP_STARTED");
