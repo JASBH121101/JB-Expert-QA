@@ -67,6 +67,23 @@ test("expands mapped impact using real reverse dependency paths and fails closed
   assert.equal(unsafe.reason, "unmapped-impact-path");
 });
 
+test("fails closed when an unrelated component contains an invalid task mapping", () => {
+  const malformed = structuredClone(map);
+  malformed.components.push({
+    id: "unrelated",
+    paths: ["src/unrelated/**"],
+    dependsOn: [],
+    tasks: ["task-that-does-not-exist"]
+  });
+  const plan = planIncrementalCertification({
+    changedFiles: ["src/inventory/stock.js"],
+    map: malformed,
+    fullTaskIds
+  });
+  assert.equal(plan.scope, "FULL");
+  assert.equal(plan.reason, "impact-map-invalid");
+});
+
 test("rejects stale, partial or skipped evidence for reuse", () => {
   const record = {
     schemaVersion: 1, status: "PASS", taskId: "inventory-tests", fingerprint: "abc",
