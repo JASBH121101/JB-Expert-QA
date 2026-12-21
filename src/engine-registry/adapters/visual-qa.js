@@ -42,6 +42,7 @@ const CAPABILITIES = Object.freeze([
   "axe-accessibility-scan",
   "visual-asset-readiness-audit",
   "image-resource-integrity-audit",
+  "visual-leakage-guard",
   "brand-token-consistency-audit",
   "design-system-profile-assessment",
   "photography-render-quality-audit"
