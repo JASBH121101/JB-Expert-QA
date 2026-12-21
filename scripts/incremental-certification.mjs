@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import map from "../config/incremental-certification-map.json" with { type: "json" };
 import { auditProject } from "../src/adapters/filesystem/audit-project.js";
 import { planIncrementalCertification, validateEvidenceRecord } from "../src/certification/incremental-planner.js";
-import { LOCAL_CERTIFICATION_PROFILES, runLocalCertification, renderMarkdownReport } from "./local-certification.mjs";
+import { LOCAL_CERTIFICATION_PROFILES, runLocalCertification } from "./local-certification.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIRECTORY = resolve(ROOT, ".jb-expert-qa/incremental");
