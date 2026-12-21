@@ -5,6 +5,8 @@ import {
 import { detectContainmentCapabilities } from "./containment-capability-detection.js";
 import { createLinuxCgroupV2ResourceController } from "./linux-cgroup-v2-resource-controller.js";
 import { createWindowsJobObjectResourceController } from "./windows-job-object-resource-controller.js";
+import { createLinuxBubblewrapSecurityBoundaryLauncher } from "./linux-bubblewrap-security-boundary-launcher.js";
+import { createWindowsAppContainerSecurityBoundaryLauncher } from "./windows-appcontainer-security-boundary-launcher.js";
 
 const PROBE_KEYS = new Set(["platform", "exists", "readText", "cgroupRoot", "powershellCandidates"]);
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
@@ -130,16 +132,6 @@ export function createContainmentControllerDispatcher(options = {}) {
     throw new ContainmentControllerDispatchError("INVALID_POLICY", "containment policy could not be normalized", error);
   }
 
-  // The current Linux cgroup and Windows Job Object adapters enforce process
-  // resource limits only. They do not isolate OS identity, filesystem or network.
-  // Reject a stronger request before probing or initializing any host controller.
-  if (policy.requireOsSecurityBoundary) {
-    throw new ContainmentControllerDispatchError(
-      "OS_SECURITY_BOUNDARY_UNAVAILABLE",
-      "the requested OS identity, filesystem and network security boundary is not implemented or verified on this host"
-    );
-  }
-
   const probeOptions = normalizeProbeOptions(config.capabilityProbeOptions ?? {});
   let capabilities;
   let capabilityProbeError = null;
@@ -164,7 +156,30 @@ export function createContainmentControllerDispatcher(options = {}) {
   }
 
   let nativeController = null;
+  let securityBoundaryLauncher = null;
   let fallbackReason = null;
+
+  if (policy.requireOsSecurityBoundary) {
+    try {
+      if (capabilities.platform === "linux") {
+        securityBoundaryLauncher = createLinuxBubblewrapSecurityBoundaryLauncher();
+      } else if (capabilities.platform === "win32") {
+        securityBoundaryLauncher = createWindowsAppContainerSecurityBoundaryLauncher();
+      } else {
+        throw new ContainmentControllerDispatchError(
+          "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+          "no production OS security-boundary launcher is available for this platform"
+        );
+      }
+    } catch (error) {
+      if (error instanceof ContainmentControllerDispatchError) throw error;
+      throw new ContainmentControllerDispatchError(
+        "OS_SECURITY_BOUNDARY_UNAVAILABLE",
+        "the required native OS security-boundary launcher is not ready",
+        error
+      );
+    }
+  }
   try {
     if (capabilityProbeError) {
       throw new ContainmentControllerDispatchError(
@@ -229,6 +244,10 @@ export function createContainmentControllerDispatcher(options = {}) {
     fallbackReason = error?.code ?? "NATIVE_CONTROLLER_INITIALIZATION_FAILED";
     nativeController = null;
     if (!policy.allowUncontainedFallback || policy.required) {
+      if (securityBoundaryLauncher) {
+        Promise.resolve(securityBoundaryLauncher.close()).catch(() => undefined);
+        securityBoundaryLauncher = null;
+      }
       if (error instanceof ContainmentControllerDispatchError) throw error;
       throw new ContainmentControllerDispatchError(
         "NATIVE_CONTROLLER_INITIALIZATION_FAILED",
@@ -244,6 +263,15 @@ export function createContainmentControllerDispatcher(options = {}) {
 
   function getStatus() {
     const nativeStatus = nativeController ? nativeController.getStatus() : null;
+    const boundaryStatus = securityBoundaryLauncher?.getStatus() ?? null;
+    const windowsBoundaryPassed = capabilities.platform === "win32" &&
+      boundaryStatus?.lastExecutionStatus === "pass" &&
+      boundaryStatus?.attestedExecutions > 0;
+    const windowsBoundaryFailed = capabilities.platform === "win32" &&
+      boundaryStatus?.lastExecutionStatus === "fail";
+    const boundaryAttested = capabilities.platform === "win32"
+      ? windowsBoundaryPassed
+      : securityBoundaryLauncher !== null;
     return Object.freeze({
       schemaVersion: 1,
       state: closed ? "closed" : nativeController ? "ready" : "fallback",
@@ -254,10 +282,25 @@ export function createContainmentControllerDispatcher(options = {}) {
       enforced: nativeController !== null,
       resourceControllerReady: nativeController !== null,
       securityBoundary: Object.freeze({
-        status: nativeController ? "resource-limits-only" : "uncontained",
-        identityIsolation: false,
-        filesystemIsolation: false,
-        networkIsolation: false
+        required: policy.requireOsSecurityBoundary,
+        status: securityBoundaryLauncher
+          ? capabilities.platform === "win32"
+            ? windowsBoundaryPassed ? "verified-for-last-execution"
+              : windowsBoundaryFailed ? "verification-failed"
+                : "windows-appcontainer-launcher-ready"
+            : "linux-bubblewrap-launcher-ready"
+          : nativeController ? "resource-limits-only" : "uncontained",
+        mode: securityBoundaryLauncher
+          ? capabilities.platform === "win32" ? "windows-appcontainer" : "linux-bubblewrap"
+          : "none",
+        launcherReady: securityBoundaryLauncher !== null,
+        identityIsolation: boundaryAttested,
+        filesystemIsolation: boundaryAttested,
+        networkIsolation: boundaryAttested,
+        processIsolation: boundaryAttested,
+        attestedExecutions: boundaryStatus?.attestedExecutions ?? 0,
+        failedExecutions: boundaryStatus?.failedExecutions ?? 0,
+        activeExecutions: boundaryStatus?.activeExecutions ?? 0
       }),
       required: policy.required,
       allowUncontainedFallback: policy.allowUncontainedFallback,
@@ -280,11 +323,20 @@ export function createContainmentControllerDispatcher(options = {}) {
     if (closePromise) return closePromise;
     closed = true;
     closePromise = (async () => {
-      if (nativeController) {
-        await nativeController.close();
-      } else {
-        await Promise.all([...fallbackScopes].map((scope) => scope.close()));
+      const failures = [];
+      try {
+        if (nativeController) await nativeController.close();
+        else await Promise.all([...fallbackScopes].map((scope) => scope.close()));
+      } catch (error) {
+        failures.push(error);
       }
+      try {
+        if (securityBoundaryLauncher) await securityBoundaryLauncher.close();
+      } catch (error) {
+        failures.push(error);
+      }
+      if (failures.length === 1) throw failures[0];
+      if (failures.length > 1) throw new AggregateError(failures, "containment dispatcher shutdown failed");
       return getStatus();
     })();
     return closePromise;
@@ -294,6 +346,7 @@ export function createContainmentControllerDispatcher(options = {}) {
     getPolicy: () => policy,
     getCapabilities: () => capabilities,
     getStatus,
+    getSecurityBoundaryLauncher: () => securityBoundaryLauncher,
     createScope,
     close
   });

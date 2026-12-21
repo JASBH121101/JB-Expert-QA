@@ -11,13 +11,30 @@ const PROTOCOL = "jb-expert-qa.local-process/v1";
 const ENGINE_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u;
 const EXPORT_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/u;
 const MAX_LOG_BYTES = 16 * 1024;
+
+export function isSafeWindowsAppContainerEnvironmentValue(value) {
+  return typeof value === "string" && value.length <= 65536 &&
+    !/[\0\r\n]/u.test(value);
+}
+
 const CHILD_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-child.js", import.meta.url));
+const SUPERVISOR_BOOTSTRAP = fileURLToPath(new URL("./execution-process-runner-supervisor.js", import.meta.url));
 
 export class LocalProcessEngineRunnerError extends Error {
-  constructor(code, message) {
+  constructor(code, message, causeCode, cleanupCode) {
     super(message);
     this.name = "LocalProcessEngineRunnerError";
     this.code = code;
+    if (typeof causeCode === "string" && /^[A-Z0-9_]{1,100}$/u.test(causeCode)) {
+      // Preserve safe machine-readable failure codes only; never expose paths,
+      // profile data, raw PowerShell output or arbitrary native error text.
+      this.cause = Object.freeze({
+        code: causeCode,
+        ...(typeof cleanupCode === "string" && /^[A-Z0-9_]{1,100}$/u.test(cleanupCode)
+          ? { cleanupCode }
+          : {})
+      });
+    }
   }
 }
 
@@ -190,6 +207,178 @@ function readResourceScope(value) {
   });
 }
 
+function readOptionalTrustedMethod(target, name, label) {
+  const descriptor = Object.getOwnPropertyDescriptor(target, name);
+  if (!descriptor) return null;
+  if (!Object.hasOwn(descriptor, "value") || typeof descriptor.value !== "function") {
+    throw new LocalProcessEngineRunnerError("INVALID_SECURITY_BOUNDARY_LAUNCHER", label + " must expose a trusted " + name + "() method");
+  }
+  return descriptor.value.bind(target);
+}
+
+function readSecurityBoundaryLauncher(value) {
+  if (value === undefined || value === null) return null;
+  return Object.freeze({
+    createExecution: readTrustedMethod(value, "createExecution", "securityBoundaryLauncher"),
+    getStatus: readTrustedMethod(value, "getStatus", "securityBoundaryLauncher"),
+    close: readTrustedMethod(value, "close", "securityBoundaryLauncher"),
+    recordAttestation: readOptionalTrustedMethod(value, "recordAttestation", "securityBoundaryLauncher"),
+    recordFailure: readOptionalTrustedMethod(value, "recordFailure", "securityBoundaryLauncher")
+  });
+}
+
+function readSecurityBoundaryExecution(value) {
+  const allowed = new Set([
+    "mode", "bwrapPath", "bootstrapDirectory", "bootstrapPath", "scratchRoot",
+    "workDirectory", "cleanup", "launchMode", "execPath", "brokerScript",
+    "execArgv", "moduleRoot", "modulePath", "expectation", "environment"
+  ]);
+  const config = readRecord(value, "security boundary execution", allowed);
+  if (typeof config.cleanup !== "function") {
+    throw new LocalProcessEngineRunnerError("SECURITY_BOUNDARY_CLEANUP_MISSING", "security boundary execution must expose cleanup()");
+  }
+  if (config.mode === "linux-bubblewrap") {
+    for (const key of ["bwrapPath", "bootstrapDirectory", "bootstrapPath", "scratchRoot", "workDirectory"]) {
+      if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
+        throw new LocalProcessEngineRunnerError("LINUX_SECURITY_BOUNDARY_PATH_INVALID", "Linux security boundary paths must be absolute host-controlled paths");
+      }
+    }
+    return Object.freeze({
+      mode: config.mode,
+      bwrapPath: config.bwrapPath,
+      bootstrapDirectory: config.bootstrapDirectory,
+      bootstrapPath: config.bootstrapPath,
+      scratchRoot: config.scratchRoot,
+      workDirectory: config.workDirectory,
+      cleanup: config.cleanup
+    });
+  }
+  if (config.launchMode !== "windows-appcontainer" ||
+      config.mode !== undefined ||
+      !Array.isArray(config.execArgv) || config.execArgv.length !== 0) {
+    throw new LocalProcessEngineRunnerError("SECURITY_BOUNDARY_MODE_UNSUPPORTED", "security boundary mode is unsupported");
+  }
+  for (const key of ["execPath", "bootstrapPath", "brokerScript", "moduleRoot", "modulePath"]) {
+    if (typeof config[key] !== "string" || !path.isAbsolute(config[key])) {
+      throw new LocalProcessEngineRunnerError("WINDOWS_SECURITY_BOUNDARY_PATH_INVALID", "Windows AppContainer paths must be absolute host-controlled paths");
+    }
+  }
+  if (!config.expectation || typeof config.expectation !== "object" ||
+      config.expectation.schemaVersion !== 1 || config.expectation.platform !== "win32" ||
+      typeof config.expectation.appContainerProfile !== "string") {
+    throw new LocalProcessEngineRunnerError("WINDOWS_SECURITY_BOUNDARY_EXPECTATION_INVALID", "Windows AppContainer expectation is invalid");
+  }
+  const environmentKeys = new Set([
+    "SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
+    "USERPROFILE", "JBQA_WINDOWS_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"
+  ]);
+  const environment = readRecord(config.environment, "Windows AppContainer environment", environmentKeys);
+  for (const key of ["SystemRoot", "WINDIR", "PATH", "LOCALAPPDATA", "TEMP", "TMP",
+    "USERPROFILE", "JBQA_WINDOWS_APPCONTAINER_BROKER", "JBQA_APPCONTAINER_CONFIG_B64"]) {
+    const value = environment[key];
+    const invalidReason = typeof value !== "string"
+      ? "TYPE"
+      : value.length > 65536
+        ? "LENGTH"
+        : !isSafeWindowsAppContainerEnvironmentValue(value)
+          ? "CONTROL_CHARACTER"
+          : null;
+    if (invalidReason !== null) {
+      const keyCode = key.replace(/[^A-Z0-9]+/giu, "_").toUpperCase();
+      throw new LocalProcessEngineRunnerError(
+        "WINDOWS_SECURITY_BOUNDARY_ENVIRONMENT_INVALID_" + keyCode + "_" + invalidReason,
+        "Windows AppContainer environment is incomplete or unsafe"
+      );
+    }
+  }
+  if (environment.JBQA_WINDOWS_APPCONTAINER_BROKER !== "1" ||
+      environment.JBQA_APPCONTAINER_CONFIG_B64.length < 16) {
+    throw new LocalProcessEngineRunnerError("WINDOWS_SECURITY_BOUNDARY_BROKER_INVALID", "Windows AppContainer broker configuration is invalid");
+  }
+  return Object.freeze({
+    launchMode: config.launchMode,
+    execPath: config.execPath,
+    bootstrapPath: config.bootstrapPath,
+    brokerScript: config.brokerScript,
+    execArgv: Object.freeze([]),
+    moduleRoot: config.moduleRoot,
+    modulePath: config.modulePath,
+    expectation: Object.freeze({ ...config.expectation }),
+    environment: Object.freeze({ ...environment }),
+    cleanup: config.cleanup
+  });
+}
+
+async function readSecurityBoundaryExecutionWithCleanup(value) {
+  try {
+    return readSecurityBoundaryExecution(value);
+  } catch (error) {
+    const descriptor = value && typeof value === "object"
+      ? Object.getOwnPropertyDescriptor(value, "cleanup")
+      : null;
+    if (typeof descriptor?.value === "function") {
+      try {
+        await descriptor.value.call(value);
+      } catch (cleanupError) {
+        throw new LocalProcessEngineRunnerError(
+          "SECURITY_BOUNDARY_CLEANUP_FAILED",
+          "unvalidated OS security-boundary staging could not be cleaned up",
+          safeFailureCode(error),
+          safeFailureCode(cleanupError)
+        );
+      }
+    }
+    throw error;
+  }
+}
+
+function safeFailureCode(error) {
+  if (error?.code === "PROCESS_EXITED" &&
+      typeof error?.cause?.code === "string" &&
+      /^[A-Z0-9_]{1,100}$/u.test(error.cause.code)) {
+    return error.cause.code;
+  }
+  if (error?.code === "SECURITY_BOUNDARY_CLEANUP_FAILED" &&
+      typeof error?.cause?.code === "string" &&
+      /^[A-Z0-9_]{1,100}$/u.test(error.cause.code)) {
+    return error.cause.code;
+  }
+  const pending = [error];
+  const seen = new Set();
+  for (let index = 0; index < pending.length && index < 16; index += 1) {
+    const current = pending[index];
+    if (!current || (typeof current !== "object" && typeof current !== "function") || seen.has(current)) {
+      continue;
+    }
+    seen.add(current);
+    if (typeof current.code === "string" &&
+        /^[A-Z0-9_]{1,100}$/u.test(current.code) &&
+        current.code !== "APPCONTAINER_PROFILE_CREATE_AND_CLEANUP_FAILED") {
+      return current.code;
+    }
+    if (Array.isArray(current.errors)) pending.push(...current.errors.slice(0, 4));
+    if (current.cause) pending.push(current.cause);
+  }
+  if (typeof error?.code === "string" && /^[A-Z0-9_]{1,100}$/u.test(error.code)) {
+    return error.code;
+  }
+  return "UNKNOWN_BOUNDARY_PREPARATION_FAILURE";
+}
+
+function validBoundaryAttestation(value, platform) {
+  const keys = new Set([
+    "schemaVersion", "platform", "identityIsolation",
+    "filesystemIsolation", "networkIsolation", "processIsolation"
+  ]);
+  return messageShape(value, keys) &&
+    value.schemaVersion === 1 &&
+    value.platform === platform &&
+    value.identityIsolation === true &&
+    value.filesystemIsolation === true &&
+    value.networkIsolation === true &&
+    value.processIsolation === true;
+}
+
 function normalizeSignal(signal) {
   if (signal === undefined) return null;
   if (!signal || typeof signal.aborted !== "boolean" ||
@@ -244,7 +433,7 @@ export function createLocalProcessEngineRunner(options = {}) {
   const config = readRecord(options, "options", new Set([
     "engineId", "moduleRoot", "modulePath", "exportName", "cwd",
     "timeoutMs", "killGraceMs", "maxInputBytes", "maxOutputBytes",
-    "resourceController", "requireResourceContainment"
+    "resourceController", "requireResourceContainment", "securityBoundaryLauncher"
   ]));
 
   if (typeof config.engineId !== "string" || !ENGINE_ID_PATTERN.test(config.engineId)) {
@@ -275,8 +464,15 @@ export function createLocalProcessEngineRunner(options = {}) {
     throw new LocalProcessEngineRunnerError("INVALID_RESOURCE_REQUIREMENT", "requireResourceContainment must be boolean");
   }
   const resourceController = readResourceController(config.resourceController);
+  const securityBoundaryLauncher = readSecurityBoundaryLauncher(config.securityBoundaryLauncher);
   if (requireResourceContainment && resourceController === null) {
     throw new LocalProcessEngineRunnerError("RESOURCE_CONTAINMENT_REQUIRED", "resource containment was required but no trusted OS resource controller was supplied");
+  }
+  if (securityBoundaryLauncher && (!requireResourceContainment || resourceController === null)) {
+    throw new LocalProcessEngineRunnerError(
+      "SECURITY_BOUNDARY_REQUIRES_RESOURCE_CONTAINMENT",
+      "an OS security boundary requires a mandatory OS resource controller"
+    );
   }
   const paths = resolveTrustedPaths(config);
   const env = childEnvironment();
@@ -290,6 +486,9 @@ export function createLocalProcessEngineRunner(options = {}) {
   let cancelledProcesses = 0;
   let forcedTerminations = 0;
   let activeResourceScopes = 0;
+  let setupInProgress = false;
+  let setupBarrier = null;
+  let releaseSetupBarrier = null;
 
   function safeResourceUsage(scope) {
     try { return scope.getUsage(); } catch { return Object.freeze({ state: "unavailable" }); }
@@ -298,15 +497,20 @@ export function createLocalProcessEngineRunner(options = {}) {
   function getStatus() {
     return Object.freeze({
       engineId: config.engineId,
-      state: closed ? "closed" : active ? "busy" : "ready",
+      state: closed ? "closed" : active ? "busy" : setupInProgress ? "starting" : "ready",
       accepting: !closed,
-      active: active !== null,
+      active: active !== null || setupInProgress,
       activePid: active?.child?.pid ?? null,
       timeoutMs,
       killGraceMs,
       maxInputBytes,
       maxOutputBytes,
       activeResourceScopes,
+      securityBoundary: Object.freeze({
+        required: securityBoundaryLauncher !== null,
+        active: active?.securityBoundaryExecution !== null && active?.securityBoundaryExecution !== undefined,
+        launcher: securityBoundaryLauncher ? securityBoundaryLauncher.getStatus() : Object.freeze({ mode: "none", available: false })
+      }),
       resourceContainment: Object.freeze({
         required: requireResourceContainment,
         configured: resourceController !== null,
@@ -322,12 +526,12 @@ export function createLocalProcessEngineRunner(options = {}) {
     });
   }
 
-  function run(input, executionOptions = {}) {
+  async function run(input, executionOptions = {}) {
     if (closed) {
-      return Promise.reject(new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner is closed"));
+      throw new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner is closed");
     }
-    if (active !== null) {
-      return Promise.reject(new LocalProcessEngineRunnerError("RUNNER_BUSY", "isolated engine runner already has an active process"));
+    if (active !== null || setupInProgress) {
+      throw new LocalProcessEngineRunnerError("RUNNER_BUSY", "isolated engine runner already has an active process");
     }
 
     let runConfig;
@@ -348,6 +552,42 @@ export function createLocalProcessEngineRunner(options = {}) {
     }
 
     const requestId = randomUUID();
+    setupInProgress = true;
+    setupBarrier = new Promise((resolve) => { releaseSetupBarrier = resolve; });
+    let securityBoundaryExecution = null;
+    if (securityBoundaryLauncher) {
+      try {
+        const rawBoundaryExecution = await securityBoundaryLauncher.createExecution({
+          moduleRoot: paths.moduleRoot,
+          modulePath: paths.modulePath,
+          cwd: paths.cwd,
+          bootstrapPath: CHILD_BOOTSTRAP,
+          nodeExecutable: process.execPath
+        });
+        securityBoundaryExecution = await readSecurityBoundaryExecutionWithCleanup(rawBoundaryExecution);
+        if (closed) {
+          await securityBoundaryExecution.cleanup();
+          throw new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner closed during boundary preparation");
+        }
+      } catch (error) {
+        try { securityBoundaryLauncher.recordFailure?.(); } catch {}
+        setupInProgress = false;
+        releaseSetupBarrier?.();
+        releaseSetupBarrier = null;
+        setupBarrier = null;
+        if (error instanceof LocalProcessEngineRunnerError && error.code === "RUNNER_CLOSED") throw error;
+        const causeCode = safeFailureCode(error);
+        const cleanupCode = error?.code === "SECURITY_BOUNDARY_CLEANUP_FAILED"
+          ? error.cause?.cleanupCode
+          : undefined;
+        throw new LocalProcessEngineRunnerError(
+          "SECURITY_BOUNDARY_PREPARE_FAILED",
+          "the required OS security boundary could not be prepared",
+          causeCode,
+          cleanupCode
+        );
+      }
+    }
     let resourceScope = null;
     if (resourceController) {
       try {
@@ -370,9 +610,16 @@ export function createLocalProcessEngineRunner(options = {}) {
         });
         activeResourceScopes += 1;
       } catch (error) {
-        return Promise.reject(error instanceof LocalProcessEngineRunnerError
+        if (securityBoundaryExecution) {
+          try { await securityBoundaryExecution.cleanup(); } catch { securityBoundaryLauncher?.recordFailure?.(); }
+        }
+        setupInProgress = false;
+        releaseSetupBarrier?.();
+        releaseSetupBarrier = null;
+        setupBarrier = null;
+        throw error instanceof LocalProcessEngineRunnerError
           ? error
-          : new LocalProcessEngineRunnerError("RESOURCE_SCOPE_CREATE_FAILED", "OS resource scope could not be created"));
+          : new LocalProcessEngineRunnerError("RESOURCE_SCOPE_CREATE_FAILED", "OS resource scope could not be created");
       }
     }
     let resolveCompletion;
@@ -387,10 +634,12 @@ export function createLocalProcessEngineRunner(options = {}) {
     let resultValue;
     let failureCode = null;
     let terminationReason = null;
+    let resourceAttachFailureCode = null;
     let finished = false;
     let finishing = false;
     let phase = "starting";
     let logBytes = 0;
+    let lastDiagnosticCode = null;
     let timeoutHandle = null;
     let killHandle = null;
 
@@ -398,10 +647,15 @@ export function createLocalProcessEngineRunner(options = {}) {
       requestId,
       child: null,
       resourceScope,
+      securityBoundaryExecution,
       completion,
       terminate: null
     };
     active = execution;
+    setupInProgress = false;
+    releaseSetupBarrier?.();
+    releaseSetupBarrier = null;
+    setupBarrier = null;
 
     function clearTimersAndListeners() {
       if (timeoutHandle !== null) clearTimeout(timeoutHandle);
@@ -422,6 +676,25 @@ export function createLocalProcessEngineRunner(options = {}) {
           finalError = new LocalProcessEngineRunnerError(
             "RESOURCE_CLEANUP_FAILED",
             "OS resource scope could not be fully cleaned up; execution is not reported as successful"
+          );
+        }
+      }
+      if (securityBoundaryExecution) {
+        if (securityBoundaryExecution.launchMode === "windows-appcontainer" && !execution.boundaryAttested) {
+          try { securityBoundaryLauncher.recordFailure?.(); } catch {}
+        }
+        try {
+          await securityBoundaryExecution.cleanup();
+        } catch (cleanupError) {
+          try { securityBoundaryLauncher.recordFailure?.(); } catch {}
+          if (!finalError) failedProcesses += 1;
+          const primaryCode = finalError ? safeFailureCode(finalError) : null;
+          const cleanupCode = safeFailureCode(cleanupError);
+          finalError = new LocalProcessEngineRunnerError(
+            "SECURITY_BOUNDARY_CLEANUP_FAILED",
+            "OS security-boundary scratch and staging resources could not be fully cleaned up",
+            primaryCode ?? cleanupCode,
+            primaryCode ? cleanupCode : undefined
           );
         }
       }
@@ -477,6 +750,11 @@ export function createLocalProcessEngineRunner(options = {}) {
           finish(new LocalProcessEngineRunnerError("EXECUTION_CANCELLED", "isolated engine process was cancelled"));
         } else if (terminationReason === "RUNNER_CLOSED") {
           finish(new LocalProcessEngineRunnerError("RUNNER_CLOSED", "isolated engine runner closed during execution"));
+        } else if (terminationReason === "RESOURCE_ATTACH_FAILED") {
+          finish(new LocalProcessEngineRunnerError(
+            "RESOURCE_ATTACH_FAILED",
+            "OS resource scope attachment failed (" + (resourceAttachFailureCode ?? "UNKNOWN") + ")"
+          ));
         } else {
           failedProcesses += 1;
           finish(new LocalProcessEngineRunnerError(terminationReason, "isolated engine process was terminated"));
@@ -493,9 +771,13 @@ export function createLocalProcessEngineRunner(options = {}) {
         return;
       }
       failedProcesses += 1;
+      const exitCode = Number.isInteger(exitInfo.code)
+        ? "PROCESS_EXIT_CODE_" + String(exitInfo.code)
+        : "PROCESS_EXIT_SIGNAL_" + String(exitInfo.signal ?? "UNKNOWN").replace(/[^A-Z0-9_]/gu, "_").toUpperCase();
       finish(new LocalProcessEngineRunnerError(
         "PROCESS_EXITED",
-        "isolated engine process exited before returning a valid result"
+        "isolated engine process exited before returning a valid result",
+        lastDiagnosticCode ?? exitCode
       ));
     }
 
@@ -508,9 +790,18 @@ export function createLocalProcessEngineRunner(options = {}) {
     timeoutHandle = setTimeout(() => terminate("EXECUTION_TIMEOUT"), timeoutMs);
 
     try {
-      child = fork(CHILD_BOOTSTRAP, [], {
+      const windowsAppContainer = securityBoundaryExecution?.launchMode === "windows-appcontainer";
+      const childEntrypoint = windowsAppContainer
+        ? securityBoundaryExecution.brokerScript
+        : securityBoundaryExecution
+          ? SUPERVISOR_BOOTSTRAP
+          : CHILD_BOOTSTRAP;
+      child = fork(
+        childEntrypoint,
+        [],
+        {
         cwd: paths.cwd,
-        env,
+        env: windowsAppContainer ? { ...securityBoundaryExecution.environment } : env,
         execPath: process.execPath,
         execArgv: [],
         stdio: ["ignore", "pipe", "pipe", "ipc"],
@@ -528,6 +819,21 @@ export function createLocalProcessEngineRunner(options = {}) {
 
     function countLogs(chunk) {
       logBytes += Buffer.byteLength(chunk);
+      if (securityBoundaryExecution?.launchMode === "windows-appcontainer") {
+        const diagnostic = chunk.toString("utf8");
+        const failure = diagnostic.match(/\[JBQA_APPCONTAINER_(?:FAILURE|COMPILE_FAILED|CONFIG_FAILED)\]\s+([A-Za-z0-9_]+)/u);
+        const phase = diagnostic.match(/\[JBQA_APPCONTAINER_PHASE\]\s+([A-Z0-9_]+)/u);
+        const broker = diagnostic.match(/\[jbqa-appcontainer-broker\]\s+([A-Z0-9_]+)/u);
+        if (failure) {
+          lastDiagnosticCode = "APPCONTAINER_" + failure[0].slice(1, failure[0].indexOf("]")).replace(/[^A-Z0-9_]/gu, "_") +
+            "_" + failure[1].replace(/[^A-Z0-9_]/giu, "_").toUpperCase();
+        } else if (phase) {
+          lastDiagnosticCode = "APPCONTAINER_PHASE_" + phase[1];
+        } else if (broker && broker[1] !== "POWERSHELL_SPAWNED" &&
+            (broker[1].startsWith("POWERSHELL_EXIT_") || lastDiagnosticCode === null)) {
+          lastDiagnosticCode = "BROKER_" + broker[1];
+        }
+      }
       if (logBytes > MAX_LOG_BYTES) terminate("PROCESS_OUTPUT_LIMIT");
     }
     child.stdout?.on("data", countLogs);
@@ -543,11 +849,25 @@ export function createLocalProcessEngineRunner(options = {}) {
             type: "initialize",
             requestId,
             engineId: config.engineId,
-            moduleRoot: paths.moduleRoot,
-            modulePath: paths.modulePath,
+            moduleRoot: securityBoundaryExecution?.launchMode === "windows-appcontainer"
+              ? securityBoundaryExecution.moduleRoot : paths.moduleRoot,
+            modulePath: securityBoundaryExecution?.launchMode === "windows-appcontainer"
+              ? securityBoundaryExecution.modulePath : paths.modulePath,
             exportName,
             maxInputBytes,
-            maxOutputBytes
+            maxOutputBytes,
+            ...(securityBoundaryExecution ? {
+              securityBoundary: securityBoundaryExecution.launchMode === "windows-appcontainer"
+                ? securityBoundaryExecution.expectation
+                : {
+                    mode: securityBoundaryExecution.mode,
+                    bwrapPath: securityBoundaryExecution.bwrapPath,
+                    bootstrapDirectory: securityBoundaryExecution.bootstrapDirectory,
+                    bootstrapPath: securityBoundaryExecution.bootstrapPath,
+                    scratchRoot: securityBoundaryExecution.scratchRoot,
+                    workDirectory: securityBoundaryExecution.workDirectory
+                  }
+            } : {})
           }, (error) => {
             if (error) {
               failureCode = "PROCESS_IPC_FAILED";
@@ -569,7 +889,11 @@ export function createLocalProcessEngineRunner(options = {}) {
       Promise.resolve()
         .then(() => resourceScope.attachProcess(child.pid))
         .then(() => sendInitialize())
-        .catch(() => {
+        .catch((error) => {
+          resourceAttachFailureCode = normalizeCode(
+            error?.systemErrorCode ?? error?.code,
+            "RESOURCE_ATTACH_FAILED"
+          );
           failureCode = "RESOURCE_ATTACH_FAILED";
           terminationReason = "RESOURCE_ATTACH_FAILED";
           try { child.kill("SIGKILL"); } catch {}
@@ -577,8 +901,11 @@ export function createLocalProcessEngineRunner(options = {}) {
     });
 
     child.on("message", (message) => {
+      const windowsAppContainer = securityBoundaryExecution?.launchMode === "windows-appcontainer";
       const exactSchema = message?.type === "ready"
-        ? new Set(["protocol", "type", "requestId", "engineId"])
+        ? new Set(windowsAppContainer
+          ? ["protocol", "type", "requestId", "engineId", "securityBoundary"]
+          : ["protocol", "type", "requestId", "engineId"])
         : message?.type === "result"
           ? new Set(["protocol", "type", "requestId", "output"])
           : message?.type === "failure"
@@ -595,6 +922,22 @@ export function createLocalProcessEngineRunner(options = {}) {
           failureCode = "PROCESS_PROTOCOL_INVALID";
           terminate("PROCESS_PROTOCOL_INVALID");
           return;
+        }
+        if (windowsAppContainer) {
+          let attested = false;
+          try {
+            attested = validBoundaryAttestation(message.securityBoundary, "win32") &&
+              securityBoundaryLauncher.recordAttestation?.(message.securityBoundary) === true;
+          } catch {
+            attested = false;
+          }
+          if (!attested) {
+            try { securityBoundaryLauncher.recordFailure?.(); } catch {}
+            failureCode = "OS_SECURITY_BOUNDARY_ATTESTATION_FAILED";
+            terminate("OS_SECURITY_BOUNDARY_ATTESTATION_FAILED");
+            return;
+          }
+          execution.boundaryAttested = true;
         }
         phase = "running";
         try {
@@ -647,13 +990,15 @@ export function createLocalProcessEngineRunner(options = {}) {
     child.on("error", () => {
       failureCode = "PROCESS_SPAWN_FAILED";
     });
-    const onProcessExit = (code, signalName) => {
+    child.on("exit", (code, signalName) => {
+      if (exitInfo === null) exitInfo = { code, signal: signalName };
+    });
+    // Wait for close, not exit: the IPC channel and stdio must drain so a final
+    // broker failure/result message cannot lose a race against the process exit.
+    child.on("close", (code, signalName) => {
       if (exitInfo === null) exitInfo = { code, signal: signalName };
       maybeFinishAfterExit();
-    };
-    child.on("exit", onProcessExit);
-    // A spawn error is not guaranteed to emit "exit"; "close" is the fallback.
-    child.on("close", onProcessExit);
+    });
 
     return completion;
   }
@@ -662,6 +1007,7 @@ export function createLocalProcessEngineRunner(options = {}) {
     if (closePromise) return closePromise;
     closed = true;
     closePromise = (async () => {
+      if (setupBarrier) await setupBarrier;
       const pending = active;
       if (pending) {
         pending.terminate?.("RUNNER_CLOSED");
@@ -672,6 +1018,15 @@ export function createLocalProcessEngineRunner(options = {}) {
           "RESOURCE_CLEANUP_FAILED",
           "one or more OS resource scopes remain active after runner shutdown"
         );
+      }
+      if (securityBoundaryLauncher) {
+        try { await securityBoundaryLauncher.close(); }
+        catch {
+          throw new LocalProcessEngineRunnerError(
+            "SECURITY_BOUNDARY_CLEANUP_FAILED",
+            "OS security-boundary launcher could not be closed cleanly"
+          );
+        }
       }
       return getStatus();
     })();

@@ -1,15 +1,93 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createLocalProcessEngineRunner } from "../src/agent/execution-process-runner.js";
+import { createLocalProcessEngineRunner, isSafeWindowsAppContainerEnvironmentValue } from "../src/agent/execution-process-runner.js";
+import { isWindowsAppContainerParentMessage, isWindowsAppContainerWorkerMessage } from "../src/agent/windows-appcontainer-process-broker.js";
 import { createQaEngineOrchestrator, getQaEngineActionType, QA_ENGINE_EXECUTION_PERMISSION } from "../src/engine-registry/orchestrator.js";
 import { createQaEngineRegistry } from "../src/engine-registry/index.js";
 import { createExecutionJobQueue } from "../src/agent/execution-job-queue.js";
 import { createExecutionWorker } from "../src/agent/execution-worker.js";
 import { createExecutionLifecycleSupervisor } from "../src/agent/execution-supervisor.js";
+
+test("Windows AppContainer environment validation accepts Windows paths and rejects control characters", () => {
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("C:\\Windows\\System32"), true);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("C:\\Program Files\\nodejs;C:\\Windows\\System32"), true);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\0value"), false);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\rvalue"), false);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("safe\nvalue"), false);
+  assert.equal(isSafeWindowsAppContainerEnvironmentValue("x".repeat(65537)), false);
+});
+
+test("Windows AppContainer broker validates parent requests and worker responses separately", () => {
+  const protocol = "jb-expert-qa.local-process/v1";
+  for (const type of ["initialize", "execute", "cancel"]) {
+    assert.equal(isWindowsAppContainerParentMessage({ protocol, type }), true);
+    assert.equal(isWindowsAppContainerWorkerMessage({ protocol, type }), false);
+  }
+  for (const type of ["ready", "result", "failure"]) {
+    assert.equal(isWindowsAppContainerWorkerMessage({ protocol, type }), true);
+    assert.equal(isWindowsAppContainerParentMessage({ protocol, type }), false);
+  }
+  assert.equal(isWindowsAppContainerParentMessage({ protocol: "wrong", type: "initialize" }), false);
+  assert.equal(isWindowsAppContainerWorkerMessage({ protocol: "wrong", type: "ready" }), false);
+  assert.equal(isWindowsAppContainerWorkerMessage(null), null);
+});
+
+test("process runner cleans boundary staging when returned execution metadata is invalid", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-invalid-boundary-"));
+  const modulePath = join(root, "runner.mjs");
+  await writeFile(modulePath, "export async function run() { return { unexpected: true }; }", "utf8");
+  const state = { cleanupCalls: 0, recordFailureCalls: 0, closeCalls: 0 };
+  const securityBoundaryLauncher = Object.freeze({
+    async createExecution() {
+      return Object.freeze({
+        launchMode: "unsupported-boundary-mode",
+        execArgv: Object.freeze([]),
+        async cleanup() { state.cleanupCalls += 1; }
+      });
+    },
+    getStatus() { return Object.freeze({ mode: "test-boundary", available: true }); },
+    recordFailure() { state.recordFailureCalls += 1; },
+    async close() { state.closeCalls += 1; }
+  });
+  const resourceController = Object.freeze({
+    getStatus() { return Object.freeze({ mode: "test-resource-controller", available: true, enforced: true }); },
+    createScope() {
+      throw new Error("resource scope must not be created before boundary validation");
+    }
+  });
+  const runner = createLocalProcessEngineRunner({
+    engineId: "jb.test.invalid-boundary",
+    moduleRoot: root,
+    modulePath,
+    cwd: root,
+    requireResourceContainment: true,
+    resourceController,
+    securityBoundaryLauncher
+  });
+  try {
+    await assert.rejects(
+      runner.run({ value: "must-not-start" }),
+      (error) => error.code === "SECURITY_BOUNDARY_PREPARE_FAILED" &&
+        error.cause?.code === "SECURITY_BOUNDARY_MODE_UNSUPPORTED"
+    );
+    assert.equal(state.cleanupCalls, 1);
+    assert.equal(state.recordFailureCalls, 1);
+    assert.equal(runner.getStatus().startedProcesses, 0);
+    assert.equal(runner.getStatus().active, false);
+    await runner.close();
+    assert.equal(state.closeCalls, 1);
+  } finally {
+    await runner.close().catch(() => undefined);
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 async function fixture(source, options = {}) {
   const root = await mkdtemp(join(tmpdir(), "jbqa-process-runner-"));
@@ -77,6 +155,94 @@ function makePlan(value) {
     }]
   };
 }
+
+
+test("AppContainer stdio control channel executes the adapter after initialization", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-appcontainer-stdio-"));
+  const modulePath = join(root, "runner.mjs");
+  const workerPath = fileURLToPath(new URL("../src/agent/execution-process-runner-child.js", import.meta.url));
+  const protocol = "jb-expert-qa.local-process/v1";
+  const requestId = "00000000-0000-4000-8000-000000000001";
+  await writeFile(modulePath, `
+    export async function run(input, { signal }) {
+      return { tripled: input.value * 3, wasAborted: signal.aborted };
+    }
+  `, "utf8");
+
+  const child = spawn(process.execPath, [workerPath], {
+    cwd: root,
+    env: { ...process.env, JBQA_APP_CONTAINER_STDIO: "1" },
+    stdio: ["pipe", "pipe", "pipe"],
+    windowsHide: true
+  });
+  const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
+  const iterator = lines[Symbol.asyncIterator]();
+  child.stderr.on("data", () => undefined);
+  const closed = new Promise((resolve) => {
+    child.once("close", (code, signal) => resolve({ code, signal }));
+  });
+
+  async function readMessage(label) {
+    let timer;
+    const next = await Promise.race([
+      iterator.next(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Timed out waiting for AppContainer " + label)), 5000);
+      })
+    ]).finally(() => clearTimeout(timer));
+    assert.equal(next.done, false, "AppContainer worker closed before " + label);
+    return JSON.parse(next.value);
+  }
+
+  t.after(async () => {
+    lines.close();
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  child.stdin.write(JSON.stringify({
+    protocol,
+    type: "initialize",
+    requestId,
+    engineId: "jb.test.appcontainer-stdio",
+    moduleRoot: root,
+    modulePath,
+    exportName: "run",
+    maxInputBytes: 32768,
+    maxOutputBytes: 32768
+  }) + "\n");
+
+  assert.deepEqual(await readMessage("ready"), {
+    protocol,
+    type: "ready",
+    requestId,
+    engineId: "jb.test.appcontainer-stdio"
+  });
+
+  child.stdin.write(JSON.stringify({
+    protocol,
+    type: "execute",
+    requestId,
+    input: { value: 14 }
+  }) + "\n");
+
+  assert.deepEqual(await readMessage("result"), {
+    protocol,
+    type: "result",
+    requestId,
+    output: { tripled: 42, wasAborted: false }
+  });
+
+  let closeTimer;
+  const exit = await Promise.race([
+    closed,
+    new Promise((_, reject) => {
+      closeTimer = setTimeout(() => reject(new Error("AppContainer worker did not exit after returning its result")), 5000);
+    })
+  ]).finally(() => clearTimeout(closeTimer));
+  assert.equal(exit.code, 0);
+  assert.equal(exit.signal, null);
+});
 
 test("local process runner invokes a trusted module and returns bounded JSON output", async () => {
   const item = await fixture(`
@@ -265,6 +431,49 @@ test("process runner attaches the child to its OS resource scope before adapter 
     assert.equal(state.attachCalls, 1);
     assert.ok(Number.isSafeInteger(state.attachedPid) && state.attachedPid > 0);
     assert.equal(state.closeCalls, 1);
+  } finally {
+    await item.cleanup();
+  }
+});
+
+test("process runner fails closed when resource attachment fails before adapter import", async () => {
+  const state = { attachCalls: 0, terminateCalls: 0, closeCalls: 0 };
+  const item = await fixture(`
+    import { writeFileSync } from "node:fs";
+    import { dirname, join } from "node:path";
+    import { fileURLToPath } from "node:url";
+    writeFileSync(join(dirname(fileURLToPath(import.meta.url)), "adapter-imported.marker"), "imported");
+    export async function run() { return { shouldNotRun: true }; }
+  `, {
+    requireResourceContainment: true,
+    resourceController: () => Object.freeze({
+      getStatus: () => Object.freeze({ mode: "test-cgroup-provider", available: true, enforced: true }),
+      createScope: () => Object.freeze({
+        async attachProcess() {
+          state.attachCalls += 1;
+          throw Object.assign(new Error("sensitive cgroup path detail"), { code: "CGROUP_ATTACH_DENIED" });
+        },
+        async terminateAll() {
+          state.terminateCalls += 1;
+          return { terminated: true, contained: true };
+        },
+        getUsage() { return Object.freeze({ state: "active", processCount: 1 }); },
+        async close() { state.closeCalls += 1; }
+      })
+    })
+  });
+
+  try {
+    await assert.rejects(
+      item.runner.run({ value: "must-not-import" }),
+      (error) => error.code === "RESOURCE_ATTACH_FAILED" &&
+        !error.message.includes("sensitive cgroup path detail")
+    );
+    assert.equal(state.attachCalls, 1);
+    assert.equal(state.closeCalls, 1);
+    assert.equal(existsSync(join(item.root, "adapter-imported.marker")), false);
+    assert.equal(item.runner.getStatus().active, false);
+    assert.equal(item.runner.getStatus().activeResourceScopes, 0);
   } finally {
     await item.cleanup();
   }
