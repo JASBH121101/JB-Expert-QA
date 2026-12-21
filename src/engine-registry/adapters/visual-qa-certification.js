@@ -111,9 +111,10 @@ export function assessVisualQaLevels(result) {
         hasMeasuredSurface);
     });
 
+  const leakageCoverage = summary.visualLeakageGuardComplete !== false;
   const structureStatus = structureFindingStatus === "FAIL"
     ? "FAIL"
-    : !structureCoverage || structuralMeasurements === 0 ||
+    : !structureCoverage || structuralMeasurements === 0 || !leakageCoverage ||
       (findingsTruncated && !levelFindingCountsAvailable)
       ? "PENDING"
       : structureFindingStatus;
@@ -184,10 +185,13 @@ export function assessVisualQaLevels(result) {
 
   const levels = Object.freeze([
     levelResult(LEVELS[0], structureStatus,
-      structureStatus === "PENDING" ? "Structural measurement coverage is incomplete or no structural surfaces were measured." :
+      structureStatus === "PENDING" ? "Structural measurement or visual leakage guard coverage is incomplete; no passing claim is made." :
         structureStatus === "FAIL" ? "Confirmed structural findings require remediation." : "Measured structural surfaces contain no confirmed failures.",
       {
         measuredStructuralSurfaces: structuralMeasurements,
+        visualLeakageGuardComplete: leakageCoverage,
+        visualLeakageSurfacesMeasured: count(summary.visualLeakageSurfacesMeasured),
+        visualLeakageFindings: count(summary.visualLeakageFindings),
         containersMeasured: count(summary.containersMeasured),
         interactiveElementsMeasured: count(summary.interactiveElementsMeasured),
         formControlsMeasured: count(summary.formControlsMeasured),
