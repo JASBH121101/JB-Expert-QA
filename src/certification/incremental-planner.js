@@ -6,7 +6,7 @@ const SHA_PATTERN = /^[a-f0-9]{7,64}$/i;
 function normalizePath(value) {
   if (typeof value !== "string" || !value.trim()) throw new TypeError("changed file paths must be non-empty strings");
   const raw = value.trim().replace(/\\/g, "/");
-  if (/^[a-z]:\\//i.test(raw) || path.posix.isAbsolute(raw)) throw new TypeError("changed file paths must be project-relative");
+  if (/^[a-z]:\//i.test(raw) || path.posix.isAbsolute(raw)) throw new TypeError("changed file paths must be project-relative");
   const normalized = path.posix.normalize(raw.replace(/^\.\//, ""));
   if (!normalized || normalized === "." || normalized === ".." || normalized.startsWith("../")) {
     throw new TypeError("changed file paths must stay inside the project root");
