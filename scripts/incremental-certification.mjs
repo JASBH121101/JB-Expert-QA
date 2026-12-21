@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -196,18 +196,19 @@ async function fingerprintsForTasks(selectedTaskIds, changedFiles, impactedFiles
     for (const filePath of [...selectedFiles].sort()) {
       hash.update("\0" + filePath + "\0");
       try {
-        const bytes = await readFile(join(ROOT, filePath));
+        const absolutePath = join(ROOT, filePath);
+        const metadata = await stat(absolutePath);
+        if (!metadata.isFile()) {
+          // Directory entries are not content inputs; their tracked descendants
+          // are fingerprinted individually.
+          hash.update("NON_FILE");
+          continue;
+        }
+        const bytes = await readFile(absolutePath);
         hash.update(sha256(bytes));
       } catch (error) {
-        if (error?.code === "ENOENT") {
-          hash.update("MISSING");
-        } else if (error?.code === "EISDIR") {
-          // Git's untracked-file listing can surface directory entries on some
-          // runners. Their descendant files are fingerprinted individually.
-          hash.update("DIRECTORY");
-        } else {
-          throw error;
-        }
+        if (error?.code === "ENOENT") hash.update("MISSING");
+        else throw error;
       }
     }
     output.set(taskId, { fingerprint: hash.digest("hex"), environmentFingerprint });
@@ -331,7 +332,7 @@ export async function runIncrementalCertification({
       !exactHeadSha ? "exact-head-sha-unavailable" :
         !ledger.reusable ? ledger.reason : null;
 
-  const fingerprints = exactHeadSha
+  const fingerprints = reuseAllowed
     ? await fingerprintsForTasks(plan.selectedTaskIds, plan.changedFiles, plan.impactedFiles, exactHeadSha)
     : new Map();
   const taskSpecs = new Map(LOCAL_CERTIFICATION_PROFILES.full.map((task) => [task.id, task]));
