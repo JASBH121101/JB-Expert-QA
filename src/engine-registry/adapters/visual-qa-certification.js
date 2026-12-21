@@ -58,7 +58,7 @@ export function assessVisualQaLevels(result) {
   const summary = result.summary;
   const findings = result.findings.slice(0, MAX_FINDINGS);
   const findingsTruncated = summary.findingsTruncated === true;
-  const structureFindings = findingsFor(findings, /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping/iu);
+  const structureFindings = findingsFor(findings, /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping|leak|escape|obstruct|layer/iu);
   const responsiveFindings = findingsFor(findings, /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu);
   const regressionFindings = findingsFor(findings, /visual.regression|pixel|baseline|screenshot/iu);
   const experienceFindings = findingsFor(findings, /interaction|usability|accessibility|axe|contrast|focus|control/iu);
