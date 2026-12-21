@@ -40,6 +40,27 @@ test("global files, changed-file limits and dependency cycles fail closed", () =
   assert.equal(planIncrementalCertification({ changedFiles: ["src/inventory/a.js"], map: cyclic, fullTaskIds }).reason, "impact-map-invalid");
 });
 
+
+test("expands mapped impact using real reverse dependency paths and fails closed on unmapped dependents", () => {
+  const expanded = planIncrementalCertification({
+    changedFiles: ["src/inventory/stock.js"],
+    impactedFiles: ["src/inventory/stock.js", "src/catalogue/list.js"],
+    map,
+    fullTaskIds
+  });
+  assert.equal(expanded.scope, "SELECTIVE");
+  assert.deepEqual(expanded.affectedComponents, ["catalogue", "inventory", "orders", "sales"]);
+
+  const unsafe = planIncrementalCertification({
+    changedFiles: ["src/inventory/stock.js"],
+    impactedFiles: ["src/inventory/stock.js", "src/shared/runtime.js"],
+    map,
+    fullTaskIds
+  });
+  assert.equal(unsafe.scope, "FULL");
+  assert.equal(unsafe.reason, "unmapped-impact-path");
+});
+
 test("rejects stale, partial or skipped evidence for reuse", () => {
   const record = {
     schemaVersion: 1, status: "PASS", taskId: "inventory-tests", fingerprint: "abc",
