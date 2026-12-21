@@ -12,7 +12,7 @@ The collector reports geometry, selector references, surface type, edge directio
 
 The default scan cap is 10,000 DOM nodes and 100 findings. A truncated scan is marked inconclusive; the five-level Visual Structure QA level remains PENDING rather than treating partial evidence as a pass. Confirmed surface escapes and pointer obstruction are emitted as high-severity failure findings for interactive, media and overlay surfaces.
 
-The guard runs as part of the existing Playwright audit and is exposed through collectVisualLeakageGuard(page). It never modifies styles or DOM state and does not approve visual baselines. The scan is a geometry-based heuristic: intentionally cropped media, custom portals and unusual interaction surfaces may need explicit review rather than a blanket waiver.
+The guard runs as part of the existing Playwright audit and is exposed through collectVisualLeakageGuard(page). When safe interaction exploration is enabled, it also runs after each opened toggle, menu, disclosure, drawer or dialog; the finding records the originating interaction state and trigger selector. Missing or truncated state evidence makes the aggregate guard inconclusive. It never modifies styles or DOM state and does not approve visual baselines. The scan is a geometry-based heuristic: intentionally cropped media, custom portals and unusual interaction surfaces may need explicit review rather than a blanket waiver.
 
 ## Tests
 
