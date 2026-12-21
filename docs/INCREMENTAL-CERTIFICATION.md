@@ -10,6 +10,8 @@ For selective certification, pass one or more repository-relative changed paths 
 
 The versioned map is config/incremental-certification-map.json. A component declares the files it owns, upstream dependencies and exact certification task IDs. When a component changes, the planner adds every downstream component that depends on it, transitively. Task order follows the canonical full-profile order.
 
+Before selecting tasks, the runner passes both the changed paths and the Project Auditor's transitive static reverse-import dependents (impactedModules) into the component map. Every changed path and every discovered dependent must map to a reviewed component; this expands the set to include downstream component tests even when the source file belongs to a different subsystem. All changed and impacted source paths are included in each selected task's evidence fingerprint so cross-component imports cannot reuse stale results.
+
 Selective execution is permitted only when the project scan and reverse dependency graph are complete and every changed path maps to a reviewed component. An unmapped path, incomplete import graph, dynamic import boundary, parser gap, invalid map, graph cycle, shared/global file or missing safe task mapping expands the run to the full profile.
 
 ## Evidence reuse
