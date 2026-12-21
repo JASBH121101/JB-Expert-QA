@@ -270,6 +270,10 @@ function recordLauncherDiagnostics(chunk) {
       fail(code);
     });
     launcher.on("close", (code) => {
+      // Drain a final unterminated stderr fragment before choosing the
+      // sanitized exit phase. Child-process pipes do not guarantee a newline
+      // after the final syntax/launcher diagnostic.
+      if (launcherDiagnosticCarry) recordLauncherDiagnostics(Buffer.from("\\n"));
       if (closed) return;
       closed = true;
       if (output.trim()) {
