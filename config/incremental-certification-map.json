@@ -12,7 +12,10 @@
     "config/**",
     "src/core/**",
     "src/index.js",
-    "packages/**"
+    "packages/**",
+    "scripts/local-certification.mjs",
+    "scripts/incremental-certification.mjs",
+    "src/certification/**"
   ],
   "components": [
     {
@@ -29,7 +32,10 @@
         "tests/ast-source-parser.test.js"
       ],
       "dependsOn": [],
-      "tasks": ["project-audit-impact", "project-audit-e2e"]
+      "tasks": [
+        "project-audit-impact",
+        "project-audit-e2e"
+      ]
     },
     {
       "id": "visual-qa",
@@ -45,7 +51,10 @@
         "tests/integration/playwright-audit.test.js"
       ],
       "dependsOn": [],
-      "tasks": ["visual-qa-contracts", "visual-leakage-guard"]
+      "tasks": [
+        "visual-qa-contracts",
+        "visual-leakage-guard"
+      ]
     },
     {
       "id": "local-certification",
@@ -58,7 +67,10 @@
         "tests/incremental-certification.test.js"
       ],
       "dependsOn": [],
-      "tasks": ["local-certification-contracts", "project-audit-impact"]
+      "tasks": [
+        "local-certification-contracts",
+        "project-audit-impact"
+      ]
     }
   ]
 }
