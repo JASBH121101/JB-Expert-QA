@@ -13,7 +13,7 @@ export async function collectVisualLeakageGuard(page, {
 } = {}) {
   if (!page || typeof page.evaluate !== "function") throw new TypeError("page must be a Playwright page");
   if (!Number.isSafeInteger(maxElements) || maxElements < 1 || maxElements > 20000) {
-    throw new TypeError("maxElements must be an integer between 1 and 10000");
+    throw new TypeError("maxElements must be an integer between 1 and 20000");
   }
   if (!Number.isSafeInteger(maxFindings) || maxFindings < 1 || maxFindings > 500) {
     throw new TypeError("maxFindings must be an integer between 1 and 500");
