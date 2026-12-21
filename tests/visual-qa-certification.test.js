@@ -49,6 +49,10 @@ function report(overrides = {}) {
       responsiveTypographySamplesMeasured: 24,
       responsiveTypographyMissingViewports: 0,
       responsiveTypographyTruncatedViewports: 0,
+      visualLeakageGuardComplete: true,
+      visualLeakageGuardEvidenceCount: 2,
+      visualLeakageSurfacesMeasured: 12,
+      visualLeakageFindings: 0,
       filterToolbarsMeasured: 1,
       erpFormsMeasured: 0,
       erpFieldsMeasured: 0,
@@ -315,4 +319,15 @@ test("Visual Experience QA fails when a completed axe scan reports violations", 
   const result = assessVisualQaLevels(source);
   assert.equal(result.levels[3].status, "FAIL");
   assert.equal(result.status, "FAIL");
+});
+\n
+test("Visual Structure QA remains PENDING when leakage evidence is missing or incomplete", () => {
+  const missing = report();
+  delete missing.summary.visualLeakageGuardComplete;
+  assert.equal(assessVisualQaLevels(missing).levels[0].status, "PENDING");
+
+  const partial = report({
+    summary: { ...report().summary, visualLeakageGuardComplete: false }
+  });
+  assert.equal(assessVisualQaLevels(partial).levels[0].status, "PENDING");
 });
