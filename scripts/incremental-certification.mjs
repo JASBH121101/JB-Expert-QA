@@ -168,7 +168,10 @@ async function fingerprintsForTasks(selectedTaskIds, changedFiles, impactedFiles
     "scripts/incremental-certification.mjs",
     "src/certification/incremental-planner.js",
     "config/incremental-certification-map.json",
-    ...(lockPath ? [lockPath] : [])
+    ...(lockPath ? [lockPath] : []),
+    ...projectFiles.filter((filePath) =>
+      map.alwaysFullPatterns.some((pattern) => globToRegExp(pattern).test(filePath))
+    )
   ];
   for (const taskId of selectedTaskIds) {
     const componentIds = tasks.get(taskId) ?? new Set();
