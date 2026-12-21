@@ -20,6 +20,7 @@ import {
 import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
+import { collectVisualLeakageGuard } from "./visual-leakage-guard.js";
 import { collectVisualDesignMetrics } from "./visual-design.js";
 import { collectErpAdminMetrics } from "./erp-admin.js";
 import { collectVisualReadiness } from "./visual-readiness.js";
