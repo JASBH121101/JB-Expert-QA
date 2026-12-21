@@ -52,6 +52,11 @@ function reportFor(options, overrides = {}) {
       },
       axeScanCompleted: options.runAxe === true,
       axeViolations: 0,
+      visualLeakageGuard: {
+        schemaVersion: 1, status: "complete", elementsInDom: 20,
+        candidateSurfaces: 6, visibleSurfacesMeasured: 6,
+        scanTruncated: false, findingsTruncated: false, findingCount: 0, counts: {}
+      },
       layoutIntegrity: { inferredLayoutPairsMeasured: 0 },
       viewportOverflow: { hasHorizontalOverflow: false, horizontalOverflowPx: 0, offenderCount: 0 },
       visualReadiness: {
