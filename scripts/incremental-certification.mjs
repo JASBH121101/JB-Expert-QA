@@ -147,10 +147,15 @@ async function fingerprintsForTasks(selectedTaskIds, changedFiles, impactedFiles
   let lockDigest = "no-supported-lockfile";
   if (lockPath) lockDigest = sha256(await readFile(join(ROOT, lockPath)));
 
+  const intl = new Intl.DateTimeFormat().resolvedOptions();
   const environmentFingerprint = sha256(JSON.stringify({
     node: process.version,
     platform: process.platform,
     arch: process.arch,
+    locale: intl.locale,
+    timeZone: intl.timeZone,
+    nodeEnv: process.env.NODE_ENV ?? null,
+    ci: process.env.CI === "true",
     packageName: packageJson.name,
     packageVersion: packageJson.version,
     lockDigest
@@ -169,18 +174,14 @@ async function fingerprintsForTasks(selectedTaskIds, changedFiles, impactedFiles
     const componentIds = tasks.get(taskId) ?? new Set();
     const patterns = [...componentIds].flatMap((id) => byId.get(id).paths);
     const matchers = patterns.map(globToRegExp);
-    const relevantChangedFiles = changedFiles.filter((filePath) =>
-      componentIds.size === 0 || matchers.some((matcher) => matcher.test(filePath))
-    );
-    const relevantImpactFiles = impactedFiles.filter((filePath) =>
-      componentIds.size === 0 || matchers.some((matcher) => matcher.test(filePath))
-    );
     const selectedFiles = new Set([
       ...sharedFiles,
       ...(componentIds.size === 0 ? projectFiles :
         projectFiles.filter((filePath) => matchers.some((matcher) => matcher.test(filePath)))),
-      ...relevantChangedFiles,
-      ...relevantImpactFiles
+      // A reverse dependency can cross component boundaries; include every changed
+      // and impacted path in every selected task fingerprint to prevent stale reuse.
+      ...changedFiles,
+      ...impactedFiles
     ]);
     const hash = createHash("sha256");
     hash.update(JSON.stringify({
