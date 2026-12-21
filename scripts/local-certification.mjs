@@ -571,6 +571,8 @@ export function renderMarkdownReport(report) {
     "",
     "- **Result:** " + report.result,
     "- **Profile:** " + report.profile,
+    "- **Scope:** " + (report.certificationScope ?? "PROFILE"),
+    "- **Integral certification:** " + (report.integralCertification === true ? "YES" : "NO"),
     "- **Version:** " + report.engineVersion,
     "- **Node:** " + report.runtime.node,
     "- **Platform:** " + report.runtime.platform + " (" + report.runtime.arch + ")",
