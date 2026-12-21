@@ -419,7 +419,8 @@ function summarizeReport(report, {
   let visualFailures = 0;
   let viewportsPassed = 0;
   let interactionCoverageComplete = true;
-  let visualLeakageGuardComplete = true;
+  let visualLeakageGuardComplete = Array.isArray(report.viewports) && report.viewports.length > 0;
+  let visualLeakageGuardEvidenceCount = 0;
   let visualLeakageSurfacesMeasured = 0;
   let visualLeakageFindings = 0;
   let axeScanComplete = true;
@@ -482,7 +483,10 @@ function summarizeReport(report, {
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
     const leakage = item.evidence?.visualLeakageGuard;
-    if (item.evidence && Object.hasOwn(item.evidence, "visualLeakageGuard")) {
+    if (!item.evidence || !Object.hasOwn(item.evidence, "visualLeakageGuard")) {
+      visualLeakageGuardComplete = false;
+    } else {
+      visualLeakageGuardEvidenceCount += 1;
       if (leakage?.status !== "complete") visualLeakageGuardComplete = false;
       visualLeakageSurfacesMeasured += finiteInteger(leakage?.visibleSurfacesMeasured, 10000);
       visualLeakageFindings += finiteInteger(leakage?.findingCount, 10000);
@@ -781,7 +785,8 @@ function summarizeReport(report, {
       findingsTruncated: totalFindings > findings.length,
       rulesWithErrors,
       interactionCoverageRequested: interactionExplorationRequested,
-      visualLeakageGuardComplete,
+      visualLeakageGuardComplete: visualLeakageGuardComplete && visualLeakageGuardEvidenceCount === report.viewports.length,
+      visualLeakageGuardEvidenceCount,
       visualLeakageSurfacesMeasured,
       visualLeakageFindings,
       interactionCoverageComplete,
