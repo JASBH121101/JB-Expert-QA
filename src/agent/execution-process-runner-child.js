@@ -27,6 +27,9 @@ const MAX_CONTROL_LINE_BYTES = 1024 * 1024;
 
 function emitAppContainerDiagnostic(stage) {
   if (!stdioControl || typeof stage !== "string" || !/^[A-Z0-9_]{1,64}$/u.test(stage)) return;
+  // Send an allow-listed stage on the private control pipe; the broker removes
+  // this diagnostic line before parsing worker protocol messages.
+  try { controlStdoutWrite("__JBQA_WORKER__ " + stage + "\\n"); } catch {}
   try { process.stderr.write("[jbqa-appcontainer-worker] " + stage + "\\n"); } catch {}
 }
 
