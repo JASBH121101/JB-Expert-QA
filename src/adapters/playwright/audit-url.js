@@ -379,6 +379,30 @@ export async function auditUrl(url, {
         ...(context.interactiveOverlaps ?? []).map((item) => ({ ...item, state: "initial" })),
         ...interactionResult.interactiveOverlaps
       ];
+      const interactionLeakageStates = interactionResult.states ?? [];
+      const interactionLeakageComplete = interactionLeakageStates.every((state) =>
+        state.visualLeakageGuard?.status === "complete"
+      );
+      const interactionLeakageFindings = interactionLeakageStates.flatMap((state) =>
+        (state.visualLeakageGuard?.findings ?? []).map((finding) => ({
+          ...finding,
+          interactionState: state.name,
+          triggerSelector: state.triggerSelector
+        }))
+      );
+      const interactionLeakageCounts = { ...(context.visualLeakageGuard?.counts ?? {}) };
+      for (const finding of interactionLeakageFindings) {
+        interactionLeakageCounts[finding.kind] = (interactionLeakageCounts[finding.kind] ?? 0) + 1;
+      }
+      context.visualLeakageGuard = {
+        ...context.visualLeakageGuard,
+        status: context.visualLeakageGuard?.status === "complete" && interactionLeakageComplete ? "complete" : "inconclusive",
+        findings: [...(context.visualLeakageGuard?.findings ?? []), ...interactionLeakageFindings],
+        findingCount: (context.visualLeakageGuard?.findingCount ?? 0) + interactionLeakageFindings.length,
+        interactionStatesMeasured: interactionLeakageStates.length,
+        interactionStateCoverageComplete: interactionLeakageComplete,
+        counts: interactionLeakageCounts
+      };
       context.interactionExploration = {
         enabled: true,
         candidatesDiscovered: interactionResult.candidatesDiscovered,
@@ -506,6 +530,8 @@ export async function auditUrl(url, {
           elementsInDom: context.visualLeakageGuard.elementsInDom,
           candidateSurfaces: context.visualLeakageGuard.candidateSurfaces,
           visibleSurfacesMeasured: context.visualLeakageGuard.visibleSurfacesMeasured,
+          interactionStatesMeasured: context.visualLeakageGuard.interactionStatesMeasured ?? 0,
+          interactionStateCoverageComplete: context.visualLeakageGuard.interactionStateCoverageComplete ?? null,
           scanTruncated: context.visualLeakageGuard.scanTruncated,
           findingsTruncated: context.visualLeakageGuard.findingsTruncated,
           findingCount: context.visualLeakageGuard.findingCount,
