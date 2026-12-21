@@ -58,7 +58,7 @@ export function assessVisualQaLevels(result) {
   const summary = result.summary;
   const findings = result.findings.slice(0, MAX_FINDINGS);
   const findingsTruncated = summary.findingsTruncated === true;
-  const structureFindings = findingsFor(findings, /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping/iu);
+  const structureFindings = findingsFor(findings, /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping|leak|escape|obstruct|layer/iu);
   const responsiveFindings = findingsFor(findings, /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu);
   const regressionFindings = findingsFor(findings, /visual.regression|pixel|baseline|screenshot/iu);
   const experienceFindings = findingsFor(findings, /interaction|usability|accessibility|axe|contrast|focus|control/iu);
@@ -111,9 +111,10 @@ export function assessVisualQaLevels(result) {
         hasMeasuredSurface);
     });
 
+  const leakageCoverage = summary.visualLeakageGuardComplete === true;
   const structureStatus = structureFindingStatus === "FAIL"
     ? "FAIL"
-    : !structureCoverage || structuralMeasurements === 0 ||
+    : !structureCoverage || structuralMeasurements === 0 || !leakageCoverage ||
       (findingsTruncated && !levelFindingCountsAvailable)
       ? "PENDING"
       : structureFindingStatus;
@@ -184,10 +185,13 @@ export function assessVisualQaLevels(result) {
 
   const levels = Object.freeze([
     levelResult(LEVELS[0], structureStatus,
-      structureStatus === "PENDING" ? "Structural measurement coverage is incomplete or no structural surfaces were measured." :
+      structureStatus === "PENDING" ? "Structural measurement or visual leakage guard coverage is incomplete; no passing claim is made." :
         structureStatus === "FAIL" ? "Confirmed structural findings require remediation." : "Measured structural surfaces contain no confirmed failures.",
       {
         measuredStructuralSurfaces: structuralMeasurements,
+        visualLeakageGuardComplete: leakageCoverage,
+        visualLeakageSurfacesMeasured: count(summary.visualLeakageSurfacesMeasured),
+        visualLeakageFindings: count(summary.visualLeakageFindings),
         containersMeasured: count(summary.containersMeasured),
         interactiveElementsMeasured: count(summary.interactiveElementsMeasured),
         formControlsMeasured: count(summary.formControlsMeasured),

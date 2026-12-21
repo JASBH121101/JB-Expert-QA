@@ -401,3 +401,75 @@ test("markdown report separates passed, failed, timed-out and skipped states", (
   assert.match(markdown, /Node test cases skipped: 1/u);
   assert.match(markdown, /8 tests \/ 1 skipped/u);
 });
+
+
+test("task argument parser supports unique explicit selective task IDs", () => {
+  const parsed = parseRunnerArgs([
+    "--profile=full",
+    "--task=visual-leakage-guard",
+    "--task=project-audit-impact"
+  ]);
+  assert.deepEqual(parsed.taskIds, ["visual-leakage-guard", "project-audit-impact"]);
+  assert.throws(() => parseRunnerArgs([
+    "--profile=full", "--task=visual-leakage-guard", "--task=visual-leakage-guard"
+  ]), /unique/u);
+});
+
+test("selective task execution is explicitly non-integral and only runs requested checks", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-local-selective-"));
+  const originalLog = console.log;
+  console.log = () => {};
+  try {
+    await writeFile(join(root, "package.json"), JSON.stringify({
+      name: "jb-expert-qa", version: "0.8.0", scripts: FIXTURE_SCRIPTS
+    }));
+    const calls = [];
+    const report = await runLocalCertification({
+      profile: "full",
+      taskIds: ["visual-leakage-guard", "project-audit-impact"],
+      cwd: root,
+      writeReports: false,
+      runTask: async ({ taskId }) => {
+        calls.push(taskId);
+        return {
+          status: "PASS", exitCode: 0, durationMs: 1,
+          testSummary: {
+            found: true, complete: true, summaryCount: 1,
+            tests: 3, passed: 3, failed: 0, skipped: 0, cancelled: 0, todo: 0
+          }
+        };
+      }
+    });
+    assert.deepEqual(calls, ["visual-leakage-guard", "project-audit-impact"]);
+    assert.deepEqual(report.selectedTaskIds, calls);
+    assert.equal(report.certificationScope, "SELECTIVE");
+    assert.equal(report.integralCertification, false);
+    assert.equal(report.result, "PASSED");
+    assert.equal(report.summary.total, 2);
+  } finally {
+    console.log = originalLog;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("selective task execution rejects unknown and duplicate task IDs before running", async () => {
+  const root = await mkdtemp(join(tmpdir(), "jbqa-local-selective-invalid-"));
+  try {
+    await writeFile(join(root, "package.json"), JSON.stringify({
+      name: "jb-expert-qa", version: "0.8.0", scripts: FIXTURE_SCRIPTS
+    }));
+    let calls = 0;
+    await assert.rejects(runLocalCertification({
+      profile: "full", taskIds: ["not-a-task"], cwd: root, writeReports: false,
+      runTask: async () => { calls += 1; return { status: "PASS" }; }
+    }), /Unknown task ID/u);
+    await assert.rejects(runLocalCertification({
+      profile: "full", taskIds: ["visual-leakage-guard", "visual-leakage-guard"],
+      cwd: root, writeReports: false,
+      runTask: async () => { calls += 1; return { status: "PASS" }; }
+    }), /unique task IDs/u);
+    assert.equal(calls, 0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

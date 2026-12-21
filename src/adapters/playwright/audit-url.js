@@ -20,6 +20,7 @@ import {
 import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
+import { collectVisualLeakageGuard } from "./visual-leakage-guard.js";
 import { collectVisualDesignMetrics } from "./visual-design.js";
 import { collectErpAdminMetrics } from "./erp-admin.js";
 import { collectVisualReadiness } from "./visual-readiness.js";
@@ -325,6 +326,7 @@ export async function auditUrl(url, {
       const themeContext = await collectThemeContext(page);
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
+      context.visualLeakageGuard = await collectVisualLeakageGuard(page);
       context.visualDesignMetrics = await collectVisualDesignMetrics(page);
       context.erpAdminMetrics = await collectErpAdminMetrics(page);
       const themeTransition = themeTransitionAudit
@@ -377,6 +379,38 @@ export async function auditUrl(url, {
         ...(context.interactiveOverlaps ?? []).map((item) => ({ ...item, state: "initial" })),
         ...interactionResult.interactiveOverlaps
       ];
+      const interactionLeakageStates = interactionResult.states ?? [];
+      const interactionLeakageComplete = interactionLeakageStates.every((state) =>
+        state.visualLeakageGuard?.status === "complete"
+      );
+      const interactionLeakageFindings = interactionLeakageStates.flatMap((state) =>
+        (state.visualLeakageGuard?.findings ?? []).map((finding) => ({
+          ...finding,
+          interactionState: state.name,
+          triggerSelector: state.triggerSelector
+        }))
+      );
+      const interactionLeakageCounts = { ...(context.visualLeakageGuard?.counts ?? {}) };
+      for (const finding of interactionLeakageFindings) {
+        interactionLeakageCounts[finding.kind] = (interactionLeakageCounts[finding.kind] ?? 0) + 1;
+      }
+      context.visualLeakageGuard = {
+        ...context.visualLeakageGuard,
+        status: context.visualLeakageGuard?.status === "complete" && interactionLeakageComplete ? "complete" : "inconclusive",
+        findings: [...(context.visualLeakageGuard?.findings ?? []), ...interactionLeakageFindings],
+        findingCount: (context.visualLeakageGuard?.findingCount ?? 0) +
+          interactionLeakageStates.reduce((sum, state) => sum + (state.visualLeakageGuard?.findingCount ?? 0), 0),
+        findingsTruncated: context.visualLeakageGuard?.findingsTruncated === true ||
+          interactionLeakageStates.some((state) => state.visualLeakageGuard?.findingsTruncated === true),
+        scanTruncated: context.visualLeakageGuard?.scanTruncated === true ||
+          interactionLeakageStates.some((state) => state.visualLeakageGuard?.scanTruncated === true),
+        interactionStatesMeasured: interactionLeakageStates.length,
+        interactionStateCoverageComplete: interactionLeakageComplete,
+        interactionVisibleSurfacesMeasured: interactionLeakageStates.reduce(
+          (sum, state) => sum + (state.visualLeakageGuard?.visibleSurfacesMeasured ?? 0), 0
+        ),
+        counts: interactionLeakageCounts
+      };
       context.interactionExploration = {
         enabled: true,
         candidatesDiscovered: interactionResult.candidatesDiscovered,
@@ -498,6 +532,19 @@ export async function auditUrl(url, {
         themeTransitionAudit: context.themeTransitionAudit,
         visualReadiness,
         layoutIntegrity: context.layoutIntegrity?.summary ?? null,
+        visualLeakageGuard: context.visualLeakageGuard ? {
+          schemaVersion: context.visualLeakageGuard.schemaVersion,
+          status: context.visualLeakageGuard.status,
+          elementsInDom: context.visualLeakageGuard.elementsInDom,
+          candidateSurfaces: context.visualLeakageGuard.candidateSurfaces,
+          visibleSurfacesMeasured: context.visualLeakageGuard.visibleSurfacesMeasured,
+          interactionStatesMeasured: context.visualLeakageGuard.interactionStatesMeasured ?? 0,
+          interactionStateCoverageComplete: context.visualLeakageGuard.interactionStateCoverageComplete ?? null,
+          scanTruncated: context.visualLeakageGuard.scanTruncated,
+          findingsTruncated: context.visualLeakageGuard.findingsTruncated,
+          findingCount: context.visualLeakageGuard.findingCount,
+          counts: context.visualLeakageGuard.counts
+        } : null,
         viewportOverflow: context.layoutIntegrity?.viewportOverflow ?? null,
         pageStructure: Object.freeze({
           domNodesMeasured: Number.isSafeInteger(context.domNodeCount) ? context.domNodeCount : 0,

@@ -99,6 +99,66 @@ test("Playwright and axe-core detect page defects with browser evidence", { time
 });
 
 
+
+test("visual leakage guard scans safe opened menu states and reports interaction-state escapes", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Interaction leakage fixture</title></head>
+      <body style="margin:0">
+        <main><h1>Menu fixture</h1>
+          <button id="menu-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+            Open menu
+          </button>
+          <div id="menu" role="menu" hidden style="position:fixed;right:-90px;top:30px;width:220px;height:100px;background:#fff;border:1px solid #000">
+            <button type="button" role="menuitem">Option</button>
+          </div>
+        </main>
+        <script>
+          const toggle = document.querySelector("#menu-toggle");
+          const menu = document.querySelector("#menu");
+          toggle.addEventListener("click", () => {
+            const open = toggle.getAttribute("aria-expanded") !== "true";
+            toggle.setAttribute("aria-expanded", String(open));
+            menu.hidden = !open;
+          });
+        </script>
+      </body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: {
+        profile: "playwright-interaction-leakage",
+        weights: { responsive: 20, "ui-ux": 20, accessibility: 20, performance: 20, functional: 20 },
+        severityPenalties: { critical: 25, high: 12, medium: 5, low: 2, info: 0 },
+        thresholds: { minimumScore: 0, failOnCritical: true, minimumBodyFontPx: 12, largeEmptySpacePx: 160, minimumTargetSizePx: 24 }
+      },
+      viewport: { width: 390, height: 844 },
+      timeout: 10000,
+      allowPrivateNetworks: true,
+      interactionExploration: true,
+      interactionSettleMs: 0,
+      runAxe: false
+    });
+    assert.equal(report.evidence.interactionExploration.statesCaptured, 1);
+    assert.equal(report.evidence.visualLeakageGuard.interactionStatesMeasured, 1);
+    assert.equal(report.evidence.visualLeakageGuard.interactionStateCoverageComplete, true);
+    assert.ok(report.evidence.visualLeakageGuard.counts["viewport-escape"] >= 1);
+    const finding = report.diagnostics.find((item) =>
+      item.ruleId === "ui-ux.visual-surface-leakage" &&
+      item.evidence?.interactionState?.includes("interaction-1")
+    );
+    assert.ok(finding, "should preserve the interaction state that exposed the escaping menu");
+    assert.equal(finding.severity, "high");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test("accessibility specialist completes axe-core and only executes accessibility rules", { timeout: 30000 }, async () => {
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
