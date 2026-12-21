@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const MAX_LINE_BYTES = 1024 * 1024;
 let pendingParentMessages = 0;
@@ -247,12 +248,27 @@ function recordLauncherDiagnostics(chunk) {
     let launcherScript;
     try {
       const config = JSON.parse(Buffer.from(env.JBQA_APPCONTAINER_CONFIG_B64, "base64").toString("utf8"));
-      const expectedScript = fileURLToPath(new URL("./windows-appcontainer-launcher.ps1", import.meta.url));
-      if (!config || typeof config !== "object" || config.launcherScript !== expectedScript) {
+      if (!config || typeof config !== "object" ||
+          typeof config.launcherScript !== "string" || !path.isAbsolute(config.launcherScript) ||
+          !/^[0-9a-f]{64}$/u.test(config.launcherScriptSha256)) {
         fail("LAUNCHER_SCRIPT_PATH_INVALID");
         return;
       }
-      launcherScript = expectedScript;
+      const scriptInfo = lstatSync(config.launcherScript);
+      const trustedScriptPath = realpathSync(config.launcherScript);
+      if (scriptInfo.isSymbolicLink() || !scriptInfo.isFile() ||
+          trustedScriptPath !== config.launcherScript) {
+        fail("LAUNCHER_SCRIPT_PATH_INVALID");
+        return;
+      }
+      const scriptDigest = createHash("sha256")
+        .update(readFileSync(trustedScriptPath))
+        .digest("hex");
+      if (scriptDigest !== config.launcherScriptSha256) {
+        fail("LAUNCHER_SCRIPT_INTEGRITY_FAILED");
+        return;
+      }
+      launcherScript = trustedScriptPath;
     } catch {
       fail("CONFIG_INVALID");
       return;
