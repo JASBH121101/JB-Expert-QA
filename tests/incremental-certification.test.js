@@ -84,7 +84,6 @@ test("rejects stale, partial or skipped evidence for reuse", () => {
     taskId: "inventory-tests", fingerprint: "abc", environmentFingerprint: "env", mapVersion: 3
   }), false);
 });
-\n
 test("repository impact map is valid JSON and maps only real full-profile certification tasks", async () => {
   const raw = await readFile(new URL("../config/incremental-certification-map.json", import.meta.url), "utf8");
   const repositoryMap = JSON.parse(raw);
@@ -106,7 +105,6 @@ test("repository impact map is valid JSON and maps only real full-profile certif
   assert.ok(plan.selectedTaskIds.includes("visual-leakage-guard"));
   assert.ok(plan.selectedTaskIds.includes("visual-qa-contracts"));
 });
-\n
 test("incremental orchestrator runs only affected tasks when static coverage is complete", async () => {
   const reportDirectory = await mkdtemp(join(tmpdir(), "jbqa-incremental-selective-"));
   const cwd = fileURLToPath(new URL("../", import.meta.url));
