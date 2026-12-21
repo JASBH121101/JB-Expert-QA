@@ -5,11 +5,13 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   realpathSync,
   rmSync
 } from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 export class WindowsAppContainerSecurityBoundaryError extends Error {
@@ -307,15 +309,20 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
       mkdirSync(bootstrapRoot);
       const workerScript = path.join(bootstrapRoot, "execution-process-runner-child.mjs");
       const brokerScript = path.join(bootstrapRoot, "windows-appcontainer-process-broker.mjs");
-      const launcherScript = path.join(bootstrapRoot, "windows-appcontainer-launcher.ps1");
+      // The PowerShell controller is host-side orchestration, not part of the
+      // AppContainer payload. Keep it in the trusted source tree rather than
+      // staging it beneath the package profile's restricted ACL hierarchy.
+      const launcherScript = launcherScriptSource;
       copyFileSync(workerScriptSource, workerScript);
       copyFileSync(brokerScriptSource, brokerScript);
-      copyFileSync(launcherScriptSource, launcherScript);
+      const hostTempRoot = realpathSync(tmpdir());
       const modulePath = path.join(workspaceRoot, path.relative(originalRoot, originalModule));
       const workspaceCwd = path.join(workspaceRoot, path.relative(originalRoot, originalCwd));
       const nodeExecutable = runtime.executable;
       const config = {
-        profileName, profileRoot, nodeExecutable, workerScript, launcherScript, workspaceRoot, workspaceCwd,
+        profileName, profileRoot, nodeExecutable, workerScript, launcherScript,
+        launcherScriptSha256: createHash("sha256").update(readFileSync(launcherScriptSource)).digest("hex"),
+        workspaceRoot, workspaceCwd,
         executionRoot, scratchRoot, nodeRoot, bootstrapRoot, originalModuleRoot: originalRoot,
         originalModulePath: originalModule, hostPid: process.pid,
         networkProbePort: networkProbePort ?? 0,
@@ -350,8 +357,11 @@ export function createWindowsAppContainerSecurityBoundary(options = {}) {
           WINDIR: systemRoot,
           PATH: [nodeRoot, path.join(systemRoot, "System32")].join(path.delimiter),
           LOCALAPPDATA: profileRoot,
-          TEMP: scratchRoot,
-          TMP: scratchRoot,
+          // PowerShell runs as the host account and must use the host's
+          // writable temp area. The AppContainer worker receives scratchRoot
+          // independently through its explicit native environment block.
+          TEMP: hostTempRoot,
+          TMP: hostTempRoot,
           USERPROFILE: profileRoot,
           JBQA_WINDOWS_APPCONTAINER_BROKER: "1",
           JBQA_APPCONTAINER_CONFIG_B64: configBase64
