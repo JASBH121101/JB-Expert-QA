@@ -398,9 +398,17 @@ export async function auditUrl(url, {
         ...context.visualLeakageGuard,
         status: context.visualLeakageGuard?.status === "complete" && interactionLeakageComplete ? "complete" : "inconclusive",
         findings: [...(context.visualLeakageGuard?.findings ?? []), ...interactionLeakageFindings],
-        findingCount: (context.visualLeakageGuard?.findingCount ?? 0) + interactionLeakageFindings.length,
+        findingCount: (context.visualLeakageGuard?.findingCount ?? 0) +
+          interactionLeakageStates.reduce((sum, state) => sum + (state.visualLeakageGuard?.findingCount ?? 0), 0),
+        findingsTruncated: context.visualLeakageGuard?.findingsTruncated === true ||
+          interactionLeakageStates.some((state) => state.visualLeakageGuard?.findingsTruncated === true),
+        scanTruncated: context.visualLeakageGuard?.scanTruncated === true ||
+          interactionLeakageStates.some((state) => state.visualLeakageGuard?.scanTruncated === true),
         interactionStatesMeasured: interactionLeakageStates.length,
         interactionStateCoverageComplete: interactionLeakageComplete,
+        interactionVisibleSurfacesMeasured: interactionLeakageStates.reduce(
+          (sum, state) => sum + (state.visualLeakageGuard?.visibleSurfacesMeasured ?? 0), 0
+        ),
         counts: interactionLeakageCounts
       };
       context.interactionExploration = {
