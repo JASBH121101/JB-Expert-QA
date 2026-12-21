@@ -29,7 +29,8 @@
         "src/project-cli.js",
         "tests/project-audit*.test.js",
         "tests/change-impact-rules.test.js",
-        "tests/ast-source-parser.test.js"
+        "tests/ast-source-parser.test.js",
+        "tests/project-audit-e2e.integration.test.js"
       ],
       "dependsOn": [],
       "tasks": [
@@ -66,11 +67,13 @@
         "tests/local-certification.test.js",
         "tests/incremental-certification.test.js"
       ],
-      "dependsOn": [],
+      "dependsOn": [
+        "project-audit"
+      ],
       "tasks": [
         "local-certification-contracts",
         "project-audit-impact"
       ]
     }
   ]
-}
+}\n
