@@ -98,6 +98,41 @@ export const LOCAL_CERTIFICATION_PROFILES = Object.freeze({
       npmScript: "test:dead-code",
       timeoutMs: 5 * 60 * 1000
     },
+    {
+      id: "project-audit-impact",
+      evidenceMode: "tap",
+      title: "Project Auditor impact graph and planner contracts",
+      npmScript: "test:change-impact",
+      timeoutMs: 5 * 60 * 1000
+    },
+    {
+      id: "project-audit-e2e",
+      evidenceMode: "tap",
+      title: "Project Auditor end-to-end coverage and recovery",
+      npmScript: "test:project-audit-e2e",
+      timeoutMs: 5 * 60 * 1000
+    },
+    {
+      id: "visual-qa-contracts",
+      evidenceMode: "tap",
+      title: "Five-level Visual QA and design intelligence contracts",
+      npmScript: "test:qa-flow",
+      timeoutMs: 8 * 60 * 1000
+    },
+    {
+      id: "visual-leakage-guard",
+      evidenceMode: "tap",
+      title: "Visual surface leakage and obstruction guard",
+      npmScript: "test:visual-leakage",
+      timeoutMs: 5 * 60 * 1000
+    },
+    {
+      id: "local-certification-contracts",
+      evidenceMode: "tap",
+      title: "Incremental planner and local certification contracts",
+      npmScript: "test:incremental-certification",
+      timeoutMs: 5 * 60 * 1000
+    }
   ].map((task) => Object.freeze({ ...task })))
 });
 
@@ -213,11 +248,18 @@ export function parseRunnerArgs(args = []) {
       options.set("--help", true);
       continue;
     }
-    const match = /^(--profile|--report-dir|--timeout-ms)=(.*)$/.exec(token);
+    const match = /^(--profile|--report-dir|--timeout-ms|--task)=(.*)$/.exec(token);
     if (!match) throw new TypeError("Unknown option: " + token);
     const [, key, value] = match;
-    if (options.has(key)) throw new TypeError(key + " may only be supplied once");
     if (!value.trim()) throw new TypeError(key + " requires a non-empty value");
+    if (key === "--task") {
+      const tasks = options.get(key) ?? [];
+      if (tasks.includes(value.trim())) throw new TypeError("--task values must be unique");
+      tasks.push(value.trim());
+      options.set(key, tasks);
+      continue;
+    }
+    if (options.has(key)) throw new TypeError(key + " may only be supplied once");
     options.set(key, value.trim());
   }
 
@@ -233,6 +275,7 @@ export function parseRunnerArgs(args = []) {
   return Object.freeze({
     help: options.has("--help"),
     profile,
+    taskIds: options.get("--task") ?? null,
     reportDirectory: resolve(options.get("--report-dir") ?? ".jb-expert-qa/certification"),
     timeoutMs
   });
@@ -577,6 +620,7 @@ export function renderMarkdownReport(report) {
 
 export async function runLocalCertification({
   profile = "core",
+  taskIds = null,
   cwd = REPOSITORY_ROOT,
   reportDirectory = resolve(cwd, ".jb-expert-qa/certification"),
   timeoutMs = null,
@@ -595,7 +639,18 @@ export async function runLocalCertification({
   if (!profileValidation.valid) {
     throw new Error("Invalid local certification profile contract: " + profileValidation.errors.join("; "));
   }
-  const tasks = LOCAL_CERTIFICATION_PROFILES[profile];
+  const profileTasks = LOCAL_CERTIFICATION_PROFILES[profile];
+  if (taskIds !== null && (!Array.isArray(taskIds) || taskIds.length === 0 ||
+      taskIds.some((id) => typeof id !== "string" || !id.trim()) ||
+      new Set(taskIds).size !== taskIds.length)) {
+    throw new TypeError("taskIds must be null or a non-empty array of unique task IDs");
+  }
+  const taskLookup = new Map(profileTasks.map((task) => [task.id, task]));
+  if (taskIds !== null) {
+    const unknown = taskIds.filter((id) => !taskLookup.has(id));
+    if (unknown.length) throw new TypeError("Unknown task ID(s) for profile " + profile + ": " + unknown.join(", "));
+  }
+  const tasks = taskIds === null ? profileTasks : taskIds.map((id) => taskLookup.get(id));
   const scriptValidation = validateProfileScriptReferences(tasks, packageJson.scripts);
   if (!scriptValidation.valid) {
     throw new Error("Local certification preflight failed: " + scriptValidation.errors.join("; "));
@@ -677,6 +732,9 @@ export async function runLocalCertification({
     engine: "JB Expert QA Local Certification",
     engineVersion: packageJson.version,
     profile,
+    certificationScope: taskIds === null ? (profile === "full" ? "INTEGRAL" : "PROFILE") : "SELECTIVE",
+    integralCertification: taskIds === null && profile === "full",
+    selectedTaskIds: Object.freeze(tasks.map((task) => task.id)),
     result: summary.failed > 0 || summary.timedOut > 0 ? "FAILED" :
       summary.partial > 0 || summary.skipped > 0 ? "PARTIAL" : "PASSED",
     runtime: Object.freeze({ node: process.version, platform: process.platform, arch: process.arch }),
@@ -713,12 +771,13 @@ export function printHelp() {
     "  npm run qa:local:quick",
     "  npm run qa:local",
     "  npm run qa:local:full",
-    "  node scripts/local-certification.mjs --profile=quick|core|full [--report-dir=PATH] [--timeout-ms=MS]",
+    "  node scripts/local-certification.mjs --profile=quick|core|full [--task=TASK_ID ...] [--report-dir=PATH] [--timeout-ms=MS]",
     "",
     "Profiles:",
     "  quick Focused Visual QA/orchestration contracts and standalone package build/API smoke checks",
     "  core  Root regression, package distribution, engine contracts, autonomous execution and Threat Lab",
-    "  full  Core plus Security Guard, Resilience, internationalization, dead-code and autonomous-execution tests",
+    "  full  Core plus engine regression, Project Auditor, Visual QA, leakage guard and certification contracts",
+    "  --task selects a non-empty subset; a selective PASS is not integral certification.",
     "",
     "The runner is local-first. It does not call GitHub APIs, GitHub Actions, Cloudflare, or deployment services.",
     "Dependencies must already be installed; install them separately with npm ci."
@@ -733,6 +792,7 @@ async function main(args) {
   }
   const report = await runLocalCertification({
     profile: options.profile,
+    taskIds: options.taskIds,
     reportDirectory: options.reportDirectory,
     timeoutMs: options.timeoutMs
   });
