@@ -500,6 +500,17 @@ export async function auditUrl(url, {
         themeTransitionAudit: context.themeTransitionAudit,
         visualReadiness,
         layoutIntegrity: context.layoutIntegrity?.summary ?? null,
+        visualLeakageGuard: context.visualLeakageGuard ? {
+          schemaVersion: context.visualLeakageGuard.schemaVersion,
+          status: context.visualLeakageGuard.status,
+          elementsInDom: context.visualLeakageGuard.elementsInDom,
+          candidateSurfaces: context.visualLeakageGuard.candidateSurfaces,
+          visibleSurfacesMeasured: context.visualLeakageGuard.visibleSurfacesMeasured,
+          scanTruncated: context.visualLeakageGuard.scanTruncated,
+          findingsTruncated: context.visualLeakageGuard.findingsTruncated,
+          findingCount: context.visualLeakageGuard.findingCount,
+          counts: context.visualLeakageGuard.counts
+        } : null,
         viewportOverflow: context.layoutIntegrity?.viewportOverflow ?? null,
         pageStructure: Object.freeze({
           domNodesMeasured: Number.isSafeInteger(context.domNodeCount) ? context.domNodeCount : 0,
