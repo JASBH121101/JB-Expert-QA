@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 import { appendFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import map from "../config/incremental-certification-map.json" with { type: "json" };
 import { auditProject } from "../src/adapters/filesystem/audit-project.js";
 import { planIncrementalCertification, validateEvidenceRecord } from "../src/certification/incremental-planner.js";
 import { LOCAL_CERTIFICATION_PROFILES, runLocalCertification } from "./local-certification.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const map = JSON.parse(readFileSync(join(ROOT, "config/incremental-certification-map.json"), "utf8"));
 const DATA_DIRECTORY = resolve(ROOT, ".jb-expert-qa/incremental");
 const EVIDENCE_PATH = join(DATA_DIRECTORY, "evidence.jsonl");
 const REPORT_DIRECTORY = join(DATA_DIRECTORY, "reports");
