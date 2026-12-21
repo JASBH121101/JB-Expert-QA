@@ -111,7 +111,7 @@ export function assessVisualQaLevels(result) {
         hasMeasuredSurface);
     });
 
-  const leakageCoverage = summary.visualLeakageGuardComplete !== false;
+  const leakageCoverage = summary.visualLeakageGuardComplete === true;
   const structureStatus = structureFindingStatus === "FAIL"
     ? "FAIL"
     : !structureCoverage || structuralMeasurements === 0 || !leakageCoverage ||
