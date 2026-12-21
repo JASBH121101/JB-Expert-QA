@@ -10,7 +10,8 @@ export const uiUxRules = Object.freeze([
   ...themeContrastRules,
   ...layoutIntegrityRules,
   ...visualDesignRules,
-  ...erpAdminRules
+  ...erpAdminRules,
+  ...visualLeakageGuardRules
 ]);
 export { accessibilityRules } from "./accessibility/index.js";
 export { performanceRules } from "./performance/index.js";
