@@ -166,6 +166,33 @@ function recordLauncherDiagnostics(chunk) {
       const line = output.slice(0, at).trim();
       output = output.slice(at + 1);
       if (!line) continue;
+      if (line.startsWith("__JBQA_PHASE__ ")) {
+        const phase = line.slice("__JBQA_PHASE__ ".length).trim();
+        if (!/^[A-Z0-9_]{1,64}$/u.test(phase)) { fail("DIAGNOSTIC_PHASE_INVALID"); return; }
+        lastLauncherPhase = phase;
+        process.stderr.write("[jbqa-appcontainer-phase] " + phase + "\\n");
+        continue;
+      }
+      if (line.startsWith("__JBQA_WORKER__ ")) {
+        const phase = line.slice("__JBQA_WORKER__ ".length).trim();
+        if (!/^[A-Z0-9_]{1,64}$/u.test(phase)) { fail("DIAGNOSTIC_WORKER_PHASE_INVALID"); return; }
+        lastWorkerPhase = phase.slice(0, 40);
+        process.stderr.write("[jbqa-appcontainer-worker] " + lastWorkerPhase + "\\n");
+        continue;
+      }
+      if (line.startsWith("__JBQA_FAILURE__ ")) {
+        const fields = line.slice("__JBQA_FAILURE__ ".length).split(/\\s+/u);
+        const label = fields[0] ?? "UNKNOWN";
+        const typeName = fields[1] ?? "UNKNOWN";
+        const hresult = fields[2] ?? "UNKNOWN";
+        const lineNumber = fields[3] ?? "0";
+        const win32 = fields[5] ?? "none";
+        lastPowerShellFailurePhase = "PS_LINE_" + (/^\\d+$/u.test(lineNumber) ? lineNumber : "UNKNOWN");
+        if (hresult.toUpperCase() === "0X80070005" || win32 === "5") lastWorkerErrorClass = "ACCESS_DENIED";
+        process.stderr.write("[jbqa-appcontainer-failure] " +
+          label + "_" + typeName + "_" + hresult + "_WIN32_" + win32 + "\\n");
+        continue;
+      }
       let message;
       try { message = JSON.parse(line); } catch { fail("PROTOCOL_INVALID_JSON"); return; }
       if (!isWindowsAppContainerWorkerMessage(message)) { fail("PROTOCOL_INVALID_MESSAGE"); return; }
@@ -248,11 +275,14 @@ function recordLauncherDiagnostics(chunk) {
               ? lastPowerShellFailurePhase + (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
               : null) ??
             (lastLauncherPhase
-              ? lastLauncherPhase + (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
-              : lastWorkerErrorClass) ??
+              ? lastLauncherPhase +
+                (lastWorkerExitPhase ? "_" + lastWorkerExitPhase : "") +
+                (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
+              : null) ??
             (lastStandardHandlePhase
-              ? lastStandardHandlePhase + "_" + (lastWorkerExitPhase ?? "EXIT_UNKNOWN")
-              : lastWorkerExitPhase);
+              ? lastStandardHandlePhase + "_" + (lastWorkerExitPhase ?? "EXIT_UNKNOWN") +
+                (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
+              : lastWorkerExitPhase ?? lastWorkerErrorClass);
           const phase = typeof phaseCandidate === "string" &&
             /^[A-Z0-9_]{1,40}$/u.test(phaseCandidate)
             ? phaseCandidate
