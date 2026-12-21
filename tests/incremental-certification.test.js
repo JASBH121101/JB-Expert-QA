@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { LOCAL_CERTIFICATION_PROFILES } from "../scripts/local-certification.mjs";
 import { planIncrementalCertification, validateEvidenceRecord } from "../src/certification/incremental-planner.js";
 
 const map = {
@@ -77,4 +79,26 @@ test("rejects stale, partial or skipped evidence for reuse", () => {
   assert.equal(validateEvidenceRecord({ ...record, fingerprint: "changed" }, {
     taskId: "inventory-tests", fingerprint: "abc", environmentFingerprint: "env", mapVersion: 3
   }), false);
+});
+\n
+test("repository impact map is valid JSON and maps only real full-profile certification tasks", async () => {
+  const raw = await readFile(new URL("../config/incremental-certification-map.json", import.meta.url), "utf8");
+  const repositoryMap = JSON.parse(raw);
+  const taskIds = LOCAL_CERTIFICATION_PROFILES.full.map((task) => task.id);
+  const ids = new Set(repositoryMap.components.map((component) => component.id));
+  assert.ok(ids.has("project-audit"));
+  assert.ok(ids.has("visual-qa"));
+  assert.ok(ids.has("local-certification"));
+  for (const component of repositoryMap.components) {
+    for (const taskId of component.tasks) assert.ok(taskIds.includes(taskId), "unknown mapped task: " + taskId);
+  }
+  const plan = planIncrementalCertification({
+    changedFiles: ["src/adapters/playwright/visual-leakage-guard.js"],
+    map: repositoryMap,
+    fullTaskIds: taskIds,
+    analysisComplete: true
+  });
+  assert.equal(plan.scope, "SELECTIVE");
+  assert.ok(plan.selectedTaskIds.includes("visual-leakage-guard"));
+  assert.ok(plan.selectedTaskIds.includes("visual-qa-contracts"));
 });
