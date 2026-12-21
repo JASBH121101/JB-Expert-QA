@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { LOCAL_CERTIFICATION_PROFILES } from "../scripts/local-certification.mjs";
+import { runIncrementalCertification } from "../scripts/incremental-certification.mjs";
 import { planIncrementalCertification, validateEvidenceRecord } from "../src/certification/incremental-planner.js";
 
 const map = {
@@ -101,4 +105,81 @@ test("repository impact map is valid JSON and maps only real full-profile certif
   assert.equal(plan.scope, "SELECTIVE");
   assert.ok(plan.selectedTaskIds.includes("visual-leakage-guard"));
   assert.ok(plan.selectedTaskIds.includes("visual-qa-contracts"));
+});
+\n
+test("incremental orchestrator runs only affected tasks when static coverage is complete", async () => {
+  const reportDirectory = await mkdtemp(join(tmpdir(), "jbqa-incremental-selective-"));
+  const cwd = fileURLToPath(new URL("../", import.meta.url));
+  let auditCalls = 0;
+  let certificationOptions = null;
+  try {
+    const report = await runIncrementalCertification({
+      changedFiles: ["src/adapters/playwright/visual-leakage-guard.js"],
+      cwd,
+      reportDirectory,
+      headSha: null,
+      auditProjectFn: async (_root, options) => {
+        auditCalls += 1;
+        assert.deepEqual(options.changedFiles, ["src/adapters/playwright/visual-leakage-guard.js"]);
+        return { analysisScope: { complete: true, changeImpact: { status: "complete", impactedModules: [] } } };
+      },
+      runCertificationFn: async (options) => {
+        certificationOptions = options;
+        return {
+          checks: options.taskIds.map((id) => ({
+            id, title: id, npmScript: "test:" + id, evidenceMode: "tap", status: "PASS",
+            testSummary: { found: true, complete: true, tests: 2, passed: 2, failed: 0, skipped: 0, cancelled: 0, todo: 0 }
+          })),
+          startedAt: new Date().toISOString(),
+          durationMs: 1
+        };
+      }
+    });
+    assert.equal(auditCalls, 1);
+    assert.deepEqual(certificationOptions.taskIds, ["visual-qa-contracts", "visual-leakage-guard"]);
+    assert.equal(report.certificationScope, "SELECTIVE");
+    assert.equal(report.integralCertification, false);
+    assert.equal(report.result, "PASSED");
+    assert.equal(report.summary.total, 2);
+  } finally {
+    await rm(reportDirectory, { recursive: true, force: true });
+  }
+});
+
+test("incremental orchestrator forces the full profile when static impact coverage is incomplete", async () => {
+  const reportDirectory = await mkdtemp(join(tmpdir(), "jbqa-incremental-full-"));
+  const cwd = fileURLToPath(new URL("../", import.meta.url));
+  let certificationOptions = null;
+  try {
+    const report = await runIncrementalCertification({
+      changedFiles: ["src/adapters/playwright/visual-leakage-guard.js"],
+      cwd,
+      reportDirectory,
+      headSha: null,
+      auditProjectFn: async () => ({
+        analysisScope: { complete: false, changeImpact: { status: "partial", impactedModules: [] } }
+      }),
+      runCertificationFn: async (options) => {
+        certificationOptions = options;
+        return {
+          checks: LOCAL_CERTIFICATION_PROFILES.full.map((task) => ({
+            id: task.id, title: task.title, npmScript: task.npmScript, evidenceMode: task.evidenceMode,
+            status: "PASS",
+            testSummary: task.evidenceMode === "tap"
+              ? { found: true, complete: true, tests: 2, passed: 2, failed: 0, skipped: 0, cancelled: 0, todo: 0 }
+              : null
+          })),
+          startedAt: new Date().toISOString(),
+          durationMs: 1
+        };
+      }
+    });
+    assert.equal(certificationOptions.taskIds, null);
+    assert.equal(report.certificationScope, "FULL");
+    assert.equal(report.integralCertification, true);
+    assert.equal(report.result, "PASSED");
+    assert.equal(report.summary.total, LOCAL_CERTIFICATION_PROFILES.full.length);
+  } finally {
+    await rm(reportDirectory, { recursive: true, force: true });
+  }
 });
