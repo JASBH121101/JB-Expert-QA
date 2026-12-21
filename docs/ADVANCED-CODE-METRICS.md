@@ -34,7 +34,7 @@ Tune thresholds through the project audit configuration's `thresholds` object:
 - `maxNestingDepth`
 - `maxCognitiveComplexity`
 
-The report exposes the parser, supported extensions, analyzed file/function counts, parse omissions, unsupported source count, duplicate groups and coverage status under `analysisScope.codeMetrics`.
+The bounded collector analyzes up to 1,500 functions and 240,000 lexical tokens per source file, with a 20,000-function project-wide ceiling. These limits accommodate large application modules while retaining predictable upper bounds. Exceeding a bound is reported as partial/inconclusive coverage; it is never silently treated as complete. The report exposes the parser, supported extensions, analyzed file/function counts, parse omissions, unsupported source count, duplicate groups and coverage status under `analysisScope.codeMetrics`.
 
 ## Remaining coverage limits
 
