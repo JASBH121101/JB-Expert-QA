@@ -61,6 +61,7 @@ export function startWindowsAppContainerProcessBroker() {
   let lastPowerShellFailurePhase = null;
   let lastStandardHandlePhase = null;
   let lastWorkerExitPhase = null;
+  let lastWorkerErrorDetail = null;
 
   function sendFailure(code) {
     if (failureMessageSent || !activeRequestId || !process.connected) return;
@@ -139,6 +140,20 @@ function recordLauncherDiagnostics(chunk) {
       .trim();
     if (unmarkedText) {
       const normalized = unmarkedText.toLowerCase();
+      // Retain a bounded, identifier-free fragment for the failure code. This
+      // distinguishes access-denied causes without exposing paths or secrets.
+      const safeFragment = normalized
+        .replace(/\b[a-z]:\\\S+/giu, " PATH ")
+        .replace(/\bfile:\/\/\S+/giu, " URL ")
+        .replace(/\b[0-9a-f]{8,}\b/giu, " HEX ")
+        .replace(/\b[A-Z0-9+/_=-]{24,}\b/giu, " VALUE ")
+        .replace(/\b\d+\b/gu, " N ")
+        .replace(/[^a-z0-9]+/giu, "_")
+        .replace(/^_+|_+$/gu, "")
+        .slice(0, 18)
+        .toUpperCase();
+      if (safeFragment && lastWorkerErrorDetail === null) lastWorkerErrorDetail = safeFragment;
+      if (lastLauncherPhase === null) lastLauncherPhase = "POWERSHELL_STDERR";
       if (normalized.includes("cannot find module") || normalized.includes("cannot find package") ||
           normalized.includes("err_module_not_found")) lastWorkerErrorClass = "MODULE_NOT_FOUND";
       else if (normalized.includes("access is denied") || normalized.includes("access denied") ||
@@ -156,26 +171,10 @@ function recordLauncherDiagnostics(chunk) {
                normalized.includes("cannot be found")) {
         lastWorkerErrorClass = lastLauncherPhase === "WORKER_RESUMED"
           ? "ENTRYPOINT_NOT_FOUND" : "SCRIPT_PATH_NOT_FOUND";
-      } else if (lastLauncherPhase === "WORKER_RESUMED" && lastWorkerPhase === null) {
-        // Preserve a short, aggressively sanitized classifier for otherwise
-        // unrecognized worker stderr. Never include raw paths, identifiers,
-        // arguments, or secret-like values in the public failure code.
-        const safeFragment = normalized
-          .replace(/\b[a-z]:\\\S+/giu, " PATH ")
-          .replace(/\bfile:\/\/\S+/giu, " URL ")
-          .replace(/\b[0-9a-f]{8,}\b/giu, " HEX ")
-          .replace(/\b[A-Z0-9+/_=-]{24,}\b/giu, " VALUE ")
-          .replace(/\b\d+\b/gu, " N ")
-          .replace(/[^a-z0-9]+/giu, "_")
-          .replace(/^_+|_+$/gu, "")
-          .slice(0, 18)
-          .toUpperCase();
-        if (lastWorkerErrorClass === null) {
-          lastWorkerErrorClass = safeFragment
-            ? "STDERR_" + safeFragment
-            : "STDERR_PRESENT";
-        }
-      } else if (lastLauncherPhase === null) lastLauncherPhase = "POWERSHELL_STDERR";
+      } else if (lastLauncherPhase === "WORKER_RESUMED" && lastWorkerPhase === null &&
+          lastWorkerErrorClass === null) {
+        lastWorkerErrorClass = safeFragment ? "STDERR_" + safeFragment : "STDERR_PRESENT";
+      }
     }
   }
   process.stderr.write(incoming);
@@ -340,10 +339,15 @@ function recordLauncherDiagnostics(chunk) {
               ? lastStandardHandlePhase + "_" + (lastWorkerExitPhase ?? "EXIT_UNKNOWN") +
                 (lastWorkerErrorClass ? "_" + lastWorkerErrorClass : "")
               : lastWorkerExitPhase ?? lastWorkerErrorClass);
-          const phase = typeof phaseCandidate === "string" &&
+          const basePhase = typeof phaseCandidate === "string" &&
             /^[A-Z0-9_]{1,40}$/u.test(phaseCandidate)
             ? phaseCandidate
             : "UNKNOWN_PHASE";
+          const detail = lastWorkerErrorDetail && lastWorkerErrorDetail !== lastWorkerErrorClass
+            ? "_" + lastWorkerErrorDetail
+            : "";
+          const phase = (basePhase.slice(0, Math.max(1, 40 - detail.length)) + detail)
+            .replace(/_+$/u, "");
           sendFailure("APPCONTAINER_EXIT_AFTER_" + phase);
         }
         process.stderr.write("[jbqa-appcontainer-broker] POWERSHELL_EXIT_" +
