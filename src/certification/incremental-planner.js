@@ -43,10 +43,14 @@ function matchesAny(filePath, patterns) {
   return patterns.some((pattern) => globToRegExp(pattern).test(filePath));
 }
 
-function validateMap(map) {
+function validateMap(map, fullTaskIds) {
   if (!map || typeof map !== "object" || Array.isArray(map)) throw new TypeError("incremental map must be an object");
+  if (!Number.isSafeInteger(map.version) || map.version < 1) throw new TypeError("incremental map requires a positive integer version");
   if (!Array.isArray(map.components) || !map.components.length) throw new TypeError("incremental map requires components");
-  if (!Array.isArray(map.alwaysFullPatterns)) throw new TypeError("alwaysFullPatterns must be an array");
+  if (!Array.isArray(map.alwaysFullPatterns) || map.alwaysFullPatterns.some((pattern) => typeof pattern !== "string" || !pattern.trim())) {
+    throw new TypeError("alwaysFullPatterns must contain non-empty string patterns");
+  }
+  const validTasks = new Set(fullTaskIds);
   const ids = new Set();
   for (const component of map.components) {
     if (!component || typeof component.id !== "string" || !component.id.trim() || ids.has(component.id)) {
@@ -54,9 +58,13 @@ function validateMap(map) {
     }
     ids.add(component.id);
     if (!Array.isArray(component.paths) || !component.paths.length ||
+        component.paths.some((pattern) => typeof pattern !== "string" || !pattern.trim()) ||
         !Array.isArray(component.tasks) || !component.tasks.length ||
-        !Array.isArray(component.dependsOn ?? [])) {
-      throw new TypeError("each component requires paths, tasks and dependsOn arrays");
+        component.tasks.some((taskId) => typeof taskId !== "string" || !taskId.trim() || !validTasks.has(taskId)) ||
+        new Set(component.tasks).size !== component.tasks.length ||
+        !Array.isArray(component.dependsOn ?? []) ||
+        (component.dependsOn ?? []).some((dependency) => typeof dependency !== "string" || !dependency.trim())) {
+      throw new TypeError("each component requires valid paths, known unique tasks and valid dependsOn arrays");
     }
   }
   for (const component of map.components) {
@@ -122,7 +130,7 @@ export function planIncrementalCertification({
   }
   if (analysisComplete !== true) return fullPlan(normalized, normalizedImpacts, fullTaskIds, "impact-analysis-incomplete", mapVersion);
   try {
-    validateMap(map);
+    validateMap(map, fullTaskIds);
   } catch {
     return fullPlan(normalized, normalizedImpacts, fullTaskIds, "impact-map-invalid", mapVersion);
   }
