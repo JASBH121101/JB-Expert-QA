@@ -2,6 +2,7 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { comparePngFiles } from "../visual/png-diff.js";
 import { collectPageContext } from "./context.js";
+import { collectVisualLeakageGuard } from "./visual-leakage-guard.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 
 const DEFAULT_MAX_ACTIONS = 8;
@@ -372,6 +373,7 @@ export async function exploreInteractionStates(page, {
       }
 
       const stateName = "interaction-" + (index + 1) + ": " + candidate.kind + " — " + candidate.label;
+      const visualLeakageGuard = await collectVisualLeakageGuard(page);
       const snapshot = await collectPageContext(page, { thresholds });
       const themeSnapshot = await collectThemeContext(page);
       const themeToggleEffect = candidate.kind === "theme-toggle"
@@ -462,7 +464,8 @@ export async function exploreInteractionStates(page, {
         colorTokens: themeSnapshot.themeAudit?.colorTokens ?? [],
         themeToggleEffect,
         screenshotPath: stateScreenshotPath,
-        visualComparison
+        visualComparison,
+        visualLeakageGuard
       });
     } catch (error) {
       skipped.push({
