@@ -156,7 +156,22 @@ function recordLauncherDiagnostics(chunk) {
         lastWorkerErrorClass = lastLauncherPhase === "WORKER_RESUMED"
           ? "ENTRYPOINT_NOT_FOUND" : "SCRIPT_PATH_NOT_FOUND";
       } else if (lastLauncherPhase === "WORKER_RESUMED" && lastWorkerPhase === null) {
-        lastWorkerErrorClass = "STDERR_PRESENT";
+        // Preserve a short, aggressively sanitized classifier for otherwise
+        // unrecognized worker stderr. Never include raw paths, identifiers,
+        // arguments, or secret-like values in the public failure code.
+        const safeFragment = normalized
+          .replace(/\\b[a-z]:\\\\[^\\s"'\x60]+/giu, " PATH ")
+          .replace(/\\bfile:\/\/\/[^\\s"'\x60]+/giu, " URL ")
+          .replace(/\\b[0-9a-f]{8,}\\b/giu, " HEX ")
+          .replace(/\\b[A-Z0-9+/_=-]{24,}\\b/giu, " VALUE ")
+          .replace(/\\b\\d+\\b/gu, " N ")
+          .replace(/[^a-z0-9]+/giu, "_")
+          .replace(/^_+|_+$/gu, "")
+          .slice(0, 18)
+          .toUpperCase();
+        lastWorkerErrorClass = safeFragment
+          ? "STDERR_" + safeFragment
+          : "STDERR_PRESENT";
       } else if (lastLauncherPhase === null) lastLauncherPhase = "POWERSHELL_STDERR";
     }
   }
