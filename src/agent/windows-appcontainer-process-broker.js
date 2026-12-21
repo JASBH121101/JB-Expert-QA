@@ -185,8 +185,10 @@ function recordLauncherDiagnostics(chunk) {
         const label = fields[0] ?? "UNKNOWN";
         const typeName = fields[1] ?? "UNKNOWN";
         const hresult = fields[2] ?? "UNKNOWN";
-        const lineNumber = fields[3] ?? "0";
-        const win32 = fields[5] ?? "none";
+        const lineNumberField = fields[3] ?? "line=0";
+        const win32Field = fields.find((field) => field.startsWith("win32=")) ?? "win32=none";
+        const lineNumber = lineNumberField.replace(/^line=/u, "");
+        const win32 = win32Field.slice("win32=".length);
         lastPowerShellFailurePhase = "PS_LINE_" + (/^\\d+$/u.test(lineNumber) ? lineNumber : "UNKNOWN");
         if (hresult.toUpperCase() === "0X80070005" || win32 === "5") lastWorkerErrorClass = "ACCESS_DENIED";
         process.stderr.write("[jbqa-appcontainer-failure] " +
