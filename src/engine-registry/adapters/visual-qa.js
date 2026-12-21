@@ -419,6 +419,9 @@ function summarizeReport(report, {
   let visualFailures = 0;
   let viewportsPassed = 0;
   let interactionCoverageComplete = true;
+  let visualLeakageGuardComplete = true;
+  let visualLeakageSurfacesMeasured = 0;
+  let visualLeakageFindings = 0;
   let axeScanComplete = true;
   let interactionCandidates = 0;
   let interactionActions = 0;
@@ -478,6 +481,12 @@ function summarizeReport(report, {
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
     inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
+    const leakage = item.evidence?.visualLeakageGuard;
+    if (item.evidence && Object.hasOwn(item.evidence, "visualLeakageGuard")) {
+      if (leakage?.status !== "complete") visualLeakageGuardComplete = false;
+      visualLeakageSurfacesMeasured += finiteInteger(leakage?.visibleSurfacesMeasured, 10000);
+      visualLeakageFindings += finiteInteger(leakage?.findingCount, 10000);
+    }
     const pageStructure = item.evidence?.pageStructure ?? {};
     const rawTypographySamples = item.evidence?.themeAudit?.typographySamples;
     const typographySampleCount = Array.isArray(rawTypographySamples) ? rawTypographySamples.length : 0;
@@ -736,7 +745,8 @@ function summarizeReport(report, {
   const baselineComparisonComplete = !baselineEnabled ||
     report.viewports.every((item) => item.visualComparison?.status === "compared");
   const complete = executionComplete && matrixComplete && baselineComparisonComplete &&
-    interactionCoverageComplete && axeScanComplete && visualReadinessComplete;
+    interactionCoverageComplete && axeScanComplete && visualReadinessComplete &&
+    visualLeakageGuardComplete;
   const hasInconclusiveFindings = classificationCounts.inconclusive > 0;
   const hasConfirmedFailures = classificationCounts.failure > 0;
   const passed = complete && report.passed === true && viewportsPassed === viewports.length &&
@@ -771,6 +781,9 @@ function summarizeReport(report, {
       findingsTruncated: totalFindings > findings.length,
       rulesWithErrors,
       interactionCoverageRequested: interactionExplorationRequested,
+      visualLeakageGuardComplete,
+      visualLeakageSurfacesMeasured,
+      visualLeakageFindings,
       interactionCoverageComplete,
       interactionCandidates,
       interactionActions,
@@ -835,6 +848,7 @@ function summarizeReport(report, {
       "Baseline directories are read-only through this adapter; baseline creation and updates are intentionally disabled.",
       "AI screenshot review is not invoked. Findings come from deterministic browser, interaction and specialist rules.",
       "Visible image and font readiness is checked with a bounded wait. Broken image resources are defects; unresolved visible assets make the assessment inconclusive.",
+      "The visual leakage guard checks bounded DOM surfaces for container escapes, viewport escapes and pointer-intercepting overlays; truncated scans remain inconclusive.",
       "The browser URL safety guard blocks private and reserved destinations; cross-origin public resources may load as part of the page.",
       "Each browser navigation is capped by the requested timeout; the canonical viewport loop does not expose mid-run AbortSignal cancellation."
     ])
