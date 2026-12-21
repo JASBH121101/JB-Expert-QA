@@ -117,12 +117,16 @@ function recordLauncherDiagnostics(chunk) {
       if (/^[A-Z0-9_]{1,40}$/u.test(workerStage)) lastWorkerPhase = workerStage.slice(0, 26);
     }
 
-    const scriptLocation = line.match(/(?:execution-process-runner-child|runner)\.mjs:(\d+)/iu);
+    const scriptLocation = line.match(/([^\\/\\s]+\\.(?:mjs|cjs|js|ps1)):(\\d+)(?::(\\d+))?/iu);
     if (scriptLocation) {
-      const lineNumber = Number(scriptLocation[1]);
+      const fileName = scriptLocation[1].toLowerCase();
+      const lineNumber = Number(scriptLocation[2]);
       if (Number.isSafeInteger(lineNumber) && lineNumber > 0 && lineNumber < 100000) {
-        const scriptKind = /execution-process-runner-child\.mjs/iu.test(line)
-          ? "BOOTSTRAP" : "ADAPTER";
+        const scriptKind = fileName.includes("execution-process-runner-child")
+          ? "BOOTSTRAP"
+          : fileName === "runner.mjs" || fileName === "runner.js"
+            ? "ADAPTER"
+            : fileName.endsWith(".ps1") ? "POWERSHELL" : "SCRIPT";
         lastWorkerPhase = scriptKind + "_SCRIPT_LINE_" + String(lineNumber);
       }
     }
@@ -140,7 +144,12 @@ function recordLauncherDiagnostics(chunk) {
                normalized.includes("eacces") || normalized.includes("eperm")) lastWorkerErrorClass = "ACCESS_DENIED";
       else if (normalized.includes("unknown file extension") ||
                normalized.includes("err_unknown_file_extension")) lastWorkerErrorClass = "UNSUPPORTED_EXTENSION";
-      else if (normalized.includes("syntaxerror") || normalized.includes("unexpected token")) lastWorkerErrorClass = "SYNTAX_ERROR";
+      else if (normalized.includes("syntaxerror") || normalized.includes("unexpected token")) {
+        lastWorkerErrorClass = "SYNTAX_ERROR";
+        if (lastWorkerPhase === null && lastLauncherPhase === "WORKER_RESUMED") {
+          lastWorkerPhase = "UNATTRIBUTED_SCRIPT_SYNTAX";
+        }
+      }
       else if (normalized.includes("not a valid win32 application")) lastWorkerErrorClass = "RUNTIME_IMAGE_INVALID";
       else if (normalized.includes("cannot find path") || normalized.includes("does not exist") ||
                normalized.includes("cannot be found")) {
