@@ -128,7 +128,8 @@ jobs:
             --design-profile=examples/visual-design-profiles/maison-jb.approved.json \
             --design-review=examples/visual-design-profiles/maison-jb-approved-design-review-2026-12-20.json \
             --capture-dir="$RUNNER_TEMP/maison-jb-visual-candidates" \
-            --output="$RUNNER_TEMP/maison-jb-visual-report.json"
+            --output="$RUNNER_TEMP/maison-jb-visual-report.json" \
+            --require-pass
       - name: Summarize audit result
         if: always()
         env:
