@@ -204,6 +204,28 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           package-manager-cache: false
+      - name: Validate Windows AppContainer launcher and worker syntax
+        shell: pwsh
+        run: |
+          $launcher = Join-Path $PWD 'src/agent/windows-appcontainer-launcher.ps1'
+          $tokens = $null
+          $parseErrors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            $launcher,
+            [ref]$tokens,
+            [ref]$parseErrors
+          )
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object {
+              Write-Error ("PowerShell parser error at line " + $_.Extent.StartLineNumber + ": " + $_.Message)
+            }
+            exit 1
+          }
+          node --check src/agent/execution-process-runner-child.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check src/agent/windows-appcontainer-process-broker.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'PowerShell launcher and Node worker syntax validated.'
       - name: Run native AppContainer, Job Object and fail-closed policy checks
         env:
           JBQA_OS_SECURITY_BOUNDARY_REPORT_PATH: ${{ runner.temp }}\jbqa-os-boundary-windows-node-${{ matrix.node-version }}.json
