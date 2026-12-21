@@ -15,9 +15,9 @@ const NESTING_TYPES = new Set([
 ]);
 const DEFAULT_LIMITS = Object.freeze({
   maxFiles: 1200,
-  maxFunctionsPerFile: 500,
+  maxFunctionsPerFile: 1500,
   maxTotalFunctions: 20000,
-  maxTokensPerFile: 120000,
+  maxTokensPerFile: 240000,
   minDuplicateTokens: 48,
   minDuplicateLines: 6
 });
