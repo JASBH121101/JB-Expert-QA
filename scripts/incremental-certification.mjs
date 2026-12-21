@@ -278,10 +278,15 @@ export async function runIncrementalCertification({
   noReuse = false,
   headSha = null,
   reportDirectory = REPORT_DIRECTORY,
-  cwd = ROOT
+  cwd = ROOT,
+  auditProjectFn = auditProject,
+  runCertificationFn = runLocalCertification
 } = {}) {
   const packagePath = resolve(cwd, "package.json");
   const packageJson = JSON.parse(await readFile(packagePath, "utf8"));
+  if (typeof auditProjectFn !== "function" || typeof runCertificationFn !== "function") {
+    throw new TypeError("auditProjectFn and runCertificationFn must be functions");
+  }
   if (packageJson.name !== "jb-expert-qa") throw new Error("Incremental certification must run from the JB-Expert-QA repository root");
   if (!forceFull && (!Array.isArray(changedFiles) || !changedFiles.length)) {
     throw new TypeError("changedFiles must contain at least one path unless forceFull is true");
@@ -298,7 +303,7 @@ export async function runIncrementalCertification({
     });
     plan = Object.freeze({ ...plan, reason: "explicit-full-certification" });
   } else {
-    const audit = await auditProject(cwd, { changedFiles });
+    const audit = await auditProjectFn(cwd, { changedFiles });
     const impact = audit.analysisScope?.changeImpact;
     impactAnalysisStatus = impact?.status ?? "missing";
     const complete = audit.analysisScope?.complete === true && impactAnalysisStatus === "complete";
@@ -348,7 +353,7 @@ export async function runIncrementalCertification({
 
   let freshReport = null;
   if (pendingTaskIds.length) {
-    freshReport = await runLocalCertification({
+    freshReport = await runCertificationFn({
       profile: "full",
       taskIds: plan.scope === "FULL" ? null : pendingTaskIds,
       cwd,
