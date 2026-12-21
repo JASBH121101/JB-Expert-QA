@@ -52,7 +52,11 @@
     "test:phase4-autonomous-host": "node --test tests/phase4-autonomous-host-bootstrap.test.js",
     "release:advisor-manifest": "node scripts/create-advisor-update-manifest.mjs",
     "test:advisor-release": "node --test tests/advisor-update-release.test.js",
-    "test:project-audit-e2e": "node --test tests/project-audit-e2e.integration.test.js"
+    "test:project-audit-e2e": "node --test tests/project-audit-e2e.integration.test.js",
+    "test:change-impact": "node --test tests/change-impact-rules.test.js tests/ast-source-parser.test.js tests/incremental-certification.test.js",
+    "test:visual-leakage": "node --test tests/visual-leakage-guard.test.js",
+    "test:incremental-certification": "node --test tests/local-certification.test.js tests/incremental-certification.test.js",
+    "qa:incremental": "node scripts/incremental-certification.mjs"
   },
   "dependencies": {
     "axe-core": "4.14.1",
