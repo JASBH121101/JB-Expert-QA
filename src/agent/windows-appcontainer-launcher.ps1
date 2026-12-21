@@ -2,7 +2,12 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 function Write-AppContainerPhase([string]$phase) {
-  if ($phase -match '^[A-Z0-9_]{1,64}Write-AppContainerPhase "SCRIPT_START"
+  if ($phase -match '^[A-Z0-9_]{1,64}$') {
+    [Console]::Out.WriteLine('__JBQA_PHASE__ ' + $phase)
+    [Console]::Error.WriteLine('[JBQA_APPCONTAINER_PHASE] ' + $phase)
+  }
+}
+Write-AppContainerPhase "SCRIPT_START"
 try {
   $configBytes = [Convert]::FromBase64String($env:JBQA_APPCONTAINER_CONFIG_B64)
   Write-AppContainerPhase "CONFIG_DECODED"
