@@ -894,6 +894,43 @@ test("Visual QA exposes inferred layout measurement counts in its bounded summar
 });
 
 
+
+test("Visual QA cannot claim complete coverage when any viewport omits or truncates leakage evidence", async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-leakage-coverage-"));
+  try {
+    const truncatedAdapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const report = reportFor(options);
+        report.viewports[0].evidence.visualLeakageGuard.status = "inconclusive";
+        report.viewports[0].evidence.visualLeakageGuard.scanTruncated = true;
+        return report;
+      }
+    });
+    const truncated = await truncatedAdapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(truncated.complete, false);
+    assert.equal(truncated.passed, false);
+    assert.equal(truncated.summary.visualLeakageGuardComplete, false);
+    assert.equal(truncated.summary.visualLeakageGuardEvidenceCount, truncated.viewports.length);
+
+    const missingAdapter = createVisualQaEngineAdapter({
+      tempDirectory: () => tempRoot,
+      audit: async (_url, options) => {
+        const report = reportFor(options);
+        delete report.viewports[0].evidence.visualLeakageGuard;
+        return report;
+      }
+    });
+    const missing = await missingAdapter.run({ url: "https://example.test/", profile: "quick" });
+    assert.equal(missing.complete, false);
+    assert.equal(missing.passed, false);
+    assert.equal(missing.summary.visualLeakageGuardComplete, false);
+    assert.equal(missing.summary.visualLeakageGuardEvidenceCount, missing.viewports.length - 1);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test("Visual QA requires settled visual assets and exposes bounded image readiness metrics", async () => {
   const tempRoot = await mkdtemp(join(tmpdir(), "jbqa-visual-readiness-"));
   try {
