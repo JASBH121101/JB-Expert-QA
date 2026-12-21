@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFile, mkdir, readFile, readdir, stat } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -168,17 +168,20 @@ async function fingerprintsForTasks(selectedTaskIds, changedFiles, headSha) {
     const componentIds = tasks.get(taskId) ?? new Set();
     const patterns = [...componentIds].flatMap((id) => byId.get(id).paths);
     const matchers = patterns.map(globToRegExp);
+    const relevantChangedFiles = changedFiles.filter((filePath) =>
+      componentIds.size === 0 || matchers.some((matcher) => matcher.test(filePath))
+    );
     const selectedFiles = new Set([
       ...sharedFiles,
-      ...projectFiles.filter((filePath) => matchers.some((matcher) => matcher.test(filePath))),
-      ...changedFiles
+      ...(componentIds.size === 0 ? projectFiles :
+        projectFiles.filter((filePath) => matchers.some((matcher) => matcher.test(filePath)))),
+      ...relevantChangedFiles
     ]);
     const hash = createHash("sha256");
     hash.update(JSON.stringify({
       taskId,
       mapVersion: map.version,
       headSha: headSha ? "head-known" : "head-unknown",
-      changedFiles: [...changedFiles].sort(),
       npmScript: LOCAL_CERTIFICATION_PROFILES.full.find((task) => task.id === taskId)?.npmScript ?? null
     }));
     for (const filePath of [...selectedFiles].sort()) {
@@ -301,7 +304,7 @@ export async function runIncrementalCertification({
       !exactHeadSha ? "exact-head-sha-unavailable" :
         !ledger.reusable ? ledger.reason : null;
 
-  const fingerprints = reuseAllowed
+  const fingerprints = exactHeadSha
     ? await fingerprintsForTasks(plan.selectedTaskIds, plan.changedFiles, exactHeadSha)
     : new Map();
   const taskSpecs = new Map(LOCAL_CERTIFICATION_PROFILES.full.map((task) => [task.id, task]));
@@ -319,11 +322,11 @@ export async function runIncrementalCertification({
         mapVersion: map.version
       })
     ) : null;
-    if (prior && prior.headSha === exactHeadSha) {
+    if (prior) {
       reusedChecks.set(taskId, {
         id: taskId, title: spec.title, npmScript: spec.npmScript, evidenceMode: spec.evidenceMode,
         status: "REUSED", originalStatus: "PASS", testSummary: prior.tap, headSha: prior.headSha,
-        evidenceSource: prior.createdAt
+        evidenceSource: { headSha: prior.headSha, createdAt: prior.createdAt }
       });
     } else pendingTaskIds.push(taskId);
   }
@@ -371,7 +374,7 @@ export async function runIncrementalCertification({
   await writeFile(jsonPath, JSON.stringify(report, null, 2) + "\n", "utf8");
   await writeFile(markdownPath, renderIncrementalMarkdown(report) + "\n", "utf8");
 
-  if (exactHeadSha) {
+  if (exactHeadSha && ledger.reusable) {
     await mkdir(DATA_DIRECTORY, { recursive: true });
     for (const check of checks) {
       if (!tapIsReusable(check) || check.status === "REUSED") continue;
