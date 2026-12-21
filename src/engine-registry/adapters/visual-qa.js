@@ -22,7 +22,7 @@ const MAX_VIEWPORTS = 16;
 const MAX_THEMES = 2;
 const SEVERITIES = Object.freeze(["critical", "high", "medium", "low", "info"]);
 const VISUAL_LEVEL_FINDING_PATTERNS = Object.freeze({
-  structure: /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping|card|button/iu,
+  structure: /structure|layout|geometry|dimension|size|alignment|spacing|overlap|form|table|kpi|toolbar|menu|clipping|card|button|leak|escape|obstruct|layer/iu,
   responsive: /responsive|viewport|overflow|typography|composition|carousel|breakpoint/iu,
   regression: /visual\\.regression|pixel|baseline|screenshot/iu,
   experience: /interaction|usability|accessibility|axe|contrast|focus|control|failed.request|network|request/iu
