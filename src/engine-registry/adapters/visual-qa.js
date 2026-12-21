@@ -422,6 +422,8 @@ function summarizeReport(report, {
   let visualLeakageGuardComplete = Array.isArray(report.viewports) && report.viewports.length > 0;
   let visualLeakageGuardEvidenceCount = 0;
   let visualLeakageSurfacesMeasured = 0;
+  let visualLeakageInteractionStatesMeasured = 0;
+  let visualLeakageInteractionStateCoverageComplete = true;
   let visualLeakageFindings = 0;
   let axeScanComplete = true;
   let interactionCandidates = 0;
@@ -489,6 +491,8 @@ function summarizeReport(report, {
       visualLeakageGuardEvidenceCount += 1;
       if (leakage?.status !== "complete") visualLeakageGuardComplete = false;
       visualLeakageSurfacesMeasured += finiteInteger(leakage?.visibleSurfacesMeasured, 10000);
+      visualLeakageInteractionStatesMeasured += finiteInteger(leakage?.interactionStatesMeasured, 10000);
+      if (leakage?.interactionStateCoverageComplete === false) visualLeakageInteractionStateCoverageComplete = false;
       visualLeakageFindings += finiteInteger(leakage?.findingCount, 10000);
     }
     const pageStructure = item.evidence?.pageStructure ?? {};
@@ -788,6 +792,8 @@ function summarizeReport(report, {
       visualLeakageGuardComplete: visualLeakageGuardComplete && visualLeakageGuardEvidenceCount === report.viewports.length,
       visualLeakageGuardEvidenceCount,
       visualLeakageSurfacesMeasured,
+      visualLeakageInteractionStatesMeasured,
+      visualLeakageInteractionStateCoverageComplete,
       visualLeakageFindings,
       interactionCoverageComplete,
       interactionCandidates,
