@@ -181,7 +181,7 @@ function recordLauncherDiagnostics(chunk) {
         continue;
       }
       if (line.startsWith("__JBQA_FAILURE__ ")) {
-        const fields = line.slice("__JBQA_FAILURE__ ".length).split(/\\s+/u);
+        const fields = line.slice("__JBQA_FAILURE__ ".length).split(/\s+/u);
         const label = fields[0] ?? "UNKNOWN";
         const typeName = fields[1] ?? "UNKNOWN";
         const hresult = fields[2] ?? "UNKNOWN";
@@ -189,7 +189,7 @@ function recordLauncherDiagnostics(chunk) {
         const win32Field = fields.find((field) => field.startsWith("win32=")) ?? "win32=none";
         const lineNumber = lineNumberField.replace(/^line=/u, "");
         const win32 = win32Field.slice("win32=".length);
-        lastPowerShellFailurePhase = "PS_LINE_" + (/^\\d+$/u.test(lineNumber) ? lineNumber : "UNKNOWN");
+        lastPowerShellFailurePhase = "PS_LINE_" + (/^\d+$/u.test(lineNumber) ? lineNumber : "UNKNOWN");
         if (hresult.toUpperCase() === "0X80070005" || win32 === "5") lastWorkerErrorClass = "ACCESS_DENIED";
         process.stderr.write("[jbqa-appcontainer-failure] " +
           label + "_" + typeName + "_" + hresult + "_WIN32_" + win32 + "\\n");
