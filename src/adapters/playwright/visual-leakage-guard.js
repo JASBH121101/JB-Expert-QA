@@ -1,4 +1,4 @@
-const DEFAULT_MAX_ELEMENTS = 2500;
+const DEFAULT_MAX_ELEMENTS = 10000;
 const DEFAULT_MAX_FINDINGS = 100;
 const SURFACE_SELECTOR = [
   "button", "a", "input", "textarea", "select", "[role='button']", "[role='link']",
@@ -12,7 +12,7 @@ export async function collectVisualLeakageGuard(page, {
   maxFindings = DEFAULT_MAX_FINDINGS
 } = {}) {
   if (!page || typeof page.evaluate !== "function") throw new TypeError("page must be a Playwright page");
-  if (!Number.isSafeInteger(maxElements) || maxElements < 1 || maxElements > 10000) {
+  if (!Number.isSafeInteger(maxElements) || maxElements < 1 || maxElements > 20000) {
     throw new TypeError("maxElements must be an integer between 1 and 10000");
   }
   if (!Number.isSafeInteger(maxFindings) || maxFindings < 1 || maxFindings > 500) {
@@ -20,13 +20,21 @@ export async function collectVisualLeakageGuard(page, {
   }
 
   return page.evaluate(({ maxElements: elementLimit, maxFindings: findingLimit, selector }) => {
-    const nodes = [...document.body.querySelectorAll("*")];
-    const surfaces = nodes.filter((element) => element.matches(selector) ||
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+    const candidates = [];
+    let nodesVisited = 0;
+    let nextNode = walker.nextNode();
+    const isSurface = (element) => element.matches(selector) ||
       /(?:^|[-_ ])(?:card|dropdown|menu|modal|dialog|overlay|toast|tooltip|popover|drawer|sheet)(?:$|[-_ ])/i.test(
         String(element.className?.baseVal ?? element.className ?? "") + " " + String(element.id ?? "")
-      ));
-    const scanTruncated = nodes.length > elementLimit || surfaces.length > elementLimit;
-    const candidates = surfaces.slice(0, elementLimit);
+      );
+    while (nextNode && nodesVisited < elementLimit) {
+      nodesVisited += 1;
+      if (isSurface(nextNode)) candidates.push(nextNode);
+      nextNode = walker.nextNode();
+    }
+    const scanTruncated = Boolean(nextNode);
+    const candidateSurfaceCount = candidates.length;
     const findings = [];
     const seen = new Set();
     const rectOf = (rect) => ({
@@ -150,8 +158,8 @@ export async function collectVisualLeakageGuard(page, {
     return {
       schemaVersion: 1,
       status: scanTruncated || findings.length >= findingLimit && seen.size > findingLimit ? "inconclusive" : "complete",
-      elementsInDom: nodes.length,
-      candidateSurfaces: surfaces.length,
+      elementsInDom: nodesVisited,
+      candidateSurfaces: candidateSurfaceCount,
       visibleSurfacesMeasured: visibleSurfaces,
       maxElements: elementLimit,
       scanTruncated,
@@ -160,7 +168,7 @@ export async function collectVisualLeakageGuard(page, {
       findings,
       counts: totalKinds,
       coverage: {
-        candidateSurfaces: surfaces.length,
+        candidateSurfaces: candidateSurfaceCount,
         visibleSurfacesMeasured: visibleSurfaces,
         scanLimitReached: scanTruncated,
         findingLimitReached: seen.size > findingLimit
