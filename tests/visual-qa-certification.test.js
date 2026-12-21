@@ -320,7 +320,6 @@ test("Visual Experience QA fails when a completed axe scan reports violations", 
   assert.equal(result.levels[3].status, "FAIL");
   assert.equal(result.status, "FAIL");
 });
-\n
 test("Visual Structure QA remains PENDING when leakage evidence is missing or incomplete", () => {
   const missing = report();
   delete missing.summary.visualLeakageGuardComplete;
