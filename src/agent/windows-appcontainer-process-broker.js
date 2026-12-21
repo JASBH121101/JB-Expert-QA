@@ -169,9 +169,11 @@ function recordLauncherDiagnostics(chunk) {
           .replace(/^_+|_+$/gu, "")
           .slice(0, 18)
           .toUpperCase();
-        lastWorkerErrorClass = safeFragment
-          ? "STDERR_" + safeFragment
-          : "STDERR_PRESENT";
+        if (lastWorkerErrorClass === null) {
+          lastWorkerErrorClass = safeFragment
+            ? "STDERR_" + safeFragment
+            : "STDERR_PRESENT";
+        }
       } else if (lastLauncherPhase === null) lastLauncherPhase = "POWERSHELL_STDERR";
     }
   }
