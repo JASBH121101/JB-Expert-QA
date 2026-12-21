@@ -199,8 +199,15 @@ async function fingerprintsForTasks(selectedTaskIds, changedFiles, impactedFiles
         const bytes = await readFile(join(ROOT, filePath));
         hash.update(sha256(bytes));
       } catch (error) {
-        if (error?.code !== "ENOENT") throw error;
-        hash.update("MISSING");
+        if (error?.code === "ENOENT") {
+          hash.update("MISSING");
+        } else if (error?.code === "EISDIR") {
+          // Git's untracked-file listing can surface directory entries on some
+          // runners. Their descendant files are fingerprinted individually.
+          hash.update("DIRECTORY");
+        } else {
+          throw error;
+        }
       }
     }
     output.set(taskId, { fingerprint: hash.digest("hex"), environmentFingerprint });
