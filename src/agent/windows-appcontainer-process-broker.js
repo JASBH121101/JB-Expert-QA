@@ -117,6 +117,15 @@ function recordLauncherDiagnostics(chunk) {
       if (/^[A-Z0-9_]{1,40}$/u.test(workerStage)) lastWorkerPhase = workerStage.slice(0, 26);
     }
 
+    const scriptLocation = line.match(/(?:execution-process-runner-child|runner)\.mjs:(\d+)/iu);
+    if (scriptLocation) {
+      const lineNumber = Number(scriptLocation[1]);
+      if (Number.isSafeInteger(lineNumber) && lineNumber > 0 && lineNumber < 100000) {
+        const scriptKind = /execution-process-runner-child\.mjs/iu.test(line)
+          ? "BOOTSTRAP" : "ADAPTER";
+        lastWorkerPhase = scriptKind + "_SCRIPT_LINE_" + String(lineNumber);
+      }
+    }
     const unmarkedText = line
       .replace(/\[JBQA_APPCONTAINER_PHASE\]\s+[A-Z0-9_]+/gu, " ")
       .replace(/\[jbqa-appcontainer-worker\]\s+[A-Z0-9_]+/gu, " ")
