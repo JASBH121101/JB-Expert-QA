@@ -128,7 +128,7 @@ function dependencyComponents(component, byId) {
   return [...result];
 }
 
-async function fingerprintsForTasks(selectedTaskIds, changedFiles, headSha) {
+async function fingerprintsForTasks(selectedTaskIds, changedFiles, impactedFiles, headSha) {
   const projectFiles = await listProjectFiles();
   const byId = new Map(map.components.map((component) => [component.id, component]));
   const tasks = new Map();
@@ -171,11 +171,15 @@ async function fingerprintsForTasks(selectedTaskIds, changedFiles, headSha) {
     const relevantChangedFiles = changedFiles.filter((filePath) =>
       componentIds.size === 0 || matchers.some((matcher) => matcher.test(filePath))
     );
+    const relevantImpactFiles = impactedFiles.filter((filePath) =>
+      componentIds.size === 0 || matchers.some((matcher) => matcher.test(filePath))
+    );
     const selectedFiles = new Set([
       ...sharedFiles,
       ...(componentIds.size === 0 ? projectFiles :
         projectFiles.filter((filePath) => matchers.some((matcher) => matcher.test(filePath)))),
-      ...relevantChangedFiles
+      ...relevantChangedFiles,
+      ...relevantImpactFiles
     ]);
     const hash = createHash("sha256");
     hash.update(JSON.stringify({
@@ -236,6 +240,10 @@ function renderIncrementalMarkdown(report) {
     "",
     ...report.plan.changedFiles.map((item) => "- " + item),
     "",
+    "## Static import dependents",
+    "",
+    ...(report.plan.impactedFiles.length ? report.plan.impactedFiles.map((item) => "- " + item) : ["- None supplied; full certification may have been selected."]),
+    "",
     "## Affected components",
     "",
     ...(report.plan.affectedComponents.length ? report.plan.affectedComponents.map((item) => "- " + item) : ["- Full profile selected; component mapping not relied upon."]),
@@ -289,8 +297,10 @@ export async function runIncrementalCertification({
     const impact = audit.analysisScope?.changeImpact;
     impactAnalysisStatus = impact?.status ?? "missing";
     const complete = audit.analysisScope?.complete === true && impactAnalysisStatus === "complete";
+    const impactedFiles = Array.isArray(impact?.impactedModules) ? impact.impactedModules : [];
     plan = planIncrementalCertification({
       changedFiles,
+      impactedFiles,
       map,
       fullTaskIds: LOCAL_CERTIFICATION_PROFILES.full.map((task) => task.id),
       analysisComplete: complete
@@ -305,7 +315,7 @@ export async function runIncrementalCertification({
         !ledger.reusable ? ledger.reason : null;
 
   const fingerprints = exactHeadSha
-    ? await fingerprintsForTasks(plan.selectedTaskIds, plan.changedFiles, exactHeadSha)
+    ? await fingerprintsForTasks(plan.selectedTaskIds, plan.changedFiles, plan.impactedFiles, exactHeadSha)
     : new Map();
   const taskSpecs = new Map(LOCAL_CERTIFICATION_PROFILES.full.map((task) => [task.id, task]));
   const reusedChecks = new Map();
