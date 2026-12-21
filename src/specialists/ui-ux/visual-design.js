@@ -183,8 +183,13 @@ export const visualDesignRules = [
         id: "UIUX-025",
         title: "Visual design scan reached its collection limit",
         description: "The audit measured " + Number(metrics.componentsMeasured || 0) +
-          " components from " + Number(metrics.candidatesFound || 0) +
-          " candidates before reaching a configured collection limit. Unmeasured controls may remain.",
+          " visual components from " + Number(metrics.candidatesFound || 0) +
+          " candidates before reaching a configured collection limit." +
+          (metrics.filterToolbarScan?.status === "truncated"
+            ? " Filter-toolbar coverage is also partial (" +
+              Number(metrics.filterToolbarScan.toolbarsMeasured || 0) + " toolbars and " +
+              Number(metrics.filterToolbarScan.controlsMeasured || 0) + " controls measured)."
+            : "") + " Unmeasured controls may remain.",
         severity: "low",
         classification: "inconclusive",
         location: null,
@@ -193,10 +198,92 @@ export const visualDesignRules = [
           candidatesFound: metrics.candidatesFound,
           componentsMeasured: metrics.componentsMeasured,
           groupsMeasured: metrics.groupsMeasured,
+          filterToolbarScan: metrics.filterToolbarScan ?? null,
           scanLimits: metrics.scanLimits
         },
         recommendation: "Reduce the number of controls in the audited document or increase the bounded scan limits deliberately, then repeat the audit. Do not treat this partial measurement as a complete visual-design pass."
       }];
     }
-  }
+  },
+  {
+    id: "ui-ux.filter-toolbar-layout",
+    specialist: "ui-ux",
+    evaluate(context) {
+      const metrics = context.visualDesignMetrics;
+      if (!metrics || !Array.isArray(metrics.filterToolbars)) return [];
+      return metrics.filterToolbars.flatMap((toolbar, toolbarIndex) => [
+        ...(toolbar.sizeAnomalies ?? []).map((item, itemIndex) => ({
+          id: "UIUX-028-" + (toolbarIndex + 1) + "-" + (itemIndex + 1),
+          title: "Comparable filters have inconsistent dimensions",
+          description: item.selector + " measures " + item.widthPx + "×" + item.heightPx +
+            "px, compared with same-purpose " + item.semanticType + " peers in " +
+            toolbar.selector + " (same-row width median " +
+            (item.medianWidthPx === null ? "not available" : item.medianWidthPx + "px") +
+            ", peer height median " + item.medianHeightPx + "px).",
+          severity: Math.max(Number(item.widthRatio) || 1, Number(item.heightRatio) || 1,
+            1 / Math.max(Number(item.widthRatio) || 1, 0.01),
+            1 / Math.max(Number(item.heightRatio) || 1, 0.01)) >= 2.2 ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "filter-toolbar-peer-size-anomaly",
+            toolbarSelector: toolbar.selector,
+            groupKind: toolbar.groupKind,
+            semanticType: item.semanticType,
+            measuredWidthPx: item.widthPx,
+            measuredHeightPx: item.heightPx,
+            medianWidthPx: item.medianWidthPx,
+            medianHeightPx: item.medianHeightPx,
+            widthRatio: item.widthRatio,
+            heightRatio: item.heightRatio,
+            reason: item.reason,
+            peerCount: item.peerCount,
+            sameRowPeerCount: item.sameRowPeerCount ?? 0,
+            rowIndex: item.rowIndex ?? null,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Review height against same-purpose peers and width only against same-purpose controls on the same visual row. Different control types such as search, date and select filters are intentionally compared separately; responsive wrapping is not itself an error."
+        })),
+        ...(toolbar.alignmentAnomalies ?? []).map((item, itemIndex) => ({
+          id: "UIUX-029-" + (toolbarIndex + 1) + "-" + (itemIndex + 1),
+          title: "Filter toolbar controls are vertically misaligned",
+          description: item.selector + " has a vertical-center offset of " + item.deltaPx +
+            "px from the toolbar peer center in " + toolbar.selector + ".",
+          severity: item.deltaPx >= 24 ? "high" : "medium",
+          classification: "warning",
+          location: item.selector,
+          evidence: {
+            kind: "filter-toolbar-row-alignment",
+            toolbarSelector: toolbar.selector,
+            centerYPx: item.centerYPx,
+            peerCenterYPx: item.peerCenterYPx,
+            deltaPx: item.deltaPx,
+            tolerancePx: item.tolerancePx,
+            peerCount: item.peerCount,
+            rowIndex: item.rowIndex ?? null,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Align the controls on a shared visual axis. Inspect wrapper height, align-items, margins, line-height and intrinsic input styles at this viewport."
+        })),
+        ...(toolbar.clipped ? [{
+          id: "UIUX-030-" + (toolbarIndex + 1),
+          title: "Filter toolbar content is clipped horizontally",
+          description: toolbar.selector + " contains controls wider than its visible content area (" +
+            toolbar.scrollWidthPx + "px scroll width versus " + toolbar.clientWidthPx + "px client width).",
+          severity: "high",
+          classification: "failure",
+          location: toolbar.selector,
+          evidence: {
+            kind: "filter-toolbar-horizontal-clipping",
+            scrollWidthPx: toolbar.scrollWidthPx,
+            clientWidthPx: toolbar.clientWidthPx,
+            overflowX: toolbar.overflowX,
+            outOfBoundsControls: toolbar.outOfBoundsControls,
+            viewport: metrics.viewport ?? context.viewport ?? null
+          },
+          recommendation: "Remove unintended min-width constraints, allow the toolbar to wrap at narrow widths or use a deliberate horizontal-scroll container. Ensure filter controls remain reachable and are not hidden behind overflow clipping."
+        }] : [])
+      ]);
+    }
+  },
 ];

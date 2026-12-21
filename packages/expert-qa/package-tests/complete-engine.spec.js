@@ -173,6 +173,9 @@ test("the npm package exposes the complete canonical JB Expert QA API", () => {
   assert.equal(engine.PERFORMANCE_QA_ADAPTER_ID, "jb.performance-qa-engine");
   assert.equal(typeof engine.createVisualQaEngineAdapter, "function");
   assert.equal(engine.VISUAL_QA_ADAPTER_ID, "jb.visual-qa-engine");
+  assert.equal(typeof engine.assessVisualDesignIntelligence, "function");
+  assert.equal(typeof engine.validateVisualDesignProfile, "function");
+  assert.equal(typeof engine.validateVisualDesignReview, "function");
   assert.equal(typeof engine.createReportCertificationEngineAdapter, "function");
   assert.equal(engine.REPORT_CERTIFICATION_ADAPTER_ID, "jb.report-certification-engine");
   assert.equal(EXPERT_QA_PACKAGE_VERSION, "0.4.0");
@@ -375,6 +378,52 @@ test("standalone Expert QA package exposes Performance QA and blocks private des
 });
 
  
+test("standalone package exposes Visual Design Intelligence through its public subpath", async () => {
+  const visualDesign = await import("@jb/expert-qa/visual-design-intelligence");
+  assert.equal(typeof visualDesign.assessVisualDesignIntelligence, "function");
+  assert.equal(typeof visualDesign.validateVisualDesignProfile, "function");
+  assert.equal(typeof visualDesign.validateVisualDesignReview, "function");
+  const profile = visualDesign.validateVisualDesignProfile({
+    id: "package-maison-jb-profile",
+    brandName: "MAISON JB",
+    referenceId: "package-provisional-reference",
+    referenceApproved: false,
+    colorTokens: [
+      { name: "--dark", value: "#5A0D1C" },
+      { name: "--gold", value: "#D4AF37" }
+    ],
+    typography: {
+      fontFamilies: ["Playfair Display", "Montserrat"],
+      minimumBodyFontPx: 14,
+      minimumHeadingFontPx: 22,
+      minimumSubheadingFontPx: 16,
+      allowedWeights: [400, 500, 600, 700]
+    },
+    photography: {
+      minimumNaturalWidth: 900,
+      minimumNaturalHeight: 700,
+      maximumUpscaleRatio: 1.5
+    }
+  });
+  assert.equal(profile.referenceApproved, false);
+});
+
+test("standalone Expert QA package publishes the visual QA command", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { fileURLToPath } = await import("node:url");
+  const { resolve, dirname } = await import("node:path");
+  const { spawnSync } = await import("node:child_process");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const manifest = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
+  assert.equal(manifest.bin["jb-qa-visual"], "./src/visual-qa-cli.js");
+  const help = spawnSync(process.execPath, [resolve(root, "src/visual-qa-cli.js"), "--help"], {
+    encoding: "utf8",
+    timeout: 10000
+  });
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /jb-qa-visual/u);
+});
+
 test("standalone Expert QA package exposes Visual QA and blocks private destinations", async () => {
   const registry = engine.createQaEngineRegistry();
   const metadata = engine.registerVisualQaEngine(registry);

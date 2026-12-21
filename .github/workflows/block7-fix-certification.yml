@@ -36,10 +36,11 @@ jobs:
       - name: Install repository dependencies without lifecycle scripts
         run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Run focused regression tests (fixtures, PEM and package mirrors)
+      - name: Run focused regression tests (parser, CLI, limits and recovery)
         run: |
           npm run test:dead-code
           node --test tests/project-audit.test.js
+          npm run test:project-audit-e2e
 
       - name: Run full-project quality audit and enforce existing policy
         shell: bash
@@ -59,11 +60,22 @@ jobs:
           const diagnostics = Array.isArray(report.diagnostics) ? report.diagnostics : [];
           const critical = diagnostics.filter((item) => String(item.severity).toLowerCase() === "critical");
           const score = Number(report.scoring?.score);
+          const scope = report.analysisScope ?? {};
+          const auditorExitCode = Number(process.env.PROJECT_AUDIT_EXIT_CODE);
+          const coverageIncomplete = scope.complete === false ||
+            ["partial", "insufficient-source"].includes(scope.assessmentStatus) ||
+            scope.deadCodeAnalysis?.status === "partial" ||
+            scope.codeMetrics?.status === "partial" ||
+            scope.changeImpact?.status === "partial";
+          const cliExitMatchesCoveragePolicy = coverageIncomplete
+            ? auditorExitCode === 1
+            : auditorExitCode === 0;
           const acceptance = {
             minimumScore80: Number.isFinite(score) && score >= 80,
             scoringPassed: report.scoring?.passed === true,
             noCriticalFindings: critical.length === 0 && report.scoring?.blockedByCritical !== true,
-            scanComplete: report.analysisScope?.complete === true
+            scanComplete: scope.complete === true,
+            cliExitMatchesCoveragePolicy
           };
           const severities = Object.fromEntries(
             ["critical", "high", "medium", "low", "info"].map((severity) => [
@@ -72,20 +84,28 @@ jobs:
             ])
           );
           const summary = {
-            auditorExitCode: Number(process.env.PROJECT_AUDIT_EXIT_CODE),
+            auditorExitCode,
             score,
             minimumScore: report.scoring?.minimumScore,
             specialistScores: report.scoring?.specialistScores,
             totalFindings: diagnostics.length,
             severities,
-            scanComplete: report.analysisScope?.complete === true,
-            assessmentStatus: report.analysisScope?.assessmentStatus,
+            scanComplete: scope.complete === true,
+            assessmentStatus: scope.assessmentStatus,
+            coverageIncomplete,
+            cliExitMatchesCoveragePolicy,
             acceptance
           };
           const markdown = [
             "# JB Expert QA — Block 7 Auditor Quality Gate",
             "",
             "**Score:** " + score + "/100 (required: 80/100)",
+            "",
+            "**Assessment status:** " + String(scope.assessmentStatus ?? "missing") +
+              " (coverage incomplete: " + coverageIncomplete + ")",
+            "",
+            "**CLI exit code:** " + auditorExitCode +
+              " (coverage policy respected: " + cliExitMatchesCoveragePolicy + ")",
             "",
             "**Findings:** " + diagnostics.length,
             "",

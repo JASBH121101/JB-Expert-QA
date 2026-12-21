@@ -23,15 +23,25 @@ export const functionalRules = [
       return getElements(context, "failedRequests")
         .filter((issue) => !/ERR_ABORTED|ERR_BLOCKED_BY_CLIENT/i.test(String(issue.failureText ?? "")))
         .slice(0, 30)
-        .map((issue, index) => ({
-          id: "FUNC-002-" + (index + 1),
-          title: "Network request failed",
-          description: String(issue.failureText ?? "A network request did not complete."),
-          severity: "medium",
-          location: issue.url ?? null,
-          evidence: issue,
-          recommendation: "Check the request URL, server availability, CORS policy, and network dependencies."
-        }));
+        .map((issue, index) => {
+          const failureText = String(issue.failureText ?? "Request failed");
+          const resourceType = typeof issue.resourceType === "string" &&
+            /^[a-z-]{1,32}$/iu.test(issue.resourceType) ? issue.resourceType.toLowerCase() : "unknown";
+          const isCspBlock = /\bcsp\b|blocked[_\s-]*by[_\s-]*csp|content security policy/iu.test(failureText);
+          return {
+            id: "FUNC-002-" + (index + 1),
+            title: isCspBlock ? "Resource blocked by Content Security Policy" : "Network request failed",
+            description: (isCspBlock ? "Content Security Policy blocked a " : "A ") +
+              resourceType + " resource request (" + failureText.slice(0, 100) + ").",
+            severity: isCspBlock ? "low" : "medium",
+            classification: isCspBlock ? "warning" : "failure",
+            location: issue.url ?? null,
+            evidence: { resourceType, failureText: failureText.slice(0, 160), policyBlocked: isCspBlock },
+            recommendation: isCspBlock
+              ? "Verify whether this resource is required. If it is required, update the site's CSP directives to allow only the exact trusted origin and resource type."
+              : "Check the request URL, server availability, CORS policy, and network dependencies."
+          };
+        });
     }
   },
   {

@@ -20,7 +20,9 @@ import {
 import { collectPageContext } from "./context.js";
 import { collectPerformanceContext } from "./performance-context.js";
 import { collectVisualIntegrity } from "./visual-integrity.js";
+import { collectVisualLeakageGuard } from "./visual-leakage-guard.js";
 import { collectVisualDesignMetrics } from "./visual-design.js";
+import { collectErpAdminMetrics } from "./erp-admin.js";
 import { collectVisualReadiness } from "./visual-readiness.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 import { analyzeContrastSamples, summarizeContrastResults } from "../visual/contrast.js";
@@ -152,6 +154,7 @@ export async function auditUrl(url, {
   viewport = { width: 1365, height: 900 },
   specialist,
   timeout = 30000,
+  networkIdleTimeoutMs = 5000,
   headless = true,
   runAxe = true,
   allowPrivateNetworks = false,
@@ -177,6 +180,9 @@ export async function auditUrl(url, {
   [SHARED_BROWSER]: sharedBrowser = null
 } = {}) {
   if (!["light", "dark"].includes(colorScheme)) throw new TypeError("colorScheme must be light or dark");
+  if (!Number.isInteger(networkIdleTimeoutMs) || networkIdleTimeoutMs < 0 || networkIdleTimeoutMs > 15000) {
+    throw new TypeError("networkIdleTimeoutMs must be an integer between 0 and 15000");
+  }
   if (targetLanguage !== null &&
       (typeof targetLanguage !== "string" || !/^(?:es|en|ar)(?:[-_][a-z0-9]+)?$/i.test(targetLanguage.trim()))) {
     throw new TypeError("targetLanguage must be es, en, or a supported locale such as es-NI or en-US");
@@ -236,6 +242,7 @@ export async function auditUrl(url, {
     }));
     page.on("requestfailed", (request) => runtimeIssues.failedRequests.push({
       url: redactUrlForReport(request.url()),
+      resourceType: request.resourceType(),
       failureText: redactUrlsInText(request.failure()?.errorText ?? "Request failed")
     }));
     page.on("response", (response) => {
@@ -286,7 +293,11 @@ export async function auditUrl(url, {
     });
 
     await page.goto(parsed.href, { waitUntil: "domcontentloaded", timeout });
-    await page.waitForLoadState("networkidle", { timeout: Math.min(timeout, 5000) }).catch(() => {});
+    if (networkIdleTimeoutMs > 0) {
+      await page.waitForLoadState("networkidle", {
+        timeout: Math.min(timeout, networkIdleTimeoutMs)
+      }).catch(() => {});
+    }
 
     // The isolated performance adapter consumes only DOM count, image dimensions
     // and Resource Timing. Skip visual/layout/theme collectors only when none of
@@ -315,7 +326,9 @@ export async function auditUrl(url, {
       const themeContext = await collectThemeContext(page);
       const visualIntegrity = await collectVisualIntegrity(page, { targetLanguage, preserveTerms });
       Object.assign(context, visualIntegrity);
+      context.visualLeakageGuard = await collectVisualLeakageGuard(page);
       context.visualDesignMetrics = await collectVisualDesignMetrics(page);
+      context.erpAdminMetrics = await collectErpAdminMetrics(page);
       const themeTransition = themeTransitionAudit
         ? await auditThemeRoundTrip(page, {
             initialContext: themeContext,
@@ -366,6 +379,38 @@ export async function auditUrl(url, {
         ...(context.interactiveOverlaps ?? []).map((item) => ({ ...item, state: "initial" })),
         ...interactionResult.interactiveOverlaps
       ];
+      const interactionLeakageStates = interactionResult.states ?? [];
+      const interactionLeakageComplete = interactionLeakageStates.every((state) =>
+        state.visualLeakageGuard?.status === "complete"
+      );
+      const interactionLeakageFindings = interactionLeakageStates.flatMap((state) =>
+        (state.visualLeakageGuard?.findings ?? []).map((finding) => ({
+          ...finding,
+          interactionState: state.name,
+          triggerSelector: state.triggerSelector
+        }))
+      );
+      const interactionLeakageCounts = { ...(context.visualLeakageGuard?.counts ?? {}) };
+      for (const finding of interactionLeakageFindings) {
+        interactionLeakageCounts[finding.kind] = (interactionLeakageCounts[finding.kind] ?? 0) + 1;
+      }
+      context.visualLeakageGuard = {
+        ...context.visualLeakageGuard,
+        status: context.visualLeakageGuard?.status === "complete" && interactionLeakageComplete ? "complete" : "inconclusive",
+        findings: [...(context.visualLeakageGuard?.findings ?? []), ...interactionLeakageFindings],
+        findingCount: (context.visualLeakageGuard?.findingCount ?? 0) +
+          interactionLeakageStates.reduce((sum, state) => sum + (state.visualLeakageGuard?.findingCount ?? 0), 0),
+        findingsTruncated: context.visualLeakageGuard?.findingsTruncated === true ||
+          interactionLeakageStates.some((state) => state.visualLeakageGuard?.findingsTruncated === true),
+        scanTruncated: context.visualLeakageGuard?.scanTruncated === true ||
+          interactionLeakageStates.some((state) => state.visualLeakageGuard?.scanTruncated === true),
+        interactionStatesMeasured: interactionLeakageStates.length,
+        interactionStateCoverageComplete: interactionLeakageComplete,
+        interactionVisibleSurfacesMeasured: interactionLeakageStates.reduce(
+          (sum, state) => sum + (state.visualLeakageGuard?.visibleSurfacesMeasured ?? 0), 0
+        ),
+        counts: interactionLeakageCounts
+      };
       context.interactionExploration = {
         enabled: true,
         candidatesDiscovered: interactionResult.candidatesDiscovered,
@@ -487,7 +532,29 @@ export async function auditUrl(url, {
         themeTransitionAudit: context.themeTransitionAudit,
         visualReadiness,
         layoutIntegrity: context.layoutIntegrity?.summary ?? null,
+        visualLeakageGuard: context.visualLeakageGuard ? {
+          schemaVersion: context.visualLeakageGuard.schemaVersion,
+          status: context.visualLeakageGuard.status,
+          elementsInDom: context.visualLeakageGuard.elementsInDom,
+          candidateSurfaces: context.visualLeakageGuard.candidateSurfaces,
+          visibleSurfacesMeasured: context.visualLeakageGuard.visibleSurfacesMeasured,
+          interactionStatesMeasured: context.visualLeakageGuard.interactionStatesMeasured ?? 0,
+          interactionStateCoverageComplete: context.visualLeakageGuard.interactionStateCoverageComplete ?? null,
+          scanTruncated: context.visualLeakageGuard.scanTruncated,
+          findingsTruncated: context.visualLeakageGuard.findingsTruncated,
+          findingCount: context.visualLeakageGuard.findingCount,
+          counts: context.visualLeakageGuard.counts
+        } : null,
         viewportOverflow: context.layoutIntegrity?.viewportOverflow ?? null,
+        pageStructure: Object.freeze({
+          domNodesMeasured: Number.isSafeInteger(context.domNodeCount) ? context.domNodeCount : 0,
+          textElementsMeasured: Array.isArray(context.textElements) ? context.textElements.length : 0,
+          interactiveElementsMeasured: Array.isArray(context.interactiveElements) ? context.interactiveElements.length : 0,
+          formControlsMeasured: Array.isArray(context.formControls) ? context.formControls.length : 0,
+          headingsMeasured: Array.isArray(context.headings) ? context.headings.length : 0,
+          cardsMeasured: Array.isArray(context.cards) ? context.cards.length : 0,
+          imagesMeasured: Array.isArray(context.images) ? context.images.length : 0
+        }),
         containerMetrics: context.layoutIntegrity?.containerMetrics ?? [],
         typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
@@ -504,10 +571,27 @@ export async function auditUrl(url, {
           overlayPanelsDetected: context.visualDesignMetrics.overlayMetrics?.length ?? 0,
           oversizedMenus: (context.visualDesignMetrics.overlayMetrics ?? []).filter((item) => item.menuLike && item.oversized).length,
           clippedMenus: (context.visualDesignMetrics.overlayMetrics ?? []).filter((item) => item.menuLike && item.outsideViewportEdges?.length).length,
+          filterToolbarsMeasured: context.visualDesignMetrics.filterToolbars?.length ?? 0,
+          filterToolbarSizeAnomalies: (context.visualDesignMetrics.filterToolbars ?? []).reduce((sum, toolbar) => sum + (toolbar.sizeAnomalies?.length ?? 0), 0),
+          filterToolbarAlignmentAnomalies: (context.visualDesignMetrics.filterToolbars ?? []).reduce((sum, toolbar) => sum + (toolbar.alignmentAnomalies?.length ?? 0), 0),
+          clippedFilterToolbars: (context.visualDesignMetrics.filterToolbars ?? []).filter((toolbar) => toolbar.clipped === true).length,
           sizeOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.sizeOutliers?.length ?? 0), 0),
           alignmentOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.alignmentOutliers?.length ?? 0), 0),
           columnAlignmentOutliers: (context.visualDesignMetrics.groups ?? []).reduce((sum, group) => sum + (group.columnAlignmentOutliers?.length ?? 0), 0),
           scanLimits: context.visualDesignMetrics.scanLimits
+        } : null,
+        erpAdminAudit: context.erpAdminMetrics ? {
+          status: context.erpAdminMetrics.status,
+          formsMeasured: context.erpAdminMetrics.formCount,
+          fieldsMeasured: context.erpAdminMetrics.fieldsMeasured,
+          formOverlapPairs: (context.erpAdminMetrics.forms ?? []).reduce((sum, form) => sum + (form.overlapPairs?.length ?? 0), 0),
+          formFieldSizeAnomalies: (context.erpAdminMetrics.forms ?? []).reduce((sum, form) => sum + (form.fieldSizeAnomalies?.length ?? 0), 0),
+          kpiCardsMeasured: context.erpAdminMetrics.kpiCardCount,
+          kpiGroupsMeasured: (context.erpAdminMetrics.kpiCardGroups ?? []).length,
+          kpiCardSizeAnomalies: (context.erpAdminMetrics.kpiCardGroups ?? []).reduce((sum, group) => sum + (group.sizeAnomalies?.length ?? 0), 0),
+          tablesMeasured: context.erpAdminMetrics.tableCount,
+          clippedTables: (context.erpAdminMetrics.tables ?? []).filter((table) => table.containerClippedHorizontally === true).length,
+          scanLimits: context.erpAdminMetrics.scanLimits
         } : null,
         localizationAudit: context.localizationAudit,
         contrastSummary: context.contrastSummary,

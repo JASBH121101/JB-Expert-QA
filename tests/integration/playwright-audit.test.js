@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { chromium } from "playwright";
 import { auditUrl } from "../../src/adapters/playwright/audit-url.js";
+import { collectVisualReadiness } from "../../src/adapters/playwright/visual-readiness.js";
 
 const html = `<!doctype html>
 <html lang="en">
@@ -96,6 +98,66 @@ test("Playwright and axe-core detect page defects with browser evidence", { time
   }
 });
 
+
+
+test("visual leakage guard scans safe opened menu states and reports interaction-state escapes", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Interaction leakage fixture</title></head>
+      <body style="margin:0">
+        <main><h1>Menu fixture</h1>
+          <button id="menu-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+            Open menu
+          </button>
+          <div id="menu" role="menu" hidden style="position:fixed;right:-90px;top:30px;width:220px;height:100px;background:#fff;border:1px solid #000">
+            <button type="button" role="menuitem">Option</button>
+          </div>
+        </main>
+        <script>
+          const toggle = document.querySelector("#menu-toggle");
+          const menu = document.querySelector("#menu");
+          toggle.addEventListener("click", () => {
+            const open = toggle.getAttribute("aria-expanded") !== "true";
+            toggle.setAttribute("aria-expanded", String(open));
+            menu.hidden = !open;
+          });
+        </script>
+      </body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: {
+        profile: "playwright-interaction-leakage",
+        weights: { responsive: 20, "ui-ux": 20, accessibility: 20, performance: 20, functional: 20 },
+        severityPenalties: { critical: 25, high: 12, medium: 5, low: 2, info: 0 },
+        thresholds: { minimumScore: 0, failOnCritical: true, minimumBodyFontPx: 12, largeEmptySpacePx: 160, minimumTargetSizePx: 24 }
+      },
+      viewport: { width: 390, height: 844 },
+      timeout: 10000,
+      allowPrivateNetworks: true,
+      interactionExploration: true,
+      interactionSettleMs: 0,
+      runAxe: false
+    });
+    assert.equal(report.evidence.interactionExploration.statesCaptured, 1);
+    assert.equal(report.evidence.visualLeakageGuard.interactionStatesMeasured, 1);
+    assert.equal(report.evidence.visualLeakageGuard.interactionStateCoverageComplete, true);
+    assert.ok(report.evidence.visualLeakageGuard.counts["viewport-escape"] >= 1);
+    const finding = report.diagnostics.find((item) =>
+      item.ruleId === "ui-ux.visual-surface-leakage" &&
+      item.evidence?.interactionState?.includes("interaction-1")
+    );
+    assert.ok(finding, "should preserve the interaction state that exposed the escaping menu");
+    assert.equal(finding.severity, "high");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
 
 test("accessibility specialist completes axe-core and only executes accessibility rules", { timeout: 30000 }, async () => {
   const server = createServer((_request, response) => {
@@ -219,5 +281,142 @@ test("same-origin-only browser audits block all third-party HTTP requests", { ti
   } finally {
     await new Promise((resolve) => mainServer.close(resolve));
     await new Promise((resolve) => externalServer.close(resolve));
+  }
+});
+
+
+test("visual readiness samples lazy-loaded product images through bounded vertical scrolling", { timeout: 30000 }, async () => {
+  let requestedImages = 0;
+  const server = createServer((request, response) => {
+    if (request.url.startsWith("/product-image-")) {
+      requestedImages += 1;
+      response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "no-store" });
+      response.end("<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' viewBox='0 0 1200 900'><rect width='1200' height='900' fill='#321b25'/><circle cx='600' cy='450' r='230' fill='#D4AF37'/></svg>");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    const sections = Array.from({ length: 6 }, (_, index) =>
+      "<section style='height:1450px;padding-top:30px'>" +
+      "<h2>Collection " + (index + 1) + "</h2>" +
+      "<img loading='lazy' width='280' height='210' alt='Fragrance " + (index + 1) +
+      "' src='/product-image-" + (index + 1) + ".svg'></section>"
+    ).join("");
+    response.end("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Lazy product gallery</title>" +
+      "<style>body{margin:0;font:16px sans-serif}section{box-sizing:border-box}img{display:block;width:280px;height:210px;object-fit:cover}</style>" +
+      "</head><body><main>" + sections + "</main></body></html>");
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: {
+        profile: "lazy-product-gallery-readiness",
+        weights: { responsive: 100 },
+        severityPenalties: { critical: 25, high: 12, medium: 5, low: 2, info: 0 },
+        thresholds: { minimumScore: 0, failOnCritical: false }
+      },
+      viewport: { width: 390, height: 844 },
+      timeout: 15000,
+      runAxe: false,
+      interactionExploration: false,
+      allowPrivateNetworks: true,
+      sameOriginOnly: true
+    });
+    const readiness = report.evidence.visualReadiness;
+    assert.equal(readiness.status, "ready");
+    assert.equal(readiness.pageImagesFound, 6);
+    assert.equal(readiness.measuredImages, 6);
+    assert.equal(readiness.loadedImages, 6);
+    assert.equal(readiness.brokenImages, 0);
+    assert.equal(readiness.pendingImages, 0);
+    assert.equal(readiness.truncated, false);
+    assert.equal(readiness.verticalCheckpoints > 1, true);
+    assert.equal(requestedImages, 6, "every lazy product image should load during the bounded vertical pass");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+
+test("visual readiness finds below-the-fold lazy images and restores the exact scroll position", { timeout: 30000 }, async () => {
+  let requestedImages = 0;
+  const server = createServer((request, response) => {
+    if (request.url.startsWith("/product-image-")) {
+      requestedImages += 1;
+      response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "no-store" });
+      response.end("<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' viewBox='0 0 1200 900'><rect width='1200' height='900' fill='#321b25'/><circle cx='600' cy='450' r='230' fill='#D4AF37'/></svg>");
+      return;
+    }
+    if (request.url === "/brand-logo.svg") {
+      requestedImages += 1;
+      response.writeHead(200, { "content-type": "image/svg+xml; charset=utf-8" });
+      response.end("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='80'><rect width='180' height='80' fill='#5A0D1C'/></svg>");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    const sections = Array.from({ length: 6 }, (_, index) =>
+      "<section style='height:1450px;padding-top:30px'>" +
+      "<h2>Collection " + (index + 1) + "</h2>" +
+      "<div class='product-visual'><picture class='product-image-frame'>" +
+      "<img loading='lazy' width='280' height='210' alt='Fragrance " + (index + 1) +
+      "' src='/product-image-" + (index + 1) + ".svg'></picture></div></section>"
+    ).join("");
+    response.end("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Lazy product gallery</title>" +
+      "<style>body{margin:0;font:16px sans-serif}section{box-sizing:border-box}img{display:block;width:280px;height:210px;object-fit:cover}</style>" +
+      "</head><body><header><img class='brand-logo' src='/brand-logo.svg' alt='MAISON JB'></header><main>" + sections + "</main></body></html>");
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const url = "http://127.0.0.1:" + server.address().port + "/";
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 10000 });
+    await page.evaluate(() => window.scrollTo(0, 100));
+    const initialScroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+
+    const readiness = await collectVisualReadiness(page, {
+      maxWaitMs: 1800,
+      maxImages: 20,
+      maxScrollCheckpoints: 12,
+      scrollSettleMs: 25
+    });
+    const restoredScroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+
+    assert.deepEqual(restoredScroll, initialScroll, "the collector must restore both scroll coordinates before capture");
+    assert.equal(readiness.status, "ready");
+    assert.equal(readiness.pageImagesFound, 7);
+    assert.equal(readiness.measuredImages, 7);
+    assert.equal(readiness.loadedImages, 7);
+    assert.equal(readiness.brokenImages, 0);
+    assert.equal(readiness.pendingImages, 0);
+    assert.equal(readiness.truncated, false);
+    assert.equal(readiness.verticalCheckpoints > 1, true);
+    assert.equal(readiness.scrollCoverageTruncated, false);
+    assert.equal(readiness.requiredScrollCheckpoints <= 12, true);
+    assert.equal(readiness.initialViewportImages, 2, "the initial viewport contains the brand mark and the first product image");
+    assert.equal(readiness.images.filter((image) => image.photographyRole === "product-photography").length, 6);
+    assert.equal(readiness.images.filter((image) => image.photographyRole === "interface-asset").length, 1);
+    assert.equal(requestedImages, 7, "all native lazy product images should load and the brand mark should remain measurable");
+
+    const truncated = await collectVisualReadiness(page, {
+      maxWaitMs: 1200,
+      maxImages: 20,
+      maxScrollCheckpoints: 2,
+      scrollSettleMs: 0
+    });
+    assert.equal(truncated.status, "incomplete");
+    assert.equal(truncated.scrollCoverageTruncated, true);
+    assert.equal(await page.evaluate(() => window.scrollY), initialScroll.y,
+      "even an incomplete bounded pass must restore the exact original scroll position");
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
   }
 });

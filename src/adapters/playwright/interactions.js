@@ -2,6 +2,7 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { comparePngFiles } from "../visual/png-diff.js";
 import { collectPageContext } from "./context.js";
+import { collectVisualLeakageGuard } from "./visual-leakage-guard.js";
 import { applyThemeOverride, collectThemeContext } from "./theme-context.js";
 
 const DEFAULT_MAX_ACTIONS = 8;
@@ -47,7 +48,7 @@ async function discoverCandidates(page, maxActions) {
       return parts.join(" > ");
     };
 
-    const dangerous = /\b(delete|remove|destroy|logout|log out|sign out|save|submit|purchase|buy|pay|checkout|send|confirm|eliminar|borrar|suprimir|guardar|enviar|comprar|pagar|salir|publicar|registrar|crear|agregar|añadir)\b|cerrar sesión/i;
+    const dangerous = /\b(delete|remove|destroy|logout|log out|sign out|save|submit|purchase|buy|pay|checkout|send|confirm|order|pedido|orden|whatsapp|contact|contacto|contactar|call|llamar|tel[eé]fono|eliminar|borrar|suprimir|guardar|enviar|comprar|pagar|salir|publicar|registrar|crear|agregar|añadir)\b|cerrar sesión/i;
     const intent = /menu|hamburger|burger|sidebar|side-nav|navigation|nav-toggle|drawer|dropdown|drop-down|accordion|expand|collapse|more|options|filter|sort|settings|setting|tab|dialog|modal|open|show|view more|categor|navegaci|menú|opciones|mostrar|expandir|contraer|filtro|ajustes|configuraci|más|ver más|theme|dark mode|light mode|appearance|color scheme|tema|modo oscuro|modo claro|apariencia|esquema de color/i;
     const themeIntent = /theme|dark mode|light mode|appearance|color scheme|tema|modo oscuro|modo claro|apariencia|esquema de color/i;
     const selector = [
@@ -372,6 +373,7 @@ export async function exploreInteractionStates(page, {
       }
 
       const stateName = "interaction-" + (index + 1) + ": " + candidate.kind + " — " + candidate.label;
+      const visualLeakageGuard = await collectVisualLeakageGuard(page);
       const snapshot = await collectPageContext(page, { thresholds });
       const themeSnapshot = await collectThemeContext(page);
       const themeToggleEffect = candidate.kind === "theme-toggle"
@@ -462,7 +464,8 @@ export async function exploreInteractionStates(page, {
         colorTokens: themeSnapshot.themeAudit?.colorTokens ?? [],
         themeToggleEffect,
         screenshotPath: stateScreenshotPath,
-        visualComparison
+        visualComparison,
+        visualLeakageGuard
       });
     } catch (error) {
       skipped.push({

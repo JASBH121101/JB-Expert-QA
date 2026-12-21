@@ -32,6 +32,7 @@ export { formatReport, formatMarkdownReport, formatHtmlReport } from "./reporter
 
 export { auditUrl, auditViewports, DEFAULT_VIEWPORTS, FULL_VIEWPORTS } from "./adapters/playwright/audit-url.js";
 export { collectVisualIntegrity, DEFAULT_PRESERVED_TERMS } from "./adapters/playwright/visual-integrity.js";
+export { collectVisualLeakageGuard, VISUAL_LEAKAGE_GUARD_LIMITS } from "./adapters/playwright/visual-leakage-guard.js";
 export { classifyUpdate, evaluateHybridUpdate, HYBRID_UPDATE_POLICY, ENGINE_PACKAGES } from "./update-manager/policy.js";
 export { comparePngBuffers, comparePngFiles } from "./adapters/visual/png-diff.js";
 export { createGeminiProvider } from "./ai/gemini-provider.js";
@@ -158,6 +159,15 @@ export {
   VISUAL_QA_ADAPTER_CAPABILITIES,
   VISUAL_QA_LIMITS
 } from "./engine-registry/adapters/visual-qa.js";
+export {
+  assessVisualQaLevels,
+  VISUAL_QA_CERTIFICATION_LEVELS
+} from "./engine-registry/adapters/visual-qa-certification.js";
+export {
+  assessVisualDesignIntelligence,
+  validateVisualDesignProfile,
+  validateVisualDesignReview
+} from "./engine-registry/adapters/visual-design-intelligence.js";
 
 export {
   createReportCertificationEngineAdapter,

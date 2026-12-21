@@ -1,6 +1,6 @@
 {
   "name": "jb-expert-qa",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Monorepo for JB Expert QA, Security Guard, Malware, Advisor, Resilience, Localization and Currency engines.",
   "type": "module",
@@ -19,7 +19,7 @@
     "audit:security:url": "node src/security-url-cli.js",
     "benchmark:ecosystem": "node bench/run-ecosystem.mjs",
     "test:benchmark-report": "node --test tests/benchmark-report.test.js",
-    "test:qa-flow": "node --test tests/visual-qa-adapter.test.js tests/engine-orchestrator.test.js tests/benchmark-report.test.js tests/cli-profiles.test.js",
+    "test:qa-flow": "node --test tests/visual-qa-adapter.test.js tests/visual-qa-certification.test.js tests/visual-design-intelligence.test.js tests/visual-qa-cli.test.js tests/engine-orchestrator.test.js tests/benchmark-report.test.js tests/cli-profiles.test.js",
     "test:expert-qa-package-smoke": "node scripts/build-expert-qa-package.js && node --test packages/expert-qa/package-tests/complete-engine.spec.js",
     "benchmark:qa": "node bench/run.js",
     "benchmark:performance-qa": "node bench/performance-audit.js",
@@ -51,14 +51,20 @@
     "certify:autonomous-independence": "node scripts/autonomous-independence-certification.mjs",
     "test:phase4-autonomous-host": "node --test tests/phase4-autonomous-host-bootstrap.test.js",
     "release:advisor-manifest": "node scripts/create-advisor-update-manifest.mjs",
-    "test:advisor-release": "node --test tests/advisor-update-release.test.js"
+    "test:advisor-release": "node --test tests/advisor-update-release.test.js",
+    "test:project-audit-e2e": "node --test tests/project-audit-e2e.integration.test.js",
+    "test:change-impact": "node --test tests/change-impact-rules.test.js tests/ast-source-parser.test.js tests/incremental-certification.test.js",
+    "test:visual-leakage": "node --test tests/visual-leakage-guard.test.js tests/integration/visual-integrity.test.js tests/integration/playwright-audit.test.js tests/visual-design-audit.test.js tests/erp-admin-audit.test.js",
+    "test:incremental-certification": "node --test tests/local-certification.test.js tests/incremental-certification.test.js",
+    "qa:incremental": "node scripts/incremental-certification.mjs"
   },
   "dependencies": {
     "axe-core": "4.14.1",
     "playwright": "1.66.1",
     "pixelmatch": "8.0.0",
     "pngjs": "7.0.0",
-    "acorn": "8.19.0"
+    "acorn": "8.19.0",
+    "@babel/parser": "8.1.9"
   },
   "license": "UNLICENSED",
   "workspaces": [
