@@ -1,6 +1,6 @@
 {
   "name": "jb-expert-qa",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Monorepo for JB Expert QA, Security Guard, Malware, Advisor, Resilience, Localization and Currency engines.",
   "type": "module",

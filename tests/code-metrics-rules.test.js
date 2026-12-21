@@ -160,6 +160,21 @@ test("metrics parse JavaScript, TypeScript and React TSX while reporting actual 
   assert.deepEqual(scriptsAndSchemas[0].evidence.summary.excludedExtensions, [".graphql", ".ps1", ".sh"]);
 });
 
+
+test("large production modules above the former 500-function cap retain complete AST metrics", () => {
+  const count = 650;
+  const source = Array.from({ length: count }, (_, index) =>
+    "function generated" + index + "(value) { return value + " + index + "; }"
+  ).join("\n");
+  const context = { projectFiles: [file("src/large-production-module.js", source)] };
+  const coverage = evaluateCoverage(context);
+  assert.deepEqual(coverage, [], "650 supported functions must fit within the bounded per-file metrics limit");
+  const summary = evaluateSummary(context)[0].evidence.summary;
+  assert.equal(summary.functionsAnalyzed, count);
+  assert.equal(summary.truncated, false);
+  assert.equal(summary.parseSkippedFiles, 0);
+});
+
 test("all code-metrics rules are registered in the project audit rule set", () => {
   const registered = new Set(projectRules.map((item) => item.id));
   for (const id of [
