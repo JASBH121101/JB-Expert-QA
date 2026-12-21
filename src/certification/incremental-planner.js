@@ -80,12 +80,13 @@ function validateMap(map) {
   for (const pattern of [...map.alwaysFullPatterns, ...map.components.flatMap((item) => item.paths)]) globToRegExp(pattern);
 }
 
-function fullPlan(changedFiles, fullTaskIds, reason, version) {
+function fullPlan(changedFiles, impactedFiles, fullTaskIds, reason, version) {
   return Object.freeze({
     version,
     scope: "FULL",
     reason,
     changedFiles: Object.freeze(changedFiles),
+    impactedFiles: Object.freeze(impactedFiles),
     affectedComponents: Object.freeze([]),
     selectedTaskIds: Object.freeze([...fullTaskIds]),
     reusedEvidenceAllowed: reason === "complete-impact-map",
@@ -95,6 +96,7 @@ function fullPlan(changedFiles, fullTaskIds, reason, version) {
 
 export function planIncrementalCertification({
   changedFiles,
+  impactedFiles = [],
   map,
   fullTaskIds,
   analysisComplete = true,
@@ -111,28 +113,37 @@ export function planIncrementalCertification({
   if (!Number.isSafeInteger(maxChangedFiles) || maxChangedFiles < 1 || maxChangedFiles > 1000) {
     throw new TypeError("maxChangedFiles must be an integer between 1 and 1000");
   }
+  if (!Array.isArray(impactedFiles)) throw new TypeError("impactedFiles must be an array of project-relative paths");
   const normalized = [...new Set(changedFiles.map(normalizePath))].sort();
+  const normalizedImpacts = [...new Set(impactedFiles.map(normalizePath))].sort();
   let mapVersion = Number.isSafeInteger(map?.version) ? map.version : null;
-  if (normalized.length > maxChangedFiles) return fullPlan(normalized, fullTaskIds, "changed-file-limit-exceeded", mapVersion);
-  if (analysisComplete !== true) return fullPlan(normalized, fullTaskIds, "impact-analysis-incomplete", mapVersion);
+  if (normalized.length > maxChangedFiles || normalizedImpacts.length > maxChangedFiles * 20) {
+    return fullPlan(normalized, normalizedImpacts, fullTaskIds, "impact-path-limit-exceeded", mapVersion);
+  }
+  if (analysisComplete !== true) return fullPlan(normalized, normalizedImpacts, fullTaskIds, "impact-analysis-incomplete", mapVersion);
   try {
     validateMap(map);
   } catch {
-    return fullPlan(normalized, fullTaskIds, "impact-map-invalid", mapVersion);
+    return fullPlan(normalized, normalizedImpacts, fullTaskIds, "impact-map-invalid", mapVersion);
   }
   if (matchesAny(normalized[0], map.alwaysFullPatterns) ||
       normalized.some((filePath) => matchesAny(filePath, map.alwaysFullPatterns))) {
-    return fullPlan(normalized, fullTaskIds, "shared-or-global-file-changed", mapVersion);
+    return fullPlan(normalized, normalizedImpacts, fullTaskIds, "shared-or-global-file-changed", mapVersion);
   }
 
   const direct = new Set();
   const unmatched = [];
-  for (const filePath of normalized) {
+  for (const filePath of [...normalized, ...normalizedImpacts]) {
     const matches = map.components.filter((component) => matchesAny(filePath, component.paths));
     if (!matches.length) unmatched.push(filePath);
     for (const component of matches) direct.add(component.id);
   }
-  if (unmatched.length) return fullPlan(normalized, fullTaskIds, "unmapped-changed-path", mapVersion);
+  if (unmatched.some((filePath) => normalized.includes(filePath))) {
+    return fullPlan(normalized, normalizedImpacts, fullTaskIds, "unmapped-changed-path", mapVersion);
+  }
+  if (unmatched.length) {
+    return fullPlan(normalized, normalizedImpacts, fullTaskIds, "unmapped-impact-path", mapVersion);
+  }
 
   const byId = new Map(map.components.map((component) => [component.id, component]));
   const affected = new Set(direct);
@@ -150,17 +161,18 @@ export function planIncrementalCertification({
   const selected = new Set();
   for (const componentId of affected) {
     for (const taskId of byId.get(componentId).tasks) {
-      if (!fullTaskIds.includes(taskId)) return fullPlan(normalized, fullTaskIds, "impact-map-references-unknown-task", mapVersion);
+      if (!fullTaskIds.includes(taskId)) return fullPlan(normalized, normalizedImpacts, fullTaskIds, "impact-map-references-unknown-task", mapVersion);
       selected.add(taskId);
     }
   }
-  if (!selected.size) return fullPlan(normalized, fullTaskIds, "no-safe-selective-tests", mapVersion);
+  if (!selected.size) return fullPlan(normalized, normalizedImpacts, fullTaskIds, "no-safe-selective-tests", mapVersion);
   const selectedTaskIds = fullTaskIds.filter((taskId) => selected.has(taskId));
   return Object.freeze({
     version: mapVersion,
     scope: "SELECTIVE",
     reason: "mapped-direct-and-transitive-dependencies",
     changedFiles: Object.freeze(normalized),
+    impactedFiles: Object.freeze(normalizedImpacts),
     affectedComponents: Object.freeze([...affected].sort()),
     selectedTaskIds: Object.freeze(selectedTaskIds),
     reusedEvidenceAllowed: true,
