@@ -16,13 +16,16 @@ export const visualLeakageGuardRules = Object.freeze([
             item.kind === "viewport-escape" ? "Visual surface escapes the viewport" :
               "Visual surface escapes its clipping container",
           description: item.selector + " (" + item.surfaceType + ") violates the measured " +
-            item.kind.replace(/-/g, " ") + " boundary.",
+            item.kind.replace(/-/g, " ") + " boundary." +
+            (item.interactionState ? " in " + item.interactionState : ""),
           severity: criticalGeometry ? "high" : "medium",
           classification: "failure",
           location: item.selector,
           evidence: {
             kind: item.kind,
             surfaceType: item.surfaceType,
+            interactionState: item.interactionState ?? null,
+            triggerSelector: item.triggerSelector ?? null,
             ancestorSelector: item.ancestorSelector ?? null,
             escapedEdges: item.escapedEdges ?? [],
             blockedSamples: item.blockedSamples ?? null,
