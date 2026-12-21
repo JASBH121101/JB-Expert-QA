@@ -4,6 +4,7 @@ import { themeContrastRules } from "./ui-ux/theme-contrast.js";
 import { layoutIntegrityRules } from "./ui-ux/layout-integrity.js";
 import { visualDesignRules } from "./ui-ux/visual-design.js";
 import { erpAdminRules } from "./ui-ux/erp-admin.js";
+import { visualLeakageGuardRules } from "./ui-ux/visual-leakage-guard.js";
 export const uiUxRules = Object.freeze([
   ...baseUiUxRules,
   ...themeContrastRules,
