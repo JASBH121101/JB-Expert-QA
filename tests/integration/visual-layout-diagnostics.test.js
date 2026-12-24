@@ -53,7 +53,8 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
 <main>
   <div id="generic-clipped">Generic content that cannot fit this tiny box</div>
   <div id="broken-word">Supercalifragilisticexpialidocious</div>
-  <button id="tiny-label" type="button">ContinueShopping</button>
+  <button id="tiny-label" type="button">Continue<br>Shopping</button>
+  <div id="scan-cap">${"<span></span>".repeat(2501)}</div>
   <button id="outlined-low-contrast" type="button">Contrast check</button>
   <article id="low-separation-card" class="product-card" style="background: #171717; color: #ffffff; padding: 8px">
     <h2>Product card</h2>
@@ -87,10 +88,14 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
     ),
     "broken-word wrapping should produce an actionable finding"
   );
-  assert.ok(
-    report.evidence.buttonLabelMetrics.some((item) => item.selector === "#tiny-label"),
-    "a very narrow button label should be measured"
-  );
+  const tinyLabel = report.evidence.buttonLabelMetrics.find((item) => item.selector === "#tiny-label");
+  assert.ok(tinyLabel, "a very narrow button label should be measured");
+  assert.equal(tinyLabel.text, "Continue Shopping", "button evidence should normalize rendered whitespace");
+  assert.equal(report.evidence.textNodeScan.directTextElementsInspected, 2500);
+  assert.equal(report.evidence.textNodeScan.directTextScanTruncated, true,
+    "the direct-text descendant cap should be reported separately from text-node inspection");
+  assert.equal(report.evidence.textNodeScan.truncated, false,
+    "a completed text-node scan must remain distinguishable from a truncated direct-text scan");
   assert.ok(
     report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.narrow-interactive-labels" && item.location === "#tiny-label"
