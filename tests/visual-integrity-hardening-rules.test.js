@@ -106,12 +106,12 @@ test("a low-contrast control fill is advisory when its visible boundary passes",
     contrastAnalysis: [
       {
         status: "measured", passed: false, contrastRatio: 1.4, requiredRatio: 3,
-        kind: "component-fill", selector: "#outlined-button", state: "default"
+        kind: "component-fill", selector: "#outlined-button", componentIndex: 4, state: "default"
       },
       {
         status: "measured", passed: true, contrastRatio: 12.6, requiredRatio: 3,
         kind: "component-boundary", componentPart: "top,right,bottom,left",
-        selector: "#outlined-button", state: "default"
+        selector: "#outlined-button", componentIndex: 4, state: "default"
       }
     ]
   });
@@ -129,11 +129,33 @@ test("a low-contrast control fill remains a WCAG failure when no visible boundar
   const findings = rule.evaluate({
     contrastAnalysis: [{
       status: "measured", passed: false, contrastRatio: 1.4, requiredRatio: 3,
-      kind: "component-fill", selector: "#unoutlined-button", state: "default"
+      kind: "component-fill", selector: "#unoutlined-button", componentIndex: 5, state: "default"
     }]
   });
   assert.equal(findings.length, 1);
   assert.equal(findings[0].classification, "failure");
   assert.equal(findings[0].evidence.standard, "WCAG 1.4.11");
   assert.equal(findings[0].evidence.visibleBoundaryPasses, false);
+});
+
+test("a passing boundary on another control with the same selector cannot excuse a low-contrast fill", () => {
+  const rule = themeContrastRules.find((item) => item.id === "ui-ux.theme-contrast");
+  assert.ok(rule);
+  const findings = rule.evaluate({
+    contrastAnalysis: [
+      {
+        status: "measured", passed: false, contrastRatio: 1.4, requiredRatio: 3,
+        kind: "component-fill", selector: "button.shared", componentIndex: 2, state: "default"
+      },
+      {
+        status: "measured", passed: true, contrastRatio: 12.6, requiredRatio: 3,
+        kind: "component-boundary", componentPart: "top,right,bottom,left",
+        selector: "button.shared", componentIndex: 1, state: "default"
+      }
+    ]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].evidence.visibleBoundaryPasses, false);
+  assert.equal(findings[0].evidence.componentIndex, 2);
 });
