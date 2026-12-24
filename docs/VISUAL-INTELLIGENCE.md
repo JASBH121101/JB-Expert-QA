@@ -5,10 +5,10 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 ## Core checks
 
 - Interactive overlap and hit-test obstruction checks using DOM geometry, elementsFromPoint, and stacking information.
-- Text clipping inside controls and clipping by ancestor containers.
+- Text clipping inside controls, headings, paragraphs, and visible generic containers that own direct text nodes; ancestor clipping remains separately measured.
 - Page-level horizontal overflow and fixed-width elements on small screens, with bounded offender selectors and explicit exclusion of content inside intentional horizontal scrollers such as carousels.
 - Container width measurements and a conservative warning for unusually constrained primary desktop content.
-- Light/dark theme contrast, theme token inspection, and optional theme round-trip stability checks.
+- Light/dark theme contrast, theme token inspection, and optional theme round-trip stability checks. Visible control fills are measured separately from visible borders so bordered buttons cannot mask a low-contrast fill.
 - Visible UI localization checks for high-confidence opposite-language phrases, including text, aria-label, aria-description, title, placeholder, image alt, data-tooltip, and submit/button input values.
 - Visibility checks account for ancestor-level display/content-visibility and cumulative opacity, so text inside fully or effectively transparent panels is not treated as visible UI.
 - Axe accessibility checks and optional interaction-state exploration.
@@ -21,6 +21,8 @@ JB Expert QA's visual audit is deterministic and local-first. The default visual
 - Document-level horizontal overflow is measured against the active viewport. The audit reports the excess width and a bounded list of likely source elements; elements inside explicit horizontal scroll regions and `[data-qa-overflow-ignore]` regions are excluded. Findings remain warnings because intentional edge-to-edge layouts and decorative positioning require contextual review.
 
 - Semantic responsive typography thresholds are measured in the rendered browser for headings, body copy, controls and supporting labels; below-threshold visible copy produces explicit findings.
+- Long unbroken tokens are checked for actual multi-line fragmentation when CSS forces word-break: break-all or overflow-wrap: anywhere/break-word; icon-only buttons are excluded from text-label diagnostics.
+- Visible button and role=button labels are checked for available content width, rendered line count, horizontal clipping and forced word splitting. Findings carry measured width, font size and viewport evidence; ordinary two-line labels remain warnings where appropriate.
 - Marked media/copy layout pairs are measured for desktop column order, mobile stack order, width ratio and alignment; a layout with missing, overlapping or badly unbalanced sides is not certified.
 - Unannotated full-width section/article media-and-copy sibling pairs are inferred from rendered DOM geometry. The conservative heuristic warns about materially overlapping regions and cramped mobile copy columns without requiring `data-qa-*` attributes; inferred issues remain warnings until explicitly verified.
 - Marked carousels are measured by actual rendered geometry, not only the hidden attribute. Hidden slides that remain in layout, and slides left visible but marked inert/aria-hidden, produce a high-severity finding.
@@ -32,7 +34,7 @@ Standard responsive matrix, both themes, Spanish interface:
 
     npx jb-qa-url https://example.com --matrix --language=es --format=html --output=qa-report.html
 
-Full 16-viewport matrix (320px through 1920px, including the 650/651px layout breakpoint), both themes (32 results), and interaction exploration:
+Full 18-viewport matrix (320px through 2560px, including the 650/651px layout breakpoint, 1440px desktop and ultrawide), both themes (36 results), and interaction exploration:
 
     npx jb-qa-url https://example.com --full-matrix --language=es --format=json --output=qa-full.json
 
