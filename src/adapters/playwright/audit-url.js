@@ -490,6 +490,9 @@ export async function auditUrl(url, {
         viewportOverflow: context.layoutIntegrity?.viewportOverflow ?? null,
         containerMetrics: context.layoutIntegrity?.containerMetrics ?? [],
         typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
+        wordWrapMetrics: context.layoutIntegrity?.wordWrapMetrics ?? [],
+        buttonLabelMetrics: context.layoutIntegrity?.buttonLabelMetrics ?? [],
+        textNodeScan: context.layoutIntegrity?.textNodeScan ?? null,
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
         inferredLayoutPairs: context.layoutIntegrity?.inferredLayoutPairs ?? [],
         carouselMetrics: context.layoutIntegrity?.carouselMetrics ?? [],
@@ -541,9 +544,11 @@ const FULL_VIEWPORTS = Object.freeze([
   { name: "desktop-1024", width: 1024, height: 768 },
   { name: "small-laptop-1280", width: 1280, height: 720 },
   { name: "laptop-1366", width: 1366, height: 768 },
+  { name: "desktop-1440", width: 1440, height: 900 },
   { name: "desktop-1536", width: 1536, height: 960 },
   { name: "desktop-1600", width: 1600, height: 900 },
-  { name: "wide-monitor-1920", width: 1920, height: 1080 }
+  { name: "wide-monitor-1920", width: 1920, height: 1080 },
+  { name: "ultrawide-2560", width: 2560, height: 1440 }
 ]);
 
 export async function auditViewports(url, {
