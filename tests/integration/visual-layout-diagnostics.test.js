@@ -55,6 +55,10 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
   <div id="broken-word">Supercalifragilisticexpialidocious</div>
   <button id="tiny-label" type="button">ContinueShopping</button>
   <button id="outlined-low-contrast" type="button">Contrast check</button>
+  <article id="low-separation-card" class="product-card" style="background: #171717; color: #ffffff; padding: 8px">
+    <h2>Product card</h2>
+    <p>Product detail on a low-separation surface.</p>
+  </article>
 </main>
 </body>
 </html>`;
@@ -100,5 +104,14 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
       item.location === "#outlined-low-contrast"
     ),
     "bordered button fill contrast should be measured independently from its border"
+  );
+  assert.ok(
+    report.diagnostics.some((item) =>
+      item.ruleId === "ui-ux.theme-contrast" &&
+      item.evidence?.kind === "surface-fill" &&
+      item.location === "#low-separation-card" &&
+      item.classification === "warning"
+    ),
+    "low-contrast card surfaces should be reported as advisory warnings, not WCAG failures"
   );
 });
