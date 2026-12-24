@@ -492,6 +492,8 @@ export async function auditUrl(url, {
         typographyMetrics: context.layoutIntegrity?.typographyMetrics ?? [],
         wordWrapMetrics: context.layoutIntegrity?.wordWrapMetrics ?? [],
         buttonLabelMetrics: context.layoutIntegrity?.buttonLabelMetrics ?? [],
+        interactiveTargetMetrics: context.layoutIntegrity?.interactiveTargetMetrics ?? [],
+        sidebarViewportMetrics: context.layoutIntegrity?.sidebarViewportMetrics ?? [],
         textNodeScan: context.layoutIntegrity?.textNodeScan ?? null,
         layoutPairs: context.layoutIntegrity?.layoutPairs ?? [],
         inferredLayoutPairs: context.layoutIntegrity?.inferredLayoutPairs ?? [],
@@ -660,7 +662,8 @@ export async function auditViewports(url, {
       // A passing numeric score must not hide a blocking UI/UX failure. In particular,
       // broken interactive labels and sidebars outside the viewport are release blockers.
       const blockingVisualFindings = report.diagnostics.filter((finding) =>
-        finding?.specialist === "ui-ux" && finding?.classification === "failure"
+        String(finding?.ruleId ?? "").startsWith("ui-ux.") &&
+        finding?.classification === "failure"
       );
       results.push({
         name: viewport.name,
@@ -738,6 +741,7 @@ export async function auditViewports(url, {
       passedViewports: results.filter((item) => item.passed).length,
       failedViewports: results.filter((item) => !item.passed).length,
       totalFindings: results.reduce((sum, item) => sum + item.findings.length, 0),
+      blockingVisualFindings: results.reduce((sum, item) => sum + (item.blockingVisualFindingCount ?? 0), 0),
       blockedRequests: results.reduce((sum, item) => sum + (item.evidence?.blockedRequests ?? 0), 0),
       visualComparisons: results.filter((item) => item.visualComparison?.status === "compared").length,
       baselineMissing: results.filter((item) => item.visualComparison?.status === "baseline-missing").length,
