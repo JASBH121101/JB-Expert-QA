@@ -705,7 +705,7 @@ test("desktop visual audit can prepare an isolated synthetic Admin session befor
       pageSetup
     });
     const viewport = report.viewports[0];
-    assert.equal(viewport.evidence.layoutIntegrity.sidebarViewportMetrics.length > 0, true,
+    assert.equal(viewport.evidence.sidebarViewportMetrics.length > 0, true,
       "the authenticated sidebar must be present in the collected evidence");
     assert.ok(viewport.evidence.sidebarViewportMetrics.some((item) =>
       item.selector === "#admin-sidebar" && item.outsideViewportEdges.includes("bottom")
