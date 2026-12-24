@@ -220,9 +220,10 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       let remainingWordTokenInNode = false;
       if (parent && rawText.trim() && visible(parent) && !ignored(parent)) {
         const style = getComputedStyle(parent);
-        const forcedBreak = style.wordBreak === "break-all" ||
+        const forcedBreak = style.wordBreak === "break-all" || style.wordBreak === "break-word" ||
           style.overflowWrap === "anywhere" || style.overflowWrap === "break-word";
-        if (forcedBreak) {
+        const explicitHyphenation = style.hyphens === "auto" || rawText.includes("\u00ad");
+        if (forcedBreak || explicitHyphenation) {
           longTokenPattern.lastIndex = 0;
           let tokenMatch;
           while (wordSamplesInspected < MAX_WORD_SAMPLES &&
@@ -236,7 +237,9 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
             );
             const lineTops = [...new Set(fragments.map((rect) => Math.round(rect.top * 2) / 2))];
             if (lineTops.length < 2) continue;
-            const controlOwner = parent.closest("button,[role='button']");
+            const controlOwner = parent.closest(
+              "button,a[href],[role='button'],[role='link'],label,[role='menuitem']"
+            );
             const owner = controlOwner ?? parent;
             wordWrapMetrics.push({
               selector: selectorFor(owner),
@@ -246,6 +249,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
               fragmentCount: fragments.length,
               wordBreak: style.wordBreak,
               overflowWrap: style.overflowWrap,
+              hyphens: style.hyphens,
               fontSizePx: Number.parseFloat(style.fontSize) || null,
               control: Boolean(controlOwner),
               controlElementIndex: controlOwner ? elementIndexFor(controlOwner) : null
@@ -315,6 +319,34 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         widthTooNarrow,
         wrappingTooDeep,
         clippedLabel
+      });
+    }
+
+    const interactiveTargetMetrics = [];
+    const touchLayout = window.innerWidth <= 900;
+    const minimumLabeledTargetPx = touchLayout ? 44 : 40;
+    const minimumIconTargetPx = touchLayout ? 40 : 32;
+    for (const element of textTargets.filter((item) =>
+      item.matches("button,[role='button']")
+    )) {
+      const rect = element.getBoundingClientRect();
+      const label = (element.innerText ?? element.textContent ?? "").replace(/\\s+/g, " ").trim();
+      const iconOnly = !/[\\p{L}\\p{N}]/u.test(label);
+      const minimumTargetPx = iconOnly ? minimumIconTargetPx : minimumLabeledTargetPx;
+      const widthPx = Math.round(rect.width);
+      const heightPx = Math.round(rect.height);
+      if (widthPx >= minimumTargetPx && heightPx >= minimumTargetPx) continue;
+      interactiveTargetMetrics.push({
+        selector: selectorFor(element),
+        text: label.slice(0, 120),
+        textLength: label.length,
+        iconOnly,
+        widthPx,
+        heightPx,
+        minimumTargetPx,
+        viewportWidthPx: window.innerWidth,
+        viewportHeightPx: window.innerHeight,
+        position: getComputedStyle(element).position
       });
     }
 
@@ -737,6 +769,61 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       scanTruncated: document.querySelectorAll("body *").length > 2500
     };
 
+    const sidebarViewportMetrics = [...document.querySelectorAll(
+      "aside,nav,[role='navigation'],[data-qa-fixed-navigation],.sidebar,.admin-nav,[class*='sidebar'],[id*='sidebar'],[class*='admin-nav'],[id*='admin-nav']"
+    )].filter((element) => visible(element)).slice(0, 80).flatMap((element) => {
+      const style = getComputedStyle(element);
+      if (style.position !== "fixed" && style.position !== "sticky") return [];
+      const rect = element.getBoundingClientRect();
+      const selector = selectorFor(element);
+      const semanticSideNav = element.tagName.toLowerCase() === "aside" ||
+        /sidebar|admin-nav/i.test(selector + " " + String(element.className ?? "")) ||
+        (element.tagName.toLowerCase() === "nav" && rect.height >= 180 &&
+          rect.width <= window.innerWidth * 0.72) ||
+        (element.getAttribute("role") === "navigation" && rect.height >= 180 &&
+          rect.width <= window.innerWidth * 0.72);
+      if (!semanticSideNav) return [];
+      const scrollableDescendants = [...element.querySelectorAll("*")].filter((child) => {
+        if (!visible(child)) return false;
+        const childStyle = getComputedStyle(child);
+        return ["auto", "scroll", "overlay"].includes(childStyle.overflowY) &&
+          child.scrollHeight > child.clientHeight + 8;
+      });
+      const ownScrollAvailable = ["auto", "scroll", "overlay"].includes(style.overflowY) &&
+        element.scrollHeight > element.clientHeight + 8;
+      const internalScrollAvailable = ownScrollAvailable || scrollableDescendants.length > 0;
+      const outsideViewportEdges = [];
+      if (rect.top < -1) outsideViewportEdges.push("top");
+      if (rect.bottom > window.innerHeight + 1) outsideViewportEdges.push("bottom");
+      if (rect.left < -1) outsideViewportEdges.push("left");
+      if (rect.right > window.innerWidth + 1) outsideViewportEdges.push("right");
+      const contentOverflowsWithoutInternalScroll =
+        element.scrollHeight > element.clientHeight + 8 && !internalScrollAvailable;
+      return [{
+        selector,
+        tagName: element.tagName.toLowerCase(),
+        position: style.position,
+        topPx: Number(rect.top.toFixed(2)),
+        bottomPx: Number(rect.bottom.toFixed(2)),
+        leftPx: Number(rect.left.toFixed(2)),
+        rightPx: Number(rect.right.toFixed(2)),
+        widthPx: Number(rect.width.toFixed(2)),
+        heightPx: Number(rect.height.toFixed(2)),
+        viewportWidthPx: window.innerWidth,
+        viewportHeightPx: window.innerHeight,
+        scrollY: window.scrollY,
+        scrollHeightPx: element.scrollHeight,
+        clientHeightPx: element.clientHeight,
+        overflowY: style.overflowY,
+        maxHeight: style.maxHeight,
+        internalScrollAvailable,
+        scrollableDescendantCount: scrollableDescendants.length,
+        contentOverflowsWithoutInternalScroll,
+        outsideViewportEdges,
+        navigationItemCount: element.querySelectorAll("a,button,[role='menuitem']").length
+      }];
+    });
+
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       localizationAudit: {
@@ -749,8 +836,8 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       },
       layoutIntegrity: {
         clippedText, clippedByAncestor, containerMetrics, viewportOverflow,
-        typographyMetrics, wordWrapMetrics, buttonLabelMetrics, textNodeScan,
-        layoutPairs, inferredLayoutPairs, carouselMetrics,
+        typographyMetrics, wordWrapMetrics, buttonLabelMetrics, interactiveTargetMetrics,
+        sidebarViewportMetrics, textNodeScan, layoutPairs, inferredLayoutPairs, carouselMetrics,
         summary: {
           clippedTextCount: clippedText.length,
           clippedByAncestorCount: clippedByAncestor.length,
@@ -760,6 +847,10 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           directTextScanTruncated: textNodeScan.directTextScanTruncated,
           brokenWordWrapCount: wordWrapMetrics.length,
           narrowInteractiveLabelCount: buttonLabelMetrics.length,
+          undersizedInteractiveTargetCount: interactiveTargetMetrics.length,
+          sidebarViewportIssueCount: sidebarViewportMetrics.filter((item) =>
+            item.outsideViewportEdges.length > 0 || item.contentOverflowsWithoutInternalScroll
+          ).length,
           containersMeasured: containerMetrics.length,
           hasHorizontalOverflow: viewportOverflow.hasHorizontalOverflow,
           horizontalOverflowPx: viewportOverflow.horizontalOverflowPx,
