@@ -63,7 +63,14 @@ test("multi-viewport audit identifies a defect only at mobile width", { timeout:
     assert.equal(desktop.findings.some((item) => item.id === "RESP-001"), false);
     assert.equal(report.version, ENGINE_VERSION);
     assert.equal(report.summary.viewportsChecked, 2);
-    assert.equal(report.summary.failedViewports, 0);
+    assert.equal(mobile.passed, false,
+      "a viewport with overlapping interactive controls must not pass");
+    assert.equal(desktop.passed, true,
+      "a viewport without the mobile overlap defect should still pass");
+    assert.equal(report.summary.failedViewports, 1);
+    assert.ok(mobile.blockingVisualFindingCount > 0,
+      "the matrix should expose the UI/UX failures that blocked the mobile viewport");
+    assert.equal(desktop.blockingVisualFindingCount, 0);
     assert.equal(report.summary.blockedRequests, 0);
   } finally {
     await new Promise((resolve) => server.close(resolve));

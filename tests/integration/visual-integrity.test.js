@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { auditUrl } from "../../src/adapters/playwright/audit-url.js";
+import { auditUrl, auditViewports } from "../../src/adapters/playwright/audit-url.js";
 
 const config = {
   profile: "visual-localization",
@@ -521,6 +521,281 @@ test("keeps intentional horizontal carousels from being reported as page overflo
     assert.equal(overflow.hasHorizontalOverflow, false);
     assert.equal(report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.viewport-horizontal-overflow"), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+
+test("desktop visual audit detects hyphenated words, tiny buttons and a sticky sidebar outside the viewport, then blocks PASS", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Desktop navigation integrity fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        main { display: flex; align-items: flex-start; min-height: 1800px; gap: 24px; }
+        #admin-sidebar { position: sticky; top: 280px; flex: 0 0 260px; width: 260px; height: 730px; overflow-y: hidden; }
+        #nav-label { display: block; width: 40px; word-break: break-all; }
+        #hyphen-copy { width: 56px; font-size: 16px; hyphens: manual; }
+        #small-control { width: 28px; height: 24px; padding: 0; font-size: 14px; }
+        #page-content { min-height: 1600px; }
+      </style>
+    </head><body><main>
+      <aside id="admin-sidebar" class="admin-nav sidebar">
+        <a id="nav-label" href="#">ConfigurationSettings</a>
+        ${Array.from({ length: 36 }, (_, index) => `<a href="#">Navigation item ${index + 1}</a>`).join("")}
+      </aside>
+      <section id="page-content">
+        <p id="hyphen-copy">extra&shy;ordinary</p>
+        <button id="small-control" type="button">Go</button>
+      </section>
+    </main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditViewports(url, {
+      viewports: [{ name: "desktop-sidebar-overflow", width: 1365, height: 900 }],
+      themes: ["light"],
+      timeout: 10000,
+      runAxe: false,
+      interactionExploration: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "en"
+    });
+    const viewport = report.viewports[0];
+    const evidence = viewport.evidence;
+    assert.ok(evidence.wordWrapMetrics.some((item) =>
+      item.text.toLowerCase().includes("extra") && item.hyphens === "manual"
+    ), "manual syllable hyphenation must be measured");
+    assert.ok(evidence.wordWrapMetrics.some((item) =>
+      item.selector === "#nav-label" && item.control === true
+    ), "split navigation labels must be identified as interactive text");
+    assert.ok(evidence.interactiveTargetMetrics.some((item) =>
+      item.selector === "#small-control" && item.widthPx === 28 && item.heightPx === 24
+    ), "undersized buttons must be reported");
+    const sidebar = evidence.sidebarViewportMetrics.find((item) =>
+      item.selector === "#admin-sidebar" && item.scrollPosition === "top"
+    );
+    assert.ok(sidebar);
+    assert.ok(sidebar.outsideViewportEdges.includes("bottom"));
+    assert.ok(evidence.sidebarViewportMetrics.some((item) =>
+      item.selector === "#admin-sidebar" && item.scrollPosition === "middle"
+    ), "sticky navigation must be checked while the document is scrolled");
+    assert.ok(evidence.sidebarViewportMetrics.some((item) =>
+      item.selector === "#admin-sidebar" && item.scrollPosition === "bottom"
+    ), "sticky navigation must be checked at the document end");
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.sidebar-viewport-containment" &&
+      item.classification === "failure"
+    ));
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.broken-word-wrapping" &&
+      item.location === "#nav-label" && item.classification === "failure"
+    ));
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.minimum-interactive-target-size" &&
+      item.location === "#small-control" && item.classification === "failure"
+    ));
+    assert.equal(viewport.passed, false,
+      "a numeric score must not let blocking UI/UX failures pass the viewport");
+    assert.equal(report.passed, false,
+      "the visual matrix must fail when a desktop sidebar exceeds the viewport");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+
+test("desktop visual audit can prepare an isolated synthetic Admin session before collecting its UI", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Authenticated Admin visual fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        main { display: flex; align-items: flex-start; min-height: 1800px; gap: 24px; }
+        #admin-sidebar { position: sticky; top: 280px; flex: 0 0 260px; width: 260px; height: 730px; overflow-y: hidden; }
+        #nav-label { display: block; width: 40px; word-break: break-all; }
+        #small-control { width: 28px; height: 24px; padding: 0; font-size: 14px; }
+      </style>
+    </head><body>
+      <section id="login-panel">
+        <form id="login-form">
+          <label>Username <input name="username"></label>
+          <label>Password <input name="password" type="password"></label>
+          <button type="submit">Sign in</button>
+        </form>
+      </section>
+      <section id="dashboard" hidden>
+        <main>
+          <aside id="admin-sidebar" class="admin-nav sidebar" aria-label="Admin navigation">
+            <a id="nav-label" href="#">ConfigurationSettings</a>
+            ${Array.from({ length: 36 }, (_, index) => `<a href="#">Navigation item ${index + 1}</a>`).join("")}
+          </aside>
+          <section id="page-content"><button id="small-control" type="button">Go</button></section>
+        </main>
+      </section>
+      <script>
+        document.querySelector("#login-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const response = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              username: document.querySelector('[name="username"]').value,
+              password: document.querySelector('[name="password"]').value
+            })
+          });
+          const result = await response.json();
+          if (result.success) {
+            sessionStorage.setItem("admin-session", result.sessionToken);
+            document.querySelector("#login-panel").hidden = true;
+            document.querySelector("#dashboard").hidden = false;
+          }
+        });
+      </script>
+    </body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  const pageSetup = {
+    beforeNavigate: async ({ page }) => {
+      await page.route("**/api/auth/login", async (route) => {
+        const payload = route.request().postDataJSON();
+        if (payload?.username === "qa-owner" && payload?.password === "Synthetic-Password-123!") {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ success: true, sessionToken: "synthetic-admin-session" })
+          });
+          return;
+        }
+        await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ success: false }) });
+      });
+    },
+    afterNavigate: async ({ page }) => {
+      await page.locator("#login-panel").waitFor({ state: "visible" });
+      await page.locator('[name="username"]').fill("qa-owner");
+      await page.locator('[name="password"]').fill("Synthetic-Password-123!");
+      await page.locator('#login-form button[type="submit"]').click();
+      await page.locator("#dashboard").waitFor({ state: "visible" });
+      assert.equal(await page.evaluate(() => sessionStorage.getItem("admin-session")), "synthetic-admin-session");
+    }
+  };
+
+  try {
+    const report = await auditViewports(url, {
+      viewports: [{ name: "desktop-authenticated-admin", width: 1365, height: 900 }],
+      themes: ["light"],
+      timeout: 10000,
+      runAxe: false,
+      interactionExploration: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "en",
+      pageSetup
+    });
+    const viewport = report.viewports[0];
+    assert.equal(viewport.evidence.sidebarViewportMetrics.length > 0, true,
+      "the authenticated sidebar must be present in the collected evidence");
+    assert.ok(viewport.evidence.sidebarViewportMetrics.some((item) =>
+      item.selector === "#admin-sidebar" && item.outsideViewportEdges.includes("bottom")
+    ), "the authenticated sticky sidebar must be measured against the desktop viewport");
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.sidebar-viewport-containment" &&
+      item.location === "#admin-sidebar" && item.classification === "failure"
+    ));
+    assert.equal(viewport.passed, false,
+      "the authenticated Admin sidebar failure must block viewport PASS");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+
+test("button label geometry ignores decorative icon fragments and long copy inside card surfaces", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Button label geometry</title>
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; }
+        main { width: 1000px; padding: 24px; }
+        button { font: 13px Arial, sans-serif; }
+        #normal-icon-label {
+          display: inline-flex; align-items: center; gap: 10px;
+          width: 280px; min-height: 48px; padding: 10px 14px;
+        }
+        #compressed-label {
+          display: block; width: 100px; padding: 8px;
+          white-space: normal; line-height: 1.2;
+        }
+        #product-card-action {
+          display: grid; grid-template-columns: 90px minmax(0,1fr);
+          gap: 10px; width: 340px; min-height: 260px; padding: 12px;
+          text-align: left;
+        }
+        #product-card-action .product-copy { display: grid; gap: 7px; }
+      </style>
+    </head><body><main>
+      <button id="normal-icon-label" type="button">
+        <span aria-hidden="true">▥</span>
+        <span><strong>Análisis del negocio</strong></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <button id="compressed-label" type="button">
+        Guardar configuración completa del catálogo
+      </button>
+      <button id="product-card-action" type="button">
+        <div class="product-media" aria-hidden="true">Imagen</div>
+        <div class="product-copy">
+          <strong>Invictus clásico</strong>
+          <span>Perfil aromático: cítrico, amaderado, fresco y acuático.</span>
+          <span>Disponibles: 2 unidades</span>
+          <strong>C$ 780.00</strong>
+          <span>Ver detalles</span>
+        </div>
+      </button>
+    </main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: { ...config, thresholds: { ...config.thresholds, minimumScore: 0 } },
+      viewport: { width: 1280, height: 900 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "es"
+    });
+    const metrics = report.evidence.buttonLabelMetrics;
+    assert.equal(metrics.some(item => item.selector === "#normal-icon-label"), false,
+      "decorative icon and arrow fragments must not make a one-line label appear multi-line");
+    const compressed = metrics.find(item => item.selector === "#compressed-label");
+    assert.ok(compressed, "a genuinely compressed multi-line label must remain detectable");
+    assert.equal(compressed.wrappingTooDeep, true);
+    assert.ok(compressed.lineCount >= 3);
+    assert.equal(metrics.some(item => item.selector === "#product-card-action"), false,
+      "structured product-card copy must not be classified as one compressed button label");
+    assert.ok(report.diagnostics.some(item =>
+      item.ruleId === "ui-ux.narrow-interactive-labels" &&
+      item.location === "#compressed-label" &&
+      item.classification === "failure"
+    ));
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

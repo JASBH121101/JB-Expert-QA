@@ -182,3 +182,83 @@ test("a passing boundary from another interaction snapshot cannot excuse a contr
   assert.equal(findings[0].classification, "failure");
   assert.equal(findings[0].evidence.visibleBoundaryPasses, false);
 });
+
+
+test("flags syllable-split interactive labels caused by automatic or discretionary hyphenation", () => {
+  const findings = evaluate("ui-ux.broken-word-wrapping", {
+    layoutIntegrity: {
+      wordWrapMetrics: [{
+        selector: "#admin-menu-link", text: "configuration", tokenLength: 13,
+        lineCount: 3, fragmentCount: 3, wordBreak: "normal",
+        overflowWrap: "normal", hyphens: "auto", fontSizePx: 14, control: true
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].severity, "high");
+  assert.equal(findings[0].evidence.hyphens, "auto");
+});
+
+test("fails fixed or sticky sidebars that extend outside the viewport or lack internal scrolling", () => {
+  const findings = evaluate("ui-ux.sidebar-viewport-containment", {
+    layoutIntegrity: {
+      sidebarViewportMetrics: [{
+        selector: "#admin-sidebar", tagName: "aside", position: "sticky",
+        topPx: 280, bottomPx: 1008.5, leftPx: 0, rightPx: 260,
+        widthPx: 260, heightPx: 728.5, viewportWidthPx: 1365,
+        viewportHeightPx: 900, scrollY: 0, scrollHeightPx: 729,
+        clientHeightPx: 729, overflowY: "hidden", maxHeight: "none",
+        internalScrollAvailable: false, scrollableDescendantCount: 0,
+        contentOverflowsWithoutInternalScroll: false,
+        outsideViewportEdges: ["bottom"], navigationItemCount: 14
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-029-1");
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].severity, "high");
+  assert.deepEqual(findings[0].evidence.outsideViewportEdges, ["bottom"]);
+});
+
+test("accepts a viewport-contained sidebar when long navigation content scrolls internally", () => {
+  assert.deepEqual(evaluate("ui-ux.sidebar-viewport-containment", {
+    layoutIntegrity: {
+      sidebarViewportMetrics: [{
+        selector: "#admin-sidebar", tagName: "aside", position: "sticky",
+        topPx: 0, bottomPx: 900, leftPx: 0, rightPx: 260,
+        widthPx: 260, heightPx: 900, viewportWidthPx: 1365,
+        viewportHeightPx: 900, scrollY: 500, scrollHeightPx: 1300,
+        clientHeightPx: 900, overflowY: "auto", maxHeight: "100dvh",
+        internalScrollAvailable: true, scrollableDescendantCount: 0,
+        contentOverflowsWithoutInternalScroll: false,
+        outsideViewportEdges: [], navigationItemCount: 30
+      }]
+    }
+  }), []);
+});
+
+test("marks critically undersized buttons as failures and near-threshold controls as warnings", () => {
+  const findings = evaluate("ui-ux.minimum-interactive-target-size", {
+    layoutIntegrity: {
+      interactiveTargetMetrics: [
+        {
+          selector: "#tiny-action", text: "Go", textLength: 2, iconOnly: false,
+          widthPx: 28, heightPx: 24, minimumTargetPx: 40,
+          viewportWidthPx: 1365, viewportHeightPx: 900
+        },
+        {
+          selector: "#compact-action", text: "Save", textLength: 4, iconOnly: false,
+          widthPx: 38, heightPx: 38, minimumTargetPx: 40,
+          viewportWidthPx: 1365, viewportHeightPx: 900
+        }
+      ]
+    }
+  });
+  assert.equal(findings.length, 2);
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].severity, "high");
+  assert.equal(findings[1].classification, "warning");
+  assert.equal(findings[1].severity, "medium");
+});

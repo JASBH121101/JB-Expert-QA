@@ -211,7 +211,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     let wordSamplesInspected = 0;
     let wordSampleScanTruncated = false;
     let currentTextNode = textWalker.nextNode();
-    const longTokenPattern = /[\p{L}\p{N}][\p{L}\p{N}_-]{7,}/gu;
+    const longTokenPattern = /[\p{L}\p{N}](?:[\p{L}\p{N}_-\u00ad]){7,}/gu;
     while (currentTextNode && textNodesInspected < MAX_TEXT_NODES &&
         wordSamplesInspected < MAX_WORD_SAMPLES) {
       textNodesInspected += 1;
@@ -220,9 +220,10 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       let remainingWordTokenInNode = false;
       if (parent && rawText.trim() && visible(parent) && !ignored(parent)) {
         const style = getComputedStyle(parent);
-        const forcedBreak = style.wordBreak === "break-all" ||
+        const forcedBreak = style.wordBreak === "break-all" || style.wordBreak === "break-word" ||
           style.overflowWrap === "anywhere" || style.overflowWrap === "break-word";
-        if (forcedBreak) {
+        const explicitHyphenation = style.hyphens === "auto" || rawText.includes("\u00ad");
+        if (forcedBreak || explicitHyphenation) {
           longTokenPattern.lastIndex = 0;
           let tokenMatch;
           while (wordSamplesInspected < MAX_WORD_SAMPLES &&
@@ -236,7 +237,9 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
             );
             const lineTops = [...new Set(fragments.map((rect) => Math.round(rect.top * 2) / 2))];
             if (lineTops.length < 2) continue;
-            const controlOwner = parent.closest("button,[role='button']");
+            const controlOwner = parent.closest(
+              "button,a[href],[role='button'],[role='link'],label,[role='menuitem']"
+            );
             const owner = controlOwner ?? parent;
             wordWrapMetrics.push({
               selector: selectorFor(owner),
@@ -246,6 +249,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
               fragmentCount: fragments.length,
               wordBreak: style.wordBreak,
               overflowWrap: style.overflowWrap,
+              hyphens: style.hyphens,
               fontSizePx: Number.parseFloat(style.fontSize) || null,
               control: Boolean(controlOwner),
               controlElementIndex: controlOwner ? elementIndexFor(controlOwner) : null
@@ -273,21 +277,49 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       directTextScanTruncated
     };
 
-    // Evaluate visible text labels inside buttons independently from target-size checks.
-    // Icon-only buttons are ignored; visible labels that need three or more lines or
-    // have almost no available content width are surfaced with measurable evidence.
+    // Measure only rendered label text, excluding decorative icons/arrows marked aria-hidden.
+    // A full product/card surface is not a single button label: its structured copy is
+    // checked by the text, typography and word-wrap scanners instead.
     const buttonLabelMetrics = [];
     for (const element of textTargets.filter((item) => item.matches("button,[role='button']"))) {
-      const label = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
-      if (label.length < 5) continue;
       const style = getComputedStyle(element);
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const fragments = [...range.getClientRects()].filter((rect) =>
-        rect.width > 0 && rect.height > 0
-      );
-      const lineCount = new Set(fragments.map((rect) => Math.round(rect.top * 2) / 2)).size;
       const fontSizePx = Number.parseFloat(style.fontSize) || 0;
+      const visibleLabelFragments = [];
+      const visibleLabelTextParts = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const textNode = walker.currentNode;
+        const rawText = textNode.nodeValue ?? "";
+        if (!rawText.trim()) continue;
+        const parent = textNode.parentElement;
+        if (!parent || parent.closest("[aria-hidden='true'],svg,script,style,[hidden]")) continue;
+        const parentStyle = getComputedStyle(parent);
+        if (parentStyle.display === "none" || parentStyle.visibility === "hidden" ||
+            Number.parseFloat(parentStyle.opacity) === 0) continue;
+        const textRange = document.createRange();
+        textRange.selectNodeContents(textNode);
+        visibleLabelFragments.push(...[...textRange.getClientRects()].filter((rect) =>
+          rect.width > 0 && rect.height > 0
+        ));
+        visibleLabelTextParts.push(rawText.replace(/\s+/g, " ").trim());
+      }
+      const label = visibleLabelTextParts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+      if (label.length < 5) continue;
+
+      // Inline icon, label and arrow spans can have slightly different vertical offsets.
+      // Cluster nearby text fragments so one visual row is counted once.
+      const lineTolerancePx = Math.max(2, fontSizePx * 0.45);
+      const lineTops = [...visibleLabelFragments]
+        .map((rect) => rect.top)
+        .sort((left, right) => left - right);
+      const distinctLineTops = [];
+      for (const top of lineTops) {
+        const previous = distinctLineTops.at(-1);
+        if (previous === undefined || top - previous > lineTolerancePx) {
+          distinctLineTops.push(top);
+        }
+      }
+      const lineCount = distinctLineTops.length;
       const paddingLeftPx = Number.parseFloat(style.paddingLeft) || 0;
       const paddingRightPx = Number.parseFloat(style.paddingRight) || 0;
       const contentWidthPx = Math.max(0,
@@ -297,7 +329,13 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         item.control && item.controlElementIndex === elementIndexFor(element)
       ).length;
       const widthTooNarrow = contentWidthPx <= Math.max(24, fontSizePx * 2.25);
-      const wrappingTooDeep = lineCount >= 3;
+      const elementRect = element.getBoundingClientRect();
+      const hasStructuredContent = Boolean(element.querySelector(
+        ":scope > div, :scope > section, :scope > article, :scope > header, :scope > footer, :scope > dl, :scope > ul, :scope > ol, :scope > h1, :scope > h2, :scope > h3, :scope > p"
+      ));
+      const contentCardSurface = hasStructuredContent &&
+        elementRect.height >= Math.max(120, elementRect.width * 0.55);
+      const wrappingTooDeep = !contentCardSurface && lineCount >= 3;
       const clippedLabel = horizontalExcessPx > 2;
       const splitInsideButton = splitWordCount > 0 && contentWidthPx < fontSizePx * 4;
       if (!widthTooNarrow && !wrappingTooDeep && !clippedLabel && !splitInsideButton) continue;
@@ -305,16 +343,47 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         selector: selectorFor(element),
         text: label.slice(0, 140),
         textLength: label.length,
-        widthPx: Math.round(element.getBoundingClientRect().width),
-        heightPx: Math.round(element.getBoundingClientRect().height),
+        widthPx: Math.round(elementRect.width),
+        heightPx: Math.round(elementRect.height),
         contentWidthPx: Math.round(contentWidthPx),
         fontSizePx: Number(fontSizePx.toFixed(2)),
         lineCount,
+        lineTolerancePx: Number(lineTolerancePx.toFixed(2)),
+        textFragmentCount: visibleLabelFragments.length,
+        contentCardSurface,
         horizontalExcessPx,
         splitWordCount,
         widthTooNarrow,
         wrappingTooDeep,
         clippedLabel
+      });
+    }
+
+    const interactiveTargetMetrics = [];
+    const touchLayout = window.innerWidth <= 900;
+    const minimumLabeledTargetPx = touchLayout ? 44 : 40;
+    const minimumIconTargetPx = touchLayout ? 40 : 32;
+    for (const element of textTargets.filter((item) =>
+      item.matches("button,[role='button']")
+    )) {
+      const rect = element.getBoundingClientRect();
+      const label = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
+      const iconOnly = !/[\p{L}\p{N}]/u.test(label);
+      const minimumTargetPx = iconOnly ? minimumIconTargetPx : minimumLabeledTargetPx;
+      const widthPx = Math.round(rect.width);
+      const heightPx = Math.round(rect.height);
+      if (widthPx >= minimumTargetPx && heightPx >= minimumTargetPx) continue;
+      interactiveTargetMetrics.push({
+        selector: selectorFor(element),
+        text: label.slice(0, 120),
+        textLength: label.length,
+        iconOnly,
+        widthPx,
+        heightPx,
+        minimumTargetPx,
+        viewportWidthPx: window.innerWidth,
+        viewportHeightPx: window.innerHeight,
+        position: getComputedStyle(element).position
       });
     }
 
@@ -737,6 +806,92 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       scanTruncated: document.querySelectorAll("body *").length > 2500
     };
 
+    // Sample persistent side navigation at the top, middle and bottom of the
+    // document. Sticky geometry can look acceptable at one scroll position and
+    // escape the viewport at another.
+    const sidebarViewportMetrics = [];
+    const sidebarCandidates = [...document.querySelectorAll(
+      "aside,nav,[role='navigation'],[data-qa-fixed-navigation],.sidebar,.admin-nav,[class*='sidebar'],[id*='sidebar'],[class*='admin-nav'],[id*='admin-nav']"
+    )].filter((element) => visible(element)).slice(0, 80);
+    const originalScrollX = window.scrollX;
+    const originalScrollY = window.scrollY;
+    const rootScrollBehavior = document.documentElement.style.scrollBehavior;
+    const documentScrollHeight = Math.max(
+      document.documentElement.scrollHeight,
+      document.body?.scrollHeight ?? 0
+    );
+    const maximumScrollY = Math.max(0, documentScrollHeight - window.innerHeight);
+    const scrollSamples = [...new Set([
+      0,
+      Math.round(maximumScrollY / 2),
+      maximumScrollY,
+      Math.min(maximumScrollY, originalScrollY)
+    ])];
+    document.documentElement.style.scrollBehavior = "auto";
+    try {
+      for (const sampleY of scrollSamples) {
+        window.scrollTo(originalScrollX, sampleY);
+        // Reading layout forces sticky/fixed geometry to reflect the sampled position.
+        void document.documentElement.offsetHeight;
+        for (const element of sidebarCandidates) {
+          const style = getComputedStyle(element);
+          if (style.position !== "fixed" && style.position !== "sticky") continue;
+          const rect = element.getBoundingClientRect();
+          const selector = selectorFor(element);
+          const semanticSideNav = element.tagName.toLowerCase() === "aside" ||
+            /sidebar|admin-nav/i.test(selector + " " + String(element.className ?? "")) ||
+            (element.tagName.toLowerCase() === "nav" && rect.height >= 180 &&
+              rect.width <= window.innerWidth * 0.72) ||
+            (element.getAttribute("role") === "navigation" && rect.height >= 180 &&
+              rect.width <= window.innerWidth * 0.72);
+          if (!semanticSideNav) continue;
+          const scrollableDescendants = [...element.querySelectorAll("*")].filter((child) => {
+            if (!visible(child)) return false;
+            const childStyle = getComputedStyle(child);
+            return ["auto", "scroll", "overlay"].includes(childStyle.overflowY) &&
+              child.scrollHeight > child.clientHeight + 8;
+          });
+          const ownScrollAvailable = ["auto", "scroll", "overlay"].includes(style.overflowY) &&
+            element.scrollHeight > element.clientHeight + 8;
+          const internalScrollAvailable = ownScrollAvailable || scrollableDescendants.length > 0;
+          const outsideViewportEdges = [];
+          if (rect.top < -1) outsideViewportEdges.push("top");
+          if (rect.bottom > window.innerHeight + 1) outsideViewportEdges.push("bottom");
+          if (rect.left < -1) outsideViewportEdges.push("left");
+          if (rect.right > window.innerWidth + 1) outsideViewportEdges.push("right");
+          const contentOverflowsWithoutInternalScroll =
+            element.scrollHeight > element.clientHeight + 8 && !internalScrollAvailable;
+          sidebarViewportMetrics.push({
+            selector,
+            tagName: element.tagName.toLowerCase(),
+            position: style.position,
+            topPx: Number(rect.top.toFixed(2)),
+            bottomPx: Number(rect.bottom.toFixed(2)),
+            leftPx: Number(rect.left.toFixed(2)),
+            rightPx: Number(rect.right.toFixed(2)),
+            widthPx: Number(rect.width.toFixed(2)),
+            heightPx: Number(rect.height.toFixed(2)),
+            viewportWidthPx: window.innerWidth,
+            viewportHeightPx: window.innerHeight,
+            scrollY: window.scrollY,
+            scrollPosition: sampleY === 0 ? "top" : sampleY === maximumScrollY ? "bottom" : "middle",
+            scrollHeightPx: element.scrollHeight,
+            clientHeightPx: element.clientHeight,
+            overflowY: style.overflowY,
+            maxHeight: style.maxHeight,
+            internalScrollAvailable,
+            scrollableDescendantCount: scrollableDescendants.length,
+            contentOverflowsWithoutInternalScroll,
+            outsideViewportEdges,
+            navigationItemCount: element.querySelectorAll("a,button,[role='menuitem']").length
+          });
+        }
+      }
+    } finally {
+      window.scrollTo(originalScrollX, originalScrollY);
+      document.documentElement.style.scrollBehavior = rootScrollBehavior;
+    }
+
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       localizationAudit: {
@@ -749,8 +904,8 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       },
       layoutIntegrity: {
         clippedText, clippedByAncestor, containerMetrics, viewportOverflow,
-        typographyMetrics, wordWrapMetrics, buttonLabelMetrics, textNodeScan,
-        layoutPairs, inferredLayoutPairs, carouselMetrics,
+        typographyMetrics, wordWrapMetrics, buttonLabelMetrics, interactiveTargetMetrics,
+        sidebarViewportMetrics, textNodeScan, layoutPairs, inferredLayoutPairs, carouselMetrics,
         summary: {
           clippedTextCount: clippedText.length,
           clippedByAncestorCount: clippedByAncestor.length,
@@ -760,6 +915,10 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           directTextScanTruncated: textNodeScan.directTextScanTruncated,
           brokenWordWrapCount: wordWrapMetrics.length,
           narrowInteractiveLabelCount: buttonLabelMetrics.length,
+          undersizedInteractiveTargetCount: interactiveTargetMetrics.length,
+          sidebarViewportIssueCount: sidebarViewportMetrics.filter((item) =>
+            item.outsideViewportEdges.length > 0 || item.contentOverflowsWithoutInternalScroll
+          ).length,
           containersMeasured: containerMetrics.length,
           hasHorizontalOverflow: viewportOverflow.hasHorizontalOverflow,
           horizontalOverflowPx: viewportOverflow.horizontalOverflowPx,
