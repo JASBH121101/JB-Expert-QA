@@ -13,8 +13,11 @@ export const themeContrastRules = [
             Number.isInteger(sample.componentIndex) &&
             contrastSamples.some((candidate) =>
               candidate.componentIndex === sample.componentIndex &&
+              candidate.selector === sample.selector &&
               candidate.kind === "component-boundary" &&
               candidate.state === sample.state &&
+              candidate.interactionState === sample.interactionState &&
+              candidate.triggerSelector === sample.triggerSelector &&
               candidate.status === "measured" &&
               candidate.passed === true
             );
