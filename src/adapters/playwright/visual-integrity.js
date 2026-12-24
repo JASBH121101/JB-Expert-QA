@@ -234,7 +234,9 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       truncated: Boolean(currentTextNode) &&
         (textNodesInspected >= MAX_TEXT_NODES || wordSamplesInspected >= MAX_WORD_SAMPLES),
       wordSamplesInspected,
-      wordWrapIssues: wordWrapMetrics.length
+      wordWrapIssues: wordWrapMetrics.length,
+      directTextElementsInspected,
+      directTextScanTruncated
     };
 
     // Evaluate visible text labels inside buttons independently from target-size checks.
@@ -242,7 +244,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     // have almost no available content width are surfaced with measurable evidence.
     const buttonLabelMetrics = [];
     for (const element of textTargets.filter((item) => item.matches("button,[role='button']"))) {
-      const label = (element.innerText ?? element.textContent ?? "").replace(/\\s+/g, " ").trim();
+      const label = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
       if (label.length < 5) continue;
       const style = getComputedStyle(element);
       const range = document.createRange();
@@ -720,6 +722,8 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
           clippedByAncestorCount: clippedByAncestor.length,
           textNodesInspected: textNodeScan.inspected,
           textNodeScanTruncated: textNodeScan.truncated,
+          directTextElementsInspected: textNodeScan.directTextElementsInspected,
+          directTextScanTruncated: textNodeScan.directTextScanTruncated,
           brokenWordWrapCount: wordWrapMetrics.length,
           narrowInteractiveLabelCount: buttonLabelMetrics.length,
           containersMeasured: containerMetrics.length,
