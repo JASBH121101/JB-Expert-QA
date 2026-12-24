@@ -184,7 +184,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     let textNodesInspected = 0;
     let wordSamplesInspected = 0;
     let currentTextNode = textWalker.nextNode();
-    const longTokenPattern = /[\\p{L}\\p{N}][\\p{L}\\p{N}_-]{7,}/gu;
+    const longTokenPattern = /[\p{L}\p{N}][\p{L}\p{N}_-]{7,}/gu;
     while (currentTextNode && textNodesInspected < MAX_TEXT_NODES &&
         wordSamplesInspected < MAX_WORD_SAMPLES) {
       textNodesInspected += 1;
