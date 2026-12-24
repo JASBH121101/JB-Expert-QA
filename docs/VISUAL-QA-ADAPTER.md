@@ -20,7 +20,7 @@ The full matrix includes small phones, phones, 650px and 651px breakpoint edges,
 
 ## Text-flow and button-label coverage
 
-The visual collector adds bounded generic text-container discovery, rendered long-token wrapping measurements, and button-label compression evidence. The adapter summary exposes inspected text-node counts, scan truncation, broken-word wrapping counts, and narrow interactive-label counts without returning raw page text or selectors. The full matrix now covers 18 widths and up to 36 viewport/theme captures.
+The visual collector adds bounded generic text-container discovery, rendered long-token wrapping measurements, and button-label compression evidence. The adapter summary reports `directTextElementsInspected` and `directTextScanTruncated` separately from `textNodesInspected` and `scanTruncated`; it also exposes broken-word wrapping and narrow interactive-label counts without returning raw page text or selectors. The full matrix now covers 18 widths and up to 36 viewport/theme captures.
 
 ## Baseline policy
 
