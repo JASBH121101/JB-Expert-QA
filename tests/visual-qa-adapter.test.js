@@ -56,6 +56,8 @@ function reportFor(options, overrides = {}) {
         inferredLayoutPairsMeasured: 0,
         textNodesInspected: 240,
         textNodeScanTruncated: false,
+        directTextElementsInspected: 2500,
+        directTextScanTruncated: false,
         brokenWordWrapCount: 1,
         narrowInteractiveLabelCount: 2
       },
@@ -342,11 +344,15 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
     assert.equal(result.summary.screenshotsCaptured, DEFAULT_VIEWPORTS.length);
     assert.equal(result.summary.textNodesInspected, DEFAULT_VIEWPORTS.length * 240);
     assert.equal(result.summary.textNodeScansTruncated, 0);
+    assert.equal(result.summary.directTextElementsInspected, DEFAULT_VIEWPORTS.length * 2500);
+    assert.equal(result.summary.directTextScansTruncated, 0);
     assert.equal(result.summary.brokenWordWrapsMeasured, DEFAULT_VIEWPORTS.length);
     assert.equal(result.summary.narrowInteractiveLabelsMeasured, DEFAULT_VIEWPORTS.length * 2);
     assert.deepEqual(result.viewports[0].textFlow, {
       textNodesInspected: 240,
       scanTruncated: false,
+      directTextElementsInspected: 2500,
+      directTextScanTruncated: false,
       brokenWordWraps: 1,
       narrowInteractiveLabels: 2
     });
