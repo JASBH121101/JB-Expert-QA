@@ -89,12 +89,14 @@ export async function collectThemeContext(page) {
         state: stateFor(element)
       });
     };
-    const addNonTextSample = (element, kind, foreground, componentPart, backgroundOverride = null) => {
+    const addNonTextSample = (element, kind, foreground, componentPart,
+      backgroundOverride = null, componentIndex = null) => {
       const background = backgroundOverride ?? backgroundFor(element.parentElement ?? element);
       samples.push({
         selector: selectorFor(element),
         kind,
         componentPart,
+        componentIndex,
         pseudo: null,
         foreground,
         backgroundStatus: background.status,
@@ -123,7 +125,9 @@ export async function collectThemeContext(page) {
       "button", "input", "select", "textarea", "[role='button']", "[role='tab']",
       "[role='checkbox']", "[role='radio']", "[role='switch']", "[aria-pressed]"
     ].join(",");
-    for (const element of [...document.querySelectorAll(controlSelector)].slice(0, 400)) {
+    const controls = [...document.querySelectorAll(controlSelector)].slice(0, 400);
+    for (let componentIndex = 0; componentIndex < controls.length; componentIndex += 1) {
+      const element = controls[componentIndex];
       if (!isVisible(element)) continue;
       const style = getComputedStyle(element);
       const outsideBackground = backgroundFor(element.parentElement ?? element);
@@ -137,7 +141,8 @@ export async function collectThemeContext(page) {
           "background",
           style.backgroundImage && style.backgroundImage !== "none"
             ? { status: "inconclusive", reason: "component-background-image-or-gradient", layers: [] }
-            : outsideBackground
+            : outsideBackground,
+          componentIndex
         );
       }
 
@@ -152,13 +157,15 @@ export async function collectThemeContext(page) {
         borderSamples.get(borderColor).push(side.toLowerCase());
       }
       for (const [borderColor, sides] of borderSamples) {
-        addNonTextSample(element, "component-boundary", borderColor, sides.join(","));
+        addNonTextSample(element, "component-boundary", borderColor,
+          sides.join(","), null, componentIndex);
       }
 
       const outlineWidth = Number.parseFloat(style.outlineWidth);
       if (Number.isFinite(outlineWidth) && outlineWidth > 0 &&
           style.outlineStyle !== "none" && hasVisibleAlpha(style.outlineColor)) {
-        addNonTextSample(element, "focus-indicator", style.outlineColor, "outline");
+        addNonTextSample(element, "focus-indicator", style.outlineColor,
+          "outline", null, componentIndex);
       }
     }
 
