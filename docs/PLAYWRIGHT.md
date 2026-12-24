@@ -108,7 +108,7 @@ axe-core runs locally in the browser as a free open-source accessibility engine;
 
 ## Text flow and interactive-label diagnostics
 
-The visual collector inspects semantic controls and headings as before, and also includes visible generic containers that own direct text nodes. The scan is bounded (up to 2,500 body descendants for direct-text discovery and up to 2,500 text nodes for word-flow inspection); its evidence records the number of inspected nodes and whether the scan was truncated.
+The visual collector inspects semantic controls and headings as before, and also includes visible generic containers that own direct text nodes. Direct-text discovery is capped at 2,500 body descendants and reports `directTextElementsInspected` plus `directTextScanTruncated`. Word-flow inspection is separately capped at 2,500 text nodes and 800 candidate tokens; `textNodeScan.inspected`, `textNodeScan.truncated`, and `textNodeScan.wordSamplesInspected` describe that pass.
 
 Long unbroken letter/number tokens are checked when CSS forces word-break: break-all or overflow-wrap: anywhere/break-word. The collector measures rendered text fragments and reports tokens that are actually split across multiple lines. This is a deterministic layout signal; long URLs and identifiers may intentionally need emergency wrapping and still require context review.
 
