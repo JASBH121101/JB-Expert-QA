@@ -65,7 +65,7 @@ export function createResponsiveQaAdapter({ audit = auditViewports } = {}) {
       throw new TypeError("Responsive QA maxInteractionActions must be between 1 and 8");
     }
 
-    // No implicit expansion: max 16 x 2 viewport/theme captures. Interaction
+    // No implicit expansion: max 18 x 2 viewport/theme captures. Interaction
     // exploration is opt-in and capped. Baseline writes require explicit true.
     const report = await audit(target.url, {
       ...options,
