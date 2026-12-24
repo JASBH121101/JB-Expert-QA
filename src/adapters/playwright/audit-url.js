@@ -657,11 +657,19 @@ export async function auditViewports(url, {
         interactionStates.every((state) =>
           state.visualComparison?.status === "compared" &&
           state.visualComparison.passed === true);
+      // A passing numeric score must not hide a blocking UI/UX failure. In particular,
+      // broken interactive labels and sidebars outside the viewport are release blockers.
+      const blockingVisualFindings = report.diagnostics.filter((finding) =>
+        finding?.specialist === "ui-ux" && finding?.classification === "failure"
+      );
       results.push({
         name: viewport.name,
         theme,
         viewport: { width: viewport.width, height: viewport.height },
-        passed: report.scoring.passed && visualPassed && interactionVisualPassed,
+        passed: report.scoring.passed && blockingVisualFindings.length === 0 &&
+          visualPassed && interactionVisualPassed,
+        blockingVisualFindingCount: blockingVisualFindings.length,
+        blockingVisualFindingIds: blockingVisualFindings.map((finding) => finding.ruleId ?? finding.id),
         score: report.scoring.score,
         findings: report.diagnostics,
         summary: report.summary,
