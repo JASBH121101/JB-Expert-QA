@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { auditUrl } from "../../src/adapters/playwright/audit-url.js";
+import { auditUrl, auditViewports } from "../../src/adapters/playwright/audit-url.js";
 
 const config = {
   profile: "visual-localization",
@@ -521,6 +521,85 @@ test("keeps intentional horizontal carousels from being reported as page overflo
     assert.equal(overflow.hasHorizontalOverflow, false);
     assert.equal(report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.viewport-horizontal-overflow"), false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+
+test("desktop visual audit detects hyphenated words, tiny buttons and a sticky sidebar outside the viewport, then blocks PASS", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Desktop navigation integrity fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        main { display: flex; align-items: flex-start; min-height: 1800px; gap: 24px; }
+        #admin-sidebar { position: sticky; top: 280px; flex: 0 0 260px; width: 260px; height: 730px; overflow-y: hidden; }
+        #nav-label { display: block; width: 40px; word-break: break-all; }
+        #hyphen-copy { width: 56px; font-size: 16px; hyphens: manual; }
+        #small-control { width: 28px; height: 24px; padding: 0; font-size: 14px; }
+        #page-content { min-height: 1600px; }
+      </style>
+    </head><body><main>
+      <aside id="admin-sidebar" class="admin-nav sidebar">
+        <a id="nav-label" href="#">ConfigurationSettings</a>
+        ${Array.from({ length: 36 }, (_, index) => `<a href="#">Navigation item ${index + 1}</a>`).join("")}
+      </aside>
+      <section id="page-content">
+        <p id="hyphen-copy">extra&shy;ordinary</p>
+        <button id="small-control" type="button">Go</button>
+      </section>
+    </main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditViewports(url, {
+      viewports: [{ name: "desktop-sidebar-overflow", width: 1365, height: 900 }],
+      themes: ["light"],
+      timeout: 10000,
+      runAxe: false,
+      interactionExploration: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "en"
+    });
+    const viewport = report.viewports[0];
+    const layout = viewport.evidence.layoutIntegrity;
+    assert.ok(layout.wordWrapMetrics.some((item) =>
+      item.text.toLowerCase().includes("extra") && item.hyphens === "manual"
+    ), "manual syllable hyphenation must be measured");
+    assert.ok(layout.wordWrapMetrics.some((item) =>
+      item.selector === "#nav-label" && item.control === true
+    ), "split navigation labels must be identified as interactive text");
+    assert.ok(layout.interactiveTargetMetrics.some((item) =>
+      item.selector === "#small-control" && item.widthPx === 28 && item.heightPx === 24
+    ), "undersized buttons must be reported");
+    const sidebar = layout.sidebarViewportMetrics.find((item) =>
+      item.selector === "#admin-sidebar"
+    );
+    assert.ok(sidebar);
+    assert.ok(sidebar.outsideViewportEdges.includes("bottom"));
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.sidebar-viewport-containment" &&
+      item.classification === "failure"
+    ));
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.broken-word-wrapping" &&
+      item.location === "#nav-label" && item.classification === "failure"
+    ));
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.minimum-interactive-target-size" &&
+      item.location === "#small-control" && item.classification === "failure"
+    ));
+    assert.equal(viewport.passed, false,
+      "a numeric score must not let blocking UI/UX failures pass the viewport");
+    assert.equal(report.passed, false,
+      "the visual matrix must fail when a desktop sidebar exceeds the viewport");
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
