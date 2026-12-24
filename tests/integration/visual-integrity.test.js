@@ -569,17 +569,17 @@ test("desktop visual audit detects hyphenated words, tiny buttons and a sticky s
       targetLanguage: "en"
     });
     const viewport = report.viewports[0];
-    const layout = viewport.evidence.layoutIntegrity;
-    assert.ok(layout.wordWrapMetrics.some((item) =>
+    const evidence = viewport.evidence;
+    assert.ok(evidence.wordWrapMetrics.some((item) =>
       item.text.toLowerCase().includes("extra") && item.hyphens === "manual"
     ), "manual syllable hyphenation must be measured");
-    assert.ok(layout.wordWrapMetrics.some((item) =>
+    assert.ok(evidence.wordWrapMetrics.some((item) =>
       item.selector === "#nav-label" && item.control === true
     ), "split navigation labels must be identified as interactive text");
-    assert.ok(layout.interactiveTargetMetrics.some((item) =>
+    assert.ok(evidence.interactiveTargetMetrics.some((item) =>
       item.selector === "#small-control" && item.widthPx === 28 && item.heightPx === 24
     ), "undersized buttons must be reported");
-    const sidebar = layout.sidebarViewportMetrics.find((item) =>
+    const sidebar = evidence.sidebarViewportMetrics.find((item) =>
       item.selector === "#admin-sidebar"
     );
     assert.ok(sidebar);
