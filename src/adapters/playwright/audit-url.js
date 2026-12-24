@@ -174,6 +174,7 @@ export async function auditUrl(url, {
   themeTransitionAudit = false,
   targetLanguage = null,
   preserveTerms,
+  pageSetup = null,
   [SHARED_BROWSER]: sharedBrowser = null
 } = {}) {
   if (!["light", "dark"].includes(colorScheme)) throw new TypeError("colorScheme must be light or dark");
@@ -182,6 +183,15 @@ export async function auditUrl(url, {
     throw new TypeError("targetLanguage must be es, en, or a supported locale such as es-NI or en-US");
   }
   if (typeof themeTransitionAudit !== "boolean") throw new TypeError("themeTransitionAudit must be a boolean");
+  if (pageSetup !== null && (!pageSetup || typeof pageSetup !== "object" ||
+      Array.isArray(pageSetup) ||
+      Object.keys(pageSetup).some((key) => !["beforeNavigate", "afterNavigate"].includes(key)) ||
+      Object.entries(pageSetup).some(([key, callback]) =>
+        !["beforeNavigate", "afterNavigate"].includes(key) ||
+        (callback !== undefined && typeof callback !== "function")
+      ))) {
+    throw new TypeError("pageSetup must contain only optional beforeNavigate and afterNavigate callbacks");
+  }
   if (themeAttribute !== null &&
       (typeof themeAttribute !== "string" ||
        !(themeAttribute === "class" || /^data-[a-z0-9_-]{1,60}$/i.test(themeAttribute)))) {
@@ -267,6 +277,17 @@ export async function auditUrl(url, {
       }
     });
 
+    const pageSetupContext = Object.freeze({
+      page,
+      browserContext,
+      url: parsed.href,
+      viewport: Object.freeze({ ...viewport }),
+      colorScheme
+    });
+    if (pageSetup?.beforeNavigate) {
+      await pageSetup.beforeNavigate(pageSetupContext);
+    }
+
     await page.routeWebSocket("**/*", async (webSocketRoute) => {
       const socketUrl = webSocketRoute.url();
       try {
@@ -287,6 +308,10 @@ export async function auditUrl(url, {
 
     await page.goto(parsed.href, { waitUntil: "domcontentloaded", timeout });
     await page.waitForLoadState("networkidle", { timeout: Math.min(timeout, 5000) }).catch(() => {});
+    if (pageSetup?.afterNavigate) {
+      await pageSetup.afterNavigate(pageSetupContext);
+      await page.waitForLoadState("networkidle", { timeout: Math.min(timeout, 5000) }).catch(() => {});
+    }
 
     // The isolated performance adapter consumes only DOM count, image dimensions
     // and Resource Timing. Skip visual/layout/theme collectors only when none of
