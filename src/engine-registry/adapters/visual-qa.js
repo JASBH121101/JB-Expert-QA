@@ -279,6 +279,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let inferredLayoutsMeasured = 0;
   let textNodesInspected = 0;
   let textNodeScansTruncated = 0;
+  let directTextElementsInspected = 0;
+  let directTextScansTruncated = 0;
   let brokenWordWrapsMeasured = 0;
   let narrowInteractiveLabelsMeasured = 0;
   let axeViolations = 0;
@@ -305,6 +307,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
     inferredLayoutsMeasured += finiteInteger(layoutSummary.inferredLayoutPairsMeasured, 200);
     textNodesInspected += finiteInteger(layoutSummary.textNodesInspected, 2500);
     if (layoutSummary.textNodeScanTruncated === true) textNodeScansTruncated += 1;
+    directTextElementsInspected += finiteInteger(layoutSummary.directTextElementsInspected, 2500);
+    if (layoutSummary.directTextScanTruncated === true) directTextScansTruncated += 1;
     brokenWordWrapsMeasured += finiteInteger(layoutSummary.brokenWordWrapCount, 800);
     narrowInteractiveLabelsMeasured += finiteInteger(layoutSummary.narrowInteractiveLabelCount, 2200);
     const viewportOverflow = item.evidence?.viewportOverflow;
@@ -378,6 +382,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       textFlow: Object.freeze({
         textNodesInspected: finiteInteger(layoutSummary.textNodesInspected, 2500),
         scanTruncated: layoutSummary.textNodeScanTruncated === true,
+        directTextElementsInspected: finiteInteger(layoutSummary.directTextElementsInspected, 2500),
+        directTextScanTruncated: layoutSummary.directTextScanTruncated === true,
         brokenWordWraps: finiteInteger(layoutSummary.brokenWordWrapCount, 800),
         narrowInteractiveLabels: finiteInteger(layoutSummary.narrowInteractiveLabelCount, 2200)
       }),
@@ -458,6 +464,8 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       inferredLayoutsMeasured,
       textNodesInspected,
       textNodeScansTruncated,
+      directTextElementsInspected,
+      directTextScansTruncated,
       brokenWordWrapsMeasured,
       narrowInteractiveLabelsMeasured,
       horizontalOverflowViewports,
