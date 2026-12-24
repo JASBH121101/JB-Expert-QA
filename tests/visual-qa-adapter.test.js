@@ -113,7 +113,9 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
     "interactive-state-exploration",
     "axe-accessibility-scan",
     "visual-asset-readiness-audit",
-    "image-resource-integrity-audit"
+    "image-resource-integrity-audit",
+    "generic-text-flow-inspection",
+    "button-label-compression-audit"
   ]);
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
@@ -351,7 +353,7 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
   }
 });
 
-test("full responsive matrix and light/dark themes cover sixteen viewport widths", async () => {
+test("full responsive matrix and light/dark themes cover eighteen viewport widths", async () => {
   let received;
   const adapter = createVisualQaEngineAdapter({
     audit: async (_url, options) => {
@@ -368,9 +370,9 @@ test("full responsive matrix and light/dark themes cover sixteen viewport widths
   assert.deepEqual(received.viewports, FULL_VIEWPORTS);
   assert.deepEqual(received.themes, ["light", "dark"]);
   assert.equal(result.matrix.profile, "full");
-  assert.equal(result.matrix.totalResults, 32);
-  assert.equal(result.viewports.length, 32);
-  assert.equal(result.summary.screenshotsCaptured, 32);
+  assert.equal(result.matrix.totalResults, 36);
+  assert.equal(result.viewports.length, 36);
+  assert.equal(result.summary.screenshotsCaptured, 36);
   assert.equal(result.complete, true);
   assert.equal(result.passed, true);
 });
@@ -464,7 +466,7 @@ test("findings are globally capped and rule execution errors make the assessment
     }
   });
   const result = await adapter.run({ url: "https://example.test/", matrix: "full", themes: ["light", "dark"] });
-  assert.equal(result.summary.totalFindings, 32 * 45);
+  assert.equal(result.summary.totalFindings, 36 * 45);
   assert.equal(result.findings.length, VISUAL_QA_LIMITS.maxFindings);
   assert.equal(result.summary.findingsTruncated, true);
   assert.equal(result.complete, false);
