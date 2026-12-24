@@ -710,10 +710,15 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       },
       layoutIntegrity: {
         clippedText, clippedByAncestor, containerMetrics, viewportOverflow,
-        typographyMetrics, layoutPairs, inferredLayoutPairs, carouselMetrics,
+        typographyMetrics, wordWrapMetrics, buttonLabelMetrics, textNodeScan,
+        layoutPairs, inferredLayoutPairs, carouselMetrics,
         summary: {
           clippedTextCount: clippedText.length,
           clippedByAncestorCount: clippedByAncestor.length,
+          textNodesInspected: textNodeScan.inspected,
+          textNodeScanTruncated: textNodeScan.truncated,
+          brokenWordWrapCount: wordWrapMetrics.length,
+          narrowInteractiveLabelCount: buttonLabelMetrics.length,
           containersMeasured: containerMetrics.length,
           hasHorizontalOverflow: viewportOverflow.hasHorizontalOverflow,
           horizontalOverflowPx: viewportOverflow.horizontalOverflowPx,
