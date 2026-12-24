@@ -225,8 +225,8 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         if (forcedBreak) {
           longTokenPattern.lastIndex = 0;
           let tokenMatch;
-          while ((tokenMatch = longTokenPattern.exec(rawText)) &&
-              wordSamplesInspected < MAX_WORD_SAMPLES) {
+          while (wordSamplesInspected < MAX_WORD_SAMPLES &&
+              (tokenMatch = longTokenPattern.exec(rawText))) {
             wordSamplesInspected += 1;
             const range = document.createRange();
             range.setStart(currentTextNode, tokenMatch.index);
