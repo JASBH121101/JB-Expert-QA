@@ -164,15 +164,29 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     )];
     // Include generic div/span/container text when it owns a real text node.
     // This closes the previous gap where non-semantic visible copy escaped layout inspection.
-    const bodyDescendants = [...document.querySelectorAll("body *")];
-    const directTextElementsInspected = Math.min(bodyDescendants.length, 2500);
-    const directTextScanTruncated = bodyDescendants.length > 2500;
-    const directTextTargets = bodyDescendants.slice(0, 2500)
-      .filter((element) => visible(element) && !ignored(element) &&
-        !element.matches(".sr-only,.visually-hidden,.screen-reader-only") &&
-        [...element.childNodes].some((node) =>
-          node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0
-        ));
+    const directTextTargets = [];
+    const MAX_DIRECT_TEXT_ELEMENTS = 2500;
+    const directTextWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+    let directTextElementsInspected = 0;
+    let currentDirectTextElement = directTextWalker.nextNode();
+    while (currentDirectTextElement &&
+        directTextElementsInspected < MAX_DIRECT_TEXT_ELEMENTS) {
+      directTextElementsInspected += 1;
+      const element = currentDirectTextElement;
+      let ownsDirectText = false;
+      for (const node of element.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0) {
+          ownsDirectText = true;
+          break;
+        }
+      }
+      if (ownsDirectText && visible(element) && !ignored(element) &&
+          !element.matches(".sr-only,.visually-hidden,.screen-reader-only")) {
+        directTextTargets.push(element);
+      }
+      currentDirectTextElement = directTextWalker.nextNode();
+    }
+    const directTextScanTruncated = Boolean(currentDirectTextElement);
     const textTargets = [...new Set([...semanticTextTargets, ...directTextTargets])]
       .filter((element) => visible(element) && !ignored(element) &&
         !element.matches(".sr-only,.visually-hidden,.screen-reader-only")).slice(0, 2200);
