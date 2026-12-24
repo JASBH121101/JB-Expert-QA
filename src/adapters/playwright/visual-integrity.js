@@ -83,6 +83,15 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       return element.tagName.toLowerCase() +
         (classes.length ? "." + classes.map((name) => CSS.escape(name)).join(".") : "");
     };
+    const elementIndexes = new WeakMap();
+    let nextElementIndex = 0;
+    const elementIndexFor = (element) => {
+      if (!elementIndexes.has(element)) {
+        nextElementIndex += 1;
+        elementIndexes.set(element, nextElementIndex);
+      }
+      return elementIndexes.get(element);
+    };
     const clean = (value) => String(value ?? "").normalize("NFKC")
       .toLowerCase().replace(/\s+/g, " ").trim();
     const language = requested || (() => {
@@ -200,6 +209,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let textNodesInspected = 0;
     let wordSamplesInspected = 0;
+    let wordSampleScanTruncated = false;
     let currentTextNode = textWalker.nextNode();
     const longTokenPattern = /[\p{L}\p{N}][\p{L}\p{N}_-]{7,}/gu;
     while (currentTextNode && textNodesInspected < MAX_TEXT_NODES &&
@@ -207,6 +217,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       textNodesInspected += 1;
       const parent = currentTextNode.parentElement;
       const rawText = currentTextNode.textContent ?? "";
+      let remainingWordTokenInNode = false;
       if (parent && rawText.trim() && visible(parent) && !ignored(parent)) {
         const style = getComputedStyle(parent);
         const forcedBreak = style.wordBreak === "break-all" ||
@@ -236,17 +247,26 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
               wordBreak: style.wordBreak,
               overflowWrap: style.overflowWrap,
               fontSizePx: Number.parseFloat(style.fontSize) || null,
-              control: Boolean(controlOwner)
+              control: Boolean(controlOwner),
+              controlElementIndex: controlOwner ? elementIndexFor(controlOwner) : null
             });
+          }
+          if (wordSamplesInspected >= MAX_WORD_SAMPLES) {
+            remainingWordTokenInNode = Boolean(longTokenPattern.exec(rawText));
           }
         }
       }
       currentTextNode = textWalker.nextNode();
+      if (wordSamplesInspected >= MAX_WORD_SAMPLES &&
+          (remainingWordTokenInNode || Boolean(currentTextNode))) {
+        wordSampleScanTruncated = true;
+        break;
+      }
     }
     const textNodeScan = {
       inspected: textNodesInspected,
-      truncated: Boolean(currentTextNode) &&
-        (textNodesInspected >= MAX_TEXT_NODES || wordSamplesInspected >= MAX_WORD_SAMPLES),
+      truncated: wordSampleScanTruncated ||
+        (Boolean(currentTextNode) && textNodesInspected >= MAX_TEXT_NODES),
       wordSamplesInspected,
       wordWrapIssues: wordWrapMetrics.length,
       directTextElementsInspected,
@@ -274,7 +294,7 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         element.clientWidth - paddingLeftPx - paddingRightPx);
       const horizontalExcessPx = Math.max(0, element.scrollWidth - element.clientWidth);
       const splitWordCount = wordWrapMetrics.filter((item) =>
-        item.control && item.selector === selectorFor(element)
+        item.control && item.controlElementIndex === elementIndexFor(element)
       ).length;
       const widthTooNarrow = contentWidthPx <= Math.max(24, fontSizePx * 2.25);
       const wrappingTooDeep = lineCount >= 3;
