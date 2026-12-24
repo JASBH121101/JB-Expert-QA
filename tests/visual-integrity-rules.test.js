@@ -757,3 +757,24 @@ test("moderately narrow labels are warnings and do not become automatic failures
   assert.equal(findings[0].classification, "warning");
   assert.equal(findings[0].severity, "medium");
 });
+
+test("card surface contrast remains an advisory warning rather than a WCAG component failure", () => {
+  const rule = themeContrastRules.find((item) => item.id === "ui-ux.theme-contrast");
+  assert.ok(rule);
+  const findings = rule.evaluate({
+    contrastAnalysis: [{
+      status: "measured",
+      passed: false,
+      contrastRatio: 1.2,
+      requiredRatio: 3,
+      kind: "surface-fill",
+      componentPart: "surface",
+      selector: ".product-card"
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "low");
+  assert.equal(findings[0].evidence.standard, "advisory-surface-separation");
+  assert.match(findings[0].description, /not a WCAG failure/i);
+});
