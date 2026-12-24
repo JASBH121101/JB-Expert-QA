@@ -162,6 +162,27 @@ export async function collectThemeContext(page) {
       }
     }
 
+    // Measure meaningful card/panel/container fills against the surrounding surface.
+    // These are advisory visual-separation observations, not WCAG non-text component
+    // conformance failures; text inside each surface is measured independently above.
+    const surfaceSelector = [
+      "[class*='card']", "[class*='panel']", "[class*='surface']",
+      "[data-qa-surface]", "article", "aside", "section", "fieldset",
+      "[role='region']", "[role='dialog']"
+    ].join(",");
+    const excludedSurfaceControls = "button,input,select,textarea,[role='button'],[role='tab'],[role='checkbox'],[role='radio'],[role='switch']";
+    for (const element of [...document.querySelectorAll(surfaceSelector)].slice(0, 300)) {
+      if (!isVisible(element) || element.matches(excludedSurfaceControls)) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 24) continue;
+      const style = getComputedStyle(element);
+      if (!hasVisibleAlpha(style.backgroundColor)) continue;
+      const parentBackground = style.backgroundImage && style.backgroundImage !== "none"
+        ? { status: "inconclusive", reason: "surface-background-image-or-gradient", layers: [] }
+        : backgroundFor(element.parentElement ?? element);
+      addNonTextSample(element, "surface-fill", style.backgroundColor, "surface", parentBackground);
+    }
+
     const graphicSelector = [
       "svg path", "svg circle", "svg ellipse", "svg rect", "svg line",
       "svg polyline", "svg polygon"
