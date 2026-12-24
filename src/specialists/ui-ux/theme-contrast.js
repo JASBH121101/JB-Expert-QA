@@ -10,8 +10,9 @@ export const themeContrastRules = [
         .filter((sample) => sample.status === "measured" && sample.passed === false)
         .map((sample, index) => {
           const hasPassingVisibleBoundary = sample.kind === "component-fill" &&
+            Number.isInteger(sample.componentIndex) &&
             contrastSamples.some((candidate) =>
-              candidate.selector === sample.selector &&
+              candidate.componentIndex === sample.componentIndex &&
               candidate.kind === "component-boundary" &&
               candidate.state === sample.state &&
               candidate.status === "measured" &&
@@ -52,6 +53,7 @@ export const themeContrastRules = [
               fontWeight: sample.fontWeight,
               kind: sample.kind,
               componentPart: sample.componentPart ?? null,
+              componentIndex: sample.componentIndex ?? null,
               standard: sample.kind === "surface-fill"
                 ? "advisory-surface-separation"
                 : hasPassingVisibleBoundary
