@@ -544,7 +544,7 @@ test("browser and filesystem errors are redacted and ephemeral screenshot output
 
 test("private destinations are rejected by the canonical URL safety guard", async () => {
   const adapter = createVisualQaEngineAdapter();
-  const secret = "visual-query-secret-123";
+  const secret = "test-visual-query-redaction-123";
   await assert.rejects(
     adapter.run({ url: "http://127.0.0.1/?token=" + secret }),
     (error) => error instanceof VisualQaAdapterError &&
