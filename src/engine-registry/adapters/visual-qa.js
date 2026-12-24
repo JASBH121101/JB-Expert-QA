@@ -29,7 +29,9 @@ const CAPABILITIES = Object.freeze([
   "interactive-state-exploration",
   "axe-accessibility-scan",
   "visual-asset-readiness-audit",
-  "image-resource-integrity-audit"
+  "image-resource-integrity-audit",
+  "generic-text-flow-inspection",
+  "button-label-compression-audit"
 ]);
 
 export const VISUAL_QA_ADAPTER_ID = ADAPTER_ID;
@@ -275,6 +277,10 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
   let interactionStates = 0;
   let interactionOverlaps = 0;
   let inferredLayoutsMeasured = 0;
+  let textNodesInspected = 0;
+  let textNodeScansTruncated = 0;
+  let brokenWordWrapsMeasured = 0;
+  let narrowInteractiveLabelsMeasured = 0;
   let axeViolations = 0;
   let visualReadinessComplete = true;
   let visualImagesMeasured = 0;
@@ -295,7 +301,12 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       throw new VisualQaAdapterError("UNSAFE_AUDIT_RESULT", "Visual QA returned unsafe viewport dimensions");
     }
     rulesWithErrors += item.execution.filter((entry) => entry?.status === "error").length;
-    inferredLayoutsMeasured += finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200);
+    const layoutSummary = item.evidence?.layoutIntegrity ?? {};
+    inferredLayoutsMeasured += finiteInteger(layoutSummary.inferredLayoutPairsMeasured, 200);
+    textNodesInspected += finiteInteger(layoutSummary.textNodesInspected, 2500);
+    if (layoutSummary.textNodeScanTruncated === true) textNodeScansTruncated += 1;
+    brokenWordWrapsMeasured += finiteInteger(layoutSummary.brokenWordWrapCount, 800);
+    narrowInteractiveLabelsMeasured += finiteInteger(layoutSummary.narrowInteractiveLabelCount, 2200);
     const viewportOverflow = item.evidence?.viewportOverflow;
     if (viewportOverflow?.hasHorizontalOverflow === true) {
       horizontalOverflowViewports += 1;
@@ -363,7 +374,13 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       score: typeof item.score === "number" && Number.isFinite(item.score)
         ? Math.max(0, Math.min(100, item.score)) : null,
       findingsCount: item.findings.length,
-      inferredLayoutsMeasured: finiteInteger(item.evidence?.layoutIntegrity?.inferredLayoutPairsMeasured, 200),
+      inferredLayoutsMeasured: finiteInteger(layoutSummary.inferredLayoutPairsMeasured, 200),
+      textFlow: Object.freeze({
+        textNodesInspected: finiteInteger(layoutSummary.textNodesInspected, 2500),
+        scanTruncated: layoutSummary.textNodeScanTruncated === true,
+        brokenWordWraps: finiteInteger(layoutSummary.brokenWordWrapCount, 800),
+        narrowInteractiveLabels: finiteInteger(layoutSummary.narrowInteractiveLabelCount, 2200)
+      }),
       horizontalOverflow: viewportOverflow ? Object.freeze({
         detected: viewportOverflow.hasHorizontalOverflow === true,
         excessPx: finiteInteger(viewportOverflow.horizontalOverflowPx, 100000),
@@ -439,6 +456,10 @@ function summarizeReport(report, { expectedViewports, themes, baselineEnabled, i
       interactionStates,
       interactionOverlaps,
       inferredLayoutsMeasured,
+      textNodesInspected,
+      textNodeScansTruncated,
+      brokenWordWrapsMeasured,
+      narrowInteractiveLabelsMeasured,
       horizontalOverflowViewports,
       maxHorizontalOverflowPx,
       visualReadinessComplete,
