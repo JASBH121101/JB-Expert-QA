@@ -5,54 +5,75 @@ export const themeContrastRules = [
     id: "ui-ux.theme-contrast",
     specialist: "ui-ux",
     evaluate(context) {
-      return getElements(context, "contrastAnalysis")
+      const contrastSamples = getElements(context, "contrastAnalysis");
+      return contrastSamples
         .filter((sample) => sample.status === "measured" && sample.passed === false)
-        .map((sample, index) => ({
-          id: "UIUX-005-" + (index + 1),
-          title: sample.kind === "surface-fill"
-            ? "Card or container surface contrast may be too subtle"
-            : sample.kind === "text" || sample.kind === "placeholder"
-              ? "Text contrast is below WCAG AA"
-              : "Non-text UI contrast is below WCAG AA",
-          description: sample.kind === "surface-fill"
-            ? "The " + (sample.selector ?? "surface") + " fill has a " +
-              sample.contrastRatio + ":1 contrast ratio against its surrounding surface. This is an advisory visual-separation check, not a WCAG failure."
-            : sample.kind === "placeholder"
-              ? "A placeholder has a contrast ratio of " + sample.contrastRatio +
-                ":1; the required ratio is " + sample.requiredRatio + ":1."
-              : sample.kind === "text"
-                ? "Text has a contrast ratio of " + sample.contrastRatio +
-                  ":1; the required ratio is " + sample.requiredRatio + ":1."
-                : "The " + sample.kind + " (" + (sample.componentPart ?? "component") +
-                  ") has a contrast ratio of " + sample.contrastRatio +
-                  ":1; the required ratio is " + sample.requiredRatio + ":1.",
-          severity: sample.kind === "surface-fill"
-            ? "low" : sample.contrastRatio < 3 ? "high" : "medium",
-          classification: sample.kind === "surface-fill" ? "warning" : "failure",
-          location: sample.selector,
-          evidence: {
-            contrastRatio: sample.contrastRatio,
-            requiredRatio: sample.requiredRatio,
-            fontSizePx: sample.fontSizePx,
-            fontWeight: sample.fontWeight,
-            kind: sample.kind,
-            componentPart: sample.componentPart ?? null,
-            standard: sample.kind === "surface-fill"
-              ? "advisory-surface-separation"
-              : sample.kind === "text" || sample.kind === "placeholder"
-                ? "WCAG 1.4.3"
-                : "WCAG 1.4.11",
-            theme: context.themeAudit?.requestedColorScheme ?? null,
-            state: sample.state ?? "default",
-            interactionState: sample.interactionState ?? null,
-            triggerSelector: sample.triggerSelector ?? null
-          },
-          recommendation: sample.kind === "surface-fill"
-            ? "Review whether the card or panel needs clearer visual separation from its parent surface. Adjust its fill or outline only when the grouping is important; subtle tonal layering can be intentional and this advisory is not a WCAG conformance failure."
-            : sample.kind === "text" || sample.kind === "placeholder"
-              ? "Adjust the text or effective background color to meet WCAG 2.2 AA (4.5:1 normal text, 3:1 large text). Verify both themes."
-              : "Adjust the component boundary, fill, focus indicator, or icon color to achieve at least 3:1 against its adjacent background. Verify both themes."
-        }));
+        .map((sample, index) => {
+          const hasPassingVisibleBoundary = sample.kind === "component-fill" &&
+            contrastSamples.some((candidate) =>
+              candidate.selector === sample.selector &&
+              candidate.kind === "component-boundary" &&
+              candidate.state === sample.state &&
+              candidate.status === "measured" &&
+              candidate.passed === true
+            );
+          const advisory = sample.kind === "surface-fill" || hasPassingVisibleBoundary;
+          return {
+            id: "UIUX-005-" + (index + 1),
+            title: sample.kind === "surface-fill"
+              ? "Card or container surface contrast may be too subtle"
+              : hasPassingVisibleBoundary
+                ? "Control fill is subtle but its visible boundary passes"
+                : sample.kind === "text" || sample.kind === "placeholder"
+                  ? "Text contrast is below WCAG AA"
+                  : "Non-text UI contrast is below WCAG AA",
+            description: sample.kind === "surface-fill"
+              ? "The " + (sample.selector ?? "surface") + " fill has a " +
+                sample.contrastRatio + ":1 contrast ratio against its surrounding surface. This is an advisory visual-separation check, not a WCAG failure."
+              : hasPassingVisibleBoundary
+                ? "The " + (sample.selector ?? "control") + " fill has a " +
+                  sample.contrastRatio + ":1 contrast ratio, while its visible boundary meets the required contrast. The fill measurement is advisory and does not by itself indicate a WCAG failure."
+                : sample.kind === "placeholder"
+                  ? "A placeholder has a contrast ratio of " + sample.contrastRatio +
+                    ":1; the required ratio is " + sample.requiredRatio + ":1."
+                  : sample.kind === "text"
+                    ? "Text has a contrast ratio of " + sample.contrastRatio +
+                      ":1; the required ratio is " + sample.requiredRatio + ":1."
+                    : "The " + sample.kind + " (" + (sample.componentPart ?? "component") +
+                      ") has a contrast ratio of " + sample.contrastRatio +
+                      ":1; the required ratio is " + sample.requiredRatio + ":1.",
+            severity: advisory ? "low" : sample.contrastRatio < 3 ? "high" : "medium",
+            classification: advisory ? "warning" : "failure",
+            location: sample.selector,
+            evidence: {
+              contrastRatio: sample.contrastRatio,
+              requiredRatio: sample.requiredRatio,
+              fontSizePx: sample.fontSizePx,
+              fontWeight: sample.fontWeight,
+              kind: sample.kind,
+              componentPart: sample.componentPart ?? null,
+              standard: sample.kind === "surface-fill"
+                ? "advisory-surface-separation"
+                : hasPassingVisibleBoundary
+                  ? "advisory-control-fill-with-passing-boundary"
+                  : sample.kind === "text" || sample.kind === "placeholder"
+                    ? "WCAG 1.4.3"
+                    : "WCAG 1.4.11",
+              visibleBoundaryPasses: hasPassingVisibleBoundary,
+              theme: context.themeAudit?.requestedColorScheme ?? null,
+              state: sample.state ?? "default",
+              interactionState: sample.interactionState ?? null,
+              triggerSelector: sample.triggerSelector ?? null
+            },
+            recommendation: sample.kind === "surface-fill"
+              ? "Review whether the card or panel needs clearer visual separation from its parent surface. Adjust its fill or outline only when the grouping is important; subtle tonal layering can be intentional and this advisory is not a WCAG conformance failure."
+              : hasPassingVisibleBoundary
+                ? "The visible control boundary already meets the 3:1 threshold. Keep the separate fill measurement as a design-quality signal; do not treat the fill alone as a WCAG 1.4.11 failure unless the fill is independently required to identify the control or its state."
+                : sample.kind === "text" || sample.kind === "placeholder"
+                  ? "Adjust the text or effective background color to meet WCAG 2.2 AA (4.5:1 normal text, 3:1 large text). Verify both themes."
+                  : "Adjust the component boundary, fill, focus indicator, or icon color to achieve at least 3:1 against its adjacent background. Verify both themes."
+          };
+        });
     }
   },
   {
