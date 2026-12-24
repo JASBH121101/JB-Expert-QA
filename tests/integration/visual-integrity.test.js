@@ -720,3 +720,83 @@ test("desktop visual audit can prepare an isolated synthetic Admin session befor
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("button label geometry ignores decorative icon fragments and long copy inside card surfaces", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Button label geometry</title>
+      <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; }
+        main { width: 1000px; padding: 24px; }
+        button { font: 13px Arial, sans-serif; }
+        #normal-icon-label {
+          display: inline-flex; align-items: center; gap: 10px;
+          width: 280px; min-height: 48px; padding: 10px 14px;
+        }
+        #compressed-label {
+          display: block; width: 100px; padding: 8px;
+          white-space: normal; line-height: 1.2;
+        }
+        #product-card-action {
+          display: grid; grid-template-columns: 90px minmax(0,1fr);
+          gap: 10px; width: 340px; min-height: 260px; padding: 12px;
+          text-align: left;
+        }
+        #product-card-action .product-copy { display: grid; gap: 7px; }
+      </style>
+    </head><body><main>
+      <button id="normal-icon-label" type="button">
+        <span aria-hidden="true">▥</span>
+        <span><strong>Análisis del negocio</strong></span>
+        <span aria-hidden="true">›</span>
+      </button>
+      <button id="compressed-label" type="button">
+        Guardar configuración completa del catálogo
+      </button>
+      <button id="product-card-action" type="button">
+        <span aria-hidden="true">Imagen</span>
+        <span class="product-copy">
+          <strong>Invictus clásico</strong>
+          <span>Perfil aromático: cítrico, amaderado, fresco y acuático.</span>
+          <span>Disponibles: 2 unidades</span>
+          <strong>C$ 780.00</strong>
+          <span>Ver detalles</span>
+        </span>
+      </button>
+    </main></body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  try {
+    const report = await auditUrl(url, {
+      config: { ...config, thresholds: { ...config.thresholds, minimumScore: 0 } },
+      viewport: { width: 1280, height: 900 },
+      timeout: 10000,
+      runAxe: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "es"
+    });
+    const metrics = report.evidence.layoutIntegrity.buttonLabelMetrics;
+    assert.equal(metrics.some(item => item.selector === "#normal-icon-label"), false,
+      "decorative icon and arrow fragments must not make a one-line label appear multi-line");
+    const compressed = metrics.find(item => item.selector === "#compressed-label");
+    assert.ok(compressed, "a genuinely compressed multi-line label must remain detectable");
+    assert.equal(compressed.wrappingTooDeep, true);
+    assert.ok(compressed.lineCount >= 3);
+    assert.equal(metrics.some(item => item.selector === "#product-card-action"), false,
+      "structured product-card copy must not be classified as one compressed button label");
+    assert.ok(report.diagnostics.some(item =>
+      item.ruleId === "ui-ux.narrow-interactive-labels" &&
+      item.location === "#compressed-label" &&
+      item.classification === "failure"
+    ));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
