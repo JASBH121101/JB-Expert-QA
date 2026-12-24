@@ -580,10 +580,16 @@ test("desktop visual audit detects hyphenated words, tiny buttons and a sticky s
       item.selector === "#small-control" && item.widthPx === 28 && item.heightPx === 24
     ), "undersized buttons must be reported");
     const sidebar = evidence.sidebarViewportMetrics.find((item) =>
-      item.selector === "#admin-sidebar"
+      item.selector === "#admin-sidebar" && item.scrollPosition === "top"
     );
     assert.ok(sidebar);
     assert.ok(sidebar.outsideViewportEdges.includes("bottom"));
+    assert.ok(evidence.sidebarViewportMetrics.some((item) =>
+      item.selector === "#admin-sidebar" && item.scrollPosition === "middle"
+    ), "sticky navigation must be checked while the document is scrolled");
+    assert.ok(evidence.sidebarViewportMetrics.some((item) =>
+      item.selector === "#admin-sidebar" && item.scrollPosition === "bottom"
+    ), "sticky navigation must be checked at the document end");
     assert.ok(viewport.findings.some((item) =>
       item.ruleId === "ui-ux.sidebar-viewport-containment" &&
       item.classification === "failure"
