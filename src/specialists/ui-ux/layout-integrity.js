@@ -42,7 +42,7 @@ export const layoutIntegrityRules = [
       return (context.layoutIntegrity?.wordWrapMetrics ?? []).map((item, index) => ({
         id: "UIUX-022-" + (index + 1),
         title: item.control
-          ? "Button label is split inside a word"
+          ? "Interactive label is split inside a word"
           : "Visible text is split inside a word",
         description: item.selector + " splits the token \"" + String(item.text ?? "").slice(0, 60) +
           "\" across " + Number(item.lineCount || 0) + " rendered lines using " +
@@ -59,6 +59,7 @@ export const layoutIntegrityRules = [
           fragmentCount: item.fragmentCount,
           wordBreak: item.wordBreak,
           overflowWrap: item.overflowWrap,
+          hyphens: item.hyphens ?? "unknown",
           fontSizePx: item.fontSizePx,
           control: item.control === true
         },
