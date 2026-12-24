@@ -149,3 +149,24 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
     "low-contrast card surfaces should be reported as advisory warnings, not WCAG failures"
   );
 });
+
+test("word sample cap is reported when the final text node still has uninspected tokens", {
+  timeout: 45000,
+  skip: !browserAvailable && "Install Chromium with npx playwright install chromium to run browser diagnostics."
+}, async () => {
+  const tokens = "abcdefgh ".repeat(801);
+  const html = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">" +
+    "<style>body{margin:0}#word-cap{display:block;width:2px;height:2px;overflow:hidden;" +
+    "font-size:1px;line-height:1px;word-break:break-all}</style></head>" +
+    "<body><div id=\"word-cap\">" + tokens + "</div></body></html>";
+  const report = await withServer(html, (url) => auditUrl(url, {
+    config,
+    viewport: { width: 390, height: 844 },
+    timeout: 15000,
+    runAxe: false,
+    allowPrivateNetworks: true
+  }));
+  assert.equal(report.evidence.textNodeScan.wordSamplesInspected, 800);
+  assert.equal(report.evidence.textNodeScan.truncated, true,
+    "the collector must report tokens left uninspected even when the last text node has no successor");
+});
