@@ -1,9 +1,9 @@
 import { auditViewports, DEFAULT_VIEWPORTS } from "../playwright/audit-url.js";
 
 export const RESPONSIVE_QA_LIMITS = Object.freeze({
-  maxViewports: 16,
+  maxViewports: 18,
   maxThemes: 2,
-  maxResults: 32,
+  maxResults: 36,
   maxFindingsPerViewport: 25,
   maxInteractionActions: 8
 });
@@ -11,7 +11,7 @@ export const RESPONSIVE_QA_LIMITS = Object.freeze({
 function validateMatrix(viewports, themes) {
   if (!Array.isArray(viewports) || viewports.length < 1 ||
       viewports.length > RESPONSIVE_QA_LIMITS.maxViewports) {
-    throw new TypeError("Responsive QA supports 1 to 16 viewports");
+    throw new TypeError("Responsive QA supports 1 to 18 viewports");
   }
   if (!Array.isArray(themes) || themes.length < 1 ||
       themes.length > RESPONSIVE_QA_LIMITS.maxThemes ||
@@ -20,7 +20,7 @@ function validateMatrix(viewports, themes) {
     throw new TypeError("Responsive QA themes must contain light, dark, or both without duplicates");
   }
   if (viewports.length * themes.length > RESPONSIVE_QA_LIMITS.maxResults) {
-    throw new TypeError("Responsive QA result matrix exceeds the 32-result limit");
+    throw new TypeError("Responsive QA result matrix exceeds the 36-result limit");
   }
 }
 
