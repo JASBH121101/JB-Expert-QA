@@ -127,3 +127,28 @@ test("interaction labels do not override disabled component exemptions", () => {
 test("contrast thresholds reject invalid configuration", () => {
   assert.throws(() => analyzeContrastSamples([], { normalTextRatio: 0 }), /between 1 and 21/);
 });
+
+test("visible component fills are measured separately from their borders", () => {
+  const results = analyzeContrastSamples([
+    {
+      selector: "#outlined-button",
+      kind: "component-fill",
+      componentPart: "background",
+      foreground: "#333333",
+      backgroundStatus: "resolved",
+      backgroundLayers: ["#111111"]
+    },
+    {
+      selector: "#outlined-button",
+      kind: "component-boundary",
+      componentPart: "top",
+      foreground: "#ffffff",
+      backgroundStatus: "resolved",
+      backgroundLayers: ["#111111"]
+    }
+  ]);
+  assert.equal(results[0].status, "measured");
+  assert.equal(results[0].requiredRatio, 3);
+  assert.equal(results[0].passed, false);
+  assert.equal(results[1].passed, true);
+});

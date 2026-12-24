@@ -19,7 +19,7 @@ npm run audit -- https://example.com --matrix
 npm run audit -- https://example.com --matrix --explore-interactions
 ~~~
 
-The default viewport is 1365×900; **--mobile** uses 390×844. The matrix checks mobile (390×844), tablet (768×1024), and desktop (1365×900).
+The default viewport is 1365×900; **--mobile** uses 390×844. The standard matrix checks mobile (390×844), tablet (768×1024), and desktop (1365×900). The full matrix adds narrow-phone, breakpoint, laptop, 1440px desktop, 1920px wide-monitor, and 2560px ultrawide coverage (18 widths total). The full visual adapter can pair all 18 widths with light and dark themes for up to 36 captures.
 
 ## Dual light/dark theme audit
 
@@ -46,7 +46,7 @@ npm run audit -- https://example.com --matrix --themes=light,dark --screenshots=
 npm run audit -- https://example.com --matrix --themes=light,dark --screenshots=artifacts/themes --baseline-dir=visual-baselines --diff-dir=artifacts/theme-diffs --format=html --output=artifacts/theme-report.html
 ~~~
 
-The deterministic contrast analyzer calculates WCAG text contrast from computed foreground colors and composited solid background-color layers. Normal text uses 4.5:1 and large text uses 3:1. Placeholders are sampled separately. It also checks detectable non-text component fills, visible borders, focus outlines, and inline SVG fills/strokes against their adjacent solid backgrounds using 3:1 (WCAG 1.4.11). Controls identified as disabled are recorded as exempt rather than failed. Background images/gradients, backdrop filters, ancestor opacity, unsupported color formats, and transparent background chains are marked **inconclusive** rather than reported as a pass or a failure. This is deliberately conservative; it does not yet determine pixel-level contrast over images, complex pseudo-element overlays, or every non-text control boundary.
+The deterministic contrast analyzer calculates WCAG text contrast from computed foreground colors and composited solid background-color layers. Visible control fills are sampled independently from visible borders. When a visible border itself meets 3:1, a low-contrast fill remains a separate advisory design signal rather than a WCAG failure; when no measured boundary passes, the fill can remain a WCAG 1.4.11 failure. Recognizable card/panel/container fills are compared with the surrounding surface as advisory visual-separation findings, not automatic WCAG failures. Normal text uses 4.5:1 and large text uses 3:1. Placeholders are sampled separately. It also checks detectable non-text component fills, visible borders, focus outlines, and inline SVG fills/strokes against their adjacent solid backgrounds using 3:1 (WCAG 1.4.11). Controls identified as disabled are recorded as exempt rather than failed. Background images/gradients, backdrop filters, ancestor opacity, unsupported color formats, and transparent background chains are marked **inconclusive** rather than reported as a pass or a failure. This is deliberately conservative; it does not yet determine pixel-level contrast over images, complex pseudo-element overlays, or every non-text control boundary.
 
 The report compares root/body custom-property values between the light and dark runs for each viewport. It lists changed, unchanged, light-only, and dark-only tokens. It also inventories literal color declarations from readable CSS rules; literal colors are evidence for review, not automatic failures. Cross-origin stylesheets whose CSSOM is inaccessible are counted separately.
 
@@ -105,6 +105,14 @@ Formats: **json** (default), **markdown**, and **html**. Reports include target,
 - **Consistency:** image-ratio and action-height variation in detected repeated card components.
 
 axe-core runs locally in the browser as a free open-source accessibility engine; it does not call a hosted AI service.
+
+## Text flow and interactive-label diagnostics
+
+The visual collector inspects semantic controls and headings as before, and also includes visible generic containers that own direct text nodes. Direct-text discovery is capped at 2,500 body descendants and reports `directTextElementsInspected` plus `directTextScanTruncated`. Word-flow inspection is separately capped at 2,500 text nodes and 800 candidate tokens; `textNodeScan.inspected`, `textNodeScan.truncated`, and `textNodeScan.wordSamplesInspected` describe that pass.
+
+Long unbroken letter/number tokens are checked when CSS forces word-break: break-all or overflow-wrap: anywhere/break-word. The collector measures rendered text fragments and reports tokens that are actually split across multiple lines. This is a deterministic layout signal; long URLs and identifiers may intentionally need emergency wrapping and still require context review.
+
+Visible text labels in buttons and role=button controls are measured for available content width, rendered line count, horizontal clipping and forced word splits. Icon-only buttons are excluded. Narrow labels produce a dedicated finding with the viewport, measured content width, font size and line count; especially severe compression is distinguished from an advisory two-line label.
 
 ## Interactive overlap detection
 

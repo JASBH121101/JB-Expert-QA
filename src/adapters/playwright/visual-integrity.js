@@ -83,6 +83,15 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       return element.tagName.toLowerCase() +
         (classes.length ? "." + classes.map((name) => CSS.escape(name)).join(".") : "");
     };
+    const elementIndexes = new WeakMap();
+    let nextElementIndex = 0;
+    const elementIndexFor = (element) => {
+      if (!elementIndexes.has(element)) {
+        nextElementIndex += 1;
+        elementIndexes.set(element, nextElementIndex);
+      }
+      return elementIndexes.get(element);
+    };
     const clean = (value) => String(value ?? "").normalize("NFKC")
       .toLowerCase().replace(/\s+/g, " ").trim();
     const language = requested || (() => {
@@ -159,10 +168,156 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       }
     }
 
-    const textTargets = [...document.querySelectorAll(
-      "button,a,[role='button'],[role='link'],label,input,textarea,select,small,h1,h2,h3,h4,h5,h6,p,li,summary,[data-qa-text]"
-    )].filter((element) => visible(element) && !ignored(element) &&
-      !element.matches(".sr-only,.visually-hidden,.screen-reader-only")).slice(0, 1800);
+    const semanticTextTargets = [...document.querySelectorAll(
+      "button,a,[role='button'],[role='link'],label,input,textarea,select,small,h1,h2,h3,h4,h5,h6,p,li,summary,[aria-label],[title],[data-qa-text]"
+    )];
+    // Include generic div/span/container text when it owns a real text node.
+    // This closes the previous gap where non-semantic visible copy escaped layout inspection.
+    const directTextTargets = [];
+    const MAX_DIRECT_TEXT_ELEMENTS = 2500;
+    const directTextWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+    let directTextElementsInspected = 0;
+    let currentDirectTextElement = directTextWalker.nextNode();
+    while (currentDirectTextElement &&
+        directTextElementsInspected < MAX_DIRECT_TEXT_ELEMENTS) {
+      directTextElementsInspected += 1;
+      const element = currentDirectTextElement;
+      let ownsDirectText = false;
+      for (const node of element.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim().length > 0) {
+          ownsDirectText = true;
+          break;
+        }
+      }
+      if (ownsDirectText && visible(element) && !ignored(element) &&
+          !element.matches(".sr-only,.visually-hidden,.screen-reader-only")) {
+        directTextTargets.push(element);
+      }
+      currentDirectTextElement = directTextWalker.nextNode();
+    }
+    const directTextScanTruncated = Boolean(currentDirectTextElement);
+    const textTargets = [...new Set([...semanticTextTargets, ...directTextTargets])]
+      .filter((element) => visible(element) && !ignored(element) &&
+        !element.matches(".sr-only,.visually-hidden,.screen-reader-only")).slice(0, 2200);
+
+    // Inspect long tokens at text-node level. Multiple rendered line fragments for a
+    // single unbroken word, combined with break-all/anywhere rules, is a strong signal
+    // of pathological wrapping rather than ordinary wrapping at spaces.
+    const wordWrapMetrics = [];
+    const MAX_TEXT_NODES = 2500;
+    const MAX_WORD_SAMPLES = 800;
+    const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let textNodesInspected = 0;
+    let wordSamplesInspected = 0;
+    let wordSampleScanTruncated = false;
+    let currentTextNode = textWalker.nextNode();
+    const longTokenPattern = /[\p{L}\p{N}][\p{L}\p{N}_-]{7,}/gu;
+    while (currentTextNode && textNodesInspected < MAX_TEXT_NODES &&
+        wordSamplesInspected < MAX_WORD_SAMPLES) {
+      textNodesInspected += 1;
+      const parent = currentTextNode.parentElement;
+      const rawText = currentTextNode.textContent ?? "";
+      let remainingWordTokenInNode = false;
+      if (parent && rawText.trim() && visible(parent) && !ignored(parent)) {
+        const style = getComputedStyle(parent);
+        const forcedBreak = style.wordBreak === "break-all" ||
+          style.overflowWrap === "anywhere" || style.overflowWrap === "break-word";
+        if (forcedBreak) {
+          longTokenPattern.lastIndex = 0;
+          let tokenMatch;
+          while (wordSamplesInspected < MAX_WORD_SAMPLES &&
+              (tokenMatch = longTokenPattern.exec(rawText))) {
+            wordSamplesInspected += 1;
+            const range = document.createRange();
+            range.setStart(currentTextNode, tokenMatch.index);
+            range.setEnd(currentTextNode, tokenMatch.index + tokenMatch[0].length);
+            const fragments = [...range.getClientRects()].filter((rect) =>
+              rect.width > 0 && rect.height > 0
+            );
+            const lineTops = [...new Set(fragments.map((rect) => Math.round(rect.top * 2) / 2))];
+            if (lineTops.length < 2) continue;
+            const controlOwner = parent.closest("button,[role='button']");
+            const owner = controlOwner ?? parent;
+            wordWrapMetrics.push({
+              selector: selectorFor(owner),
+              text: tokenMatch[0].slice(0, 100),
+              tokenLength: tokenMatch[0].length,
+              lineCount: lineTops.length,
+              fragmentCount: fragments.length,
+              wordBreak: style.wordBreak,
+              overflowWrap: style.overflowWrap,
+              fontSizePx: Number.parseFloat(style.fontSize) || null,
+              control: Boolean(controlOwner),
+              controlElementIndex: controlOwner ? elementIndexFor(controlOwner) : null
+            });
+          }
+          if (wordSamplesInspected >= MAX_WORD_SAMPLES) {
+            remainingWordTokenInNode = Boolean(longTokenPattern.exec(rawText));
+          }
+        }
+      }
+      currentTextNode = textWalker.nextNode();
+      if (wordSamplesInspected >= MAX_WORD_SAMPLES &&
+          (remainingWordTokenInNode || Boolean(currentTextNode))) {
+        wordSampleScanTruncated = true;
+        break;
+      }
+    }
+    const textNodeScan = {
+      inspected: textNodesInspected,
+      truncated: wordSampleScanTruncated ||
+        (Boolean(currentTextNode) && textNodesInspected >= MAX_TEXT_NODES),
+      wordSamplesInspected,
+      wordWrapIssues: wordWrapMetrics.length,
+      directTextElementsInspected,
+      directTextScanTruncated
+    };
+
+    // Evaluate visible text labels inside buttons independently from target-size checks.
+    // Icon-only buttons are ignored; visible labels that need three or more lines or
+    // have almost no available content width are surfaced with measurable evidence.
+    const buttonLabelMetrics = [];
+    for (const element of textTargets.filter((item) => item.matches("button,[role='button']"))) {
+      const label = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (label.length < 5) continue;
+      const style = getComputedStyle(element);
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const fragments = [...range.getClientRects()].filter((rect) =>
+        rect.width > 0 && rect.height > 0
+      );
+      const lineCount = new Set(fragments.map((rect) => Math.round(rect.top * 2) / 2)).size;
+      const fontSizePx = Number.parseFloat(style.fontSize) || 0;
+      const paddingLeftPx = Number.parseFloat(style.paddingLeft) || 0;
+      const paddingRightPx = Number.parseFloat(style.paddingRight) || 0;
+      const contentWidthPx = Math.max(0,
+        element.clientWidth - paddingLeftPx - paddingRightPx);
+      const horizontalExcessPx = Math.max(0, element.scrollWidth - element.clientWidth);
+      const splitWordCount = wordWrapMetrics.filter((item) =>
+        item.control && item.controlElementIndex === elementIndexFor(element)
+      ).length;
+      const widthTooNarrow = contentWidthPx <= Math.max(24, fontSizePx * 2.25);
+      const wrappingTooDeep = lineCount >= 3;
+      const clippedLabel = horizontalExcessPx > 2;
+      const splitInsideButton = splitWordCount > 0 && contentWidthPx < fontSizePx * 4;
+      if (!widthTooNarrow && !wrappingTooDeep && !clippedLabel && !splitInsideButton) continue;
+      buttonLabelMetrics.push({
+        selector: selectorFor(element),
+        text: label.slice(0, 140),
+        textLength: label.length,
+        widthPx: Math.round(element.getBoundingClientRect().width),
+        heightPx: Math.round(element.getBoundingClientRect().height),
+        contentWidthPx: Math.round(contentWidthPx),
+        fontSizePx: Number(fontSizePx.toFixed(2)),
+        lineCount,
+        horizontalExcessPx,
+        splitWordCount,
+        widthTooNarrow,
+        wrappingTooDeep,
+        clippedLabel
+      });
+    }
+
     const clippedText = [];
     const clippedByAncestor = [];
     const seenClipping = new Set();
@@ -594,10 +749,17 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       },
       layoutIntegrity: {
         clippedText, clippedByAncestor, containerMetrics, viewportOverflow,
-        typographyMetrics, layoutPairs, inferredLayoutPairs, carouselMetrics,
+        typographyMetrics, wordWrapMetrics, buttonLabelMetrics, textNodeScan,
+        layoutPairs, inferredLayoutPairs, carouselMetrics,
         summary: {
           clippedTextCount: clippedText.length,
           clippedByAncestorCount: clippedByAncestor.length,
+          textNodesInspected: textNodeScan.inspected,
+          textNodeScanTruncated: textNodeScan.truncated,
+          directTextElementsInspected: textNodeScan.directTextElementsInspected,
+          directTextScanTruncated: textNodeScan.directTextScanTruncated,
+          brokenWordWrapCount: wordWrapMetrics.length,
+          narrowInteractiveLabelCount: buttonLabelMetrics.length,
           containersMeasured: containerMetrics.length,
           hasHorizontalOverflow: viewportOverflow.hasHorizontalOverflow,
           horizontalOverflowPx: viewportOverflow.horizontalOverflowPx,

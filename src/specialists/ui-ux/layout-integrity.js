@@ -36,6 +36,76 @@ export const layoutIntegrityRules = [
     }
   },
   {
+    id: "ui-ux.broken-word-wrapping",
+    specialist: "ui-ux",
+    evaluate(context) {
+      return (context.layoutIntegrity?.wordWrapMetrics ?? []).map((item, index) => ({
+        id: "UIUX-022-" + (index + 1),
+        title: item.control
+          ? "Button label is split inside a word"
+          : "Visible text is split inside a word",
+        description: item.selector + " splits the token \"" + String(item.text ?? "").slice(0, 60) +
+          "\" across " + Number(item.lineCount || 0) + " rendered lines using " +
+          "word-break: " + String(item.wordBreak ?? "unknown") + " and overflow-wrap: " +
+          String(item.overflowWrap ?? "unknown") + ".",
+        severity: item.control ? "high" : "medium",
+        classification: item.control ? "failure" : "warning",
+        location: item.selector ?? null,
+        evidence: {
+          kind: "broken-word-wrapping",
+          token: item.text,
+          tokenLength: item.tokenLength,
+          lineCount: item.lineCount,
+          fragmentCount: item.fragmentCount,
+          wordBreak: item.wordBreak,
+          overflowWrap: item.overflowWrap,
+          fontSizePx: item.fontSizePx,
+          control: item.control === true
+        },
+        recommendation: "Restore normal word wrapping for ordinary labels. Avoid word-break: break-all and overflow-wrap: anywhere on general interface copy; reserve emergency wrapping for long URLs or identifiers, and give buttons enough width for their visible labels."
+      }));
+    }
+  },
+  {
+    id: "ui-ux.narrow-interactive-labels",
+    specialist: "ui-ux",
+    evaluate(context) {
+      return (context.layoutIntegrity?.buttonLabelMetrics ?? []).map((item, index) => {
+        const fontSize = Number(item.fontSizePx || 0);
+        const contentWidth = Number(item.contentWidthPx || 0);
+        const severe = Number(item.lineCount || 0) >= 4 ||
+          (fontSize > 0 && contentWidth <= fontSize * 1.5) ||
+          Number(item.horizontalExcessPx || 0) > 12;
+        return {
+          id: "UIUX-023-" + (index + 1),
+          title: "Button label is compressed into an unusually narrow area",
+          description: item.selector + " renders a " + Number(item.textLength || 0) +
+            "-character label in " + contentWidth + "px of content width across " +
+            Number(item.lineCount || 0) + " line(s).",
+          severity: severe ? "high" : "medium",
+          classification: severe ? "failure" : "warning",
+          location: item.selector ?? null,
+          evidence: {
+            kind: "narrow-interactive-label",
+            text: item.text,
+            textLength: item.textLength,
+            buttonWidthPx: item.widthPx,
+            buttonHeightPx: item.heightPx,
+            contentWidthPx: item.contentWidthPx,
+            fontSizePx: item.fontSizePx,
+            lineCount: item.lineCount,
+            horizontalExcessPx: item.horizontalExcessPx,
+            splitWordCount: item.splitWordCount,
+            widthTooNarrow: item.widthTooNarrow,
+            wrappingTooDeep: item.wrappingTooDeep,
+            clippedLabel: item.clippedLabel
+          },
+          recommendation: "Increase the button's available width or allow a deliberate two-line layout with adequate height and padding. Check min-width, flex-shrink, grid column sizing, horizontal padding and white-space; do not shrink visible text into vertical letters."
+        };
+      });
+    }
+  },
+  {
     id: "ui-ux.ancestor-clipping",
     specialist: "ui-ux",
     evaluate(context) {

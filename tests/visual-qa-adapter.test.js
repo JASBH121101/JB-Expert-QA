@@ -52,7 +52,15 @@ function reportFor(options, overrides = {}) {
       },
       axeScanCompleted: options.runAxe === true,
       axeViolations: 0,
-      layoutIntegrity: { inferredLayoutPairsMeasured: 0 },
+      layoutIntegrity: {
+        inferredLayoutPairsMeasured: 0,
+        textNodesInspected: 240,
+        textNodeScanTruncated: false,
+        directTextElementsInspected: 2500,
+        directTextScanTruncated: false,
+        brokenWordWrapCount: 1,
+        narrowInteractiveLabelCount: 2
+      },
       viewportOverflow: { hasHorizontalOverflow: false, horizontalOverflowPx: 0, offenderCount: 0 },
       visualReadiness: {
         status: "ready", timedOut: false, fontsReady: true,
@@ -113,11 +121,15 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
     "interactive-state-exploration",
     "axe-accessibility-scan",
     "visual-asset-readiness-audit",
-    "image-resource-integrity-audit"
+    "image-resource-integrity-audit",
+    "generic-text-flow-inspection",
+    "button-label-compression-audit"
   ]);
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
   assert.ok(Object.isFrozen(VISUAL_QA_LIMITS));
+  assert.equal(VISUAL_QA_LIMITS.maxViewports, 18);
+  assert.equal(VISUAL_QA_LIMITS.maxResults, 36);
   assert.equal(VISUAL_QA_LIMITS.baselineWrites, false);
   assert.equal(VISUAL_QA_LIMITS.interactionExploration, true);
   assert.equal(VISUAL_QA_LIMITS.axeScanning, true);
@@ -330,6 +342,20 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
     assert.equal(result.matrix.profile, "default");
     assert.equal(result.matrix.totalResults, DEFAULT_VIEWPORTS.length);
     assert.equal(result.summary.screenshotsCaptured, DEFAULT_VIEWPORTS.length);
+    assert.equal(result.summary.textNodesInspected, DEFAULT_VIEWPORTS.length * 240);
+    assert.equal(result.summary.textNodeScansTruncated, 0);
+    assert.equal(result.summary.directTextElementsInspected, DEFAULT_VIEWPORTS.length * 2500);
+    assert.equal(result.summary.directTextScansTruncated, 0);
+    assert.equal(result.summary.brokenWordWrapsMeasured, DEFAULT_VIEWPORTS.length);
+    assert.equal(result.summary.narrowInteractiveLabelsMeasured, DEFAULT_VIEWPORTS.length * 2);
+    assert.deepEqual(result.viewports[0].textFlow, {
+      textNodesInspected: 240,
+      scanTruncated: false,
+      directTextElementsInspected: 2500,
+      directTextScanTruncated: false,
+      brokenWordWraps: 1,
+      narrowInteractiveLabels: 2
+    });
     assert.equal(result.summary.visualComparisons, 0);
     assert.equal(result.summary.interactionCoverageComplete, true);
     assert.equal(result.summary.interactionCandidates, DEFAULT_VIEWPORTS.length * 2);
@@ -351,7 +377,7 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
   }
 });
 
-test("full responsive matrix and light/dark themes cover sixteen viewport widths", async () => {
+test("full responsive matrix and light/dark themes cover eighteen viewport widths", async () => {
   let received;
   const adapter = createVisualQaEngineAdapter({
     audit: async (_url, options) => {
@@ -368,9 +394,9 @@ test("full responsive matrix and light/dark themes cover sixteen viewport widths
   assert.deepEqual(received.viewports, FULL_VIEWPORTS);
   assert.deepEqual(received.themes, ["light", "dark"]);
   assert.equal(result.matrix.profile, "full");
-  assert.equal(result.matrix.totalResults, 32);
-  assert.equal(result.viewports.length, 32);
-  assert.equal(result.summary.screenshotsCaptured, 32);
+  assert.equal(result.matrix.totalResults, 36);
+  assert.equal(result.viewports.length, 36);
+  assert.equal(result.summary.screenshotsCaptured, 36);
   assert.equal(result.complete, true);
   assert.equal(result.passed, true);
 });
@@ -464,7 +490,7 @@ test("findings are globally capped and rule execution errors make the assessment
     }
   });
   const result = await adapter.run({ url: "https://example.test/", matrix: "full", themes: ["light", "dark"] });
-  assert.equal(result.summary.totalFindings, 32 * 45);
+  assert.equal(result.summary.totalFindings, 36 * 45);
   assert.equal(result.findings.length, VISUAL_QA_LIMITS.maxFindings);
   assert.equal(result.summary.findingsTruncated, true);
   assert.equal(result.complete, false);
@@ -518,7 +544,7 @@ test("browser and filesystem errors are redacted and ephemeral screenshot output
 
 test("private destinations are rejected by the canonical URL safety guard", async () => {
   const adapter = createVisualQaEngineAdapter();
-  const secret = "visual-query-secret-123";
+  const secret = "test-visual-query-redaction-123";
   await assert.rejects(
     adapter.run({ url: "http://127.0.0.1/?token=" + secret }),
     (error) => error instanceof VisualQaAdapterError &&

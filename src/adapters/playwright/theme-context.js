@@ -89,12 +89,14 @@ export async function collectThemeContext(page) {
         state: stateFor(element)
       });
     };
-    const addNonTextSample = (element, kind, foreground, componentPart, backgroundOverride = null) => {
+    const addNonTextSample = (element, kind, foreground, componentPart,
+      backgroundOverride = null, componentIndex = null) => {
       const background = backgroundOverride ?? backgroundFor(element.parentElement ?? element);
       samples.push({
         selector: selectorFor(element),
         kind,
         componentPart,
+        componentIndex,
         pseudo: null,
         foreground,
         backgroundStatus: background.status,
@@ -123,17 +125,15 @@ export async function collectThemeContext(page) {
       "button", "input", "select", "textarea", "[role='button']", "[role='tab']",
       "[role='checkbox']", "[role='radio']", "[role='switch']", "[aria-pressed]"
     ].join(",");
-    for (const element of [...document.querySelectorAll(controlSelector)].slice(0, 400)) {
+    const controls = [...document.querySelectorAll(controlSelector)].slice(0, 400);
+    for (let componentIndex = 0; componentIndex < controls.length; componentIndex += 1) {
+      const element = controls[componentIndex];
       if (!isVisible(element)) continue;
       const style = getComputedStyle(element);
       const outsideBackground = backgroundFor(element.parentElement ?? element);
-      const hasVisibleBorder = ["Top", "Right", "Bottom", "Left"].some((side) => {
-        const width = Number.parseFloat(style["border" + side + "Width"]);
-        return Number.isFinite(width) && width > 0 &&
-          !["none", "hidden"].includes(style["border" + side + "Style"]) &&
-          hasVisibleAlpha(style["border" + side + "Color"]);
-      });
-      if (hasVisibleAlpha(style.backgroundColor) && !hasVisibleBorder) {
+      // Sample the component fill even when a visible border is also present.
+      // Previously, bordered buttons skipped fill contrast and only their outline was measured.
+      if (hasVisibleAlpha(style.backgroundColor)) {
         addNonTextSample(
           element,
           "component-fill",
@@ -141,7 +141,8 @@ export async function collectThemeContext(page) {
           "background",
           style.backgroundImage && style.backgroundImage !== "none"
             ? { status: "inconclusive", reason: "component-background-image-or-gradient", layers: [] }
-            : outsideBackground
+            : outsideBackground,
+          componentIndex
         );
       }
 
@@ -156,14 +157,37 @@ export async function collectThemeContext(page) {
         borderSamples.get(borderColor).push(side.toLowerCase());
       }
       for (const [borderColor, sides] of borderSamples) {
-        addNonTextSample(element, "component-boundary", borderColor, sides.join(","));
+        addNonTextSample(element, "component-boundary", borderColor,
+          sides.join(","), null, componentIndex);
       }
 
       const outlineWidth = Number.parseFloat(style.outlineWidth);
       if (Number.isFinite(outlineWidth) && outlineWidth > 0 &&
           style.outlineStyle !== "none" && hasVisibleAlpha(style.outlineColor)) {
-        addNonTextSample(element, "focus-indicator", style.outlineColor, "outline");
+        addNonTextSample(element, "focus-indicator", style.outlineColor,
+          "outline", null, componentIndex);
       }
+    }
+
+    // Measure meaningful card/panel/container fills against the surrounding surface.
+    // These are advisory visual-separation observations, not WCAG non-text component
+    // conformance failures; text inside each surface is measured independently above.
+    const surfaceSelector = [
+      "[class*='card']", "[class*='panel']", "[class*='surface']",
+      "[data-qa-surface]", "article", "aside", "section", "fieldset",
+      "[role='region']", "[role='dialog']"
+    ].join(",");
+    const excludedSurfaceControls = "button,input,select,textarea,[role='button'],[role='tab'],[role='checkbox'],[role='radio'],[role='switch']";
+    for (const element of [...document.querySelectorAll(surfaceSelector)].slice(0, 300)) {
+      if (!isVisible(element) || element.matches(excludedSurfaceControls)) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 24) continue;
+      const style = getComputedStyle(element);
+      if (!hasVisibleAlpha(style.backgroundColor)) continue;
+      const parentBackground = style.backgroundImage && style.backgroundImage !== "none"
+        ? { status: "inconclusive", reason: "surface-background-image-or-gradient", layers: [] }
+        : backgroundFor(element.parentElement ?? element);
+      addNonTextSample(element, "surface-fill", style.backgroundColor, "surface", parentBackground);
     }
 
     const graphicSelector = [
