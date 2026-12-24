@@ -756,14 +756,14 @@ test("button label geometry ignores decorative icon fragments and long copy insi
         Guardar configuración completa del catálogo
       </button>
       <button id="product-card-action" type="button">
-        <span aria-hidden="true">Imagen</span>
-        <span class="product-copy">
+        <div class="product-media" aria-hidden="true">Imagen</div>
+        <div class="product-copy">
           <strong>Invictus clásico</strong>
           <span>Perfil aromático: cítrico, amaderado, fresco y acuático.</span>
           <span>Disponibles: 2 unidades</span>
           <strong>C$ 780.00</strong>
           <span>Ver detalles</span>
-        </span>
+        </div>
       </button>
     </main></body></html>`);
   });
