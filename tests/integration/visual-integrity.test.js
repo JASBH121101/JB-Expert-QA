@@ -610,3 +610,113 @@ test("desktop visual audit detects hyphenated words, tiny buttons and a sticky s
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("desktop visual audit can prepare an isolated synthetic Admin session before collecting its UI", { timeout: 30000 }, async () => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Authenticated Admin visual fixture</title>
+      <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        main { display: flex; align-items: flex-start; min-height: 1800px; gap: 24px; }
+        #admin-sidebar { position: sticky; top: 280px; flex: 0 0 260px; width: 260px; height: 730px; overflow-y: hidden; }
+        #nav-label { display: block; width: 40px; word-break: break-all; }
+        #small-control { width: 28px; height: 24px; padding: 0; font-size: 14px; }
+      </style>
+    </head><body>
+      <section id="login-panel">
+        <form id="login-form">
+          <label>Username <input name="username"></label>
+          <label>Password <input name="password" type="password"></label>
+          <button type="submit">Sign in</button>
+        </form>
+      </section>
+      <section id="dashboard" hidden>
+        <main>
+          <aside id="admin-sidebar" class="admin-nav sidebar" aria-label="Admin navigation">
+            <a id="nav-label" href="#">ConfigurationSettings</a>
+            ${Array.from({ length: 36 }, (_, index) => `<a href="#">Navigation item ${index + 1}</a>`).join("")}
+          </aside>
+          <section id="page-content"><button id="small-control" type="button">Go</button></section>
+        </main>
+      </section>
+      <script>
+        document.querySelector("#login-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const response = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              username: document.querySelector('[name="username"]').value,
+              password: document.querySelector('[name="password"]').value
+            })
+          });
+          const result = await response.json();
+          if (result.success) {
+            sessionStorage.setItem("admin-session", result.sessionToken);
+            document.querySelector("#login-panel").hidden = true;
+            document.querySelector("#dashboard").hidden = false;
+          }
+        });
+      </script>
+    </body></html>`);
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  const pageSetup = {
+    beforeNavigate: async ({ page }) => {
+      await page.route("**/api/auth/login", async (route) => {
+        const payload = route.request().postDataJSON();
+        if (payload?.username === "qa-owner" && payload?.password === "Synthetic-Password-123!") {
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ success: true, sessionToken: "synthetic-admin-session" })
+          });
+          return;
+        }
+        await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ success: false }) });
+      });
+    },
+    afterNavigate: async ({ page }) => {
+      await page.locator("#login-panel").waitFor({ state: "visible" });
+      await page.locator('[name="username"]').fill("qa-owner");
+      await page.locator('[name="password"]').fill("Synthetic-Password-123!");
+      await page.locator('#login-form button[type="submit"]').click();
+      await page.locator("#dashboard").waitFor({ state: "visible" });
+      assert.equal(await page.evaluate(() => sessionStorage.getItem("admin-session")), "synthetic-admin-session");
+    }
+  };
+
+  try {
+    const report = await auditViewports(url, {
+      viewports: [{ name: "desktop-authenticated-admin", width: 1365, height: 900 }],
+      themes: ["light"],
+      timeout: 10000,
+      runAxe: false,
+      interactionExploration: false,
+      allowPrivateNetworks: true,
+      specialist: "ui-ux",
+      targetLanguage: "en",
+      pageSetup
+    });
+    const viewport = report.viewports[0];
+    assert.equal(viewport.evidence.layoutIntegrity.sidebarViewportMetrics.length > 0, true,
+      "the authenticated sidebar must be present in the collected evidence");
+    assert.ok(viewport.evidence.sidebarViewportMetrics.some((item) =>
+      item.selector === "#admin-sidebar" && item.outsideViewportEdges.includes("bottom")
+    ), "the authenticated sticky sidebar must be measured against the desktop viewport");
+    assert.ok(viewport.findings.some((item) =>
+      item.ruleId === "ui-ux.sidebar-viewport-containment" &&
+      item.location === "#admin-sidebar" && item.classification === "failure"
+    ));
+    assert.equal(viewport.passed, false,
+      "the authenticated Admin sidebar failure must block viewport PASS");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
