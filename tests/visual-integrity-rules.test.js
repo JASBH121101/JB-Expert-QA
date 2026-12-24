@@ -778,3 +778,42 @@ test("card surface contrast remains an advisory warning rather than a WCAG compo
   assert.equal(findings[0].evidence.standard, "advisory-surface-separation");
   assert.match(findings[0].description, /not a WCAG failure/i);
 });
+
+test("a low-contrast control fill is advisory when its visible boundary passes", () => {
+  const rule = themeContrastRules.find((item) => item.id === "ui-ux.theme-contrast");
+  assert.ok(rule);
+  const findings = rule.evaluate({
+    contrastAnalysis: [
+      {
+        status: "measured", passed: false, contrastRatio: 1.4, requiredRatio: 3,
+        kind: "component-fill", selector: "#outlined-button", state: "default"
+      },
+      {
+        status: "measured", passed: true, contrastRatio: 12.6, requiredRatio: 3,
+        kind: "component-boundary", componentPart: "top,right,bottom,left",
+        selector: "#outlined-button", state: "default"
+      }
+    ]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "low");
+  assert.equal(findings[0].evidence.standard, "advisory-control-fill-with-passing-boundary");
+  assert.equal(findings[0].evidence.visibleBoundaryPasses, true);
+  assert.match(findings[0].description, /does not by itself indicate a WCAG failure/i);
+});
+
+test("a low-contrast control fill remains a WCAG failure when no visible boundary passes", () => {
+  const rule = themeContrastRules.find((item) => item.id === "ui-ux.theme-contrast");
+  assert.ok(rule);
+  const findings = rule.evaluate({
+    contrastAnalysis: [{
+      status: "measured", passed: false, contrastRatio: 1.4, requiredRatio: 3,
+      kind: "component-fill", selector: "#unoutlined-button", state: "default"
+    }]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].evidence.standard, "WCAG 1.4.11");
+  assert.equal(findings[0].evidence.visibleBoundaryPasses, false);
+});
