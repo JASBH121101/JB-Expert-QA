@@ -106,6 +106,90 @@ export const layoutIntegrityRules = [
     }
   },
   {
+    id: "ui-ux.minimum-interactive-target-size",
+    specialist: "ui-ux",
+    evaluate(context) {
+      return (context.layoutIntegrity?.interactiveTargetMetrics ?? []).map((item, index) => {
+        const width = Number(item.widthPx || 0);
+        const height = Number(item.heightPx || 0);
+        const minimum = Number(item.minimumTargetPx || 40);
+        const smallestDimension = Math.min(width, height);
+        const severe = smallestDimension < Math.max(24, minimum - 8);
+        return {
+          id: "UIUX-028-" + (index + 1),
+          title: "Interactive button target is too small",
+          description: item.selector + " measures " + width + "×" + height +
+            "px; its " + (item.iconOnly ? "icon-only" : "labeled") +
+            " target should be at least " + minimum + "×" + minimum + "px at this viewport.",
+          severity: severe ? "high" : "medium",
+          classification: severe ? "failure" : "warning",
+          location: item.selector,
+          evidence: {
+            kind: "undersized-interactive-target",
+            text: item.text,
+            textLength: item.textLength,
+            iconOnly: item.iconOnly,
+            widthPx: width,
+            heightPx: height,
+            minimumTargetPx: minimum,
+            viewportWidthPx: item.viewportWidthPx,
+            viewportHeightPx: item.viewportHeightPx,
+            position: item.position
+          },
+          recommendation: "Increase the button's rendered hit area using min-width, min-height and adequate padding. Preserve compact visual styling with an invisible hit-area wrapper only when it does not overlap adjacent controls; verify pointer and keyboard access."
+        };
+      });
+    }
+  },
+  {
+    id: "ui-ux.sidebar-viewport-containment",
+    specialist: "ui-ux",
+    evaluate(context) {
+      return (context.layoutIntegrity?.sidebarViewportMetrics ?? []).flatMap((item, index) => {
+        const outsideEdges = Array.isArray(item.outsideViewportEdges) ? item.outsideViewportEdges : [];
+        const contentOverflow = item.contentOverflowsWithoutInternalScroll === true;
+        if (outsideEdges.length === 0 && !contentOverflow) return [];
+        const reasons = [];
+        if (outsideEdges.length) reasons.push("extends beyond the " + outsideEdges.join(" and ") + " viewport edge");
+        if (contentOverflow) reasons.push("has vertically overflowing content without an internal scroll area");
+        return [{
+          id: "UIUX-029-" + (index + 1),
+          title: "Fixed or sticky sidebar is not contained within the viewport",
+          description: item.selector + " " + reasons.join("; ") + " at " +
+            Number(item.viewportWidthPx || 0) + "×" + Number(item.viewportHeightPx || 0) +
+            "px (" + Number(item.topPx || 0) + "px top, " + Number(item.bottomPx || 0) + "px bottom).",
+          severity: "high",
+          classification: "failure",
+          location: item.selector,
+          evidence: {
+            kind: "sidebar-viewport-containment",
+            tagName: item.tagName,
+            position: item.position,
+            topPx: item.topPx,
+            bottomPx: item.bottomPx,
+            leftPx: item.leftPx,
+            rightPx: item.rightPx,
+            widthPx: item.widthPx,
+            heightPx: item.heightPx,
+            viewportWidthPx: item.viewportWidthPx,
+            viewportHeightPx: item.viewportHeightPx,
+            scrollY: item.scrollY,
+            scrollHeightPx: item.scrollHeightPx,
+            clientHeightPx: item.clientHeightPx,
+            overflowY: item.overflowY,
+            maxHeight: item.maxHeight,
+            internalScrollAvailable: item.internalScrollAvailable,
+            scrollableDescendantCount: item.scrollableDescendantCount,
+            contentOverflowsWithoutInternalScroll: contentOverflow,
+            outsideViewportEdges: outsideEdges,
+            navigationItemCount: item.navigationItemCount
+          },
+          recommendation: "Keep the sidebar frame inside the visible viewport. Constrain its height with max-height: 100dvh (or the available viewport height), set an intentional top/bottom inset, and provide overflow-y: auto on the navigation content so long menus scroll internally instead of extending past the window. Re-test at the top, middle and bottom of the document."
+        }];
+      });
+    }
+  },
+  {
     id: "ui-ux.ancestor-clipping",
     specialist: "ui-ux",
     evaluate(context) {
