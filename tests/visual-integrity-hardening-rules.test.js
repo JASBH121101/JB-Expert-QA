@@ -159,3 +159,26 @@ test("a passing boundary on another control with the same selector cannot excuse
   assert.equal(findings[0].evidence.visibleBoundaryPasses, false);
   assert.equal(findings[0].evidence.componentIndex, 2);
 });
+
+test("a passing boundary from another interaction snapshot cannot excuse a control fill", () => {
+  const rule = themeContrastRules.find((item) => item.id === "ui-ux.theme-contrast");
+  assert.ok(rule);
+  const findings = rule.evaluate({
+    contrastAnalysis: [
+      {
+        status: "measured", passed: false, contrastRatio: 1.4, requiredRatio: 3,
+        kind: "component-fill", selector: "button.shared", componentIndex: 1,
+        state: "default", interactionState: "initial", triggerSelector: null
+      },
+      {
+        status: "measured", passed: true, contrastRatio: 12.6, requiredRatio: 3,
+        kind: "component-boundary", componentPart: "top,right,bottom,left",
+        selector: "button.shared", componentIndex: 1,
+        state: "default", interactionState: "hover", triggerSelector: "button.other"
+      }
+    ]
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].evidence.visibleBoundaryPasses, false);
+});
