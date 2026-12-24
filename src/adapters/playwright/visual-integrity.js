@@ -277,21 +277,49 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       directTextScanTruncated
     };
 
-    // Evaluate visible text labels inside buttons independently from target-size checks.
-    // Icon-only buttons are ignored; visible labels that need three or more lines or
-    // have almost no available content width are surfaced with measurable evidence.
+    // Measure only rendered label text, excluding decorative icons/arrows marked aria-hidden.
+    // A full product/card surface is not a single button label: its structured copy is
+    // checked by the text, typography and word-wrap scanners instead.
     const buttonLabelMetrics = [];
     for (const element of textTargets.filter((item) => item.matches("button,[role='button']"))) {
-      const label = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
-      if (label.length < 5) continue;
       const style = getComputedStyle(element);
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const fragments = [...range.getClientRects()].filter((rect) =>
-        rect.width > 0 && rect.height > 0
-      );
-      const lineCount = new Set(fragments.map((rect) => Math.round(rect.top * 2) / 2)).size;
       const fontSizePx = Number.parseFloat(style.fontSize) || 0;
+      const visibleLabelFragments = [];
+      const visibleLabelTextParts = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const textNode = walker.currentNode;
+        const rawText = textNode.nodeValue ?? "";
+        if (!rawText.trim()) continue;
+        const parent = textNode.parentElement;
+        if (!parent || parent.closest("[aria-hidden='true'],svg,script,style,[hidden]")) continue;
+        const parentStyle = getComputedStyle(parent);
+        if (parentStyle.display === "none" || parentStyle.visibility === "hidden" ||
+            Number.parseFloat(parentStyle.opacity) === 0) continue;
+        const textRange = document.createRange();
+        textRange.selectNodeContents(textNode);
+        visibleLabelFragments.push(...[...textRange.getClientRects()].filter((rect) =>
+          rect.width > 0 && rect.height > 0
+        ));
+        visibleLabelTextParts.push(rawText.replace(/\s+/g, " ").trim());
+      }
+      const label = visibleLabelTextParts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+      if (label.length < 5) continue;
+
+      // Inline icon, label and arrow spans can have slightly different vertical offsets.
+      // Cluster nearby text fragments so one visual row is counted once.
+      const lineTolerancePx = Math.max(2, fontSizePx * 0.45);
+      const lineTops = [...visibleLabelFragments]
+        .map((rect) => rect.top)
+        .sort((left, right) => left - right);
+      const distinctLineTops = [];
+      for (const top of lineTops) {
+        const previous = distinctLineTops.at(-1);
+        if (previous === undefined || top - previous > lineTolerancePx) {
+          distinctLineTops.push(top);
+        }
+      }
+      const lineCount = distinctLineTops.length;
       const paddingLeftPx = Number.parseFloat(style.paddingLeft) || 0;
       const paddingRightPx = Number.parseFloat(style.paddingRight) || 0;
       const contentWidthPx = Math.max(0,
@@ -301,7 +329,13 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         item.control && item.controlElementIndex === elementIndexFor(element)
       ).length;
       const widthTooNarrow = contentWidthPx <= Math.max(24, fontSizePx * 2.25);
-      const wrappingTooDeep = lineCount >= 3;
+      const elementRect = element.getBoundingClientRect();
+      const hasStructuredContent = Boolean(element.querySelector(
+        ":scope > div, :scope > section, :scope > article, :scope > header, :scope > footer, :scope > dl, :scope > ul, :scope > ol, :scope > h1, :scope > h2, :scope > h3, :scope > p"
+      ));
+      const contentCardSurface = hasStructuredContent &&
+        elementRect.height >= Math.max(120, elementRect.width * 0.55);
+      const wrappingTooDeep = !contentCardSurface && lineCount >= 3;
       const clippedLabel = horizontalExcessPx > 2;
       const splitInsideButton = splitWordCount > 0 && contentWidthPx < fontSizePx * 4;
       if (!widthTooNarrow && !wrappingTooDeep && !clippedLabel && !splitInsideButton) continue;
@@ -309,11 +343,14 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
         selector: selectorFor(element),
         text: label.slice(0, 140),
         textLength: label.length,
-        widthPx: Math.round(element.getBoundingClientRect().width),
-        heightPx: Math.round(element.getBoundingClientRect().height),
+        widthPx: Math.round(elementRect.width),
+        heightPx: Math.round(elementRect.height),
         contentWidthPx: Math.round(contentWidthPx),
         fontSizePx: Number(fontSizePx.toFixed(2)),
         lineCount,
+        lineTolerancePx: Number(lineTolerancePx.toFixed(2)),
+        textFragmentCount: visibleLabelFragments.length,
+        contentCardSurface,
         horizontalExcessPx,
         splitWordCount,
         widthTooNarrow,
