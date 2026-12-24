@@ -47,6 +47,7 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
   #broken-word { width: 48px; font-size: 16px; word-break: break-all; }
   #tiny-label { width: 30px; height: 60px; padding: 0; font-size: 16px; word-break: break-all; }
   #outlined-low-contrast { color: #ffffff; background: #333333; border: 1px solid #ffffff; padding: 8px; }
+  .shared-control { color: #ffffff; background: #333333; padding: 8px; }
 </style>
 </head>
 <body>
@@ -56,6 +57,8 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
   <button id="tiny-label" type="button">Continue<br>Shopping</button>
   <div id="scan-cap">${"<span></span>".repeat(2501)}</div>
   <button id="outlined-low-contrast" type="button">Contrast check</button>
+  <button class="shared-control" type="button" style="border: 1px solid #ffffff">Visible boundary passes</button>
+  <button class="shared-control" type="button" style="border: 1px solid #333333">Visible boundary fails</button>
   <article id="low-separation-card" class="product-card" style="background: #171717; color: #ffffff; padding: 8px">
     <h2>Product card</h2>
     <p>Product detail on a low-separation surface.</p>
@@ -112,6 +115,16 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
   assert.equal(outlinedFillFinding.classification, "warning",
     "a passing high-contrast border should prevent a decorative fill from becoming a WCAG failure");
   assert.equal(outlinedFillFinding.evidence.visibleBoundaryPasses, true);
+  const duplicateSelectorFill = report.diagnostics.filter((item) =>
+    item.ruleId === "ui-ux.theme-contrast" &&
+    item.evidence?.kind === "component-fill" &&
+    item.location === "button.shared-control"
+  );
+  assert.equal(duplicateSelectorFill.length, 1,
+    "a passing border must not excuse another control with the same generated selector");
+  assert.equal(duplicateSelectorFill[0].classification, "failure");
+  assert.equal(duplicateSelectorFill[0].evidence.visibleBoundaryPasses, false);
+  assert.equal(duplicateSelectorFill[0].evidence.componentIndex, 3);
   assert.ok(
     report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.theme-contrast" &&
