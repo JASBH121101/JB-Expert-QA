@@ -83,7 +83,7 @@ export function createResponsiveQaAdapter({ audit = auditViewports } = {}) {
       limits: RESPONSIVE_QA_LIMITS,
       summary: report.summary ?? null,
       passed: report.passed === true,
-      themeComparisons: Object.freeze((report.themeComparisons ?? []).slice(0, 16)),
+      themeComparisons: Object.freeze((report.themeComparisons ?? []).slice(0, 18)),
       viewports: Object.freeze(viewportsReport.slice(0, RESPONSIVE_QA_LIMITS.maxResults).map(boundedResult))
     });
   };
