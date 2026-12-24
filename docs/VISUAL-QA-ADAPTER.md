@@ -7,8 +7,8 @@ Expose the canonical visual/layout browser audit through the versioned JB QA eng
 ## Execution modes
 
 - `matrix: "default"` uses the canonical mobile, tablet and desktop viewport matrix.
-- `matrix: "full"` uses the canonical sixteen-viewport matrix.
-- `themes: ["light"]` is the default; `["light", "dark"]` compares both themes. The matrix is capped at 32 captures (16 viewport widths × 2 themes).
+- `matrix: "full"` uses the canonical eighteen-viewport matrix.
+- `themes: ["light"]` is the default; `["light", "dark"]` compares both themes. The matrix is capped at 36 captures (18 viewport widths × 2 themes).
 - Each browser navigation is capped at 30 seconds and each viewport uses the canonical 32-megapixel viewport ceiling.
 - Screenshots are written to an ephemeral temporary directory and removed after the result has been summarized.
 - The default run performs a capped interaction-state exploration (four controls per viewport by default, up to eight when explicitly requested) and an axe-core scan. Both can be explicitly disabled for a snapshot-only run; the report records whether the requested coverage completed.
@@ -16,7 +16,11 @@ Expose the canonical visual/layout browser audit through the versioned JB QA eng
 
 ## Responsive visual gates
 
-The full matrix includes small phones, phones, 650px and 651px breakpoint edges, tablets, laptops, desktops and wide monitors. Browser evidence measures semantic text sizes, paired media/copy composition and carousel visibility. Unannotated full-width media/copy sections are also inferred from DOM structure and geometry; low-confidence heuristics remain warnings, not certification failures. An inactive slide that remains rendered is a high-severity failure; a composition that uses the wrong layout direction or materially unbalanced columns is not treated as an acceptable responsive result.
+The full matrix includes small phones, phones, 650px and 651px breakpoint edges, tablets, laptops, desktops, 1440px displays, 1920px wide monitors and 2560px ultrawide displays. Browser evidence measures semantic text sizes, paired media/copy composition and carousel visibility. Unannotated full-width media/copy sections are also inferred from DOM structure and geometry; low-confidence heuristics remain warnings, not certification failures. An inactive slide that remains rendered is a high-severity failure; a composition that uses the wrong layout direction or materially unbalanced columns is not treated as an acceptable responsive result.
+
+## Text-flow and button-label coverage
+
+The visual collector adds bounded generic text-container discovery, rendered long-token wrapping measurements, and button-label compression evidence. The adapter summary exposes inspected text-node counts, scan truncation, broken-word wrapping counts, and narrow interactive-label counts without returning raw page text or selectors. The full matrix now covers 18 widths and up to 36 viewport/theme captures.
 
 ## Baseline policy
 
@@ -56,7 +60,7 @@ The CLI exposes three explicit profiles:
 
 - `--profile=quick`: two representative viewports (mobile and desktop), light theme, axe scan enabled, interaction exploration disabled.
 - `--profile=standard`: the canonical mobile/tablet/desktop matrix, light theme, axe scan enabled, interaction exploration disabled.
-- `--profile=full`: all sixteen canonical viewport widths, light and dark themes, axe scan and bounded interaction exploration enabled.
+- `--profile=full`: all eighteen canonical viewport widths, light and dark themes, axe scan and bounded interaction exploration enabled.
 
 Profiles are opt-in; legacy `--matrix` and `--full-matrix` flags retain their existing behavior. A profile cannot be combined with `--mobile`, `--matrix` or `--full-matrix`. The `--themes` and `--explore-interactions` flags can still expand profile coverage.
 
