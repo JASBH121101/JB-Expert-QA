@@ -164,7 +164,10 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
     )];
     // Include generic div/span/container text when it owns a real text node.
     // This closes the previous gap where non-semantic visible copy escaped layout inspection.
-    const directTextTargets = [...document.querySelectorAll("body *")].slice(0, 2500)
+    const bodyDescendants = [...document.querySelectorAll("body *")];
+    const directTextElementsInspected = Math.min(bodyDescendants.length, 2500);
+    const directTextScanTruncated = bodyDescendants.length > 2500;
+    const directTextTargets = bodyDescendants.slice(0, 2500)
       .filter((element) => visible(element) && !ignored(element) &&
         !element.matches(".sr-only,.visually-hidden,.screen-reader-only") &&
         [...element.childNodes].some((node) =>
