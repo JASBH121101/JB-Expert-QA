@@ -102,14 +102,16 @@ test("visual audit detects generic text clipping, broken word wrapping, narrow b
     ),
     "compressed button labels should produce an actionable finding"
   );
-  assert.ok(
-    report.diagnostics.some((item) =>
-      item.ruleId === "ui-ux.theme-contrast" &&
-      item.evidence?.kind === "component-fill" &&
-      item.location === "#outlined-low-contrast"
-    ),
-    "bordered button fill contrast should be measured independently from its border"
+  const outlinedFillFinding = report.diagnostics.find((item) =>
+    item.ruleId === "ui-ux.theme-contrast" &&
+    item.evidence?.kind === "component-fill" &&
+    item.location === "#outlined-low-contrast"
   );
+  assert.ok(outlinedFillFinding,
+    "bordered button fill contrast should be measured independently from its border");
+  assert.equal(outlinedFillFinding.classification, "warning",
+    "a passing high-contrast border should prevent a decorative fill from becoming a WCAG failure");
+  assert.equal(outlinedFillFinding.evidence.visibleBoundaryPasses, true);
   assert.ok(
     report.diagnostics.some((item) =>
       item.ruleId === "ui-ux.theme-contrast" &&
