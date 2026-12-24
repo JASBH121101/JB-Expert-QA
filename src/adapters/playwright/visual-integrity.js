@@ -330,8 +330,8 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       item.matches("button,[role='button']")
     )) {
       const rect = element.getBoundingClientRect();
-      const label = (element.innerText ?? element.textContent ?? "").replace(/\\s+/g, " ").trim();
-      const iconOnly = !/[\\p{L}\\p{N}]/u.test(label);
+      const label = (element.innerText ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
+      const iconOnly = !/[\p{L}\p{N}]/u.test(label);
       const minimumTargetPx = iconOnly ? minimumIconTargetPx : minimumLabeledTargetPx;
       const widthPx = Math.round(rect.width);
       const heightPx = Math.round(rect.height);
