@@ -769,60 +769,91 @@ export async function collectVisualIntegrity(page, { targetLanguage = null, pres
       scanTruncated: document.querySelectorAll("body *").length > 2500
     };
 
-    const sidebarViewportMetrics = [...document.querySelectorAll(
+    // Sample persistent side navigation at the top, middle and bottom of the
+    // document. Sticky geometry can look acceptable at one scroll position and
+    // escape the viewport at another.
+    const sidebarViewportMetrics = [];
+    const sidebarCandidates = [...document.querySelectorAll(
       "aside,nav,[role='navigation'],[data-qa-fixed-navigation],.sidebar,.admin-nav,[class*='sidebar'],[id*='sidebar'],[class*='admin-nav'],[id*='admin-nav']"
-    )].filter((element) => visible(element)).slice(0, 80).flatMap((element) => {
-      const style = getComputedStyle(element);
-      if (style.position !== "fixed" && style.position !== "sticky") return [];
-      const rect = element.getBoundingClientRect();
-      const selector = selectorFor(element);
-      const semanticSideNav = element.tagName.toLowerCase() === "aside" ||
-        /sidebar|admin-nav/i.test(selector + " " + String(element.className ?? "")) ||
-        (element.tagName.toLowerCase() === "nav" && rect.height >= 180 &&
-          rect.width <= window.innerWidth * 0.72) ||
-        (element.getAttribute("role") === "navigation" && rect.height >= 180 &&
-          rect.width <= window.innerWidth * 0.72);
-      if (!semanticSideNav) return [];
-      const scrollableDescendants = [...element.querySelectorAll("*")].filter((child) => {
-        if (!visible(child)) return false;
-        const childStyle = getComputedStyle(child);
-        return ["auto", "scroll", "overlay"].includes(childStyle.overflowY) &&
-          child.scrollHeight > child.clientHeight + 8;
-      });
-      const ownScrollAvailable = ["auto", "scroll", "overlay"].includes(style.overflowY) &&
-        element.scrollHeight > element.clientHeight + 8;
-      const internalScrollAvailable = ownScrollAvailable || scrollableDescendants.length > 0;
-      const outsideViewportEdges = [];
-      if (rect.top < -1) outsideViewportEdges.push("top");
-      if (rect.bottom > window.innerHeight + 1) outsideViewportEdges.push("bottom");
-      if (rect.left < -1) outsideViewportEdges.push("left");
-      if (rect.right > window.innerWidth + 1) outsideViewportEdges.push("right");
-      const contentOverflowsWithoutInternalScroll =
-        element.scrollHeight > element.clientHeight + 8 && !internalScrollAvailable;
-      return [{
-        selector,
-        tagName: element.tagName.toLowerCase(),
-        position: style.position,
-        topPx: Number(rect.top.toFixed(2)),
-        bottomPx: Number(rect.bottom.toFixed(2)),
-        leftPx: Number(rect.left.toFixed(2)),
-        rightPx: Number(rect.right.toFixed(2)),
-        widthPx: Number(rect.width.toFixed(2)),
-        heightPx: Number(rect.height.toFixed(2)),
-        viewportWidthPx: window.innerWidth,
-        viewportHeightPx: window.innerHeight,
-        scrollY: window.scrollY,
-        scrollHeightPx: element.scrollHeight,
-        clientHeightPx: element.clientHeight,
-        overflowY: style.overflowY,
-        maxHeight: style.maxHeight,
-        internalScrollAvailable,
-        scrollableDescendantCount: scrollableDescendants.length,
-        contentOverflowsWithoutInternalScroll,
-        outsideViewportEdges,
-        navigationItemCount: element.querySelectorAll("a,button,[role='menuitem']").length
-      }];
-    });
+    )].filter((element) => visible(element)).slice(0, 80);
+    const originalScrollX = window.scrollX;
+    const originalScrollY = window.scrollY;
+    const rootScrollBehavior = document.documentElement.style.scrollBehavior;
+    const documentScrollHeight = Math.max(
+      document.documentElement.scrollHeight,
+      document.body?.scrollHeight ?? 0
+    );
+    const maximumScrollY = Math.max(0, documentScrollHeight - window.innerHeight);
+    const scrollSamples = [...new Set([
+      0,
+      Math.round(maximumScrollY / 2),
+      maximumScrollY,
+      Math.min(maximumScrollY, originalScrollY)
+    ])];
+    document.documentElement.style.scrollBehavior = "auto";
+    try {
+      for (const sampleY of scrollSamples) {
+        window.scrollTo(originalScrollX, sampleY);
+        // Reading layout forces sticky/fixed geometry to reflect the sampled position.
+        void document.documentElement.offsetHeight;
+        for (const element of sidebarCandidates) {
+          const style = getComputedStyle(element);
+          if (style.position !== "fixed" && style.position !== "sticky") continue;
+          const rect = element.getBoundingClientRect();
+          const selector = selectorFor(element);
+          const semanticSideNav = element.tagName.toLowerCase() === "aside" ||
+            /sidebar|admin-nav/i.test(selector + " " + String(element.className ?? "")) ||
+            (element.tagName.toLowerCase() === "nav" && rect.height >= 180 &&
+              rect.width <= window.innerWidth * 0.72) ||
+            (element.getAttribute("role") === "navigation" && rect.height >= 180 &&
+              rect.width <= window.innerWidth * 0.72);
+          if (!semanticSideNav) continue;
+          const scrollableDescendants = [...element.querySelectorAll("*")].filter((child) => {
+            if (!visible(child)) return false;
+            const childStyle = getComputedStyle(child);
+            return ["auto", "scroll", "overlay"].includes(childStyle.overflowY) &&
+              child.scrollHeight > child.clientHeight + 8;
+          });
+          const ownScrollAvailable = ["auto", "scroll", "overlay"].includes(style.overflowY) &&
+            element.scrollHeight > element.clientHeight + 8;
+          const internalScrollAvailable = ownScrollAvailable || scrollableDescendants.length > 0;
+          const outsideViewportEdges = [];
+          if (rect.top < -1) outsideViewportEdges.push("top");
+          if (rect.bottom > window.innerHeight + 1) outsideViewportEdges.push("bottom");
+          if (rect.left < -1) outsideViewportEdges.push("left");
+          if (rect.right > window.innerWidth + 1) outsideViewportEdges.push("right");
+          const contentOverflowsWithoutInternalScroll =
+            element.scrollHeight > element.clientHeight + 8 && !internalScrollAvailable;
+          sidebarViewportMetrics.push({
+            selector,
+            tagName: element.tagName.toLowerCase(),
+            position: style.position,
+            topPx: Number(rect.top.toFixed(2)),
+            bottomPx: Number(rect.bottom.toFixed(2)),
+            leftPx: Number(rect.left.toFixed(2)),
+            rightPx: Number(rect.right.toFixed(2)),
+            widthPx: Number(rect.width.toFixed(2)),
+            heightPx: Number(rect.height.toFixed(2)),
+            viewportWidthPx: window.innerWidth,
+            viewportHeightPx: window.innerHeight,
+            scrollY: window.scrollY,
+            scrollPosition: sampleY === 0 ? "top" : sampleY === maximumScrollY ? "bottom" : "middle",
+            scrollHeightPx: element.scrollHeight,
+            clientHeightPx: element.clientHeight,
+            overflowY: style.overflowY,
+            maxHeight: style.maxHeight,
+            internalScrollAvailable,
+            scrollableDescendantCount: scrollableDescendants.length,
+            contentOverflowsWithoutInternalScroll,
+            outsideViewportEdges,
+            navigationItemCount: element.querySelectorAll("a,button,[role='menuitem']").length
+          });
+        }
+      }
+    } finally {
+      window.scrollTo(originalScrollX, originalScrollY);
+      document.documentElement.style.scrollBehavior = rootScrollBehavior;
+    }
 
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
