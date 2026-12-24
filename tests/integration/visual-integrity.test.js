@@ -782,7 +782,7 @@ test("button label geometry ignores decorative icon fragments and long copy insi
       specialist: "ui-ux",
       targetLanguage: "es"
     });
-    const metrics = report.evidence.layoutIntegrity.buttonLabelMetrics;
+    const metrics = report.evidence.buttonLabelMetrics;
     assert.equal(metrics.some(item => item.selector === "#normal-icon-label"), false,
       "decorative icon and arrow fragments must not make a one-line label appear multi-line");
     const compressed = metrics.find(item => item.selector === "#compressed-label");
