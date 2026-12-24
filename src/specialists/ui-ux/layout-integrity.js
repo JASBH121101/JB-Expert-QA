@@ -175,6 +175,7 @@ export const layoutIntegrityRules = [
             viewportWidthPx: item.viewportWidthPx,
             viewportHeightPx: item.viewportHeightPx,
             scrollY: item.scrollY,
+            scrollPosition: item.scrollPosition,
             scrollHeightPx: item.scrollHeightPx,
             clientHeightPx: item.clientHeightPx,
             overflowY: item.overflowY,
