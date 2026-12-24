@@ -127,13 +127,9 @@ export async function collectThemeContext(page) {
       if (!isVisible(element)) continue;
       const style = getComputedStyle(element);
       const outsideBackground = backgroundFor(element.parentElement ?? element);
-      const hasVisibleBorder = ["Top", "Right", "Bottom", "Left"].some((side) => {
-        const width = Number.parseFloat(style["border" + side + "Width"]);
-        return Number.isFinite(width) && width > 0 &&
-          !["none", "hidden"].includes(style["border" + side + "Style"]) &&
-          hasVisibleAlpha(style["border" + side + "Color"]);
-      });
-      if (hasVisibleAlpha(style.backgroundColor) && !hasVisibleBorder) {
+      // Sample the component fill even when a visible border is also present.
+      // Previously, bordered buttons skipped fill contrast and only their outline was measured.
+      if (hasVisibleAlpha(style.backgroundColor)) {
         addNonTextSample(
           element,
           "component-fill",
