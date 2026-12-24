@@ -52,7 +52,13 @@ function reportFor(options, overrides = {}) {
       },
       axeScanCompleted: options.runAxe === true,
       axeViolations: 0,
-      layoutIntegrity: { inferredLayoutPairsMeasured: 0 },
+      layoutIntegrity: {
+        inferredLayoutPairsMeasured: 0,
+        textNodesInspected: 240,
+        textNodeScanTruncated: false,
+        brokenWordWrapCount: 1,
+        narrowInteractiveLabelCount: 2
+      },
       viewportOverflow: { hasHorizontalOverflow: false, horizontalOverflowPx: 0, offenderCount: 0 },
       visualReadiness: {
         status: "ready", timedOut: false, fontsReady: true,
@@ -120,6 +126,8 @@ test("Visual QA publishes a stable bounded browser adapter manifest", () => {
   assert.ok(Object.isFrozen(adapter));
   assert.ok(Object.isFrozen(VISUAL_QA_ADAPTER_CAPABILITIES));
   assert.ok(Object.isFrozen(VISUAL_QA_LIMITS));
+  assert.equal(VISUAL_QA_LIMITS.maxViewports, 18);
+  assert.equal(VISUAL_QA_LIMITS.maxResults, 36);
   assert.equal(VISUAL_QA_LIMITS.baselineWrites, false);
   assert.equal(VISUAL_QA_LIMITS.interactionExploration, true);
   assert.equal(VISUAL_QA_LIMITS.axeScanning, true);
@@ -332,6 +340,16 @@ test("default matrix delegates to canonical audit and keeps screenshots ephemera
     assert.equal(result.matrix.profile, "default");
     assert.equal(result.matrix.totalResults, DEFAULT_VIEWPORTS.length);
     assert.equal(result.summary.screenshotsCaptured, DEFAULT_VIEWPORTS.length);
+    assert.equal(result.summary.textNodesInspected, DEFAULT_VIEWPORTS.length * 240);
+    assert.equal(result.summary.textNodeScansTruncated, 0);
+    assert.equal(result.summary.brokenWordWrapsMeasured, DEFAULT_VIEWPORTS.length);
+    assert.equal(result.summary.narrowInteractiveLabelsMeasured, DEFAULT_VIEWPORTS.length * 2);
+    assert.deepEqual(result.viewports[0].textFlow, {
+      textNodesInspected: 240,
+      scanTruncated: false,
+      brokenWordWraps: 1,
+      narrowInteractiveLabels: 2
+    });
     assert.equal(result.summary.visualComparisons, 0);
     assert.equal(result.summary.interactionCoverageComplete, true);
     assert.equal(result.summary.interactionCandidates, DEFAULT_VIEWPORTS.length * 2);
