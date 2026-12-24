@@ -688,3 +688,72 @@ test("does not flag text meeting its effective size or compact secondary metadat
   });
   assert.equal(findings.length, 0);
 });
+
+test("flags forced word splitting in body copy and interactive controls with different severity", () => {
+  const body = evaluate("ui-ux.broken-word-wrapping", {
+    layoutIntegrity: {
+      wordWrapMetrics: [{
+        selector: ".body-copy", text: "supercalifragilistic", tokenLength: 20,
+        lineCount: 4, fragmentCount: 4, wordBreak: "break-all",
+        overflowWrap: "normal", fontSizePx: 16, control: false
+      }]
+    }
+  });
+  assert.equal(body.length, 1);
+  assert.equal(body[0].id, "UIUX-022-1");
+  assert.equal(body[0].classification, "warning");
+  assert.equal(body[0].severity, "medium");
+
+  const button = evaluate("ui-ux.broken-word-wrapping", {
+    layoutIntegrity: {
+      wordWrapMetrics: [{
+        selector: "#submit", text: "continueShopping", tokenLength: 17,
+        lineCount: 5, fragmentCount: 5, wordBreak: "break-all",
+        overflowWrap: "normal", fontSizePx: 16, control: true
+      }]
+    }
+  });
+  assert.equal(button[0].classification, "failure");
+  assert.equal(button[0].severity, "high");
+  assert.match(button[0].recommendation, /word-break/i);
+});
+
+test("flags compressed button labels but does not flag normal or icon-only controls", () => {
+  const findings = evaluate("ui-ux.narrow-interactive-labels", {
+    layoutIntegrity: {
+      buttonLabelMetrics: [{
+        selector: "#tiny-action", text: "Continue shopping", textLength: 18,
+        widthPx: 30, heightPx: 52, contentWidthPx: 22,
+        fontSizePx: 16, lineCount: 4, horizontalExcessPx: 0,
+        splitWordCount: 1, widthTooNarrow: true,
+        wrappingTooDeep: true, clippedLabel: false
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].id, "UIUX-023-1");
+  assert.equal(findings[0].classification, "failure");
+  assert.equal(findings[0].severity, "high");
+  assert.equal(findings[0].evidence.contentWidthPx, 22);
+
+  assert.deepEqual(evaluate("ui-ux.narrow-interactive-labels", {
+    layoutIntegrity: { buttonLabelMetrics: [] }
+  }), []);
+});
+
+test("moderately narrow labels are warnings and do not become automatic failures", () => {
+  const findings = evaluate("ui-ux.narrow-interactive-labels", {
+    layoutIntegrity: {
+      buttonLabelMetrics: [{
+        selector: "#two-line-action", text: "Continue shopping", textLength: 18,
+        widthPx: 64, heightPx: 48, contentWidthPx: 40,
+        fontSizePx: 16, lineCount: 2, horizontalExcessPx: 0,
+        splitWordCount: 0, widthTooNarrow: true,
+        wrappingTooDeep: false, clippedLabel: false
+      }]
+    }
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].classification, "warning");
+  assert.equal(findings[0].severity, "medium");
+});
