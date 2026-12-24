@@ -102,7 +102,7 @@ export function analyzeContrastSamples(samples, {
       selector: sample.selector ?? null,
       kind: sample.kind ?? "text",
       componentPart: sample.componentPart ?? null,
-      componentIndex: Number.isInteger(sample.componentIndex) ? sample.componentIndex : null,
+      ...(Number.isInteger(sample.componentIndex) ? { componentIndex: sample.componentIndex } : {}),
       fontSizePx: Number(sample.fontSizePx) || null,
       fontWeight: Number(sample.fontWeight) || 400,
       state: sample.state ?? "default",
